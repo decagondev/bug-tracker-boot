@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,8 +26,22 @@ public record BehaviourInventory(List<Behaviour> behaviours, List<Deviation> dev
     private static final Pattern DEV_ROW = Pattern.compile("^\\| (DEV-\\d{3}) \\|");
     private static final Pattern NUMBER = Pattern.compile("(?:BHV-)?(\\d{3})");
 
-    /** A row of the behaviour inventory. */
-    public record Behaviour(String id, String area, String description, String policy) { }
+    /**
+     * A row of the behaviour inventory.
+     *
+     * @param coverage the driver columns as written in the matrix: HTML, API, SPA → "✅", "⬜", "➖"...
+     */
+    public record Behaviour(String id, String area, String description, String policy, Map<String, String> coverage) {
+
+        public Behaviour(String id, String area, String description, String policy) {
+            this(id, area, description, policy, Map.of());
+        }
+
+        /** False when the matrix marks the behaviour ➖ for that driver column. */
+        public boolean appliesTo(String column) {
+            return column == null || !"➖".equals(coverage.get(column));
+        }
+    }
 
     /**
      * A row of the deviation ledger. Status runs Proposed → Under review → Approved → Implemented, or Rejected.
@@ -62,7 +77,9 @@ public record BehaviourInventory(List<Behaviour> behaviours, List<Deviation> dev
         for (String line : markdown.split("\\R")) {
             if (BHV_ROW.matcher(line).find()) {
                 List<String> c = cells(line);
-                behaviours.add(new Behaviour(c.get(0), c.get(1), c.get(2), c.get(3)));
+                Map<String, String> coverage = c.size() >= 9
+                        ? Map.of("HTML", c.get(6), "API", c.get(7), "SPA", c.get(8)) : Map.of();
+                behaviours.add(new Behaviour(c.get(0), c.get(1), c.get(2), c.get(3), coverage));
             } else if (DEV_ROW.matcher(line).find()) {
                 List<String> c = cells(line);
                 deviations.add(new Deviation(c.get(0), behaviourIds(c.get(1)), c.get(2), c.get(4), c.get(5)));

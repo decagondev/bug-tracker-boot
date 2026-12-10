@@ -5,6 +5,7 @@ import com.legacytonew.bugzooky.parity.driver.AttachmentDriver;
 import com.legacytonew.bugzooky.parity.driver.BugDriver;
 import com.legacytonew.bugzooky.parity.driver.DriverFactory;
 import com.legacytonew.bugzooky.parity.driver.IdentityDriver;
+import com.legacytonew.bugzooky.parity.driver.MalformedRequestDriver;
 import com.legacytonew.bugzooky.parity.driver.NotCovered;
 import com.legacytonew.bugzooky.parity.driver.ParityDriver;
 import com.legacytonew.bugzooky.parity.oracle.GoldenSeed;
@@ -30,6 +31,8 @@ public final class ScenarioContext {
     public AttachmentDriver attachments() { return port(AttachmentDriver.class); }
 
     public AdminDriver admin() { return port(AdminDriver.class); }
+
+    public MalformedRequestDriver malformed() { return port(MalformedRequestDriver.class); }
 
     public void resetToSeed() { factory.resetToSeed(); }
 

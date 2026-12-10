@@ -51,6 +51,29 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-021 — Saving the admin people form always failed with HTTP 500
+
+- **Status:** Fixed
+- **Severity:** High (the whole Administer → People form was unusable)
+- **Found:** 2026-12-10 in W1.S8, by the BHV-014 scenario
+- **Symptom:** Any save of the people form, even with no changes, returned HTTP 500. The log showed
+  `NoClassDefFoundError: javax/mail/internet/AddressException`, then "Unhandled exception in
+  exception handler". On `baseline/wave-0` the connection was cut mid-response instead.
+- **Root cause:** `AdministerPeopleActionBean` validates email with Stripes' `EmailTypeConverter`,
+  which needs JavaMail. Stripes declares JavaMail as `provided` and optional, and the original
+  examples build (`stripes/examples/pom.xml`) adds it explicitly. Our W0 `pom.xml` didn't, so the war
+  had no JavaMail. We introduced this in the hosting, so it is not a legacy behaviour to preserve.
+- **Mitigation:** Added `javax.mail:mail:1.4.7` to `pom.xml`, the same version the original build
+  uses, excluding `activation` as the original build does (address parsing doesn't need it). Real
+  fix.
+- **Verified by:** The BHV-014 scenario, and a bad email now gives the legacy validation message ("The
+  value (not-an-email) entered is not a valid email address") instead of a 500. Removing the
+  dependency fails both regression tests and the BHV-014 scenario.
+- **Regression test:** `AdminPeopleSaveRegressionTest.BUG021_savingTheAdminPeopleFormWithANewPersonWorks`,
+  `BUG021_aBadEmailIsAValidationErrorNotAServerError`
+- **Parity:** BHV-014 (could not be reached before), BHV-039 (admin people save)
+- **Follow-up:** none. Waves 3–5 replace the converter with Bean Validation's `@Email`.
+
 ### BUG-020 — The test form helper posted an extra newline in every textarea
 
 - **Status:** Fixed
@@ -279,16 +302,18 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 - **Status:** Open
 - **Severity:** High
-- **Found:** 2026-12-10 in W0.S8 (code review during the behaviour inventory; to be confirmed by a
-  W1.S8 scenario)
-- **Symptom:** Expected: logging in as a person created through *Administer → People* returns HTTP 500
-  (`NullPointerException`) instead of logging in or showing an error.
+- **Found:** 2026-12-10 in W0.S8 (code review during the behaviour inventory); confirmed in W1.S8
+- **Symptom:** Logging in as a person created through *Administer → People* returns HTTP 500
+  (`NullPointerException` at `LoginActionBean.login`, line 67) instead of logging in or showing an
+  error.
 - **Root cause:** The admin page's "new person" row has no password field, so the person is saved with
   `password = null`. `LoginActionBean.login()` calls `person.getPassword().equals(password)` without a
   null check.
 - **Mitigation:** None yet. The W1.S8 scenario asserts the legacy behaviour (`@KnownLegacyDefect`).
 - **Verified by:** Reading `AdministerBugzooky.jsp`, `AdministerPeopleActionBean` and
-  `LoginActionBean`. A curl probe was inconclusive because it didn't send a complete Stripes form.
+  `LoginActionBean`, then the W1.S8 scenario `BHV-014 A person added on the admin page can't log in:
+  server error` (`@KnownLegacyDefect("BUG-009")`). Reaching it needed BUG-021 fixed first: the admin
+  save itself failed, which is why the W0 curl probe was inconclusive.
 - **Follow-up:** DEV-009 in W3.S10 (password required on create; login never 500s).
 
 ### BUG-008 — Login errors are never shown (wrong username, wrong password, blank fields)
@@ -306,7 +331,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   certainly a **legacy defect**, not one we introduced. The differential run (W1.S2) will confirm it.
 - **Mitigation:** None yet. Characterized as-is in W1.S8 with `@KnownLegacyDefect("BUG-008")`.
 - **Verified by:** Real form posts (with `_sourcePage` and `__fp`) on 2026-12-10: all three cases →
-  200 with no error markup in the response.
+  200 with no error markup in the response. Since W1.S8, four scenarios assert it
+  (`@KnownLegacyDefect("BUG-008")`, BHV-003/004/005) on HEAD and on `baseline/wave-0`; showing the
+  errors makes all four fail.
 - **Follow-up:** W1.S14 fixes it via DEV-001, with a regression test written first. This is the first
   run of the full deviation process.
 - **Lesson:** Wave 0's smoke test only covered the happy path, so it passed. Negative paths are now
@@ -481,7 +508,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   save **succeeds as a partial update**. Bug 1 was saved with its component, priority and owner
   blanked, bypassing the range check. Browsers always encode, so again this needs a scripted or
   tampered request.
-- **Verified by:** curl probes on 2026-12-10 (see BHV-015, BHV-031).
+- **Verified by:** curl probes on 2026-12-10 (see BHV-015, BHV-031). W1.S8 refined it: a **bug-form**
+  post without `_sourcePage` and with an error returns HTTP 200 with Stripes' "validation error
+  report" developer page (it lists the errors and explains the missing field), not a 500. The BHV-015
+  scenario asserts that.
 - **Follow-up:** DEV-010 in W3.S2 (400 with a message), DEV-002 in W3.S7 (404 for bad attachment
   index), DEV-004 in W4.S5 (validate `targetUrl`).
 

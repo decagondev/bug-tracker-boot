@@ -2,7 +2,7 @@ package com.legacytonew.bugzooky.parity.report;
 
 /** One behaviour × driver cell of the scorecard. */
 public enum Cell {
-    PASS("✅"), FAIL("❌"), DEVIATION("⚖️"), NOT_COVERED("⬜");
+    PASS("✅"), FAIL("❌"), DEVIATION("⚖️"), NOT_COVERED("⬜"), NOT_APPLICABLE("➖");
 
     private final String symbol;
 

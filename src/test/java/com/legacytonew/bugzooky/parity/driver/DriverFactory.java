@@ -6,6 +6,14 @@ public interface DriverFactory {
     /** Short column name for the scorecard, e.g. {@code html}, {@code rest}, {@code spa}. */
     String name();
 
+    /**
+     * The parity-matrix column this driver fills (HTML, API or SPA), or null. A behaviour marked ➖
+     * in that column is not applicable to the driver and isn't scored.
+     */
+    default String matrixColumn() {
+        return null;
+    }
+
     /** What it drives and where, e.g. "Stripes forms over HTTP at http://localhost:8080/examples". */
     String description();
 

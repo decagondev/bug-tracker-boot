@@ -42,6 +42,42 @@ public final class Expectations {
                 (o, c) -> assertThat(o.messages()).as("messages").isEmpty());
     }
 
+    /** The screen asks for at least these fields. */
+    public static Expectation<Outcome> asksFor(Field... fields) {
+        return new Expectation<>("asks for " + java.util.Arrays.toString(fields),
+                (o, c) -> assertThat(o.inputs()).as("fields on the screen").contains(fields));
+    }
+
+    /** The screen shows this person as signed in. */
+    public static Expectation<Outcome> signedInAs(String name) {
+        return new Expectation<>("shows \"" + name + "\" as signed in",
+                (o, c) -> assertThat(o.signedInAs()).as("signed-in user shown").hasValue(name));
+    }
+
+    /** The screen shows nobody as signed in. */
+    public static Expectation<Outcome> notSignedIn() {
+        return new Expectation<>("shows nobody signed in",
+                (o, c) -> assertThat(o.signedInAs()).as("signed-in user shown").isEmpty());
+    }
+
+    /** The screen shows this bug (the bug form for it). */
+    public static Expectation<Outcome> showsBug(int bugId) {
+        return new Expectation<>("shows bug " + bugId,
+                (o, c) -> assertThat(o.bugId()).as("bug shown").hasValue(bugId));
+    }
+
+    /** Afterwards, a protected screen still sends this session to login. */
+    public static Expectation<Object> stillAnonymous() {
+        return new Expectation<>("still not logged in",
+                (o, c) -> assertThat(c.identity().open(Screen.BUG_LIST).screen()).as("bug list afterwards").isEqualTo(Screen.LOGIN));
+    }
+
+    /** Exactly these field errors, in any order (nothing else on any field). */
+    public static Expectation<Outcome> fieldErrorsExactly(FieldError... errors) {
+        return new Expectation<>("field errors exactly " + java.util.Arrays.toString(errors),
+                (o, c) -> assertThat(o.fieldErrors()).as("field errors").containsExactlyInAnyOrder(errors));
+    }
+
     /** The bug's row on the list still matches the golden seed (use with {@code goldenSeed()}). */
     public static Expectation<Object> bugUnchanged(int bugId) {
         return new Expectation<>("bug " + bugId + " unchanged", (o, c) -> {

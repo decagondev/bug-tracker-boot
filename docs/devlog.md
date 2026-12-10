@@ -46,6 +46,49 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Golden scenarios for identity and access
+
+- **Wave / slice:** W1.S8 — Golden scenarios: identity and access (BHV-001…BHV-015), incl. BUG-008/BUG-009 asserted as-is
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`IdentityScenarios`**: 20 scenarios for BHV-001…BHV-015 covering login, the redirect to login and
+    back, the header, logout, both registration steps, admin-created people and malformed posts.
+    Every message is the baseline's exact text.
+  - **BUG-008** (four scenarios) and **BUG-009** (one) are asserted as-is with `knownLegacyDefect`.
+  - **Ports grew:** `IdentityDriver.register`, `BugDriver.visit`, `AdminDriver.addPerson`, and a new
+    HTML-only `MalformedRequestDriver`. `Outcome` now also reports the fields asked for, who is
+    signed in and the bug shown.
+  - **Scorecard:** a new ➖ cell for behaviours the matrix marks not applicable to a driver's column;
+    they aren't scored. The HTML parity score is 15/15 (BHV-018 is ➖).
+  - **BUG-021 fixed:** the war was missing JavaMail, so every admin people save failed with HTTP 500.
+- **Why this way:**
+  - `register()` is one call rather than step-by-step, so the REST and SPA drivers aren't forced to
+    copy a two-page wizard (BHV-013 only requires the outcome to be preserved).
+  - Errors that name no label go to the field Stripes flagged, not to messages. That is where the
+    legacy app puts them, and Thymeleaf should keep them there.
+  - The baseline has no reset hook, so the differential run restarted it before each scenario instead
+    of adding a hook to the frozen tag.
+- **Learned:**
+  - **BUG-009 was unreachable.** The admin save crashed first on a missing class (BUG-021); W0's
+    inconclusive curl probe was this. Our W0 `pom.xml` dropped a dependency the original build declares
+    because Stripes marks it optional. The original's other extras were checked: `cos` is replaced
+    by commons-fileupload, and Jackson and httpasyncclient serve other Stripes examples (Bugzooky's
+    code never references them).
+  - **BHV-015 was wrong:** a bug-form post without `_sourcePage` returns Stripes' "validation error
+    report" page with HTTP 200, not a 500. Matrix and RISK-005 corrected.
+  - "Password" is a substring of "The Passwords entered…", so label matching is now whole-word.
+- **Bugs:** BUG-021 (new, fixed); BUG-008 and BUG-009 confirmed by scenarios
+- **Verified by:** `./mvnw test`: 131 tests, 0 failures (1 skipped: `RemoteSmokeTest`). Scenarios
+  20/20 on HEAD; 19/20 on `baseline/wave-0` (BHV-014 differs because of BUG-021). Mutations: showing
+  login errors and rewording the taken-username message fail exactly 5 scenarios; removing JavaMail
+  fails both regression tests and BHV-014.
+- **Docs site:** Home: 20/94 slices, Wave 1 8/14, 15/49 behaviours under golden test, this entry
+  on top; Plan: W1.S8 Done; Bugs: BUG-021 Fixed; Quality: HTML ✅ for BHV-001…015 and §4.2.1; no
+  console errors.
+- **Gallery:** no visible change (the app's pages are unchanged), so no new screenshots.
+- **Next:** W1.S9 — golden scenarios for the bug list, single bug and attachments (BHV-016…BHV-032).
+
 ### 2026-12-10 — The legacy HTML driver and the driver contract
 
 - **Wave / slice:** W1.S7 — `LegacyHtmlDriver` + driver contract tests

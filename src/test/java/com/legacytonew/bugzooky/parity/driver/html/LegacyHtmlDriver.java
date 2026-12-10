@@ -34,6 +34,11 @@ public final class LegacyHtmlDriver implements DriverFactory {
     }
 
     @Override
+    public String matrixColumn() {
+        return "HTML";
+    }
+
+    @Override
     public String description() {
         return "legacy HTML forms over HTTP at " + contextRoot;
     }

@@ -39,9 +39,9 @@ class ScorecardTest {
         assertThat(row(card, "BHV-040").scenarios()).isEmpty();
 
         // fake: BHV-005, 006, 017, 023, 029 pass; the other 45 aren't covered.
-        assertThat(summary(card, "fake")).isEqualTo(new Scorecard.DriverSummary("fake", 50, 5, 0, 0, 45, 1.0, 4, 5));
-        assertThat(summary(card, "broken")).isEqualTo(new Scorecard.DriverSummary("broken", 50, 4, 1, 0, 45, 0.8, 4, 5));
-        assertThat(summary(card, "partial")).isEqualTo(new Scorecard.DriverSummary("partial", 50, 2, 0, 0, 48, 1.0, 2, 5));
+        assertThat(summary(card, "fake")).isEqualTo(new Scorecard.DriverSummary("fake", 50, 5, 0, 0, 45, 0, 1.0, 4, 5));
+        assertThat(summary(card, "broken")).isEqualTo(new Scorecard.DriverSummary("broken", 50, 4, 1, 0, 45, 0, 0.8, 4, 5));
+        assertThat(summary(card, "partial")).isEqualTo(new Scorecard.DriverSummary("partial", 50, 2, 0, 0, 48, 0, 1.0, 2, 5));
         assertThat(card.problems()).isEmpty();
         assertThat(card.generatedAt()).isEqualTo("2026-12-10T12:00:00Z");
     }
@@ -73,12 +73,30 @@ class ScorecardTest {
         assertThat(json.at("/scenarios").size()).isEqualTo(15);
 
         String md = Files.readString(dir.resolve("scorecard.md"));
-        assertThat(md).contains("| fake | 100.0 % | 5 | 0 | 0 | 45 | 4 / 5 |")
-                .contains("| broken | 80.0 % | 4 | 1 | 0 | 45 | 4 / 5 |")
+        assertThat(md).contains("| fake | 100.0 % | 5 | 0 | 0 | 45 | 0 | 4 / 5 |")
+                .contains("| broken | 80.0 % | 4 | 1 | 0 | 45 | 0 | 4 / 5 |")
                 .contains("| BHV-005 | Login | DEV-001 | ✅ | ❌ | ✅ | 1 |")
                 .contains("### BHV-005 Wrong password is refused [broken]")
                 .contains("- BUG-008: BHV-005 Wrong password is refused [broken] ❌")
                 .doesNotContain("## Catalogue problems");
+    }
+
+    @Test
+    void notApplicableFollowsTheDriversMatrixColumn() {
+        DriverFactory html = new DriverFactory() {
+            public String name() { return "html"; }
+            public String matrixColumn() { return "HTML"; }
+            public String description() { return "column test"; }
+            public com.legacytonew.bugzooky.parity.driver.ParityDriver open() { throw new UnsupportedOperationException(); }
+            public void resetToSeed() { }
+        };
+        Scorecard card = Scorecard.build(BehaviourInventory.load(), List.of(html), examples, List.of(), CLOCK);
+
+        // BHV-018 (shift-click range selection) is ➖ for HTML in the matrix.
+        assertThat(row(card, "BHV-018").cells()).containsEntry("html", Cell.NOT_APPLICABLE);
+        assertThat(row(card, "BHV-017").cells()).containsEntry("html", Cell.NOT_COVERED);
+        assertThat(summary(card, "html")).returns(1, Scorecard.DriverSummary::notApplicable)
+                .returns(49, Scorecard.DriverSummary::notCovered).returns(null, Scorecard.DriverSummary::score);
     }
 
     @Test

@@ -17,8 +17,10 @@ import com.legacytonew.bugzooky.parity.driver.BugRow;
 import com.legacytonew.bugzooky.parity.driver.Download;
 import com.legacytonew.bugzooky.parity.driver.Field;
 import com.legacytonew.bugzooky.parity.driver.IdentityDriver;
+import com.legacytonew.bugzooky.parity.driver.MalformedRequestDriver;
 import com.legacytonew.bugzooky.parity.driver.Outcome;
 import com.legacytonew.bugzooky.parity.driver.PersonRow;
+import com.legacytonew.bugzooky.parity.driver.Registration;
 import com.legacytonew.bugzooky.parity.driver.Screen;
 import com.legacytonew.bugzooky.support.Page;
 import com.legacytonew.bugzooky.support.StripesForm;
@@ -28,7 +30,7 @@ import org.jsoup.nodes.Node;
 import org.jsoup.nodes.TextNode;
 
 /** One browser session against the legacy pages; implements every capability port. */
-final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver {
+final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver, MalformedRequestDriver {
 
     private static final Map<Screen, String> URLS = Map.of(
             Screen.LOGIN, "/bugzooky/Login.action",
@@ -42,23 +44,43 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     private static final Pattern FILENAME = Pattern.compile("filename=\"([^\"]*)\"");
 
     private final WebClient web;
+    /** The page the user is looking at, as of the last step. */
+    private Page current;
 
     LegacyHtmlSession(WebClient web) {
         this.web = web;
+    }
+
+    /** Follows redirects, remembers the page, and reads what the user sees. */
+    private Outcome land(Page response) {
+        current = web.follow(response);
+        return LegacyPages.outcome(current);
     }
 
     // --- IdentityDriver ---
 
     @Override
     public Outcome login(String username, String password) {
-        Page result = on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN))).formFor("Login.action")
-                .set("username", username).set("password", password).submit("login");
-        return LegacyPages.outcome(web.follow(result));
+        Page loginPage = current != null && current.status() == 200 && LegacyPages.screen(current) == Screen.LOGIN
+                ? current : on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN)));
+        return land(loginPage.formFor("Login.action").set("username", username).set("password", password).submit("login"));
     }
 
     @Override
     public Outcome logout() {
-        return LegacyPages.outcome(web.follow(web.get("/bugzooky/Logout.action")));
+        return land(web.get("/bugzooky/Logout.action"));
+    }
+
+    @Override
+    public Outcome register(Registration r) {
+        Outcome step1 = land(on(Screen.REGISTER, web.get(URLS.get(Screen.REGISTER))).formFor("Register.action")
+                .set("user.username", r.username()).set("user.firstName", r.firstName())
+                .set("user.lastName", r.lastName()).submit("gotoStep2"));
+        if (step1.screen() != Screen.REGISTER || !step1.inputs().contains(Field.PASSWORD)) {
+            return step1;
+        }
+        return land(current.formFor("Register.action").set("user.password", r.password())
+                .set("confirmPassword", r.confirmPassword()).submit("register"));
     }
 
     @Override
@@ -67,10 +89,15 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
         if (url == null) {
             throw new IllegalArgumentException("No page opens " + screen + " directly");
         }
-        return LegacyPages.outcome(web.follow(web.get(url)));
+        return land(web.get(url));
     }
 
     // --- BugDriver ---
+
+    @Override
+    public Outcome visit(int bugId) {
+        return land(web.get(URLS.get(Screen.BUG_FORM) + "?bug=" + bugId));
+    }
 
     @Override
     public List<BugRow> list() {
@@ -107,7 +134,21 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
             String name = LegacyPages.bugFormName(field);
             submit.set(name, submittedValue(html, name, value));
         });
-        return LegacyPages.outcome(web.follow(submit.submit("save")));
+        return land(submit.submit("save"));
+    }
+
+    // --- MalformedRequestDriver ---
+
+    @Override
+    public Outcome saveBugWithoutSourcePage(BugForm form) {
+        Page page = bugForm(form.bugId());
+        StripesForm submit = page.formFor("SingleBug.action").remove("_sourcePage");
+        Element html = page.doc().selectFirst("form[action*=SingleBug.action]");
+        form.values().forEach((field, value) -> {
+            String name = LegacyPages.bugFormName(field);
+            submit.set(name, submittedValue(html, name, value));
+        });
+        return land(submit.submit("save"));
     }
 
     // --- AttachmentDriver ---
@@ -116,7 +157,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     public Outcome attach(int bugId, String fileName, String contentType, byte[] content) {
         StripesForm form = bugForm(Optional.of(bugId)).formFor("SingleBug.action")
                 .file("newAttachment", fileName, contentType, content);
-        return LegacyPages.outcome(web.follow(form.submit("save")));
+        return land(form.submit("save"));
     }
 
     @Override
@@ -168,6 +209,15 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
         return page.doc().select("input[type=hidden][name~=^components\\[\\d+\\]$]").stream()
                 .map(id -> value(page, id.attr("name") + ".name"))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Outcome addPerson(PersonRow person) {
+        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
+        String row = "people[" + page.doc().select("input[type=hidden][name~=^people\\[\\d+\\]$]").size() + "]";
+        return land(page.formFor("AdministerPeople.action").set(row + ".username", person.username())
+                .set(row + ".firstName", person.firstName()).set(row + ".lastName", person.lastName())
+                .set(row + ".email", person.email()).submit("Save"));
     }
 
     // --- helpers ---

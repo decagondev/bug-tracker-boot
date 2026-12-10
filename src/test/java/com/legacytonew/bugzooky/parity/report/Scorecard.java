@@ -20,12 +20,13 @@ import com.legacytonew.bugzooky.parity.scenario.Scenario;
  * Every behaviour × driver, summed up per driver (quality-strategy §4.4):
  *
  * <pre>
- * Parity score (driver) = passed / (behaviours − approved deviations − not covered)
+ * Parity score (driver) = passed / (behaviours − approved deviations − not covered − not applicable)
  * Coverage (driver)     = scenarios the driver ran / scenarios in the catalogue
  * </pre>
  *
- * A behaviour's cell is ❌ if any of its scenarios failed on that driver, ✅ if all that ran passed,
- * ⬜ if none ran, and ⚖️ if a deviation for it is approved but not yet implemented.
+ * A behaviour's cell is ➖ if the matrix marks it not applicable to the driver's column, ⚖️ if a
+ * deviation for it is approved but not yet implemented, ❌ if any of its scenarios failed on that
+ * driver, ✅ if all that ran passed, and ⬜ if none ran. ➖ and ⚖️ aren't scored.
  */
 public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<DriverSummary> summaries,
                         List<BehaviourRow> behaviours, List<ScenarioResult> scenarios, List<String> problems) {
@@ -34,7 +35,7 @@ public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<Drive
 
     /** @param score null when nothing is scorable yet */
     public record DriverSummary(String driver, int behaviours, int passed, int failed, int deviations, int notCovered,
-                                Double score, int scenariosRun, int scenariosTotal) { }
+                                int notApplicable, Double score, int scenariosRun, int scenariosTotal) { }
 
     public record BehaviourRow(String id, String area, String description, String policy, Map<String, Cell> cells,
                                List<String> scenarios) { }
@@ -42,12 +43,15 @@ public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<Drive
     public static Scorecard build(BehaviourInventory inventory, List<DriverFactory> drivers, List<Scenario<?>> catalogue,
                                   List<ScenarioResult> results, Clock clock) {
         List<String> names = drivers.stream().map(DriverFactory::name).collect(Collectors.toList());
+        Map<String, String> columns = new LinkedHashMap<>();
+        drivers.forEach(d -> columns.put(d.name(), d.matrixColumn()));
         List<BehaviourRow> rows = new ArrayList<>();
         for (BehaviourInventory.Behaviour b : inventory.behaviours()) {
             Map<String, Cell> cells = new LinkedHashMap<>();
             boolean inFlux = !inventory.inFluxDeviations(b.id()).isEmpty();
             for (String driver : names) {
-                cells.put(driver, inFlux ? Cell.DEVIATION : cell(b.id(), driver, results));
+                cells.put(driver, !b.appliesTo(columns.get(driver)) ? Cell.NOT_APPLICABLE
+                        : inFlux ? Cell.DEVIATION : cell(b.id(), driver, results));
             }
             List<String> scenarioNames = catalogue.stream().filter(s -> s.behaviours().contains(b.id()))
                     .map(Scenario::name).collect(Collectors.toList());
@@ -60,9 +64,10 @@ public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<Drive
             int failed = count(rows, driver, Cell.FAIL);
             int deviations = count(rows, driver, Cell.DEVIATION);
             int notCovered = count(rows, driver, Cell.NOT_COVERED);
-            int scorable = rows.size() - deviations - notCovered;
+            int notApplicable = count(rows, driver, Cell.NOT_APPLICABLE);
+            int scorable = rows.size() - deviations - notCovered - notApplicable;
             int run = (int) results.stream().filter(r -> r.driver().equals(driver) && r.verdict() != Verdict.NOT_COVERED).count();
-            summaries.add(new DriverSummary(driver, rows.size(), passed, failed, deviations, notCovered,
+            summaries.add(new DriverSummary(driver, rows.size(), passed, failed, deviations, notCovered, notApplicable,
                     scorable == 0 ? null : (double) passed / scorable, run, catalogue.size()));
         }
 

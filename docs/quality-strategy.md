@@ -241,6 +241,32 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, or if two
   scenarios share a name.
 
+#### 4.2.1 Identity and access catalogue (W1.S8)
+
+`parity/scenarios/IdentityScenarios` covers BHV-001…BHV-015 in 20 scenarios. Every message in it is
+the legacy app's exact text, captured from `baseline/wave-0`. Things it settled:
+
+- **Outcomes say more.** Besides screen, field errors and messages, an `Outcome` now reports the
+  fields the screen asks for, who the header shows as signed in, and which bug the form shows. That
+  is how BHV-002 (login fields), BHV-007 (welcome) and BHV-006 (lands on the bug you were sent from)
+  are checked without reading HTML.
+- **Errors come in two places.** Register step 1 prints errors next to each field; other pages list
+  them at the top. The HTML driver reads both. A listed error is tied to the field whose label it
+  names as a whole word; if it names none, to the one input Stripes flagged (the password mismatch
+  belongs to Confirm Password).
+- **Login keeps the destination.** After a protected page sends the user to login, `login()` submits
+  that same login page, so `targetUrl` survives as it does in a browser.
+- **Registration is one port call** (`register(Registration)`): the HTML driver does both wizard
+  steps and stops where a user would be stopped. The REST and SPA drivers may do it in one step.
+- **Malformed requests** have their own port (`MalformedRequestDriver`), implemented only by the
+  HTML driver: BHV-015 is ➖ for API and SPA.
+- **Known legacy defects asserted as-is:** BUG-008 (BHV-003/004/005, four scenarios) and BUG-009
+  (BHV-014).
+
+Checked three ways: 20/20 on HEAD; 19/20 on `baseline/wave-0` with the baseline restarted before each
+scenario (it has no reset hook), the difference being BUG-021, fixed in this slice; and showing the
+login errors or changing one message fails exactly the five scenarios that pin them.
+
 ### 4.3 Modes
 
 | Mode | Command | Use |
@@ -252,13 +278,15 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 ### 4.4 Scorecard and parity score
 
 ```text
-Parity score (driver) = passed / (total − approved deviations − not-yet-covered)
+Parity score (driver) = passed / (total − approved deviations − not-yet-covered − not applicable)
 Coverage (driver)     = scenarios the driver supports / total scenarios
 ```
 
-The scorecard lists every `BHV-nnn` in the parity matrix × driver: ❌ if any of the behaviour's
-scenarios failed on that driver, ✅ if all that ran passed, ⬜ if none ran, and ⚖️ if a deviation for it
-is *Approved* but not yet *Implemented* (the behaviour is in flux, so it isn't scored). Once the
+The scorecard lists every `BHV-nnn` in the parity matrix × driver: ➖ if the matrix marks the
+behaviour not applicable in that driver's column (HTML, API or SPA; since W1.S8), ❌ if any of the
+behaviour's scenarios failed on that driver, ✅ if all that ran passed, ⬜ if none ran, and ⚖️ if a
+deviation for it is *Approved* but not yet *Implemented* (the behaviour is in flux, so it isn't
+scored). ➖ isn't scored either. Once the
 deviation is implemented, its flipped scenarios count normally. `ParityTest` writes it on every build
 to `target/parity/scorecard.json` (for CI and tools) and `scorecard.md` (for people). CI publishes it as a build artefact. At each wave gate a copy is committed to
 `docs/parity/scorecard-wave-<n>.md`, so the docs site shows the history.

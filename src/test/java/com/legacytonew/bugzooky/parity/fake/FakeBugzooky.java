@@ -15,8 +15,10 @@ import com.legacytonew.bugzooky.parity.driver.DriverFactory;
 import com.legacytonew.bugzooky.parity.driver.Field;
 import com.legacytonew.bugzooky.parity.driver.FieldError;
 import com.legacytonew.bugzooky.parity.driver.IdentityDriver;
+import com.legacytonew.bugzooky.parity.driver.NotCovered;
 import com.legacytonew.bugzooky.parity.driver.Outcome;
 import com.legacytonew.bugzooky.parity.driver.ParityDriver;
+import com.legacytonew.bugzooky.parity.driver.Registration;
 import com.legacytonew.bugzooky.parity.driver.Screen;
 import com.legacytonew.bugzooky.parity.oracle.GoldenSeed;
 
@@ -101,6 +103,11 @@ public final class FakeBugzooky implements DriverFactory {
             return Outcome.on(user == null ? Screen.LOGIN : screen);
         }
 
+        @Override
+        public Outcome register(Registration registration) {
+            throw new NotCovered("the fake has no registration");
+        }
+
         void requireLogin() {
             if (user == null) {
                 throw new IllegalStateException("not logged in");
@@ -116,6 +123,11 @@ public final class FakeBugzooky implements DriverFactory {
             List<BugRow> rows = new ArrayList<>(bugs.values());
             rows.sort(Comparator.comparingInt(BugRow::id));
             return rows;
+        }
+
+        @Override
+        public Outcome visit(int bugId) {
+            return Outcome.on(user == null ? Screen.LOGIN : Screen.BUG_FORM);
         }
 
         @Override

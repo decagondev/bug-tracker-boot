@@ -1,0 +1,199 @@
+package com.legacytonew.bugzooky.parity.scenarios;
+
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.asksFor;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.bugUnchanged;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.fieldErrorsExactly;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.landedOn;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.message;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.noFieldErrors;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.noMessages;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.notSignedIn;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.showsBug;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.signedInAs;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.stillAnonymous;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.that;
+import static com.legacytonew.bugzooky.parity.scenario.Givens.goldenSeed;
+import static com.legacytonew.bugzooky.parity.scenario.Givens.loggedInAs;
+import static com.legacytonew.bugzooky.parity.scenario.Scenario.scenario;
+
+import java.util.List;
+
+import com.legacytonew.bugzooky.parity.driver.BugForm;
+import com.legacytonew.bugzooky.parity.driver.Field;
+import com.legacytonew.bugzooky.parity.driver.FieldError;
+import com.legacytonew.bugzooky.parity.driver.Outcome;
+import com.legacytonew.bugzooky.parity.driver.PersonRow;
+import com.legacytonew.bugzooky.parity.driver.Registration;
+import com.legacytonew.bugzooky.parity.driver.Screen;
+import com.legacytonew.bugzooky.parity.scenario.Scenario;
+import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
+
+/**
+ * Identity and access, BHV-001…BHV-015 (W1.S8). Every message is the legacy app's exact text,
+ * captured from {@code baseline/wave-0} on 2026-12-10. Scenarios marked with a known legacy defect
+ * assert the defect on purpose until its deviation slice flips them.
+ */
+public final class IdentityScenarios implements ScenarioCatalog {
+
+    private static final Registration NEWBIE = Registration.of("newbie", "New", "Bie", "secret1");
+
+    @Override
+    public List<Scenario<?>> scenarios() {
+        return List.of(
+                scenario("BHV-001", "A protected screen sends an anonymous user to login")
+                        .given(goldenSeed())
+                        .when(c -> c.bugs().visit(1))
+                        .then(landedOn(Screen.LOGIN))
+                        .and(notSignedIn()),
+
+                scenario("BHV-002", "The login screen asks for username and password")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().open(Screen.LOGIN))
+                        .then(landedOn(Screen.LOGIN))
+                        .and(asksFor(Field.USERNAME, Field.PASSWORD))
+                        .and(noFieldErrors()),
+
+                scenario("BHV-003", "Blank username and password are refused without a message")
+                        .knownLegacyDefect("BUG-008")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().login("", ""))
+                        .then(landedOn(Screen.LOGIN))
+                        .and(noFieldErrors())
+                        .and(noMessages())
+                        .and(stillAnonymous()),
+
+                scenario("BHV-003", "A blank password is refused without a message")
+                        .knownLegacyDefect("BUG-008")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().login("scooby", ""))
+                        .then(landedOn(Screen.LOGIN))
+                        .and(noFieldErrors())
+                        .and(noMessages())
+                        .and(stillAnonymous()),
+
+                scenario("BHV-004", "An unknown username is refused without a message")
+                        .knownLegacyDefect("BUG-008")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().login("nobody", "whatever"))
+                        .then(landedOn(Screen.LOGIN))
+                        .and(noFieldErrors())
+                        .and(noMessages())
+                        .and(stillAnonymous()),
+
+                scenario("BHV-005", "A wrong password is refused without a message")
+                        .knownLegacyDefect("BUG-008")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().login("scooby", "wrong"))
+                        .then(landedOn(Screen.LOGIN))
+                        .and(noFieldErrors())
+                        .and(noMessages())
+                        .and(stillAnonymous()),
+
+                scenario("BHV-006", "Logging in without a destination lands on the bug list")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().login("scooby", "scooby"))
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(noFieldErrors()),
+
+                scenario("BHV-006", "Logging in after being sent from a bug lands on that bug")
+                        .alsoCovers("BHV-001")
+                        .given(goldenSeed())
+                        .when(c -> {
+                            c.bugs().visit(1);
+                            return c.identity().login("scooby", "scooby");
+                        })
+                        .then(landedOn(Screen.BUG_FORM))
+                        .and(showsBug(1)),
+
+                scenario("BHV-007", "The header shows who is signed in")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().login("scooby", "scooby"))
+                        .then(signedInAs("Scooby Doo")),
+
+                scenario("BHV-008", "Logout shows the exit screen and ends the session")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.identity().logout())
+                        .then(landedOn(Screen.EXIT))
+                        .and(notSignedIn())
+                        .and(stillAnonymous()),
+
+                scenario("BHV-009", "Registration step one requires every field")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().register(Registration.of("", "", "", "")))
+                        .then(landedOn(Screen.REGISTER))
+                        .and(fieldErrorsExactly(
+                                new FieldError(Field.FIRST_NAME, "First Name is a required field"),
+                                new FieldError(Field.LAST_NAME, "Last Name is a required field"),
+                                new FieldError(Field.USERNAME, "Username is a required field"))),
+
+                scenario("BHV-009", "A username shorter than five characters is refused")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().register(Registration.of("abc", "A", "B", "secret1")))
+                        .then(landedOn(Screen.REGISTER))
+                        .and(fieldErrorsExactly(new FieldError(Field.USERNAME, "Username must be at least 5 characters long"))),
+
+                scenario("BHV-010", "A taken username is refused on step one")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().register(Registration.of("scooby", "A", "B", "secret1")))
+                        .then(landedOn(Screen.REGISTER))
+                        .and(fieldErrorsExactly(new FieldError(Field.USERNAME, "The Username 'scooby' is already taken.")))
+                        .and(that("still on step one", (Outcome o) -> !o.inputs().contains(Field.PASSWORD))),
+
+                scenario("BHV-011", "Passwords that don't match are refused")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().register(new Registration("newbie", "New", "Bie", "secret1", "secret2")))
+                        .then(landedOn(Screen.REGISTER))
+                        .and(fieldErrorsExactly(new FieldError(Field.CONFIRM_PASSWORD, "The Passwords entered did not match."))),
+
+                scenario("BHV-011", "Passwords shorter than five characters are refused")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().register(Registration.of("newbie", "New", "Bie", "abc")))
+                        .then(landedOn(Screen.REGISTER))
+                        .and(fieldErrorsExactly(
+                                new FieldError(Field.CONFIRM_PASSWORD, "Confirm Password must be at least 5 characters long"),
+                                new FieldError(Field.PASSWORD, "Password must be at least 5 characters long"))),
+
+                scenario("BHV-012", "Registering signs the new user in on the bug list with a welcome")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().register(NEWBIE))
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(signedInAs("New Bie"))
+                        .and(message("Thank you for registering, New. Your account has been created with username 'newbie'.")),
+
+                scenario("BHV-012", "A registered user can log in again with their password")
+                        .given(goldenSeed())
+                        .when(c -> {
+                            c.identity().register(NEWBIE);
+                            c.identity().logout();
+                            return c.identity().login("newbie", "secret1");
+                        })
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(signedInAs("New Bie")),
+
+                scenario("BHV-013", "Step-one details are kept through step two")
+                        .given(goldenSeed())
+                        .when(c -> {
+                            c.identity().register(NEWBIE);
+                            return c.admin().people();
+                        })
+                        .then(that("newbie is listed as New Bie", (List<PersonRow> people) -> people.stream()
+                                .anyMatch(p -> p.username().equals("newbie") && p.firstName().equals("New")
+                                        && p.lastName().equals("Bie")))),
+
+                scenario("BHV-014", "A person added on the admin page can't log in: server error")
+                        .knownLegacyDefect("BUG-009")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.admin().addPerson(new PersonRow("nopass", "No", "Pass", "no@pass.tv"));
+                            c.identity().logout();
+                            return c.identity().login("nopass", "anything");
+                        })
+                        .then(landedOn(Screen.ERROR)),
+
+                scenario("BHV-015", "A bug form posted without _sourcePage and with errors gets Stripes' error report")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.malformed().saveBugWithoutSourcePage(BugForm.edit(1).shortDescription("")))
+                        .then(landedOn(Screen.ERROR))
+                        .and(bugUnchanged(1)));
+    }
+}

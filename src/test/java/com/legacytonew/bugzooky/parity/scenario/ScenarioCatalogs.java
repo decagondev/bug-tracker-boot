@@ -3,13 +3,15 @@ package com.legacytonew.bugzooky.parity.scenario;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.legacytonew.bugzooky.parity.scenarios.IdentityScenarios;
+
 /**
- * Every catalogue {@code ParityTest} runs. Empty until the golden scenarios arrive
- * (W1.S8 identity and access, W1.S9 bugs and attachments, W1.S10 the rest).
+ * Every catalogue {@code ParityTest} runs: identity and access (W1.S8); bugs and attachments
+ * (W1.S9) and the rest (W1.S10) follow.
  */
 public final class ScenarioCatalogs {
 
-    private static final List<ScenarioCatalog> CATALOGS = List.of();
+    private static final List<ScenarioCatalog> CATALOGS = List.of(new IdentityScenarios());
 
     private ScenarioCatalogs() {
     }

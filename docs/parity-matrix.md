@@ -28,21 +28,21 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-001 | Auth | Any non-`@Public` page without a session redirects to `Login.action?targetUrl=<original path and query>` | Preserve | S2 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-002 | Login | Login page shows username and password fields, focus on username; hidden `targetUrl` carried through | Preserve | S1 | ⬜ | ⬜ | ➖ | ⬜ |
-| BHV-003 | Login | Blank username or password fails validation (required). **Legacy defect: no message is displayed** (BUG-008) | DEV-001 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-004 | Login | Unknown username fails with "The Username '…' does not exist…". **Message not displayed** (BUG-008) | DEV-001 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-005 | Login | Wrong password fails with "…does not match the Password on file". **Message not displayed** (BUG-008) | DEV-001 | S3 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-006 | Login | Success stores the user in the session and redirects to `targetUrl` if present, else to the bug list. `targetUrl` is context-relative: an absolute URL produces a broken local redirect, not an off-site one | Preserve (validation added by DEV-004) | S4 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link | Preserve | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
-| BHV-008 | Logout | Logout invalidates the session and shows the Exit page (forward, not redirect); the next protected request goes to login | Preserve | S10 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-009 | Register | Step 1: username (required, 5–20), first and last name (required, ≤ 50); "Next" | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-010 | Register | Taken username fails on step 1 with "The Username '…' is already taken." (*to characterize: shown via field errors*) | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-011 | Register | Step 2: password and confirm (required, 5–20); mismatch → "The Passwords entered did not match." | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-012 | Register | Success creates the person, logs them in, redirects to the bug list with "Thank you for registering, {first}. Your account has been created with username '{username}'." | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-013 | Register | Step-1 values are carried to step 2 by the wizard (Stripes `@Wizard`, encrypted hidden fields) | Preserve outcome (mechanism may change) | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
-| BHV-014 | Login | A person created on the admin page has no password; logging in as them fails with HTTP 500 (BUG-009, *to characterize*) | DEV-009 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-015 | Robustness | A form post missing Stripes' `_sourcePage` and with validation errors returns HTTP 500 (RISK-005) | DEV-010 | ➖ | ⬜ | ⬜ | ➖ | ➖ |
+| BHV-001 | Auth | Any non-`@Public` page without a session redirects to `Login.action?targetUrl=<original path and query>` | Preserve | S2 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-002 | Login | Login page shows username and password fields, focus on username; hidden `targetUrl` carried through | Preserve | S1 | ⬜ | ✅ | ➖ | ⬜ |
+| BHV-003 | Login | Blank username or password fails validation (required). **Legacy defect: no message is displayed** (BUG-008) | DEV-001 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-004 | Login | Unknown username fails with "The Username '…' does not exist…". **Message not displayed** (BUG-008) | DEV-001 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-005 | Login | Wrong password fails with "…does not match the Password on file". **Message not displayed** (BUG-008) | DEV-001 | S3 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-006 | Login | Success stores the user in the session and redirects to `targetUrl` if present, else to the bug list. `targetUrl` is context-relative: an absolute URL produces a broken local redirect, not an off-site one | Preserve (validation added by DEV-004) | S4 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link | Preserve | ➖ | ⬜ | ✅ | ➖ | ⬜ |
+| BHV-008 | Logout | Logout invalidates the session and shows the Exit page (forward, not redirect); the next protected request goes to login | Preserve | S10 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-009 | Register | Step 1: username (required, 5–20), first and last name (required, ≤ 50); "Next" | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-010 | Register | Taken username fails on step 1 with "The Username '…' is already taken.", shown next to the username field (confirmed W1.S8) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-011 | Register | Step 2: password and confirm (required, 5–20); mismatch → "The Passwords entered did not match." in the error list, flagged on Confirm Password | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-012 | Register | Success creates the person, logs them in, redirects to the bug list with "Thank you for registering, {first}. Your account has been created with username '{username}'." | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-013 | Register | Step-1 values are carried to step 2 by the wizard (Stripes `@Wizard`, encrypted hidden fields) | Preserve outcome (mechanism may change) | ➖ | ⬜ | ✅ | ➖ | ⬜ |
+| BHV-014 | Login | A person created on the admin page has no password; logging in as them fails with HTTP 500 (BUG-009, confirmed W1.S8: `NullPointerException` in `LoginActionBean.login`) | DEV-009 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-015 | Robustness | A bug-form post missing Stripes' `_sourcePage` and with validation errors returns Stripes' "validation error report" developer page (HTTP 200, corrected W1.S8; RISK-005) | DEV-010 | ➖ | ⬜ | ✅ | ➖ | ➖ |
 
 ### Bug list
 
@@ -125,7 +125,7 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-007 | BHV-022 | API returns 404 for an unknown bug ID (UI keeps its add-form behaviour until W8) | REST semantics | W6.S3 | Proposed |
 | DEV-008 | BHV-027 | "Save and Add Another" opens a blank form | Label promises a new bug; current behaviour may be a legacy bug | W8.S2 | Under review |
 | DEV-009 | BHV-014, 039 | Admin "new person" requires a password; login never 500s on a missing password | Legacy defect BUG-009 | W3.S10 | Proposed |
-| DEV-010 | BHV-015 | Malformed form posts return 400 with a message, not 500 | Robustness; RISK-005 | W3.S2 | Proposed |
+| DEV-010 | BHV-015 | Malformed form posts return 400 with a message, not a 500 or Stripes' developer page | Robustness; RISK-005 | W3.S2 | Proposed |
 | DEV-011 | BHV-048 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from every legacy URL | Readable URLs; bookmarks keep working | W4.S6 | Proposed |
 | DEV-012 | BHV-050 | Send download names per RFC 6266 (`filename=` ASCII fallback plus `filename*=UTF-8''…`), so every name survives | Non-English file names are common; today the browser gets no name at all | W3.S7 | Proposed |
 

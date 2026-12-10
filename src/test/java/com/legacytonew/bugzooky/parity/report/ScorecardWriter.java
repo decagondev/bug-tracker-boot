@@ -45,17 +45,18 @@ public final class ScorecardWriter {
         StringBuilder md = new StringBuilder();
         md.append("# Parity scorecard\n\n");
         md.append("Generated ").append(s.generatedAt()).append(" from `docs/parity-matrix.md` and the scenario catalogue.\n\n");
-        md.append("✅ pass · ❌ fail · ⚖️ approved deviation (not scored) · ⬜ not covered\n\n");
+        md.append("✅ pass · ❌ fail · ⚖️ approved deviation (not scored) · ⬜ not covered · ➖ not applicable\n\n");
 
         md.append("## Summary\n\n");
         if (s.drivers().isEmpty()) {
             md.append("No drivers are active yet, so every behaviour is ⬜ not covered.\n\n");
         } else {
-            md.append("| Driver | Parity score | ✅ | ❌ | ⚖️ | ⬜ | Scenarios run |\n|---|---|---|---|---|---|---|\n");
+            md.append("| Driver | Parity score | ✅ | ❌ | ⚖️ | ⬜ | ➖ | Scenarios run |\n|---|---|---|---|---|---|---|---|\n");
             for (Scorecard.DriverSummary d : s.summaries()) {
                 md.append("| ").append(d.driver()).append(" | ").append(percent(d.score())).append(" | ")
                         .append(d.passed()).append(" | ").append(d.failed()).append(" | ").append(d.deviations())
-                        .append(" | ").append(d.notCovered()).append(" | ").append(d.scenariosRun()).append(" / ")
+                        .append(" | ").append(d.notCovered()).append(" | ").append(d.notApplicable()).append(" | ")
+                        .append(d.scenariosRun()).append(" / ")
                         .append(d.scenariosTotal()).append(" |\n");
             }
             md.append('\n');

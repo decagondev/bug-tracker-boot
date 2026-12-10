@@ -67,6 +67,20 @@
             <artifactId>commons-fileupload</artifactId>
             <version>1.5</version>
         </dependency>
+        <!-- JavaMail, as the original Stripes examples build ships it (stripes/examples/pom.xml).
+             Stripes' EmailTypeConverter needs javax.mail.internet; without it every save of the
+             admin people form failed with NoClassDefFoundError (BUG-021). -->
+        <dependency>
+            <groupId>javax.mail</groupId>
+            <artifactId>mail</artifactId>
+            <version>1.4.7</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>javax.activation</groupId>
+                    <artifactId>activation</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
