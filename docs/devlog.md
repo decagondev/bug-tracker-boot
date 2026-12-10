@@ -46,6 +46,33 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Screenshot gallery on the docs site
+
+- **Wave / slice:** W0.S12 — Screenshot gallery
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `docs/gallery.md` lists screenshots (Slice, Date, Image, App version, Shows), with images in
+    `docs/gallery/`.
+  - The docs site gets a **Gallery** page with shots grouped by wave and a full-size view on click,
+    plus thumbnails on each devlog entry whose slice took them. The home page links to it, and the
+    deploy build bakes `gallery.md` in and copies the images.
+  - Seeded with four "before" shots of the legacy UI (login, bug list, edit bug, admin), taken with
+    seed data.
+  - Definition of Done and the slice loop: a slice that changes anything visible adds a shot.
+- **Why this way:** You asked for a gallery to follow along with. It's a markdown list like every other
+  living doc, so it stays reviewable in git and the site needs no new parsing rules. The legacy shots
+  matter most: they're the visual baseline for the Thymeleaf (W3) and React (W8) versions.
+- **Learned:** The browser pane captures at its own size (728×455), not the emulated 1280×800. That's
+  fine for now; sharper, automated captures belong with Playwright (W7.S6).
+- **Bugs:** none
+- **Verified by:** Gallery page shows 4 shots under Wave 0; clicking opens the full-size view, and
+  Escape closes it. This entry shows 4 thumbnails. The deployed build (served alone on 8001) shows the
+  same images. No overflow, no console errors.
+- **Docs site:** Home: 15/94 slices, Wave 0 at 12/12, this entry on top, Gallery card. Plan: W0.S12
+  Done. No console errors.
+- **Next:** W1.S4 — golden seed dataset, attachment fixtures and the normalizer.
+
 ### 2026-12-10 — The docs site can be deployed
 
 - **Wave / slice:** W0.S11 — Deployable docs site

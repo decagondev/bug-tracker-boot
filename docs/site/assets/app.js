@@ -13,7 +13,8 @@
     bugs: '../bugs-and-mitigations.md',
     guide: '../README.md',
     parity: '../parity-matrix.md',
-    strategy: '../quality-strategy.md'
+    strategy: '../quality-strategy.md',
+    gallery: '../gallery.md'
   };
   var LAYERS = ['Smoke', 'Golden', 'HTML', 'API', 'SPA'];
   var docs = {};
@@ -114,6 +115,63 @@
         status: field(e.fields, 'Status'),
         text: e.heading + '\n' + e.lines.join('\n')
       };
+    });
+  }
+
+  // Image paths in gallery.md are relative to docs/ ("gallery/x.jpg"). The dev site lives in
+  // docs/site/, so it needs "../"; a deployed build (content.js) has gallery/ beside index.html.
+  function imageUrl(path) {
+    return (window.BZ_DOCS ? '' : '../') + path.replace(/^\.?\//, '');
+  }
+
+  function parseGallery(src) {
+    return entries(src, /^Shots$/i).map(function (e) {
+      var sliceText = field(e.fields, 'Slice');
+      var sm = sliceText.match(/W(\d+)\.S\d+/);
+      return {
+        title: e.heading,
+        slice: sm ? sm[0] : '',
+        wave: sm ? +sm[1] : null,
+        date: field(e.fields, 'Date'),
+        image: field(e.fields, 'Image').replace(/`/g, '').trim(),
+        version: field(e.fields, 'App version'),
+        shows: field(e.fields, 'Shows'),
+        text: e.heading + '\n' + e.lines.join('\n')
+      };
+    }).filter(function (s) { return s.image; });
+  }
+
+  function shotFigure(s, small) {
+    return '<figure class="shot' + (small ? ' small' : '') + '">' +
+      '<button class="shot-open" data-full="' + esc(imageUrl(s.image)) + '" data-caption="' + esc(s.title) + '" ' +
+      'aria-label="Open screenshot: ' + esc(s.title) + '">' +
+      '<img src="' + esc(imageUrl(s.image)) + '" alt="' + esc(s.title) + '" loading="lazy"></button>' +
+      '<figcaption><strong>' + esc(s.title) + '</strong>' +
+      (small ? '' : '<span class="shot-meta">' + (s.slice ? md.inline(s.slice) + ' · ' : '') + esc(s.date) + '</span>' +
+        (s.shows ? '<span class="shot-shows">' + md.inline(s.shows) + '</span>' : '') +
+        (s.version ? '<span class="shot-meta">App: ' + md.inline(s.version) + '</span>' : '')) +
+      '</figcaption></figure>';
+  }
+
+  /** Clicking a screenshot opens it full size; Escape, a click or the button closes it. */
+  function wireLightbox(root) {
+    root.querySelectorAll('.shot-open').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var box = document.createElement('div');
+        box.className = 'lightbox';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
+        box.setAttribute('aria-label', btn.getAttribute('data-caption'));
+        box.innerHTML = '<figure><img src="' + esc(btn.getAttribute('data-full')) + '" alt="' + esc(btn.getAttribute('data-caption')) + '">' +
+          '<figcaption>' + esc(btn.getAttribute('data-caption')) + '</figcaption></figure>' +
+          '<button class="icon-btn lightbox-close" aria-label="Close">✕</button>';
+        function close() { box.remove(); document.removeEventListener('keydown', onKey); btn.focus(); }
+        function onKey(ev) { if (ev.key === 'Escape') close(); }
+        box.addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(box);
+        box.querySelector('.lightbox-close').focus();
+      });
     });
   }
 
@@ -276,6 +334,7 @@
           card('#/plan', 'Plan', 'PRD: epics, features, user stories, and every wave broken into commit-sized slices.') +
           card('#/quality', 'Quality & Parity', 'The golden behaviour inventory, test coverage per layer, deviations, and guardrails.') +
           card('#/devlog', 'Devlog', 'What changed in each slice, why we did it that way, and what we learned.') +
+          card('#/gallery', 'Gallery', 'Screenshots slice by slice: the legacy screens first, then each new UI as it lands.') +
           card('#/bugs', 'Bugs & Mitigations', 'Every error, environment problem and legacy risk, with root cause and fix.') +
           card('#/guide', 'How we work', 'The slice loop, commit conventions, and how to run the app and this site.') +
         '</div></section>' +
@@ -342,7 +401,35 @@
       '<header><time>' + esc(e.date) + '</time><h3>' + md.inline(e.title) + '</h3>' +
       '<div class="entry-meta">' + (e.slice ? '<span class="pill">' + md.inline(e.slice) + '</span>' : '') +
       (e.status ? badge(e.status) : '') + '</div></header>' +
-      fieldGrid(e.fields, skip) + '</article>';
+      fieldGrid(e.fields, skip) + (compact ? '' : shotsFor(e.slice)) + '</article>';
+  }
+
+  /** Thumbnails of the gallery shots taken in this devlog entry's slice. */
+  function shotsFor(sliceText) {
+    var m = String(sliceText).match(/W\d+\.S\d+/);
+    if (!m) return '';
+    var shots = model.gallery.filter(function (s) { return s.slice === m[0]; });
+    if (!shots.length) return '';
+    return '<div class="entry-shots"><span class="muted">Screenshots</span><div class="shots-row">' +
+      shots.map(function (s) { return shotFigure(s, true); }).join('') + '</div></div>';
+  }
+
+  function viewGallery() {
+    var shots = model.gallery;
+    var waves = [];
+    shots.forEach(function (s) { var w = s.wave == null ? 'Other' : s.wave; if (waves.indexOf(w) === -1) waves.push(w); });
+    main.innerHTML = '' +
+      '<header class="page-head"><p class="eyebrow">Living document</p><h1>Gallery</h1>' +
+      '<div class="prose">' + md.render(intro(docs.gallery)) + '</div></header>' +
+      '<details class="howto"><summary>How to add a screenshot</summary><div class="prose">' +
+        md.render(sectionRange(docs.gallery, /^## How to add/, /^## Shots/)) + '</div></details>' +
+      (shots.length ? waves.map(function (w) {
+        var inWave = shots.filter(function (s) { return (s.wave == null ? 'Other' : s.wave) === w; });
+        return '<section class="gallery-wave"><h2>' + (w === 'Other' ? 'Other' : 'Wave ' + w) +
+          ' <span class="muted">(' + inWave.length + ')</span></h2><div class="gallery-grid">' +
+          inWave.map(function (s) { return shotFigure(s, false); }).join('') + '</div></section>';
+      }).join('') : '<p class="empty">No screenshots yet.</p>');
+    wireLightbox(main);
   }
 
   function viewDevlog() {
@@ -361,6 +448,7 @@
       var items = model.devlog.filter(function (e) { return !term || e.text.toLowerCase().indexOf(term) !== -1; });
       list.innerHTML = items.map(function (e) { return devlogCard(e, false); }).join('') || '<p class="empty">No entries match.</p>';
       document.getElementById('count').textContent = items.length + ' of ' + model.devlog.length + ' entries';
+      wireLightbox(list);
     }
     q.addEventListener('input', draw);
     draw();
@@ -582,13 +670,14 @@
       a.classList.toggle('active', a.getAttribute('data-route') === page);
     });
     document.getElementById('nav').classList.remove('open');
-    var titles = { '': 'Home', plan: 'Plan', devlog: 'Devlog', bugs: 'Bugs & Mitigations', guide: 'How we work', quality: 'Quality & Parity' };
+    var titles = { '': 'Home', plan: 'Plan', devlog: 'Devlog', bugs: 'Bugs & Mitigations', guide: 'How we work', quality: 'Quality & Parity', gallery: 'Gallery' };
     document.title = (titles[page] || 'Home') + ' · Bugzooky Modernization';
     if (page === 'plan') viewPlan(target);
     else if (page === 'quality') viewQuality(target);
     else if (page === 'devlog') viewDevlog();
     else if (page === 'bugs') viewBugs(target);
     else if (page === 'guide') viewGuide();
+    else if (page === 'gallery') viewGallery();
     else viewHome();
     renderDiagrams(false);
   }
@@ -630,6 +719,7 @@
       model.devlog = parseDevlog(docs.devlog);
       model.bugs = parseBugs(docs.bugs);
       model.parity = parseParity(docs.parity);
+      model.gallery = parseGallery(docs.gallery);
       var updated = docs.prd.match(/\*\*Last updated\*\*\s*\|\s*([^|]+)\|/);
       if (updated) document.getElementById('footer-updated').textContent = 'Plan last updated ' + updated[1].trim();
     });

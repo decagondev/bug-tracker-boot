@@ -10,6 +10,7 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
 | [bugs-and-mitigations.md](bugs-and-mitigations.md) | Every bug, environment problem and legacy risk, and what we did about it | Whenever something breaks or a risk is spotted |
 | [parity-matrix.md](parity-matrix.md) | Golden behaviour inventory (`BHV-nnn`) with test coverage per layer, plus the deviation ledger (`DEV-nnn`) | A behaviour is discovered, coverage changes, or a deviation is proposed or approved |
 | [quality-strategy.md](quality-strategy.md) | Smoke, regression, golden sets, parity eval harness, guardrails | When the strategy itself changes |
+| [gallery.md](gallery.md) + `gallery/` | Screenshots, slice by slice (the legacy "before" screens first) | A slice changes anything visible |
 | `site/` | Static HTML/CSS/JS docs site | Only when changing the site itself |
 
 ## The slice loop
@@ -32,6 +33,8 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
    - **Quality:** coverage cells and deviations match the parity matrix.
    - **Console:** no errors in the browser console.
    - **Diagrams:** any new or changed diagram is a Mermaid block and renders, in both themes.
+   - **Gallery:** if the slice changed anything visible, its screenshot is on the Gallery page and
+     as a thumbnail on its devlog entry (see `docs/gallery.md` for how to add one).
 
    Added a new kind of document or ID? Extend the site in the same commit. Changed anything in
    `docs/site/assets/`? Bump `?v=N` in `docs/site/index.html`. From W1.S12, the

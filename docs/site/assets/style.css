@@ -333,3 +333,22 @@ table.matrix td.cov-na { color: var(--muted); opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- gallery ---------- */
+.gallery-wave h2 { margin-top: 28px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.shot { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.shot-open { display: block; padding: 0; border: 0; background: var(--bg-2); cursor: zoom-in; }
+.shot-open img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+.shot figcaption { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.shot-meta { color: var(--muted); font-size: 12px; }
+.shot-shows { color: var(--text); }
+.entry-shots { margin-top: 12px; }
+.shots-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.shot.small { width: 180px; }
+.shot.small figcaption { padding: 6px 8px; font-size: 12px; }
+.lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.82); display: flex; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
+.lightbox figure { margin: 0; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.lightbox img { max-width: 100%; max-height: calc(100vh - 100px); border-radius: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+.lightbox figcaption { color: #fff; font-size: 14px; }
+.lightbox-close { position: absolute; top: 16px; right: 16px; }

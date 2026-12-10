@@ -170,6 +170,8 @@ Module rules, enforced by ArchUnit tests from W2.S1:
       render it in the same commit.
 - [ ] Every diagram is a `mermaid` code block and renders on the docs site. No ASCII or box-drawing
       art (GR-17). Plain file listings are not diagrams; architecture, flows and dependencies are.
+- [ ] If the slice changes anything a user can see (app pages, or later the React UI), a screenshot is
+      added to `docs/gallery.md` with this slice's ID, taken with seed data.
 - [ ] If anything in `docs/site/assets/` changed, the `?v=N` in `docs/site/index.html` is bumped
       (BUG-014).
 - [ ] Commit message: `W<n>.S<n>: <imperative summary>`, with no AI/assistant attribution or co-author
@@ -366,6 +368,7 @@ the repository and living docs exist.
 | W0.S9 | Process: docs-site check in the Definition of Done and slice loop; guardrail GR-17 planned | E10 / US-23 | ✅ Done |
 | W0.S10 | Diagrams as Mermaid: convert the ASCII diagrams, render Mermaid on the docs site, add the rule to the DoD and GR-17 | E10 / US-23 | ✅ Done |
 | W0.S11 | Deployable docs site: `scripts/BuildDocsSite.java` bakes the markdown into a self-contained `dist/docs-site/` | E10 / US-23 | ✅ Done |
+| W0.S12 | Screenshot gallery: `docs/gallery.md` + images, Gallery page and devlog thumbnails on the docs site, legacy "before" shots | E10 / US-23 | ✅ Done |
 
 ### Wave 1 — Safety net, parity harness and guardrails
 

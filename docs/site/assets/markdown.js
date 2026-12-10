@@ -13,7 +13,8 @@
     'bugs-and-mitigations.md': '#/bugs',
     'README.md': '#/guide',
     'parity-matrix.md': '#/quality',
-    'quality-strategy.md': '#/quality/strategy'
+    'quality-strategy.md': '#/quality/strategy',
+    'gallery.md': '#/gallery'
   };
 
   function esc(s) {

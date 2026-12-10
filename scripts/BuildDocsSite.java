@@ -36,6 +36,7 @@ public class BuildDocsSite {
         SOURCES.put("guide", "README.md");
         SOURCES.put("parity", "parity-matrix.md");
         SOURCES.put("strategy", "quality-strategy.md");
+        SOURCES.put("gallery", "gallery.md");
     }
 
     private static final String MARKER = "<script src=\"assets/markdown.js";
