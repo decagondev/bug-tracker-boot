@@ -51,6 +51,55 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-020 — The test form helper posted an extra newline in every textarea
+
+- **Status:** Fixed
+- **Severity:** Low (test tooling; the legacy app trims input, so no data changed)
+- **Found:** 2026-12-10 in W1.S7, by the driver contract (`formShowsEveryFieldAsTheUserSeesIt`)
+- **Symptom:** The long description read from the form started with a newline, and `StripesForm`
+  posted it back that way. A browser never does either.
+- **Root cause:** The JSPs write a line break straight after `<textarea>`. The HTML spec says a
+  browser drops it; jsoup's `wholeText()` keeps it.
+- **Mitigation:** `StripesForm.textareaValue` drops that one line break, and the driver and form
+  helper both use it. Real fix.
+- **Verified by:** The contract passes. Reverting the fix makes it fail.
+- **Regression test:** `DriverContract.formShowsEveryFieldAsTheUserSeesIt`
+- **Parity:** none
+- **Follow-up:** none
+
+### BUG-019 — Dates are formatted in the server's locale, not the user's
+
+- **Status:** Open (legacy behaviour, preserved; tests pin the locale)
+- **Severity:** Medium (users see dates in whatever locale the server has; tests depended on the
+  machine)
+- **Found:** 2026-12-10 in W1.S7, reading the bug list in the new driver
+- **Symptom:**
+  - With any `Accept-Language` (en-US, en-GB, fr-FR, ja), the bug list on this machine showed
+    `10 Dec 2026` with `Content-Language: en-GB`.
+  - The same war started with `-Duser.country=US` showed `Dec 10, 2026` for every header, including
+    en-GB.
+  - With no header, both show `Date.toString()`.
+- **Root cause (likely, not yet traced in the Stripes source):** Stripes' default locale picker
+  only offers the locales configured with `LocalePicker.Locales`. Bugzooky configures none, so the
+  server's default locale is the only choice. Every request with a header is matched to it, and
+  Stripes sets it for JSTL formatting and as `Content-Language`. Why a request with no header gets
+  `Date.toString()` instead isn't explained yet. Same on `baseline/wave-0`.
+- **Mitigation:**
+  - `pom.xml` runs the test JVM in en-GB, the locale the baseline was characterized in, so results
+    don't depend on the machine.
+  - The driver reads dates in the locale the page declares.
+  - `DateFormatCharacterizationTest` pins the behaviour.
+  - BHV-049, which wrongly said the format followed the header, is corrected. The W1.S4 test that
+    compared en-US and en-GB passed only because both gave the same output; it now compares with and
+    without the header.
+- **Verified by:**
+  - Four headers on an en-GB server, and three on an en-US one.
+  - Pinning the test JVM to en-US makes `DateFormatCharacterizationTest` fail.
+- **Regression test:** `DateFormatCharacterizationTest`
+- **Parity:** BHV-049
+- **Follow-up:** Decide when Thymeleaf starts rendering dates (Wave 3): keep the server locale
+  (parity), or propose a deviation to format in the user's locale.
+
 ### BUG-018 — Every class we add shows up in the legacy pages' "view source" menu
 
 - **Status:** Fixed

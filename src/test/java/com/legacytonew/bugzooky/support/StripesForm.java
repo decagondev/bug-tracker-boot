@@ -64,7 +64,7 @@ public final class StripesForm {
                     }
                     break;
                 case "textarea":
-                    fields.add(new SimpleEntry<>(name, e.wholeText()));
+                    fields.add(new SimpleEntry<>(name, textareaValue(e)));
                     break;
                 default:
                     String type = e.attr("type").toLowerCase();
@@ -79,6 +79,14 @@ public final class StripesForm {
                     }
             }
         }
+    }
+
+    /**
+     * A textarea's value as a browser sees it: the HTML spec drops one line break right after the
+     * opening tag, and the legacy JSPs always write one there.
+     */
+    public static String textareaValue(Element textarea) {
+        return textarea.wholeText().replaceFirst("^\\r?\\n", "");
     }
 
     /** Sets a field to one value, replacing whatever the page rendered (adds it if absent). */

@@ -1,0 +1,229 @@
+package com.legacytonew.bugzooky.parity.driver.html;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+import com.legacytonew.bugzooky.parity.driver.AdminDriver;
+import com.legacytonew.bugzooky.parity.driver.AttachmentDriver;
+import com.legacytonew.bugzooky.parity.driver.AttachmentInfo;
+import com.legacytonew.bugzooky.parity.driver.BugDriver;
+import com.legacytonew.bugzooky.parity.driver.BugForm;
+import com.legacytonew.bugzooky.parity.driver.BugRow;
+import com.legacytonew.bugzooky.parity.driver.Download;
+import com.legacytonew.bugzooky.parity.driver.Field;
+import com.legacytonew.bugzooky.parity.driver.IdentityDriver;
+import com.legacytonew.bugzooky.parity.driver.Outcome;
+import com.legacytonew.bugzooky.parity.driver.PersonRow;
+import com.legacytonew.bugzooky.parity.driver.Screen;
+import com.legacytonew.bugzooky.support.Page;
+import com.legacytonew.bugzooky.support.StripesForm;
+import com.legacytonew.bugzooky.support.WebClient;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Node;
+import org.jsoup.nodes.TextNode;
+
+/** One browser session against the legacy pages; implements every capability port. */
+final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver {
+
+    private static final Map<Screen, String> URLS = Map.of(
+            Screen.LOGIN, "/bugzooky/Login.action",
+            Screen.REGISTER, "/bugzooky/Register.action",
+            Screen.BUG_LIST, "/bugzooky/BugList.action",
+            Screen.BUG_FORM, "/bugzooky/SingleBug.action",
+            Screen.BULK_FORM, "/bugzooky/MultiBug.action",
+            Screen.ADMIN, "/bugzooky/AdministerComponents.action");
+
+    private static final Pattern ATTACHMENT = Pattern.compile("(.*) \\((\\d+) bytes\\) -\\s*$", Pattern.DOTALL);
+    private static final Pattern FILENAME = Pattern.compile("filename=\"([^\"]*)\"");
+
+    private final WebClient web;
+
+    LegacyHtmlSession(WebClient web) {
+        this.web = web;
+    }
+
+    // --- IdentityDriver ---
+
+    @Override
+    public Outcome login(String username, String password) {
+        Page result = on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN))).formFor("Login.action")
+                .set("username", username).set("password", password).submit("login");
+        return LegacyPages.outcome(web.follow(result));
+    }
+
+    @Override
+    public Outcome logout() {
+        return LegacyPages.outcome(web.follow(web.get("/bugzooky/Logout.action")));
+    }
+
+    @Override
+    public Outcome open(Screen screen) {
+        String url = URLS.get(screen);
+        if (url == null) {
+            throw new IllegalArgumentException("No page opens " + screen + " directly");
+        }
+        return LegacyPages.outcome(web.follow(web.get(url)));
+    }
+
+    // --- BugDriver ---
+
+    @Override
+    public List<BugRow> list() {
+        Page page = on(Screen.BUG_LIST, web.get(URLS.get(Screen.BUG_LIST)));
+        List<BugRow> rows = new ArrayList<>();
+        for (Element tr : page.doc().select("table.display tr.even, table.display tr.odd")) {
+            // Text as stored: whole text, so the double spaces in the seed survive (a browser would
+            // collapse them on screen; the REST and browser drivers report the stored text too).
+            List<String> c = tr.select("td:not(:has(input))").stream().map(Element::wholeText).collect(Collectors.toList());
+            rows.add(new BugRow(Integer.parseInt(c.get(0)), LegacyPages.date(c.get(1), page), c.get(2), c.get(3),
+                    c.get(4), c.get(5), c.get(6)));
+        }
+        return rows;
+    }
+
+    @Override
+    public BugForm open(int bugId) {
+        Page page = bugForm(Optional.of(bugId));
+        Element form = page.doc().selectFirst("form[action*=SingleBug.action]");
+        BugForm shown = BugForm.edit(bugId);
+        for (Field field : List.of(Field.SHORT_DESCRIPTION, Field.LONG_DESCRIPTION, Field.COMPONENT, Field.OWNER,
+                Field.PRIORITY, Field.STATUS, Field.DUE_DATE, Field.PERCENT_COMPLETE)) {
+            shown = shown.with(field, shownValue(form, LegacyPages.bugFormName(field)));
+        }
+        return shown;
+    }
+
+    @Override
+    public Outcome save(BugForm form) {
+        Page page = bugForm(form.bugId());
+        StripesForm submit = page.formFor("SingleBug.action");
+        Element html = page.doc().selectFirst("form[action*=SingleBug.action]");
+        form.values().forEach((field, value) -> {
+            String name = LegacyPages.bugFormName(field);
+            submit.set(name, submittedValue(html, name, value));
+        });
+        return LegacyPages.outcome(web.follow(submit.submit("save")));
+    }
+
+    // --- AttachmentDriver ---
+
+    @Override
+    public Outcome attach(int bugId, String fileName, String contentType, byte[] content) {
+        StripesForm form = bugForm(Optional.of(bugId)).formFor("SingleBug.action")
+                .file("newAttachment", fileName, contentType, content);
+        return LegacyPages.outcome(web.follow(form.submit("save")));
+    }
+
+    @Override
+    public List<AttachmentInfo> attachments(int bugId) {
+        Element cell = bugForm(Optional.of(bugId)).doc().selectFirst("th:containsOwn(Attachments:) + td");
+        List<AttachmentInfo> found = new ArrayList<>();
+        StringBuilder text = new StringBuilder();
+        for (Node node : cell.childNodes()) {
+            if (node instanceof TextNode) {
+                text.append(((TextNode) node).getWholeText());
+            } else if (node instanceof Element && ((Element) node).tagName().equals("a")) {
+                Matcher m = ATTACHMENT.matcher(text.toString().strip());
+                if (!m.matches()) {
+                    throw new AssertionError("Unreadable attachment line '" + text.toString().strip() + "'");
+                }
+                String preview = ((Element) node).text().replaceFirst("\\.\\.\\.$", "");
+                found.add(new AttachmentInfo(m.group(1).strip(), Long.parseLong(m.group(2)), preview));
+                text.setLength(0);
+            } else if (node instanceof Element && ((Element) node).tagName().equals("br")) {
+                text.setLength(0);
+            }
+        }
+        return found;
+    }
+
+    @Override
+    public Download download(int bugId, int index) {
+        Page page = web.get("/attachment/" + bugId + "/" + index);
+        Optional<String> fileName = page.header("Content-Disposition").map(FILENAME::matcher)
+                .filter(Matcher::find).map(m -> m.group(1));
+        return new Download(page.status(), page.bytes(), page.header("Content-Type").orElse(""), fileName);
+    }
+
+    // --- AdminDriver ---
+
+    @Override
+    public List<PersonRow> people() {
+        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
+        return page.doc().select("input[type=hidden][name~=^people\\[\\d+\\]$]").stream()
+                .map(id -> id.attr("name"))
+                .map(p -> new PersonRow(value(page, p + ".username"), value(page, p + ".firstName"),
+                        value(page, p + ".lastName"), value(page, p + ".email")))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<String> components() {
+        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
+        return page.doc().select("input[type=hidden][name~=^components\\[\\d+\\]$]").stream()
+                .map(id -> value(page, id.attr("name") + ".name"))
+                .collect(Collectors.toList());
+    }
+
+    // --- helpers ---
+
+    private Page bugForm(Optional<Integer> bugId) {
+        String url = URLS.get(Screen.BUG_FORM) + bugId.map(id -> "?bug=" + id).orElse("");
+        return on(Screen.BUG_FORM, web.get(url));
+    }
+
+    /** Fails clearly when a step lands somewhere unexpected (logged out, error page...). */
+    private static Page on(Screen expected, Page page) {
+        Screen actual = LegacyPages.screen(page);
+        if (actual != expected) {
+            throw new AssertionError("Expected the " + expected + " page but got " + actual + ": " + page);
+        }
+        return page;
+    }
+
+    /** What the user sees in a field: text, the selected option's label, or the checked radio. */
+    private static String shownValue(Element form, String name) {
+        Element select = form.selectFirst("select[name=" + name + "]");
+        if (select != null) {
+            Element option = Optional.ofNullable(select.selectFirst("option[selected]")).orElse(select.selectFirst("option"));
+            return option == null ? "" : option.text();
+        }
+        Element textarea = form.selectFirst("textarea[name=" + name + "]");
+        if (textarea != null) {
+            return StripesForm.textareaValue(textarea);
+        }
+        Element checked = form.selectFirst("input[type=radio][name=" + name + "][checked]");
+        if (checked != null) {
+            return checked.attr("value");
+        }
+        if (!form.select("input[type=radio][name=" + name + "]").isEmpty()) {
+            return "";
+        }
+        Element input = form.selectFirst("input[name=" + name + "]");
+        if (input == null) {
+            throw new AssertionError("No field " + name + " on the bug form");
+        }
+        return input.attr("value");
+    }
+
+    /** What to post for a value the user chose: for a select, the value of the option with that label. */
+    private static String submittedValue(Element form, String name, String shown) {
+        Element select = form.selectFirst("select[name=" + name + "]");
+        if (select == null) {
+            return shown;
+        }
+        return select.select("option").stream().filter(o -> o.text().equals(shown)).findFirst()
+                .map(o -> o.hasAttr("value") ? o.attr("value") : o.text())
+                .orElseThrow(() -> new AssertionError("No option '" + shown + "' in " + name));
+    }
+
+    private static String value(Page page, String name) {
+        Element input = page.doc().selectFirst("input[name=\"" + name + "\"]");
+        return input == null ? "" : input.attr("value");
+    }
+}

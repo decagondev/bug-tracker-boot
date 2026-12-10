@@ -29,15 +29,13 @@ class NormalizerPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void theBugListNormalizesTheSameInEveryDateFormat() {
-        // en-US "Dec 10, 2026", en-GB "10 Dec 2026", no header: Date.toString() (BHV-049).
-        String us = normalizer.normalize(loggedIn("en-US").get("/bugzooky/BugList.action").body());
-        String gb = normalizer.normalize(loggedIn("en-GB").get("/bugzooky/BugList.action").body());
-        String none = normalizer.normalize(loggedIn(null).get("/bugzooky/BugList.action").body());
+    void theBugListNormalizesTheSameWithAndWithoutAcceptLanguage() {
+        // With the header: medium style in the server's locale; without: Date.toString() (BHV-049).
+        String withHeader = normalizer.normalize(loggedIn("en-US").get("/bugzooky/BugList.action").body());
+        String without = normalizer.normalize(loggedIn(null).get("/bugzooky/BugList.action").body());
 
-        assertThat(gb).isEqualTo(us);
-        assertThat(none).isEqualTo(us);
-        assertThat(us).contains("<td><DATE></td>");
+        assertThat(without).isEqualTo(withHeader);
+        assertThat(withHeader).contains("<td><DATE></td>");
     }
 
     @Test

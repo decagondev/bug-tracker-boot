@@ -107,7 +107,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-046 | Data | All data is in memory and resets on restart | DEV-006 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
 | BHV-047 | Security | Passwords stored and compared in plain text (RISK-001) | DEV-005 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
 | BHV-048 | URLs | Pages live at `/examples/bugzooky/*.action`; attachments at `/examples/attachment/{bug}/{index}` | Preserve until DEV-011 | S1 | ⬜ | ⬜ | ➖ | ➖ |
-| BHV-049 | Locale | Dates are formatted for the request's `Accept-Language`: en-US `Dec 10, 2026`, en-GB `10 Dec 2026` (`Sept` for September). With **no** `Accept-Language`, JSTL falls back to `Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`). Pinned by `NormalizerPageTest` (W1.S4); test clients send `en-US` by default | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-049 | Locale | Dates are formatted in the **server JVM's** default locale whenever the request sends any `Accept-Language`, whatever it asks for (BUG-019; corrected 2026-12-10 in W1.S7): an en-GB server prints `10 Dec 2026` (`Sept` for September) and declares `Content-Language: en-GB`; an en-US server prints `Dec 10, 2026`. With **no** `Accept-Language`, JSTL falls back to `Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`). Pinned by `DateFormatCharacterizationTest`; tests run the JVM in en-GB | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 ## Deviation ledger
 

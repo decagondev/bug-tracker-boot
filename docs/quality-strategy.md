@@ -65,8 +65,11 @@ state for every scenario. To keep runs deterministic:
   `AttachmentFixture` enum: `hello.txt`, `empty.txt` (0 bytes), `my résumé ü.txt` (Latin-1 name),
   `check ✓ 日本.txt` (name outside Latin-1, BUG-017), `pixel.png` (binary) and `large-300k.bin`
   (truncation check). `AttachmentFixtureTest` pins how each one uploads, lists and downloads.
-- **Locale:** test clients send `Accept-Language: en-US` like a browser, because without it JSTL
-  prints dates with `Date.toString()` (BHV-049) and parses typed dates with the server's locale.
+- **Locale:** test clients send an `Accept-Language` header like a browser, because without one JSTL
+  prints dates with `Date.toString()` (BHV-049). With one, the pages use the **server JVM's** default
+  locale, whatever the header asks for (BUG-019). So `pom.xml` pins the test JVM to en-GB
+  (`-Duser.language=en -Duser.country=GB`), the locale the baseline was characterized in: the tests give
+  the same results on a US-locale CI runner. Typed dates are parsed in that locale too.
 
 ### G3 — Golden master HTTP snapshots
 
@@ -95,12 +98,14 @@ Recorded once from the baseline (W1.S11) and replayed against every later build:
   Stripes' encrypted `_sourcePage`/`__fp` values (either attribute order, and in form bodies),
   Stripes-generated element ids (`stripes-<ID>`), CSRF tokens (from W4), and volatile headers
   (`Date`, `Content-Length`, …). Dates are recognised in every format the app emits:
-  `Date.toString()`, en-US medium and en-GB medium. A date the app generated (today or yesterday)
+  `Date.toString()`, en-GB medium and en-US medium (what a server in a US locale prints). A date the app generated (today or yesterday)
   becomes `<DATE>`; any other date becomes ISO `yyyy-MM-dd`, so a due date still compares, and equal
   across locales. Scenarios therefore use dates far from today. `NormalizerTest` has a case per
-  format; `NormalizerPageTest` proves two sessions and three locales normalize to the same page.
+  format; `NormalizerPageTest` proves two sessions, and pages with and without `Accept-Language`,
+  normalize to the same page.
 - Proof it works: the six main pages of `baseline/wave-0` and HEAD, in en-US, en-GB and with no
-  `Accept-Language`, are 0/18 identical raw and 18/18 identical normalized (W1.S4).
+  `Accept-Language`, are 0/18 identical raw and 18/18 identical normalized (W1.S4). (Both headers in
+  fact got the server's en-GB format, BUG-019, found in W1.S7.)
 - The legacy "view source" menu on every page must list exactly the baseline's files
   (`golden/source-viewer-files.txt`, `SourceViewerMenuTest`), so classes added during the migration
   don't change legacy pages (BUG-018).
@@ -172,6 +177,40 @@ scenarios; they test the harness itself, without any web app.
 | Liskov substitution | Every driver passes the same driver contract tests (W1.S7), so the scenario results are comparable. |
 | Interface segregation | Capability-sized ports: a driver implements only the ports it supports. A scenario that needs a missing port (or a method that throws `NotCovered`) is reported as *not covered*, not as a failure. |
 | Dependency inversion | Scenarios depend only on the ports and on neutral observations (`Outcome`, `BugRow`, `FieldError`, `Download`). |
+
+### 4.1.1 The legacy HTML driver and the driver contract (W1.S7)
+
+`parity/driver/html/LegacyHtmlDriver` implements all four ports over the legacy pages, like a browser:
+real forms with Stripes' hidden fields, cookies, redirects followed. The Thymeleaf pages keep the same
+URLs and field names, so the same driver checks Waves 3–5.
+
+- **Screens** are recognised by the page title (`Bugzooky - Bug List` → `BUG_LIST`), or by status
+  (404 → `NOT_FOUND`, 5xx → `ERROR`). An unknown page fails the scenario rather than guessing.
+- **Errors**: each item in Stripes' error list is tied to the field whose label it names, using the
+  page's own `<label for>` texts; anything else goes to `Outcome.messages`.
+- **Text is reported as stored**: whole cell text, so the seed's double spaces survive. A textarea
+  drops the one line break the HTML spec ignores. The REST and browser drivers must report stored
+  text too (the browser driver reads `textContent`, not `innerText`).
+- **Dates** are read in the locale the page declares (`Content-Language`), or as `Date.toString()`.
+- **Choices** (component, owner, priority, status) are made by the label the user sees, and the
+  driver posts the matching option's value.
+
+`DriverContract` holds the rules every driver must pass so results compare across implementations:
+
+- sessions start anonymous and independent;
+- logout ends the session;
+- openable screens are recognised;
+- the list and the form read every seed field;
+- a save changes only the fields it sets;
+- choices are made by label;
+- a new bug gets the next ID;
+- rejected saves report errors on neutral fields;
+- reset restores the seed;
+- attachments round-trip;
+- admin lists the seed people and components.
+
+`LegacyHtmlDriverContractTest` runs it on the embedded app, and the read-only checks also passed
+against `baseline/wave-0`.
 
 ### 4.2 Scenarios
 

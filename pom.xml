@@ -89,6 +89,14 @@
             <!-- Carried over from the original examples build: Bugzooky's "view source" footer
                  (ViewResourceActionBean) lists and shows .java files from /WEB-INF/src. -->
             <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- BUG-019: the legacy pages format dates in the server JVM's default locale, so
+                         tests pin it to the locale the baseline was characterized in (en-GB). -->
+                    <argLine>-Duser.language=en -Duser.country=GB</argLine>
+                </configuration>
+            </plugin>
+            <plugin>
                 <artifactId>maven-antrun-plugin</artifactId>
                 <executions>
                     <execution>

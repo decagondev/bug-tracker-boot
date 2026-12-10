@@ -137,14 +137,17 @@ Shared test data lives in `src/test/resources/golden/`: `seed.json` is the exact
 `GoldenSeed.load()` instead of repeating literals), and `files/` holds the attachment fixtures listed in
 the `AttachmentFixture` enum. Compare pages with `Normalizer.standard()`, which masks session ids,
 Stripes' encrypted fields and generated dates. The test client sends `Accept-Language: en-US`, like a
-browser; without it, dates come out as `Date.toString()` (BHV-049).
+browser; without it, dates come out as `Date.toString()` (BHV-049). The pages then use the server
+JVM's locale, not the header's (BUG-019), so `pom.xml` runs the tests in en-GB. In an IDE, add
+`-Duser.language=en -Duser.country=GB` to the test run's VM options.
 
 ### Parity harness
 
 `ParityTest` runs every scenario (`parity/scenario/ScenarioCatalogs`) against every driver
 (`parity/driver/ActiveDrivers`) and writes the scorecard to `target/parity/scorecard.md` and `.json`.
 To add scenarios, write a `ScenarioCatalog` for a feature area and list it in `ScenarioCatalogs`; cite
-the behaviour ids from the parity matrix. The harness design is in quality-strategy §4.
+the behaviour ids from the parity matrix. A new driver implements the ports it supports, gets a
+`DriverContract` subclass (see `LegacyHtmlDriverContractTest`), and is added to `ActiveDrivers`. The harness design is in quality-strategy §4.
 
 ### Smoke checks
 

@@ -46,6 +46,57 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — The legacy HTML driver and the driver contract
+
+- **Wave / slice:** W1.S7 — `LegacyHtmlDriver` + driver contract tests
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`LegacyHtmlDriver`** implements all four ports over the legacy pages, like a browser. It:
+    - recognises screens by page title;
+    - ties Stripes errors to fields through the page's own labels;
+    - reads dates in the page's declared locale;
+    - chooses options by their visible label;
+    - round-trips attachments;
+    - reads the admin page.
+  - **`DriverContract`**: 12 rules every driver must pass, checked through the ports only.
+    `LegacyHtmlDriverContractTest` runs them on the embedded app.
+  - **`ParityTest`** now starts the app and runs the HTML driver. The scorecard has an `html` column;
+    every cell is still ⬜ until the scenarios arrive in W1.S8.
+  - **Locale:** `pom.xml` pins the test JVM to en-GB (BUG-019), and `DateFormatCharacterizationTest`
+    pins the behaviour.
+  - **`StripesForm`** reads textareas like a browser does (BUG-020).
+- **Why this way:**
+  - Screens are recognised by title, not URL, because Stripes forwards keep the old URL (Logout.action
+    shows the Exit page).
+  - Errors are tied to fields by the page's own labels, not by a list in the driver, so a renamed
+    label shows up as a parity difference.
+  - The driver reports text as stored, not as rendered, so every future driver compares the same
+    data.
+- **Learned:**
+  - **BHV-049 was wrong.** The date format doesn't follow the browser's language at all. It follows
+    the server JVM's default locale: this machine is en-GB, and a copy started with `-Duser.country=US`
+    printed `Dec 10, 2026` even for an en-GB browser. The W1.S4 test passed because en-US and en-GB
+    gave identical output, which is exactly what it should have caught. Tests now pin the JVM locale,
+    otherwise a US CI runner would fail them.
+  - The contract caught two driver bugs on its first run: collapsed double spaces, and the textarea's
+    leading newline. That second one was also in the W1.S3 form helper.
+  - Mutation checks: pinning the JVM to US, posting option labels instead of values, and keeping the
+    textarea newline each made the expected tests fail.
+- **Bugs:** BUG-019 (Open, legacy, preserved), BUG-020 (Fixed).
+- **Verified by:**
+  - `./mvnw clean package`: 108 tests, 0 failures; the one skip is `RemoteSmokeTest` with no URL.
+  - The read-only contract checks (6) also pass against a fresh `baseline/wave-0`.
+- **Docs site:**
+  - Home: 19/94 slices, Wave 1 at 7/14, this entry on top.
+  - Plan: W1.S7 Done.
+  - Quality: new §4.1.1 on the driver and contract, BHV-049 corrected, locale note.
+  - Bugs: BUG-019 Open, BUG-020 Fixed.
+  - No console errors.
+  - Gallery: no visible app change, so no new shot.
+- **Next:** W1.S8 — golden scenarios for identity and access (BHV-001…015), with BUG-008 and
+  BUG-009 asserted as-is.
+
 ### 2026-12-10 — Parity harness core: scenarios, driver ports, runner, scorecard
 
 - **Wave / slice:** W1.S6 — Parity harness core
