@@ -156,6 +156,22 @@ parity matrix, and copy message texts exactly from the baseline. A new driver im
 `DriverContract` subclass (see `LegacyHtmlDriverContractTest`), and is added to `ActiveDrivers`; its `matrixColumn()` (HTML, API or SPA) lets the scorecard skip
 behaviours the matrix marks ➖ for it. The harness design is in quality-strategy §4.
 
+### Guardrails
+
+`.\mvnw verify` runs the tests, then the coverage ratchet (GR-06): if coverage rose,
+`quality/coverage-ratchet.properties` gets the new floor, so commit it with the slice. Add `-Psecurity`
+for the dependency vulnerability check (GR-08, report in `target/dependency-check/osv-report.md`).
+Enable the git hooks once per clone:
+
+```powershell
+git config core.hooksPath scripts/hooks
+```
+
+`pre-commit` scans the staged change for secrets (GR-09) and checks the golden approval (GR-04) and the
+devlog (GR-11); `commit-msg` checks the subject and attribution (GR-10). The scripts are in `scripts/`
+and each takes `--staged` or a commit range. A false secret finding goes in `.secrets-allowlist` or
+gets `secrets:allow` on its line.
+
 ### Golden master
 
 `GoldenMasterTest` compares 44 HTTP exchanges with the files in `src/test/resources/golden/http/`,

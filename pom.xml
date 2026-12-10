@@ -29,6 +29,11 @@
         <java.version>17</java.version>
         <stripes.version>1.6.0</stripes.version>
         <jsoup.version>1.17.2</jsoup.version>
+        <archunit.version>1.5.1</archunit.version>
+        <jacoco.version>0.8.16</jacoco.version>
+        <!-- Set by jacoco:prepare-agent; empty when coverage is skipped (-Djacoco.skip). -->
+        <argLine></argLine>
+        <jacoco.skip>false</jacoco.skip>
     </properties>
 
     <dependencies>
@@ -54,6 +59,12 @@
             <artifactId>stripes</artifactId>
             <version>${stripes.version}</version>
             <exclusions>
+                <!-- RISK-006: Stripes declares log4j 1.2.17 (end of life, critical CVEs) but logs through
+                     commons-logging; nothing loads log4j, so it is left out. -->
+                <exclusion>
+                    <groupId>log4j</groupId>
+                    <artifactId>log4j</artifactId>
+                </exclusion>
                 <!-- spring-jcl already provides the commons-logging API -->
                 <exclusion>
                     <groupId>commons-logging</groupId>
@@ -61,11 +72,17 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        <!-- Multipart parser Stripes uses for FileBean (bug attachments) -->
+        <!-- Multipart parser Stripes uses for FileBean (bug attachments); 1.6.0 fixes CVE-2025-48976 (RISK-006) -->
         <dependency>
             <groupId>commons-fileupload</groupId>
             <artifactId>commons-fileupload</artifactId>
-            <version>1.5</version>
+            <version>1.6.0</version>
+        </dependency>
+        <!-- RISK-006: commons-fileupload 1.6.0 still asks for commons-io 2.11 (CVE-2024-47554). -->
+        <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>2.22.0</version>
         </dependency>
         <!-- JavaMail, as the original Stripes examples build ships it (stripes/examples/pom.xml).
              Stripes' EmailTypeConverter needs javax.mail.internet; without it every save of the
@@ -95,6 +112,12 @@
             <version>${jsoup.version}</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>${archunit.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -107,7 +130,7 @@
                 <configuration>
                     <!-- BUG-019: the legacy pages format dates in the server JVM's default locale, so
                          tests pin it to the locale the baseline was characterized in (en-GB). -->
-                    <argLine>-Duser.language=en -Duser.country=GB</argLine>
+                    <argLine>@{argLine} -Duser.language=en -Duser.country=GB</argLine>
                 </configuration>
             </plugin>
             <plugin>
@@ -143,6 +166,104 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <!-- GR-06: coverage of main code, measured on every test run (target/site/jacoco). -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- GR-06 ratchet: line coverage may never drop below quality/coverage-ratchet.properties. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.8.0</version>
+                <executions>
+                    <execution>
+                        <id>coverage-ratchet</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${jacoco.skip}</skip>
+                            <executable>java</executable>
+                            <arguments>
+                                <argument>scripts/CoverageRatchet.java</argument>
+                                <argument>${project.build.directory}/site/jacoco/jacoco.xml</argument>
+                                <argument>quality/coverage-ratchet.properties</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- GR-08: ./mvnw -Psecurity verify fails on a shipped dependency with a HIGH or CRITICAL
+             (CVSS >= 7) advisory in OSV.dev that quality/dependency-check-suppressions.xml doesn't
+             suppress; each suppression has a reason and an expiry date. Report:
+             target/dependency-check/osv-report.md. (OWASP dependency-check needs an NVD API key:
+             ENV-003.) -->
+        <profile>
+            <id>security</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-dependency-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>list-dependencies</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>list</goal>
+                                </goals>
+                                <configuration>
+                                    <outputFile>${project.build.directory}/dependency-list.txt</outputFile>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>dependency-vulnerabilities</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>java</executable>
+                                    <arguments>
+                                        <argument>scripts/CheckDependencies.java</argument>
+                                        <argument>${project.build.directory}/dependency-list.txt</argument>
+                                        <argument>quality/dependency-check-suppressions.xml</argument>
+                                        <argument>${project.build.directory}/dependency-check</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

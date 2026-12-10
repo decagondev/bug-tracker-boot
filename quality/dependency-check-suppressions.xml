@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  GR-08 suppressions. Every entry needs a <notes> reason that names a RISK-nnn or ENV-nnn, and an
+  until="YYYY-MM-DDZ" expiry, after which it stops applying and the build fails again
+  (DependencySuppressionsTest checks both). Entries are added after a real scan, one advisory id each,
+  so a new advisory still fails the build.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: ch.qos.logback:logback-classic is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H).</notes>
+        <packageUrl regex="true">^pkg:maven/ch\.qos\.logback/logback-classic@</packageUrl>
+        <vulnerabilityName>GHSA-vmq6-5m68-f53m</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: ch.qos.logback:logback-core is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H, H).</notes>
+        <packageUrl regex="true">^pkg:maven/ch\.qos\.logback/logback-core@</packageUrl>
+        <vulnerabilityName>GHSA-gm62-rw4g-vrc4</vulnerabilityName>
+        <vulnerabilityName>GHSA-vmq6-5m68-f53m</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: com.fasterxml.jackson.core:jackson-core is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H, H, H).</notes>
+        <packageUrl regex="true">^pkg:maven/com\.fasterxml\.jackson\.core/jackson-core@</packageUrl>
+        <vulnerabilityName>GHSA-7hhh-6rmp-j9qf</vulnerabilityName>
+        <vulnerabilityName>GHSA-h46c-h94j-95f3</vulnerabilityName>
+        <vulnerabilityName>GHSA-r7wm-3cxj-wff9</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: com.fasterxml.jackson.core:jackson-databind is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H, H, H, H).</notes>
+        <packageUrl regex="true">^pkg:maven/com\.fasterxml\.jackson\.core/jackson-databind@</packageUrl>
+        <vulnerabilityName>GHSA-cxp5-3px4-pw24</vulnerabilityName>
+        <vulnerabilityName>GHSA-j3rv-43j4-c7qm</vulnerabilityName>
+        <vulnerabilityName>GHSA-rmj7-2vxq-3g9f</vulnerabilityName>
+        <vulnerabilityName>GHSA-wv8q-qhhj-9h54</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: org.apache.tomcat.embed:tomcat-embed-core is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H, H, H, H, C, H, H, H, C, C, H, C, H, H, H, C, C, H, H, C, C, H, H, H, H, H).</notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.tomcat\.embed/tomcat-embed-core@</packageUrl>
+        <vulnerabilityName>GHSA-25xr-qj8w-c4vf</vulnerabilityName>
+        <vulnerabilityName>GHSA-27hp-xhwr-wr2m</vulnerabilityName>
+        <vulnerabilityName>GHSA-563x-q5rq-57qp</vulnerabilityName>
+        <vulnerabilityName>GHSA-5j33-cvvr-w245</vulnerabilityName>
+        <vulnerabilityName>GHSA-5m62-pw8w-7w9f</vulnerabilityName>
+        <vulnerabilityName>GHSA-5mp6-jrq3-r938</vulnerabilityName>
+        <vulnerabilityName>GHSA-7895-gffq-w6jq</vulnerabilityName>
+        <vulnerabilityName>GHSA-7jqf-v358-p8g7</vulnerabilityName>
+        <vulnerabilityName>GHSA-83qj-6fr2-vhqg</vulnerabilityName>
+        <vulnerabilityName>GHSA-9xv2-5v5q-p794</vulnerabilityName>
+        <vulnerabilityName>GHSA-fv25-8xcx-gqjc</vulnerabilityName>
+        <vulnerabilityName>GHSA-gcx9-497g-6cp6</vulnerabilityName>
+        <vulnerabilityName>GHSA-gqp3-2cvr-x8m3</vulnerabilityName>
+        <vulnerabilityName>GHSA-gx5v-xp9w-j4cg</vulnerabilityName>
+        <vulnerabilityName>GHSA-h3gc-qfqq-6h8f</vulnerabilityName>
+        <vulnerabilityName>GHSA-h3x4-894j-xpx5</vulnerabilityName>
+        <vulnerabilityName>GHSA-h6fc-48rj-7qqh</vulnerabilityName>
+        <vulnerabilityName>GHSA-h792-v28v-ppgr</vulnerabilityName>
+        <vulnerabilityName>GHSA-mgp5-rv84-w37q</vulnerabilityName>
+        <vulnerabilityName>GHSA-mqg3-r7h5-24x4</vulnerabilityName>
+        <vulnerabilityName>GHSA-r29c-68gh-xp6x</vulnerabilityName>
+        <vulnerabilityName>GHSA-rv64-5gf8-9qq8</vulnerabilityName>
+        <vulnerabilityName>GHSA-wm9w-rjj3-j356</vulnerabilityName>
+        <vulnerabilityName>GHSA-wmwf-9ccg-fff5</vulnerabilityName>
+        <vulnerabilityName>GHSA-wr62-c79q-cv37</vulnerabilityName>
+        <vulnerabilityName>GHSA-x4m4-345f-5h5g</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: org.springframework:spring-core is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H).</notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring-core@</packageUrl>
+        <vulnerabilityName>GHSA-jmp9-x22r-554x</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: org.springframework:spring-expression is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H, H).</notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring-expression@</packageUrl>
+        <vulnerabilityName>GHSA-775g-4xr8-78h8</vulnerabilityName>
+        <vulnerabilityName>GHSA-r5w3-xv2f-j59q</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: org.springframework:spring-web is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H, C, H, H).</notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring-web@</packageUrl>
+        <vulnerabilityName>GHSA-2wrp-6fg6-hmc5</vulnerabilityName>
+        <vulnerabilityName>GHSA-4wrc-f8pq-fpqp</vulnerabilityName>
+        <vulnerabilityName>GHSA-ccgv-vj62-xf9h</vulnerabilityName>
+        <vulnerabilityName>GHSA-hgjh-9rj2-g67j</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: org.springframework:spring-webmvc is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H, H, H, C, H).</notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring-webmvc@</packageUrl>
+        <vulnerabilityName>GHSA-3chg-m5w7-qfv5</vulnerabilityName>
+        <vulnerabilityName>GHSA-cx7f-g6mp-7hqm</vulnerabilityName>
+        <vulnerabilityName>GHSA-g5vr-rgqm-vf78</vulnerabilityName>
+        <vulnerabilityName>GHSA-pc63-qcmh-9cmg</vulnerabilityName>
+        <vulnerabilityName>GHSA-x23c-287f-qqv5</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: org.springframework.boot:spring-boot is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H, H).</notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot@</packageUrl>
+        <vulnerabilityName>GHSA-rc42-6c7j-7h5r</vulnerabilityName>
+        <vulnerabilityName>GHSA-wwpq-f5c3-7hvx</vulnerabilityName>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RISK-002: org.yaml:snakeyaml is managed by Spring Boot 2.7, which gets no more open-source fixes. Local use only; removed by the Boot 3 upgrade (W4.S3). Recorded 2026-12-10 (H, H).</notes>
+        <packageUrl regex="true">^pkg:maven/org\.yaml/snakeyaml@</packageUrl>
+        <vulnerabilityName>GHSA-3mc7-4q67-w48m</vulnerabilityName>
+        <vulnerabilityName>GHSA-mjmj-j48q-9wg2</vulnerabilityName>
+    </suppress>
+</suppressions>

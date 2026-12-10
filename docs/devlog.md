@@ -46,6 +46,57 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Build guardrails: coverage, architecture, dependencies, secrets, commits, docs
+
+- **Wave / slice:** W1.S12 — Build guardrails: JaCoCo ratchet, ArchUnit baseline, dependency vulnerability check, secrets scan, commit-msg hook (GR-10), devlog check (GR-11), `DocsConventionsTest` (GR-17)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **GR-06:** JaCoCo on every test run, plus `scripts/CoverageRatchet.java` on `verify`. Line
+    coverage is 93.07 %, so the floor is 93.06 %; it rises with coverage and never drops.
+  - **GR-05 baseline and GR-12:** `ArchitectureTest`. The legacy domain has no web dependencies; the
+    hosting code doesn't use the domain; the legacy code doesn't know its host; `testsupport` beans
+    are test-profile only and nothing else uses them.
+  - **GR-08:** `./mvnw -Psecurity verify` checks every shipped dependency in OSV.dev
+    (`scripts/CheckDependencies.java`). OWASP dependency-check needs an NVD key (ENV-003).
+  - **GR-09, GR-10, GR-11:** `ScanSecrets`, `CheckCommitMessage` and `CheckDevlog`, run by the git
+    hooks in `scripts/hooks/` (`git config core.hooksPath scripts/hooks`).
+  - **GR-17:** `DocsConventionsTest` parses the docs like the site does. It checks slice rows,
+    devlog, bug and gallery entries, the matrix columns, every referenced ID, links and anchors, and
+    that diagrams are Mermaid.
+  - **RISK-006 fixed:** log4j 1.2.17 excluded (Stripes never loads it), commons-fileupload 1.6.0,
+    commons-io 2.22.0. The Boot 2.7 stack's 52 advisories are suppressed under RISK-002 until
+    2027-06-30, one by one.
+- **Why this way:**
+  - Scripts in plain Java, run with `java scripts/X.java`: the JDK is the only thing a contributor or
+    CI runner needs, and each script is tested.
+  - OSV instead of waiting for an NVD key: GR-08 works tonight, and the suppression file keeps
+    dependency-check's format, so either tool can read it.
+  - A secrets scanner of our own for the hook, rather than downloading the gitleaks binary to this
+    machine; CI runs gitleaks itself (W1.S13).
+  - The ArchUnit rules were planned as frozen baselines, but both had zero violations. Plain rules
+    are stronger, so the freeze store was dropped.
+- **Learned:**
+  - `java -jar target/bugzooky-boot.war` locks the war on Windows, and `package` then fails to
+    rename it. Run the local app from a copy.
+  - `dependency:list -DexcludeScope=test` excludes everything (test scope contains all scopes); the
+    script filters scopes itself.
+  - The generic secret rule flagged `this.acceptsAnyPassword = acceptsAnyPassword`. Real secrets mix
+    letters and digits, so the rule now requires both.
+- **Bugs:** RISK-006 (new, fixed), ENV-003 (new, mitigated), RISK-002 (suppressions added)
+- **Verified by:** `./mvnw clean verify`: 285 tests, 0 failures (3 skipped as before), coverage 93.07 %. `./mvnw -Psecurity verify`: 0 failing
+  advisories. Each new script has tests that run it: 6 for GR-04, 7 for GR-09 to GR-11, 4 for GR-06
+  and 3 for GR-08. Mutations: removing `@Profile` from the reset controller and giving `Bug` a servlet
+  field failed exactly the two architecture rules. Eight deliberate doc breaks (slice status, a
+  missing devlog field, a severity, an unknown ID, a missing file, a bad anchor, text art, a coverage
+  cell, and a Done slice without an entry) failed exactly their eight `DocsConventionsTest` rules.
+  The whole history passes GR-04 and GR-11; GR-09 finds nothing.
+- **Docs site:** Home: 24/94 slices, Wave 1 12/14, 16 unresolved (ENV-003 is mitigated, not fixed),
+  this entry on top; Plan: W1.S12 Done; Bugs: RISK-006 Fixed, ENV-003 Mitigated; Quality: "As built
+  in W1.S12" and the GR rows; Guide: Guardrails section; no console errors. dist rebuilt.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W1.S13 — CI pipeline (GitHub Actions).
+
 ### 2026-12-10 — Golden-master HTTP snapshots and the golden approval check
 
 - **Wave / slice:** W1.S11 — Golden-master HTTP snapshots recorded from the baseline; `-Dgolden.update` approval flow + ledger check (GR-04)

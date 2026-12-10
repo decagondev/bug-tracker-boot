@@ -1,0 +1,6 @@
+#!/bin/sh
+# Guardrails on what is about to be committed: GR-09 (secrets), GR-04 (golden approval), GR-11 (devlog).
+# Enable once per clone: git config core.hooksPath scripts/hooks
+java scripts/ScanSecrets.java --staged && \
+java scripts/CheckGoldenApproval.java --staged && \
+java scripts/CheckDevlog.java --staged

@@ -26,7 +26,7 @@ build all of this: [PRD.md](PRD.md) (Wave 1 and the quality slices in later wave
 
 | Layer | What it proves | Tooling | Runs | Budget |
 |---|---|---|---|---|
-| **L0 Static guardrails** | Code compiles, module rules hold, no secrets, no vulnerable dependencies, commit rules | `javac`, ArchUnit, gitleaks, OWASP dependency-check, commit-msg hook | Every commit (hooks) and CI | < 2 min |
+| **L0 Static guardrails** | Code compiles, module rules hold, no secrets, no vulnerable dependencies, commit rules | `javac`, ArchUnit, secrets scan (gitleaks in CI), OSV dependency check, commit-msg hook | Every commit (hooks) and CI | < 2 min |
 | **L1 Unit** | Services, validators, converters, formatters behave | JUnit 5, AssertJ | Every build | < 20 s |
 | **L2 Smoke** | The app starts and the critical path works end to end | `@Tag("smoke")` tests + `scripts/smoke.(ps1\|sh)` against any `BASE_URL` | First CI stage, after every slice locally, after every deploy | < 30 s |
 | **L3 Golden master (HTTP)** | Page-level responses match the recorded baseline (status, redirect, headers, normalized content) | JUnit + jsoup + golden JSON files | Every build (Waves 1–4) | < 60 s |
@@ -400,20 +400,37 @@ Checked against HEAD and `baseline/wave-0`: 10/10 pass on both. Breaking S3 (rig
 
 ## 7. Guardrails
 
+**As built in W1.S12.** Everything runs locally; W1.S13 runs the same checks in CI.
+
+- `./mvnw verify`: every test, including `ArchitectureTest` (GR-05 baseline, GR-12) and
+  `DocsConventionsTest` (GR-17), then the JaCoCo report and the coverage ratchet (GR-06). Line
+  coverage was 93.07 %, so the floor is 93.06 %. It rises by itself when coverage rises; commit the
+  file with the slice.
+- `./mvnw -Psecurity verify` adds GR-08. Every shipped dependency is looked up in OSV.dev; a HIGH or
+  CRITICAL advisory fails unless `quality/dependency-check-suppressions.xml` suppresses it with a
+  RISK/ENV reason and an unexpired date (`DependencySuppressionsTest` checks both).
+- Git hooks, enabled once per clone with `git config core.hooksPath scripts/hooks`: `pre-commit` runs
+  GR-09 (secrets), GR-04 (golden approval) and GR-11 (devlog) on the staged change; `commit-msg` runs
+  GR-10. Each script also takes a commit range, for CI.
+- Every script in `scripts/` has a test that runs it: in a throwaway git repository (GR-04, GR-09 to
+  GR-11), on a fake JaCoCo report (GR-06), or against a stand-in OSV server (GR-08).
+- GR-10 starts at W1.S11: the one earlier commit that breaks it ("Docs: rebuild the deployable docs
+  site in every slice") predates the rule.
+
 | ID | Guardrail | Enforced by | From |
 |---|---|---|---|
 | GR-01 | Build and all tests green before merge | CI required check | W1 |
 | GR-02 | Smoke suite green (first CI stage; fail fast) | CI | W1 |
 | GR-03 | Parity score 100 % for active drivers; scores never drop below `main` (ratchet) | Scorecard check in CI | W1 |
 | GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/CheckGoldenApproval.java` (since W1.S11; in CI from W1.S13) | W1 |
-| GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | ArchUnit | W2 (baseline in W1) |
-| GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo ratchet | W1 (ratchet), W2 (80 %) |
+| GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (ArchUnit; baseline since W1.S12, module rules W2.S1) | W2 (baseline in W1) |
+| GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo + `scripts/CoverageRatchet.java` on `./mvnw verify`; floor in `quality/coverage-ratchet.properties` | W1 (ratchet), W2 (80 %) |
 | GR-07 | Mutation score ≥ 70 % on domain + application | PIT at wave gates | W2 |
-| GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | OWASP dependency-check | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002) |
-| GR-09 | No secrets in the repository | gitleaks (pre-commit + CI) | W1 |
-| GR-10 | Commit subject matches `W<n>.S<n>: …` (or `W<n>: …` for wave merges) and contains no AI/assistant attribution or co-author trailers | `commit-msg` hook + CI | W1 |
-| GR-11 | Any commit touching `src/` or `frontend/` also touches `docs/devlog.md` | CI script | W1 |
-| GR-12 | Test-only endpoints (`/__test/**`) return 404 outside the `test` profile | `ResetHookProfileGuardTest` (since W1.S3); ArchUnit rule that `testsupport` beans carry `@Profile("test")` (W1.S12) | W1 |
+| GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | `scripts/CheckDependencies.java` (OSV.dev) in `./mvnw -Psecurity verify`; OWASP dependency-check once an NVD key exists (ENV-003) | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002) |
+| GR-09 | No secrets in the repository | `scripts/ScanSecrets.java` (pre-commit hook and tests); gitleaks in CI from W1.S13 | W1 |
+| GR-10 | Commit subject matches `W<n>.S<n>: …` (or `W<n>: …` for wave merges) and contains no AI/assistant attribution or co-author trailers | `scripts/CheckCommitMessage.java` via the `commit-msg` hook; CI from W1.S13 | W1 |
+| GR-11 | Any commit touching `src/` or `frontend/` also touches `docs/devlog.md` | `scripts/CheckDevlog.java` via the `pre-commit` hook; CI from W1.S13 | W1 |
+| GR-12 | Test-only endpoints (`/__test/**`) return 404 outside the `test` profile | `ResetHookProfileGuardTest` (since W1.S3); `ArchitectureTest`: `testsupport` beans carry `@Profile("test")` and nothing else uses them (W1.S12) | W1 |
 | GR-13 | Frontend: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget | CI | W7 |
 | GR-14 | No breaking OpenAPI change without a version bump | openapi-diff | W6 |
 | GR-15 | No serious axe violations; visual diffs approved | Playwright | W8 |

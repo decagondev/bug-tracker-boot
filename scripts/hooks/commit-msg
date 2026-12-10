@@ -1,0 +1,4 @@
+#!/bin/sh
+# GR-10: commit subject "W<n>.S<n>: ..." and no AI or co-author attribution.
+# Enable once per clone: git config core.hooksPath scripts/hooks
+exec java scripts/CheckCommitMessage.java "$1"

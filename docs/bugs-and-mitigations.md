@@ -511,6 +511,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Environment
 
+### ENV-003 — OWASP dependency-check 13 won't run without an NVD API key
+
+- **Status:** Mitigated
+- **Severity:** Low
+- **Found:** 2026-12-10 in W1.S12
+- **Symptom:** `dependency-check-maven:13.0.0:check` stops with `NvdApiException: Invalid API Key,
+  length of 0 too short`, then `NoDataException: No documents exist`, both with and without
+  `nvdApiKeyEnvironmentVariable` set to an unset variable.
+- **Root cause:** Version 13 needs an NVD API key to download the vulnerability database. A key is free
+  but needs an account in the maintainer's name.
+- **Mitigation:** GR-08 uses `scripts/CheckDependencies.java` instead. It looks every shipped
+  dependency up in OSV.dev (which includes the GitHub advisory database) and needs no key. It reads the
+  same suppression format, so dependency-check can be added back later with the same file.
+- **Verified by:** `./mvnw -Psecurity verify` → "40 dependencies, 107 advisories, 52 suppressed,
+  0 failing"; `DependencyCheckTest` against a stand-in OSV server.
+- **Regression test:** n/a (tooling)
+- **Parity:** none
+- **Follow-up:** W1.S13: CI can run dependency-check too, once the maintainer adds an `NVD_API_KEY`
+  secret.
+
 ### ENV-002 — JDK 25 prints "restricted method" warnings on every Maven run
 
 - **Status:** Deferred
@@ -550,6 +570,24 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Follow-up:** `legacytonew/tools/` can be deleted. It's outside the repository and no longer used.
 
 ## Legacy risks
+
+### RISK-006 — Vulnerable third-party libraries outside the Spring Boot stack
+
+- **Status:** Fixed
+- **Severity:** High
+- **Found:** 2026-12-10 in W1.S12 (first GR-08 scan)
+- **Symptom:** The first OSV scan found 60 HIGH or CRITICAL advisories. Eight were outside the Spring
+  Boot 2.7 stack: log4j 1.2.17 (end of life; 3 critical, 3 high), commons-fileupload 1.5
+  (CVE-2025-48976) and commons-io 2.11 (CVE-2024-47554).
+- **Root cause:** Stripes 1.6.0 declares log4j 1.2.17, although it logs through commons-logging.
+  commons-fileupload 1.5 was the version the W0 build chose, and it pulls in commons-io 2.11.
+- **Mitigation:** log4j excluded from Stripes; nothing loads it (only Stripes' unused `Log4JLogger`
+  refers to it). commons-fileupload 1.6.0 and commons-io 2.22.0. A real fix.
+- **Verified by:** `./mvnw -Psecurity verify`: none of them is reported any more. The full suite,
+  including the attachment scenarios and the 44 goldens, is unchanged.
+- **Regression test:** GR-08 itself (`-Psecurity`): any new HIGH advisory fails the build.
+- **Parity:** none (uploads and downloads behave the same: BHV-028, BHV-030, BHV-050 goldens)
+- **Follow-up:** none
 
 ### RISK-005 — Malformed or partial form posts return HTTP 500 with stack traces
 
@@ -599,7 +637,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Symptom:** Spring Boot 2.7 no longer receives open-source security fixes. The JVM is JDK 25, newer
   than 2.7 officially supports (Java 8–21). We compile with `release 17` to stay safe.
 - **Root cause:** We stay on `javax.servlet` for as long as Stripes is in the app.
-- **Mitigation:** Local-only use until Wave 4; no production deployment on 2.7.
+- **Mitigation:** Local-only use until Wave 4; no production deployment on 2.7. The 52 HIGH or
+  CRITICAL advisories in the Boot-managed stack (Tomcat, Spring, Jackson, logback, snakeyaml) are
+  suppressed one by one in `quality/dependency-check-suppressions.xml` until 2027-06-30, so GR-08
+  still fails on any new advisory (W1.S12).
 - **Verified by:** n/a
 - **Follow-up:** W4.S3 (upgrade to Spring Boot 3 / jakarta).
 
