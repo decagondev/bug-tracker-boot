@@ -150,9 +150,9 @@
                                     <fileset dir="${project.build.sourceDirectory}">
                                         <include name="net/sourceforge/stripes/examples/bugzooky/**/*.java"/>
                                         <include name="com/legacytonew/bugzooky/BugzookyApplication.java"/>
-                                        <include name="com/legacytonew/bugzooky/StripesConfig.java"/>
-                                        <include name="com/legacytonew/bugzooky/SpringBootVFS.java"/>
-                                        <include name="com/legacytonew/bugzooky/WebConfig.java"/>
+                                        <include name="com/legacytonew/bugzooky/web/legacy/StripesConfig.java"/>
+                                        <include name="com/legacytonew/bugzooky/web/legacy/SpringBootVFS.java"/>
+                                        <include name="com/legacytonew/bugzooky/web/legacy/WebConfig.java"/>
                                     </fileset>
                                 </copy>
                             </target>

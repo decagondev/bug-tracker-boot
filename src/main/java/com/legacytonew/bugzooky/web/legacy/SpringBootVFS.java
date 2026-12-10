@@ -1,4 +1,4 @@
-package com.legacytonew.bugzooky;
+package com.legacytonew.bugzooky.web.legacy;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

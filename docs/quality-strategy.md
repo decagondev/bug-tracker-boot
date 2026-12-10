@@ -428,7 +428,7 @@ flowchart LR
   gitleaks needs a `GITLEAKS_LICENSE` secret only for an organisation's repositories.
 
 
-- `./mvnw verify`: every test, including `ArchitectureTest` (GR-05 baseline, GR-12) and
+- `./mvnw verify`: every test, including `ArchitectureTest` (GR-05 baseline, GR-12), `ModuleRulesTest` (GR-05, W2.S1) and
   `DocsConventionsTest` (GR-17), then the JaCoCo report and the coverage ratchet (GR-06). Line
   coverage was 93.07 %, so the floor is 93.06 %. It rises by itself when coverage rises; commit the
   file with the slice.
@@ -449,7 +449,7 @@ flowchart LR
 | GR-02 | Smoke suite green (first CI stage; fail fast) | CI `smoke` job: `./mvnw test -Dgroups=smoke` | W1 |
 | GR-03 | Parity score 100 % for active drivers; scores never drop below `main` (ratchet) | `scripts/CheckParity.java` on `./mvnw verify` (floor in `quality/parity-ratchet.properties`), so in CI too | W1 |
 | GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/CheckGoldenApproval.java` (since W1.S11; CI `guardrails` job) | W1 |
-| GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (ArchUnit; baseline since W1.S12, module rules W2.S1) | W2 (baseline in W1) |
+| GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (baseline since W1.S12) and `ModuleRulesTest` (module rules since W2.S1; ArchUnit) | W2 (baseline in W1) |
 | GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo + `scripts/CoverageRatchet.java` on `./mvnw verify`; floor in `quality/coverage-ratchet.properties` | W1 (ratchet), W2 (80 %) |
 | GR-07 | Mutation score ≥ 70 % on domain + application | PIT at wave gates | W2 |
 | GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | `scripts/CheckDependencies.java` (OSV.dev) in `./mvnw -Psecurity verify`; OWASP dependency-check once an NVD key exists (ENV-003) | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002) |

@@ -46,6 +46,50 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Package-by-feature skeleton and the module rules
+
+- **Wave / slice:** W2.S1 — Package-by-feature skeleton (`bugs`, `components`, `people`, `identity`, `shared`, `web.*`) + ArchUnit rules
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Eight module packages**, each with a `package-info.java` that says what it holds:
+    `bugs`, `components`, `people`, `identity`, `shared`, `web.legacy`, `web.mvc`, `web.api`.
+    Inside a feature module: `domain`, `application`, `application.port` and `adapter`.
+  - **The Stripes glue moved** to `web.legacy` (`StripesConfig`, `SpringBootVFS`, `WebConfig`).
+    `BugzookyApplication` stays at the root, so Spring still scans everything below it.
+  - **`ModuleRulesTest` (GR-05), eight rules:** repositories are private to their module; domain
+    and application code is plain Java (no Stripes, servlet API or web classes); domain code uses no
+    framework; web layers call services, not repositories; features don't depend on web layers;
+    `shared` depends on nothing above it; no cycles between top-level packages; only `web.legacy`
+    may use Stripes. A ninth check makes sure every module package exists and is documented.
+- **Why this way:**
+  - The packages are empty on purpose. The rules allow an empty "should", so they hold vacuously
+    now and start biting the moment W2.S2 adds code; the mutation check proves each one bites.
+  - Moving the glue now means `onlyTheLegacyWebLayerUsesStripes` holds from the first day, rather
+    than needing an exception that would outlive its reason.
+  - The source-viewer menu lists files by name, flattened, so the move only needed the pom's three
+    include paths updated: the menu and all 48 golden checks are unchanged. Viewing one of those
+    three files now shows its new `package` line; no scenario or golden views them (only `Bug.java`),
+    and the viewer goes in W3.S12 (DEV-003).
+- **Learned:**
+  - `javac` writes `package-info.class` only for annotated packages, so a check that a package exists
+    has to read the source, not load the class.
+  - ArchUnit slices take `(*)`, not regex alternation.
+- **Bugs:** none
+- **Verified by:** `./mvnw clean verify`: 314 tests, 0 failures (3 skipped as before), GR-06
+  93.07 %, GR-03 html 47; the war still ships the same three hosting sources under the same names.
+  Mutations, one deliberate violation each (a web class using an adapter, a module using another's
+  port, a domain class using the servlet API, a Spring-annotated domain class, a feature using a web
+  class, `shared` using a feature, a cycle between two services, Stripes in `web.mvc`): each failed
+  its own rule, and the web-uses-adapter case also failed module privacy, which it breaks too.
+- **Docs site:** Home: 27/94 slices, this entry on top; Plan: W2.S1 Done and the status line now
+  says Waves 0 and 1 are done (it had still said "W1.S1–W1.S13 done" since W1.S13; fixed here);
+  Quality: the GR-05 rows name `ModuleRulesTest`; no console errors. dist rebuilt; deployed and the
+  live check passed.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W2.S2 — domain model and repository ports, in-memory adapters, seed data in a
+  `DevDataSeeder`.
+
 ### 2026-12-10 — Wave 1 gate: the safety net is in place
 
 - **Wave / slice:** W1 gate — Safety net, parity harness and guardrails (W1.S1–W1.S14)

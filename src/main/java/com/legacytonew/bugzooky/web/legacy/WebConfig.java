@@ -1,4 +1,4 @@
-package com.legacytonew.bugzooky;
+package com.legacytonew.bugzooky.web.legacy;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
