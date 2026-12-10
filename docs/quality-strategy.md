@@ -81,7 +81,10 @@ Recorded once from the baseline (W1.S11) and replayed against every later build:
 - We compare **normalized extracts**, not raw HTML: error lists, form field names/values/options,
   table rows, messages, links. Markup can change; meaning cannot.
 - The normalizer masks `jsessionid`, Stripes' encrypted `_sourcePage`/`__fp` values, CSRF tokens
-  (from W4) and dates.
+  (from W4) and dates in **every** format the app emits. The first differential run (W1.S2) showed the
+  bug list prints `java.util.Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`), with time of day, so
+  each app's startup time differs. The edit form uses a medium date format. The normalizer needs a
+  test case per format.
 - Approval workflow: `./mvnw verify -Dgolden.update=true` rewrites golden files. CI rejects a commit
   that changes `src/test/resources/golden/**` without also changing the deviation ledger (GR-04).
 
@@ -145,7 +148,7 @@ scenario("BHV-021", "Percent complete above 100% is rejected")
 |---|---|---|
 | Embedded | `./mvnw verify` | Normal build: app started on a random port, active drivers only |
 | External | `./mvnw verify -Pparity -Dparity.baseUrl=https://staging…` | Check a deployed environment |
-| Differential | `scripts/parity-diff` | Run the baseline jar (`baseline/wave-0`, port 18080) and the candidate side by side and diff observations. This catches behaviours nobody thought to write down. |
+| Differential | `scripts/baseline.ps1 start` (or `scripts/baseline.sh start`), then `scripts/parity-diff` | Run the baseline (`baseline/wave-0`, port 18080) and the candidate side by side and diff observations. This catches behaviours nobody thought to write down. `scripts/baseline` exists since W1.S2; `parity-diff` arrives with the harness (W1.S11). |
 
 ### 4.4 Scorecard and parity score
 

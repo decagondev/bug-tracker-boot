@@ -1,6 +1,9 @@
 # Build output
 target/
 
+# Parity baseline work area (scripts/baseline.*): exported tag source, built war, pid, logs
+.baseline/
+
 # IDEs
 .idea/
 *.iml

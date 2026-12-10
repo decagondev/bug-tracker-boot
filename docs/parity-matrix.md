@@ -58,7 +58,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-021 | Form | Edit form (`?bug=<id>`) pre-fills every field; due date in medium date format; percent complete shown as a percentage; existing attachments listed as download links | Preserve | S5 | ⬜ | ⬜ | ⬜ | ⬜ |
 | BHV-022 | Form | `?bug=<unknown id>` silently shows an empty add form (the converter returns null, no error) | Preserve in UI; DEV-007 in API | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | BHV-023 | Validate | Short and long description are required | Preserve | S6 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-024 | Validate | Percent complete is entered as a percentage and stored as 0–1; outside 0–100 % → "Percent Complete must be a number between 0 and 100" | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-024 | Validate | Percent complete is entered as a percentage and stored as 0–1; a number without `%` is still read as a percentage (`50` = 50 %, `1.5` = 1.5 %); shown back as `50%`; outside 0–100 % (`150%`, `150`) → "Percent Complete must be a number between 0 and 100"; non-numeric → "…must be a valid number" (confirmed against the baseline 2026-12-10) | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | BHV-025 | Validate | Invalid number or date input → converter error messages ("must be a valid number", date error) | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | BHV-026 | Save | "Save and Return": a new bug gets the next ID and open date = now; redirect to the bug list | Preserve | S7 | ⬜ | ⬜ | ⬜ | ⬜ |
 | BHV-027 | Save | "Save and Add Another" saves, then redirects to `SingleBug.action?bug=<saved id>`, re-opening the **same** bug, not a blank form (confirmed 2026-12-10) | Preserve (DEV-008 under review) | ➖ | ⬜ | ⬜ | ➖ | ⬜ |

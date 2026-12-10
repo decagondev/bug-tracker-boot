@@ -51,6 +51,63 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-013 — `baseline.ps1 start` hangs any caller that pipes its output
+
+- **Status:** Fixed
+- **Severity:** High (would hang CI and the differential harness)
+- **Found:** 2026-12-10 in W1.S2 (cross-shell test: `powershell … baseline.ps1 start | grep`)
+- **Symptom:** The baseline started and answered on port 18080, but the calling pipeline never
+  finished. It produced no output until it was killed after 5 minutes.
+- **Root cause:** `Start-Process -RedirectStandardOutput/-RedirectStandardError` launches the child
+  with handle inheritance on, so `java` inherited PowerShell's stdout pipe and held it open. The
+  downstream `grep` never saw end-of-input.
+- **Mitigation:** Start Java without redirection (ShellExecute, so no inherited handles) and let Spring
+  Boot write its own log (`--logging.file.name=.baseline/baseline.log`). The bash script also detaches
+  stdin/stdout/stderr (`</dev/null >log 2>&1`). Real fix. Trade-off: JVM-level startup errors before
+  logging starts are no longer captured (the script still reports "exited during startup").
+- **Verified by:** The same piped matrix re-run under `timeout`: all eight steps exit 0 in seconds.
+- **Regression test:** Covered by the CI job that runs the differential harness through pipes (W1.S13).
+- **Parity:** none
+- **Follow-up:** none
+
+### BUG-012 — `baseline.sh` loses track of a baseline started from PowerShell (orphaned process)
+
+- **Status:** Fixed
+- **Severity:** Medium
+- **Found:** 2026-12-10 in W1.S2 (cross-shell test)
+- **Symptom:** After `baseline.ps1 start`, `baseline.sh status` said "stopped" and deleted the pid
+  file. `baseline.ps1 stop` then said "not running", the process kept port 18080, and the next
+  `start` failed with "Port 18080 is already in use".
+- **Root cause:** PowerShell writes the Windows PID. Under Git Bash/MSYS, `kill -0 <pid>` looks in
+  MSYS's own PID namespace, so the check failed and the script assumed the process was dead.
+- **Mitigation:** The pid file always holds the OS PID. Under MSYS the bash script checks and stops
+  processes with `tasklist`/`taskkill` and records `/proc/$!/winpid` when it starts one. Real fix.
+  The orphan (pid 56632, started by this session) was stopped by hand.
+- **Verified by:** Cross-shell matrix (start in either shell, status and stop from the other): all
+  steps correct, port free afterwards.
+- **Regression test:** none automated (scripts are verified manually and by CI usage from W1.S13).
+- **Parity:** none
+- **Follow-up:** none
+
+### BUG-011 — `baseline.ps1 build` aborts on Maven's JDK warnings
+
+- **Status:** Fixed
+- **Severity:** Medium
+- **Found:** 2026-12-10 in W1.S2
+- **Symptom:** `.\scripts\baseline.ps1 start` failed at the build step with `NativeCommandError:
+  WARNING: A restricted method in java.lang.System has been called` and exit 1. Maven itself was fine.
+- **Root cause:** Windows PowerShell 5.1 turns a native command's stderr lines into error records, and
+  `$ErrorActionPreference = 'Stop'` makes the first one terminating. The stderr line is ENV-002's JDK
+  25 warning.
+- **Mitigation:** An `Invoke-Native` helper runs git and Maven with `ErrorActionPreference =
+  'Continue'` and judges success only by `$LASTEXITCODE`. On failure it prints the last 30
+  non-warning lines. Real fix.
+- **Verified by:** `baseline.ps1 start` builds and starts cleanly; a non-existent ref exits 1 with a
+  clear message.
+- **Regression test:** none automated (see BUG-012).
+- **Parity:** none
+- **Follow-up:** none
+
 ### BUG-010 — Docs site scrolls sideways at medium widths (700–980 px)
 
 - **Status:** Fixed
@@ -268,6 +325,11 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Mitigation:** None yet. Real browsers always send the hidden fields, so this needs a scripted
   client or a tampered request. Login's `targetUrl` was also checked: it is **not** an open redirect,
   because Stripes treats it as context-relative (`https://evil.example` becomes a broken local URL).
+  Found in W1.S2 on both the baseline and HEAD: a POST whose URL-encoded body contains a raw `%`
+  (for example, `percentComplete=150%&save=x` unencoded) breaks Tomcat's parameter parsing, and the
+  save **succeeds as a partial update**. Bug 1 was saved with its component, priority and owner
+  blanked, bypassing the range check. Browsers always encode, so again this needs a scripted or
+  tampered request.
 - **Verified by:** curl probes on 2026-12-10 (see BHV-015, BHV-031).
 - **Follow-up:** DEV-010 in W3.S2 (400 with a message), DEV-002 in W3.S7 (404 for bad attachment
   index), DEV-004 in W4.S5 (validate `targetUrl`).

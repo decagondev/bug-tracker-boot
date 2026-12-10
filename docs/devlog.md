@@ -46,6 +46,38 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Baseline tag and runner: the oracle can run next to the new app
+
+- **Wave / slice:** W1.S2 — Tag `baseline/wave-0`; `scripts/baseline` builds and runs it on port 18080
+- **Status:** Done
+- **Commit:** this commit (tag `baseline/wave-0` → `52309fe`)
+- **What:**
+  - Annotated tag `baseline/wave-0` on the first commit. `src/` and `pom.xml` are unchanged from
+    there to HEAD, so the tag is the unmodified legacy app.
+  - `scripts/baseline.ps1` and `scripts/baseline.sh` with `build | start | stop | status | run`. They
+    export the tag with `git archive`, build it with the pinned wrapper into `.baseline/`
+    (git-ignored), and serve it on <http://localhost:18080/examples/>. Either script can stop a
+    baseline the other started.
+- **Why this way:** `git archive` from a tag can't pick up uncommitted edits, so the oracle can't
+  drift. `.baseline/` sits outside `target/` so `mvnw clean` can't delete a running baseline's war.
+  Two scripts because you work in PowerShell and CI runs bash.
+- **Learned:**
+  - The first by-hand differential run (15 observations, baseline vs HEAD) differed in exactly one
+    place: the bug list's dates. They are `Date.toString()` with time of day, so each app's startup
+    time shows. The normalizer must mask that format too (added to `quality-strategy.md`).
+  - Three script bugs found by testing from both shells and through pipes, not just by running once:
+    BUG-011, BUG-012, BUG-013.
+  - A raw `%` in a scripted POST silently does a partial save on both apps (added to RISK-005).
+    BHV-024's exact percent rules were confirmed against the baseline.
+- **Bugs:** BUG-011, BUG-012, BUG-013 (all Fixed).
+- **Verified by:** Tag resolves to `52309fe`. The exported tree equals `git ls-tree` of the tag. Built
+  war 23.6 MB. Differential probe: 14/15 identical, the 15th is dates only. Cross-shell matrix
+  (start in one shell, status and stop from the other, all piped under `timeout`): every step exit 0,
+  port 18080 free afterwards. A bad ref exits 1 with a clear message.
+- **Docs site:** Home: 11/91 slices, Wave 1 at 2/14, this entry on top. Plan: W1.S2 Done. Bugs:
+  BUG-011–013 Fixed. How we work: the baseline section renders. No console errors.
+- **Next:** W1.S3 — test foundation and the test-profile reset hook.
+
 ### 2026-12-10 — Docs site check becomes part of every slice
 
 - **Wave / slice:** W0.S9 — Process: docs-site check in the Definition of Done; GR-17 planned

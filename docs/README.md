@@ -73,5 +73,19 @@ Then open <http://localhost:8000/site/>. Any static host that serves the `docs/`
 Open <http://localhost:8080/examples/> and log in as `scooby` / `scooby` (seed data). Only a JDK is
 needed: `mvnw` downloads the pinned Maven 3.9.9 (SHA-256 verified) on first use.
 
+## Running the baseline (the parity oracle)
+
+The tag `baseline/wave-0` is the unchanged legacy app, which every build is compared against
+(ADR-009). Run it next to your working copy:
+
+```powershell
+.\scripts\baseline.ps1 start
+```
+
+It builds the tagged source with the pinned wrapper (into `.baseline/`, git-ignored) and serves it on
+<http://localhost:18080/examples/>. `status`, `stop`, `build` and `run` (foreground) also work, as do
+`-Port` and `-Ref`. On macOS/Linux/CI use `scripts/baseline.sh start` (`BASELINE_PORT`, `BASELINE_REF`).
+Either script can stop a baseline the other started.
+
 **Line endings** are fixed by `.gitattributes`: LF everywhere, CRLF only for `*.cmd`, `*.bat` and
 `*.ps1`. Don't fight it with `core.autocrlf`; the attributes take precedence.
