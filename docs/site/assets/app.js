@@ -613,7 +613,13 @@
 
   function load() {
     var keys = Object.keys(SOURCES);
+    // A deployable build (java scripts/BuildDocsSite.java) bakes the markdown into content.js as
+    // window.BZ_DOCS, so the site needs no ../*.md next to it. In development we fetch the live files.
+    var baked = window.BZ_DOCS;
     return Promise.all(keys.map(function (k) {
+      if (baked) {
+        return baked[k] != null ? baked[k] : Promise.reject(new Error('content.js has no "' + k + '"'));
+      }
       return fetch(SOURCES[k], { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error(SOURCES[k] + ' → HTTP ' + r.status);
         return r.text();
@@ -638,6 +644,8 @@
       '<p>This site reads the markdown files in <code>docs/</code> with <code>fetch</code>, so it has to be served ' +
       'over HTTP. Opening it straight from disk (<code>file://</code>) won\'t work.</p>' +
       '<pre><code>jwebserver -d &lt;absolute path to&gt;\\bugzooky-boot\\docs -p 8000</code></pre>' +
-      '<p>Then open <code>http://localhost:8000/site/</code>.</p><p class="muted">' + esc(err.message) + '</p></section>';
+      '<p>Then open <code>http://localhost:8000/site/</code>. To deploy the site somewhere, build the ' +
+      'self-contained copy with <code>java scripts/BuildDocsSite.java</code> and upload ' +
+      '<code>dist/docs-site/</code>.</p><p class="muted">' + esc(err.message) + '</p></section>';
   });
 })();

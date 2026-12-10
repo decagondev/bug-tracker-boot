@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — The docs site can be deployed
+
+- **Wave / slice:** W0.S11 — Deployable docs site
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `java scripts/BuildDocsSite.java` writes `dist/docs-site/` (git-ignored): the site, plus a
+    generated `content.js` that holds all six markdown files as `window.BZ_DOCS`, injected into
+    `index.html` with a content-hash version.
+  - `app.js` uses `window.BZ_DOCS` when present and fetches the live markdown otherwise, so
+    development is unchanged. The error page now points to the build command.
+  - "Deploying the docs site" section in `docs/README.md`.
+- **Why this way:** You deployed `docs/site/` and got "Could not load the docs": it was looking for
+  `../PRD.md`, which wasn't deployed. Baking the content in means any static host works with no
+  folder-layout rules and no extra requests. The output is generated, so it stays out of git, like
+  `target/`. One Java file instead of PowerShell + bash scripts, because the JDK is already required
+  and runs the same everywhere.
+- **Learned:** A site that "works on my machine" because it reads files beside it isn't deployable.
+  The check is to serve *only* the deploy folder, which is how it was verified here.
+- **Bugs:** none
+- **Verified by:**
+  - Served only `dist/docs-site/` on port 8001: every page renders, both Plan diagrams draw, 16 bug
+    and 48 behaviour entries, zero `.md` requests, no console errors.
+  - The dev site on 8000 still fetches the live markdown.
+  - Not verified: opening `index.html` straight from disk (the browser pane shows `file://` pages as
+    static snapshots).
+- **Docs site:** Home: 14/93 slices, Wave 0 at 11/11, this entry on top. Plan: W0.S11 Done. How we
+  work: the deploy section renders. No console errors.
+- **Next:** W0.S12 — screenshot gallery on the docs site.
+
 ### 2026-12-10 — Test foundation and the seed-reset hook
 
 - **Wave / slice:** W1.S3 — Test foundation and test-only state reset hook (GR-12)

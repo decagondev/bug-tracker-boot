@@ -54,6 +54,29 @@ Characterization tests unchanged and green.
 - Use the body for what changed and why, plus any BUG IDs fixed.
 - One slice per commit. If a slice turns out too big, split it in the PRD first.
 
+## Deploying the docs site
+
+`docs/site/` only works next to the markdown: it fetches `../PRD.md` and friends. Deploying
+`docs/site/` alone gives the "Could not load the docs" page. Build a self-contained copy instead:
+
+```powershell
+java scripts/BuildDocsSite.java
+```
+
+That writes `dist/docs-site/` (git-ignored; rebuild before each deploy):
+- `index.html` and `assets/`;
+- `content.js`, with all the markdown baked in;
+- `gallery/` screenshots, once there are any.
+
+Upload that folder as-is to any static host (Netlify drop, GitHub Pages, S3, nginx). To check it the
+way a host will serve it, serve only that folder:
+
+```powershell
+jwebserver -d C:\Users\tom\Documents\legacytonew\bugzooky-boot\dist\docs-site -p 8001
+```
+
+Diagrams still load Mermaid from its CDN, so viewers need a network connection to see them drawn.
+
 ## Diagrams: always Mermaid
 
 Draw every diagram (architecture, layers, flows, sequences, state, dependencies) as a fenced

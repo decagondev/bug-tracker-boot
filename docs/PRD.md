@@ -365,6 +365,7 @@ the repository and living docs exist.
 | W0.S8 | Quality plan: behaviour inventory, quality strategy, parity matrix, deviation ledger, guardrails | E2 / US-26 | ✅ Done |
 | W0.S9 | Process: docs-site check in the Definition of Done and slice loop; guardrail GR-17 planned | E10 / US-23 | ✅ Done |
 | W0.S10 | Diagrams as Mermaid: convert the ASCII diagrams, render Mermaid on the docs site, add the rule to the DoD and GR-17 | E10 / US-23 | ✅ Done |
+| W0.S11 | Deployable docs site: `scripts/BuildDocsSite.java` bakes the markdown into a self-contained `dist/docs-site/` | E10 / US-23 | ✅ Done |
 
 ### Wave 1 — Safety net, parity harness and guardrails
 
