@@ -45,7 +45,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-016 | Seed | Fresh start contains 5 components (IDs 0–4), 6 people (scooby, shaggy, scrappy, daphne, velma, fred; IDs 0–5) and 5 bugs (IDs 0–4) with fixed fields | Preserve (dev/test seed) | S4 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-016 | Seed | Fresh start contains 5 components (IDs 0–4), 6 people (scooby, shaggy, scrappy, daphne, velma, fred; IDs 0–5) and 5 bugs (IDs 0–4) with fixed fields; next IDs bug 5, person 6, component 5. Exact data: `src/test/resources/golden/seed.json`, pinned by `GoldenSeedTest` (W1.S4) | Preserve (dev/test seed) | S4 | ⬜ | ⬜ | ⬜ | ⬜ |
 | BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link | Preserve | S4 | ⬜ | ⬜ | ⬜ | ⬜ |
 | BHV-018 | List | Shift-click on a checkbox selects the range between it and the last clicked box (`bugzooky.js`) | Preserve | ➖ | ➖ | ➖ | ➖ | ⬜ |
 | BHV-019 | List | "Bulk Edit" with no bug selected → global error "You must select at least one bug to edit." on the list page | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -69,8 +69,9 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-030 | Download | `GET /attachment/{bug}/{index}` streams the exact bytes with the original content type and `Content-Disposition` filename | Preserve | S8 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-030 | Download | `GET /attachment/{bug}/{index}` streams the exact bytes (empty and 300 KB files included) with the original content type plus `;charset=UTF-8` (even for `image/png`), and `Content-Disposition: attachment;filename="<name>"` with the name raw (accented names as ISO-8859-1 bytes, no `filename*=`). The edit page lists `<name> (<size> bytes) - <first 30 bytes as text>...`, or `[Binary File]...` for non-text. Pinned by `AttachmentFixtureTest` (W1.S4) | Preserve | S8 | ⬜ | ⬜ | ⬜ | ⬜ |
 | BHV-031 | Download | Bad index, or a bug with no attachments → HTTP 500 (`NullPointerException`/`IndexOutOfBounds`; confirmed 2026-12-10) | DEV-002 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-050 | Download | A file name outside ISO-8859-1 (`check ✓ 日本.txt`) is stored and shown correctly, but its download has **no** `Content-Disposition` header, so browsers can't name the file (BUG-017; same on `baseline/wave-0`, confirmed 2026-12-10) | DEV-012 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | BHV-032 | Download | Downloads require login | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 ### Bulk add / edit
@@ -103,6 +104,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-046 | Data | All data is in memory and resets on restart | DEV-006 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
 | BHV-047 | Security | Passwords stored and compared in plain text (RISK-001) | DEV-005 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
 | BHV-048 | URLs | Pages live at `/examples/bugzooky/*.action`; attachments at `/examples/attachment/{bug}/{index}` | Preserve until DEV-011 | S1 | ⬜ | ⬜ | ➖ | ➖ |
+| BHV-049 | Locale | Dates are formatted for the request's `Accept-Language`: en-US `Dec 10, 2026`, en-GB `10 Dec 2026` (`Sept` for September). With **no** `Accept-Language`, JSTL falls back to `Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`). Pinned by `NormalizerPageTest` (W1.S4); test clients send `en-US` by default | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 ## Deviation ledger
 
@@ -122,6 +124,7 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-009 | BHV-014, 039 | Admin "new person" requires a password; login never 500s on a missing password | Legacy defect BUG-009 | W3.S10 | Proposed |
 | DEV-010 | BHV-015 | Malformed form posts return 400 with a message, not 500 | Robustness; RISK-005 | W3.S2 | Proposed |
 | DEV-011 | BHV-048 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from every legacy URL | Readable URLs; bookmarks keep working | W4.S6 | Proposed |
+| DEV-012 | BHV-050 | Send download names per RFC 6266 (`filename=` ASCII fallback plus `filename*=UTF-8''…`), so every name survives | Non-English file names are common; today the browser gets no name at all | W3.S7 | Proposed |
 
 ## Coverage summary
 
@@ -129,4 +132,4 @@ Updated at each wave gate from the parity scorecard.
 
 | Wave gate | Behaviours | HTML driver | API driver | SPA driver | Deviations implemented |
 |---|---|---|---|---|---|
-| Wave 0 (today) | 48 | 0 (manual smoke only) | ➖ | ➖ | 0 / 11 |
+| Wave 0 (today) | 50 | 0 (manual smoke only) | ➖ | ➖ | 0 / 11 |

@@ -98,7 +98,16 @@
                             <target>
                                 <copy todir="${project.build.directory}/${project.build.finalName}/WEB-INF/src"
                                       flatten="true" overwrite="true">
-                                    <fileset dir="${project.build.sourceDirectory}" includes="**/*.java"/>
+                                    <!-- Exactly what baseline/wave-0 lists in the legacy "view source" menu: the
+                                         legacy Bugzooky sources plus the four W0 hosting classes. New classes
+                                         must not appear on legacy pages (BUG-018, SourceViewerMenuTest). -->
+                                    <fileset dir="${project.build.sourceDirectory}">
+                                        <include name="net/sourceforge/stripes/examples/bugzooky/**/*.java"/>
+                                        <include name="com/legacytonew/bugzooky/BugzookyApplication.java"/>
+                                        <include name="com/legacytonew/bugzooky/StripesConfig.java"/>
+                                        <include name="com/legacytonew/bugzooky/SpringBootVFS.java"/>
+                                        <include name="com/legacytonew/bugzooky/WebConfig.java"/>
+                                    </fileset>
                                 </copy>
                             </target>
                         </configuration>

@@ -58,8 +58,15 @@ state for every scenario. To keep runs deterministic:
   test.
 - **Time:** dates the app generates (`openDate`) are masked as `<DATE>` by the normalizer, and from W2
   the services take a `Clock` bean, so tests can fix the time.
-- **Files:** attachment fixtures live in `src/test/resources/golden/files/` (text, PNG, empty file,
-  name with spaces and unicode).
+- **Data:** `src/test/resources/golden/seed.json` holds the exact seed (every field, plus the next IDs).
+  `GoldenSeed` loads it for scenarios; `GoldenSeedTest` proves the app matches it, inside the app and
+  on the pages.
+- **Files:** attachment fixtures in `src/test/resources/golden/files/`, catalogued by the
+  `AttachmentFixture` enum: `hello.txt`, `empty.txt` (0 bytes), `my résumé ü.txt` (Latin-1 name),
+  `check ✓ 日本.txt` (name outside Latin-1, BUG-017), `pixel.png` (binary) and `large-300k.bin`
+  (truncation check). `AttachmentFixtureTest` pins how each one uploads, lists and downloads.
+- **Locale:** test clients send `Accept-Language: en-US` like a browser, because without it JSTL
+  prints dates with `Date.toString()` (BHV-049) and parses typed dates with the server's locale.
 
 ### G3 — Golden master HTTP snapshots
 
@@ -84,11 +91,21 @@ Recorded once from the baseline (W1.S11) and replayed against every later build:
 
 - We compare **normalized extracts**, not raw HTML: error lists, form field names/values/options,
   table rows, messages, links. Markup can change; meaning cannot.
-- The normalizer masks `jsessionid`, Stripes' encrypted `_sourcePage`/`__fp` values, CSRF tokens
-  (from W4) and dates in **every** format the app emits. The first differential run (W1.S2) showed the
-  bug list prints `java.util.Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`), with time of day, so
-  each app's startup time differs. The edit form uses a medium date format. The normalizer needs a
-  test case per format.
+- The normalizer (`parity/oracle/Normalizer`, since W1.S4) masks `jsessionid` (URLs and cookies),
+  Stripes' encrypted `_sourcePage`/`__fp` values (either attribute order, and in form bodies),
+  Stripes-generated element ids (`stripes-<ID>`), CSRF tokens (from W4), and volatile headers
+  (`Date`, `Content-Length`, …). Dates are recognised in every format the app emits:
+  `Date.toString()`, en-US medium and en-GB medium. A date the app generated (today or yesterday)
+  becomes `<DATE>`; any other date becomes ISO `yyyy-MM-dd`, so a due date still compares, and equal
+  across locales. Scenarios therefore use dates far from today. `NormalizerTest` has a case per
+  format; `NormalizerPageTest` proves two sessions and three locales normalize to the same page.
+- Proof it works: the six main pages of `baseline/wave-0` and HEAD, in en-US, en-GB and with no
+  `Accept-Language`, are 0/18 identical raw and 18/18 identical normalized (W1.S4).
+- The legacy "view source" menu on every page must list exactly the baseline's files
+  (`golden/source-viewer-files.txt`, `SourceViewerMenuTest`), so classes added during the migration
+  don't change legacy pages (BUG-018).
+- 404 bodies differ between the baseline (truncated, BUG-016) and later builds: compare 404s by status
+  only.
 - Approval workflow: `./mvnw verify -Dgolden.update=true` rewrites golden files. CI rejects a commit
   that changes `src/test/resources/golden/**` without also changing the deviation ledger (GR-04).
 

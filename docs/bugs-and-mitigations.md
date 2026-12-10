@@ -51,6 +51,44 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-018 — Every class we add shows up in the legacy pages' "view source" menu
+
+- **Status:** Fixed
+- **Severity:** Medium (changes every legacy page; would break every differential comparison)
+- **Found:** 2026-12-10 in W1.S4, by the first normalized differential run (0/18 pages equal)
+- **Symptom:** Every page's source-viewer dropdown listed `LegacyStateSnapshot.java` and
+  `TestResetController.java` (added in W1.S3) on HEAD but not on `baseline/wave-0`.
+- **Root cause:** The antrun step copied `**/*.java`, so any class added to `src/main/java` appears in
+  `/WEB-INF/src`, which the layout lists on every page.
+- **Mitigation:** The copy now includes exactly the baseline's set: the legacy Bugzooky package plus
+  the four W0 hosting classes. `golden/source-viewer-files.txt` (33 names, captured from the running
+  baseline) and `SourceViewerMenuTest` hold it there. Real fix.
+- **Verified by:** Clean build: 33 copied files, equal to the golden list. Differential run: 18/18
+  pages equal after normalizing.
+- **Regression test:** `SourceViewerMenuTest`
+- **Parity:** none (restores baseline behaviour)
+- **Follow-up:** none; the menu disappears with the Stripes layout (Wave 3/4).
+
+### BUG-017 — Downloading an attachment whose name isn't ISO-8859-1 gives the browser no file name
+
+- **Status:** Open (legacy behaviour, preserved; fix proposed as DEV-012)
+- **Severity:** Medium
+- **Found:** 2026-12-10 in W1.S4 (attachment fixtures)
+- **Symptom:** Upload `check ✓ 日本.txt`: the edit page lists the name correctly, but
+  `GET /attachment/{bug}/{index}` has no `Content-Disposition` header at all, so a browser saves it
+  under a made-up name. Accented Latin-1 names (`my résumé ü.txt`) do get the header, as raw
+  ISO-8859-1 bytes.
+- **Root cause:** Stripes 1.6 `StreamingResolution.setFilename` writes the name into the header
+  unencoded (no RFC 6266 `filename*=`), and Tomcat 9 drops a header value it can't encode in
+  ISO-8859-1. Same on `baseline/wave-0`.
+- **Mitigation:** None yet: parity first. `AttachmentFixtureTest` pins today's behaviour (BHV-050), and
+  DEV-012 proposes the RFC 6266 fix for W3.S7.
+- **Verified by:** Upload and download against `baseline/wave-0` and HEAD: both omit the header.
+- **Regression test:** `AttachmentFixtureTest.aNameOutsideLatin1IsStoredButTheDownloadLosesItsFilename`
+  (to be changed by DEV-012 when approved)
+- **Parity:** BHV-050, DEV-012
+- **Follow-up:** W3.S7
+
 ### BUG-016 — Every 404 response is cut off mid-body (connection aborted)
 
 - **Status:** Fixed

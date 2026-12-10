@@ -8,6 +8,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 /**
@@ -19,8 +21,12 @@ import java.time.Duration;
  */
 public final class WebClient {
 
+    /** Sent with every request, like a browser does. Without it JSTL formats dates with Date.toString(). */
+    public static final String DEFAULT_ACCEPT_LANGUAGE = "en-US";
+
     private final URI contextRoot;
     private final HttpClient http;
+    private String acceptLanguage = DEFAULT_ACCEPT_LANGUAGE;
 
     public WebClient(URI contextRoot) {
         this.contextRoot = contextRoot;
@@ -29,6 +35,12 @@ public final class WebClient {
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
+    }
+
+    /** Changes the Accept-Language header (null sends none, like curl). Returns this client. */
+    public WebClient acceptLanguage(String languageTag) {
+        this.acceptLanguage = languageTag;
+        return this;
     }
 
     public URI resolve(String pathOrUrl) {
@@ -65,11 +77,22 @@ public final class WebClient {
         return current;
     }
 
+    private static Charset charsetOf(HttpResponse<?> r) {
+        return r.headers().firstValue("Content-Type")
+                .map(ct -> ct.replaceAll("(?i).*charset=\\s*\"?([^;\"\\s]+).*", "$1"))
+                .filter(cs -> !cs.contains("/") && Charset.isSupported(cs))
+                .map(Charset::forName)
+                .orElse(StandardCharsets.UTF_8);
+    }
+
     private Page send(HttpRequest.Builder request) {
+        if (acceptLanguage != null) {
+            request.header("Accept-Language", acceptLanguage);
+        }
         HttpRequest built = request.timeout(Duration.ofSeconds(30)).build();
         try {
-            HttpResponse<String> r = http.send(built, HttpResponse.BodyHandlers.ofString());
-            return new Page(this, built.uri(), r.statusCode(), r.headers().firstValue("Location").orElse(null), r.body());
+            HttpResponse<byte[]> r = http.send(built, HttpResponse.BodyHandlers.ofByteArray());
+            return new Page(this, built.uri(), r.statusCode(), r.headers(), r.body(), charsetOf(r));
         } catch (IOException e) {
             throw new UncheckedIOException("Request failed: " + built.method() + " " + built.uri(), e);
         } catch (InterruptedException e) {

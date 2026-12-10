@@ -20,3 +20,4 @@ mvnw   text eol=lf
 *.war  binary
 *.zip  binary
 *.pdf  binary
+*.bin  binary

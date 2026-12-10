@@ -1,0 +1,142 @@
+{
+  "_about": "G2 golden seed: the legacy app's exact starting data (BugManager, PersonManager, ComponentManager static initialisers). GoldenSeedTest proves the app matches it. openDate is the app's startup time, so it is not recorded; passwords are plain text in the legacy app (RISK-001).",
+  "components": [
+    {
+      "id": 0,
+      "name": "Component 0"
+    },
+    {
+      "id": 1,
+      "name": "Component 1"
+    },
+    {
+      "id": 2,
+      "name": "Component 2"
+    },
+    {
+      "id": 3,
+      "name": "Component 3"
+    },
+    {
+      "id": 4,
+      "name": "Component 4"
+    }
+  ],
+  "people": [
+    {
+      "id": 0,
+      "username": "scooby",
+      "password": "scooby",
+      "firstName": "Scooby",
+      "lastName": "Doo",
+      "email": "scooby@mystery.machine.tv"
+    },
+    {
+      "id": 1,
+      "username": "shaggy",
+      "password": "shaggy",
+      "firstName": "Shaggy",
+      "lastName": "Rogers",
+      "email": "shaggy@mystery.machine.tv"
+    },
+    {
+      "id": 2,
+      "username": "scrappy",
+      "password": "scrappy",
+      "firstName": "Scrappy",
+      "lastName": "Doo",
+      "email": "scrappy@mystery.machine.tv"
+    },
+    {
+      "id": 3,
+      "username": "daphne",
+      "password": "daphne",
+      "firstName": "Daphne",
+      "lastName": "Blake",
+      "email": "daphne@mystery.machine.tv"
+    },
+    {
+      "id": 4,
+      "username": "velma",
+      "password": "velma",
+      "firstName": "Velma",
+      "lastName": "Dinkly",
+      "email": "velma@mystery.machine.tv"
+    },
+    {
+      "id": 5,
+      "username": "fred",
+      "password": "fred",
+      "firstName": "Fred",
+      "lastName": "Jones",
+      "email": "fred@mystery.machine.tv"
+    }
+  ],
+  "bugs": [
+    {
+      "id": 0,
+      "shortDescription": "First ever bug in the system.",
+      "longDescription": "This is a test bug, and is the first one ever made.",
+      "status": "Resolved",
+      "priority": "High",
+      "componentId": 0,
+      "ownerId": 3,
+      "dueDate": null,
+      "percentComplete": null,
+      "attachments": 0
+    },
+    {
+      "id": 1,
+      "shortDescription": "Another bug!  Oh no!.",
+      "longDescription": "How terrible - I found another bug.",
+      "status": "Assigned",
+      "priority": "Blocker",
+      "componentId": 2,
+      "ownerId": 4,
+      "dueDate": null,
+      "percentComplete": null,
+      "attachments": 0
+    },
+    {
+      "id": 2,
+      "shortDescription": "Three bugs?  This is just getting out of hand.",
+      "longDescription": "What kind of system has three bugs?  Egads.",
+      "status": "New",
+      "priority": "High",
+      "componentId": 0,
+      "ownerId": 1,
+      "dueDate": null,
+      "percentComplete": null,
+      "attachments": 0
+    },
+    {
+      "id": 3,
+      "shortDescription": "Oh good lord - I found a fourth bug.",
+      "longDescription": "That's it, you're all fired.  I need some better developers.",
+      "status": "New",
+      "priority": "Critical",
+      "componentId": 3,
+      "ownerId": 0,
+      "dueDate": null,
+      "percentComplete": null,
+      "attachments": 0
+    },
+    {
+      "id": 4,
+      "shortDescription": "Development team gone missing.",
+      "longDescription": "No, wait! I didn't mean it!  Please come back and fix the bugs!!",
+      "status": "New",
+      "priority": "Blocker",
+      "componentId": 2,
+      "ownerId": 5,
+      "dueDate": null,
+      "percentComplete": null,
+      "attachments": 0
+    }
+  ],
+  "nextIds": {
+    "bug": 5,
+    "person": 6,
+    "component": 5
+  }
+}

@@ -46,6 +46,55 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Golden seed, attachment fixtures and the normalizer
+
+- **Wave / slice:** W1.S4 — Golden seed dataset, attachment fixtures, normalizer
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Golden seed (G2):** `golden/seed.json` holds every seed field plus the next IDs; `GoldenSeed`
+    loads it. `GoldenSeedTest` checks it inside the app (via the legacy managers) and on the bug list
+    and admin pages.
+  - **Attachment fixtures:**
+    - six files in `golden/files/`: text, empty, Latin-1 name, non-Latin-1 name, PNG, and 300 KB
+      binary;
+    - catalogued by `AttachmentFixture`;
+    - `AttachmentFixtureTest` uploads each through the real form and pins the download bytes and
+      headers, plus the edit page's listing.
+  - **Normalizer (G3):** masks sessions, Stripes' encrypted fields, Stripes-generated element ids,
+    CSRF tokens and volatile headers. It recognises all three date formats: generated dates become
+    `<DATE>`, other dates become ISO. Tests: 19 unit cases and 3 page tests.
+  - `WebClient` sends `Accept-Language: en-US` by default and keeps raw bytes and headers. The source
+    copy is restricted to the baseline's file set (BUG-018).
+  - New behaviours BHV-049 (date format follows `Accept-Language`) and BHV-050 (non-Latin-1 download
+    names lost). DEV-012 is proposed for W3.S7.
+- **Why this way:**
+  - Seed data in one JSON file lets scenarios say "bug 1's owner" instead of repeating literals, and a
+    test proves the file is true.
+  - The normalizer canonicalizes dates rather than blanking them, so a wrong due date still shows up
+    as a difference.
+  - Every expectation was checked against the running baseline before it was written down.
+- **Learned:**
+  - The difference between curl and the browser's dates (W1.S2) was `Accept-Language`: with none,
+    JSTL prints `Date.toString()`. Clients must send it, or tests depend on the machine.
+  - I first blamed the app for corrupted Unicode file names. It was **curl on Windows** sending the
+    name through the console code page. Through a UTF-8 client the name survives; the real defect is
+    narrower: only the download header is lost (BUG-017), and the baseline does the same.
+  - The first normalized differential run found 0/18 pages equal. Every page's source-viewer menu
+    listed our new classes (BUG-018). After the fix it was 18/18: this is exactly why the harness
+    compares against the frozen baseline.
+  - Windows locks a running war, so `mvnw clean` fails while the app runs: stop it first.
+- **Bugs:** BUG-017 (Open, legacy, DEV-012 proposed), BUG-018 (Fixed).
+- **Verified by:**
+  - `./mvnw clean package`: 63/63 tests pass.
+  - Differential run, `baseline/wave-0` (18080) vs HEAD (8080), six pages × three locales: 0/18
+    equal raw, 18/18 equal normalized.
+  - BUG-017 reproduced on both apps.
+- **Docs site:** Home: 16/94 slices, Wave 1 at 4/14, this entry on top. Plan: W1.S4 Done. Quality:
+  BHV-049, BHV-050 and DEV-012 shown, 50 behaviours. Bugs: BUG-017 Open, BUG-018 Fixed. No console
+  errors. Gallery: no visible change in this slice, so no new shot.
+- **Next:** W1.S5 — smoke suite (`@Tag("smoke")`) and `scripts/smoke` for any base URL.
+
 ### 2026-12-10 — Screenshot gallery on the docs site
 
 - **Wave / slice:** W0.S12 — Screenshot gallery

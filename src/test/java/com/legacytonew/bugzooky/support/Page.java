@@ -1,6 +1,8 @@
 package com.legacytonew.bugzooky.support;
 
 import java.net.URI;
+import java.net.http.HttpHeaders;
+import java.nio.charset.Charset;
 import java.util.Optional;
 
 import org.jsoup.Jsoup;
@@ -12,16 +14,18 @@ public final class Page {
     private final WebClient client;
     private final URI uri;
     private final int status;
-    private final String location;
+    private final HttpHeaders headers;
+    private final byte[] bytes;
     private final String body;
     private Document document;
 
-    Page(WebClient client, URI uri, int status, String location, String body) {
+    Page(WebClient client, URI uri, int status, HttpHeaders headers, byte[] bytes, Charset charset) {
         this.client = client;
         this.uri = uri;
         this.status = status;
-        this.location = location;
-        this.body = body;
+        this.headers = headers;
+        this.bytes = bytes;
+        this.body = new String(bytes, charset);
     }
 
     /** The client that fetched this page, so forms on it are submitted with the same session. */
@@ -33,10 +37,16 @@ public final class Page {
 
     /** The {@code Location} header of a redirect, without any {@code ;jsessionid=…} part. */
     public Optional<String> location() {
-        return Optional.ofNullable(location).map(l -> l.replaceAll(";jsessionid=[^?#]*", ""));
+        return header("Location").map(l -> l.replaceAll(";jsessionid=[^?#]*", ""));
     }
 
+    /** The body decoded with the response's charset (UTF-8 if none is given). */
     public String body() { return body; }
+
+    /** The body exactly as received, for downloads. */
+    public byte[] bytes() { return bytes.clone(); }
+
+    public Optional<String> header(String name) { return headers.firstValue(name); }
 
     /** The body parsed as HTML, with links and form actions resolved against this page's URL. */
     public Document doc() {
