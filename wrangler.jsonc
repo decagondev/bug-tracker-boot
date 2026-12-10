@@ -1,0 +1,14 @@
+// The docs site's host: a Cloudflare Worker that serves static files only (no code, no bindings).
+// Deploy from the repository root after `java scripts/BuildDocsSite.java`:
+//   npx --prefer-offline --yes wrangler@4.172.1 deploy
+// then check the live copy with `java scripts/CheckDeployedSite.java https://bugzooky-modernization.vortixwave.com/`.
+{
+  "$schema": "https://unpkg.com/wrangler@4.172.1/config-schema.json",
+  "name": "dawn-hall-fbb7",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./dist/docs-site"
+  },
+  // Only the custom domain serves the site (maintainer's choice at the Wave 1 gate).
+  "workers_dev": false
+}

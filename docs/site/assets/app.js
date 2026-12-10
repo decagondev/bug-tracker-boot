@@ -572,7 +572,6 @@
         }).join('') + '</tbody></table></div></section>' +
 
       '<section id="scorecard-history"><div class="section-head"><h2>Scorecard history</h2></div>' +
-        '<p class="muted">The parity scorecard committed at each wave gate (GR-16), newest first.</p>' +
         '<article class="prose">' + md.render(docs.scorecards.replace(/^# .*\n/, '')) + '</article></section>' +
 
       '<div class="doc-layout" id="strategy"><aside class="toc"><p class="toc-title">Quality strategy</p><ul>' +
@@ -623,7 +622,10 @@
     if (!id) { window.scrollTo(0, 0); return; }
     var node = document.getElementById(id) || document.getElementById('row-' + id);
     if (!node) return;
-    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Centre a row or a short block; a tall section (a table, the scorecard history) starts at the top,
+    // or its heading would scroll out of view.
+    var tall = node.getBoundingClientRect().height > window.innerHeight * 0.6;
+    node.scrollIntoView({ behavior: 'smooth', block: tall ? 'start' : 'center' });
     node.classList.remove('flash');
     void node.offsetWidth;
     node.classList.add('flash');

@@ -138,4 +138,5 @@ Updated at each wave gate from the parity scorecard.
 
 | Wave gate | Behaviours | HTML driver | API driver | SPA driver | Deviations implemented |
 |---|---|---|---|---|---|
-| Wave 0 (today) | 50 | 0 (manual smoke only) | ➖ | ➖ | 0 / 11 |
+| Wave 1 (2026-12-10) | 50 | 47 pass, 1 not covered, 2 ➖ (100 %) | ➖ | ➖ | 1 / 15 (DEV-001) |
+| Wave 0 | 50 | 0 (manual smoke only) | ➖ | ➖ | 0 / 11 |

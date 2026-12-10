@@ -41,6 +41,7 @@ class DocsConventionsTest {
     private static final Pattern DEVLOG_HEADING = Pattern.compile("^(\\d{4}-\\d{2}-\\d{2}) — (.+)$");
     private static final Pattern BUG_HEADING = Pattern.compile("^((BUG|ENV|RISK)-\\d{3}) — (.+)$");
     private static final Pattern SLICE_ID = Pattern.compile("W(\\d+)\\.S(\\d+)");
+    private static final Pattern WAVE_GATE = Pattern.compile("W(\\d+) gate");
     private static final Pattern SLICE_RANGE = Pattern.compile("W(\\d+)\\.S(\\d+)–W\\1\\.S(\\d+)");
     private static final Set<String> DEV_STATUSES = Set.of("Proposed", "Under review", "Approved", "Implemented", "Rejected");
     private static final Set<String> COVERAGE = Set.of("✅", "⬜", "➖");
@@ -130,7 +131,20 @@ class DocsConventionsTest {
         Set<String> done = slices().entrySet().stream().filter(s -> s.getValue().equals("✅ Done"))
                 .map(Map.Entry::getKey).collect(Collectors.toCollection(TreeSet::new));
         assertThat(logged).as("Done slices need a devlog entry").containsAll(done);
-        Matcher latest = SLICE_ID.matcher(entries.get(0).fields.get("Wave / slice"));
+        String latestSlice = entries.get(0).fields.get("Wave / slice");
+        Matcher gate = WAVE_GATE.matcher(latestSlice);
+        if (gate.lookingAt()) {
+            // A wave gate's entry comes after the wave's last slice: every slice of the wave is Done.
+            String prefix = "W" + gate.group(1) + ".S";
+            assertThat(slices()).as("a wave gate needs every slice of its wave Done")
+                    .allSatisfy((id, status) -> {
+                        if (id.startsWith(prefix)) {
+                            assertThat(status).as(id).isEqualTo("✅ Done");
+                        }
+                    });
+            return;
+        }
+        Matcher latest = SLICE_ID.matcher(latestSlice);
         assertThat(latest.lookingAt()).isTrue();
         assertThat(slices()).as("the latest devlog entry's slice is marked Done or In progress in the PRD")
                 .hasEntrySatisfying(latest.group(), status -> assertThat(status).isIn("✅ Done", "🔄 In progress"));

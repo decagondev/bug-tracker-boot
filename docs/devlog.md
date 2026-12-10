@@ -46,6 +46,61 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Wave 1 gate: the safety net is in place
+
+- **Wave / slice:** W1 gate — Safety net, parity harness and guardrails (W1.S1–W1.S14)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Exit criteria, one by one:**
+    - *Every behaviour has a golden scenario or is not applicable:* met. 90 scenarios cover 47 of
+      the 50 behaviours on the HTML driver; BHV-018 and BHV-047 are ➖ for HTML; BHV-046 (data lost
+      on restart) runs only in the differential run, which can restart the app, and passes there.
+    - *HTML driver 100 % against `baseline/wave-0`, legacy defects asserted as-is:* met, with the
+      gaps explained. HEAD scores 100 %. On the baseline, 78 of 90 scenarios match; the 12 others
+      are DEV-001 (4, intended) and baseline gaps (BUG-021: 5, RISK-005: 3). Five legacy defects are
+      asserted as-is, in six scenarios (BUG-009, 017, 022, 023, 024).
+    - *Golden-master snapshots recorded:* met. 44 files; 39 from the baseline, 5 from HEAD with
+      the reason in each.
+    - *Smoke suite under 30 s:* met. 10 checks in about 8 s.
+    - *Guardrails GR-01 to GR-12 block merges in CI:* partly met. Every one that belongs to Wave 1
+      runs in `./mvnw verify`, the git hooks and `.github/workflows/ci.yml`, but there is no git
+      remote, so CI has never run on GitHub and nothing can block a merge yet. GR-07 (mutation
+      testing) is Wave 2's (W2.S7).
+    - *The first deviation went through the full process:* met. DEV-001 (W1.S14).
+  - **Scorecard committed:** `docs/parity/scorecards.md`, shown on the Quality page as "Scorecard
+    history". Coverage summary row added to the parity matrix.
+  - **Deploying is now part of the slice loop** (step 11). The site's host, `dawn-hall-fbb7`, turned
+    out to be a Worker with static assets, not a Pages project. `wrangler.jsonc` records what it
+    deploys, and `scripts/CheckDeployedSite.java` compares every live file with the build.
+  - **Asset URLs are hash-stamped by the build.** W1.S14 changed `app.js` and `markdown.js` without
+    bumping `?v=N`, the BUG-014 trap. `DocsSiteBuildTest` now checks the stamping and that every doc
+    is baked in exactly, replacing the hand-run comparison of earlier slices.
+- **Why this way:**
+  - The gate entry says "partly met" where it is: CI can't block anything without a remote. Pushing
+    to GitHub is the maintainer's call.
+  - The scorecard history is one file, not one per wave, so the site reads a single source.
+- **Learned:**
+  - Check what a host *is* before scripting a deploy to it: `wrangler pages project list` didn't
+    list the project, and `wrangler deployments list --name` showed a Worker.
+  - Look at a page through its links, not only by scrolling to it: `#/quality/deviation-ledger` had
+    been landing below its own heading since W0.
+  - A rule that relies on remembering (bump `?v=N`) got missed within two slices. Automate it.
+- **Bugs:** none new. The missed `?v=N` bump in W1.S14 never reached the deployed site; the build
+  now makes it impossible.
+- **Verified by:** `./mvnw clean verify`: 305 tests, 0 failures (3 skipped as before), GR-06
+  93.07 %, GR-03 html 47. `DocsSiteBuildTest` (3) and `DeployedSiteCheckTest` (3). Mutations:
+  dropping the hash stamping fails only the stamping test; dropping a doc from the builder fails only
+  the baked-in test. `CheckDeployedSite` against the live site before this deploy flagged exactly
+  the 5 files changed since the maintainer's last upload. Differential run: see W1.S14.
+- **Docs site:** Home: 26/94 slices, 2/10 waves, this entry on top; Quality: "Scorecard history"
+  shows the Wave 1 scorecard. Checking it found two site bugs, both fixed here: the section's intro
+  appeared twice, and a link to a tall section (the history, the deviation ledger) centred it,
+  scrolling its heading out of view; tall targets now align to the top. No console errors. dist
+  rebuilt.
+- **Gallery:** no visible change in the app, so no new screenshots.
+- **Next:** W2.S1 — package-by-feature skeleton and its ArchUnit rules.
+
 ### 2026-12-10 — Login errors are shown: BUG-008 fixed through DEV-001
 
 - **Wave / slice:** W1.S14 — Fix login error display (BUG-008, DEV-001): regression test first, ledger and goldens updated

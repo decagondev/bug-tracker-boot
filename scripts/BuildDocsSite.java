@@ -73,8 +73,20 @@ public class BuildDocsSite {
         if (!html.contains(MARKER)) {
             fail("index.html no longer contains '" + MARKER + "'; update BuildDocsSite.java");
         }
-        String version = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content)).substring(0, 10);
+        String version = hash(content);
         html = html.replace(MARKER, "<script src=\"content.js?v=" + version + "\"></script>\n  " + MARKER);
+        // Every asset URL gets its own content hash, so a browser never pairs a cached old script with
+        // new content (BUG-014), even when nobody remembered to bump ?v=N by hand (W1 gate).
+        java.util.regex.Matcher assets = java.util.regex.Pattern.compile("assets/([\\w.-]+)\\?v=[^\"]*").matcher(html);
+        StringBuilder stamped = new StringBuilder();
+        while (assets.find()) {
+            Path asset = out.resolve("assets").resolve(assets.group(1));
+            if (!Files.isRegularFile(asset)) {
+                fail("index.html refers to a missing asset: " + asset);
+            }
+            assets.appendReplacement(stamped, "assets/" + assets.group(1) + "?v=" + hash(Files.readAllBytes(asset)));
+        }
+        html = assets.appendTail(stamped).toString();
         Files.writeString(index, html, StandardCharsets.UTF_8);
 
         long files;
@@ -84,6 +96,10 @@ public class BuildDocsSite {
         System.out.printf("Built %s: %d files, content.js %,d bytes (v=%s).%n",
                 out.toAbsolutePath().normalize(), files, content.length, version);
         System.out.println("Deploy that folder as-is, or open index.html from disk to preview.");
+    }
+
+    private static String hash(byte[] bytes) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)).substring(0, 10);
     }
 
     /** A JSON string literal, which is also a valid JavaScript string literal. */

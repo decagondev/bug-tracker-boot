@@ -37,15 +37,26 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
      as a thumbnail on its devlog entry (see `docs/gallery.md` for how to add one).
 
    Added a new kind of document or ID? Extend the site in the same commit. Changed anything in
-   `docs/site/assets/`? Bump `?v=N` in `docs/site/index.html`. From W1.S12, the
+   `docs/site/assets/`? Bump `?v=N` in `docs/site/index.html` for the local preview (the deployable
+   build stamps each asset with a hash of its contents by itself, since the Wave 1 gate). From W1.S12, the
    `DocsConventionsTest` (GR-17) checks the markdown formats automatically, but still look at the
    pages.
 9. **Rebuild the deployable site**: `java scripts/BuildDocsSite.java`, after the last doc edit. It
    refreshes `dist/docs-site/` so it is always ready to deploy and shows this slice. The folder is
    git-ignored, so a stale copy doesn't show up in `git status`. Record it in the devlog's
-   **Docs site** field ("dist rebuilt").
+   **Docs site** field ("dist rebuilt"). `DocsSiteBuildTest` checks that a build bakes in every doc
+   exactly and hash-stamps every asset.
 10. Commit everything together: `W<n>.S<n>: <imperative summary>`. No AI/assistant attribution or
     co-author trailers (GR-10).
+11. **Deploy and check the live site** (since the Wave 1 gate), from the committed state:
+
+    ```powershell
+    npx --prefer-offline --yes wrangler@4.172.1 deploy
+    java scripts/CheckDeployedSite.java https://bugzooky-modernization.vortixwave.com/
+    ```
+
+    The check fetches every built file from the live site and compares the bytes; it fails on
+    anything stale or missing. Record the result in the next devlog entry if it needed a retry.
 
 ## Commit message convention
 
@@ -76,14 +87,12 @@ the folder always matches the latest slice; rebuild again if you edit docs betwe
 - `content.js`, with all the markdown baked in;
 - `gallery/` screenshots, once there are any.
 
-The site is live at <https://bugzooky-modernization.vortixwave.com/>, hosted on Cloudflare Pages
-(project `dawn-hall-fbb7`). For now the maintainer uploads the
-folder by hand after each slice. Later, once the slice loop has proven itself, deploying becomes the
-loop's last step:
-
-```powershell
-wrangler pages deploy dist/docs-site --project-name dawn-hall-fbb7
-```
+The site is live at <https://bugzooky-modernization.vortixwave.com/>, served by the Cloudflare
+Worker `dawn-hall-fbb7` (static assets only; `wrangler.jsonc` in the repository root says what it
+deploys). It is a Worker, not a Pages project, so the command is `wrangler deploy`, not
+`wrangler pages deploy`. Until the Wave 1 gate the maintainer uploaded the folder by hand; since
+then every slice ends by deploying it with Wrangler and checking the live copy (step 11 of the slice
+loop).
 
 Any other static host works too (GitHub Pages, S3, nginx). To check it the way a host will serve it,
 serve only that folder:
