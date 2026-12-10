@@ -21,4 +21,7 @@ public interface PersonRepository {
 
     /** Removes the person; bugs they own keep them as owner (BHV-040). Unknown ids are ignored. */
     void deleteById(int id);
+
+    /** Removes every person and starts the ids from 0 again (the test reset hook reseeds after it). */
+    void deleteAll();
 }

@@ -17,7 +17,7 @@ package net.sourceforge.stripes.examples.bugzooky.ext;
 import java.util.Collection;
 import java.util.Locale;
 
-import net.sourceforge.stripes.examples.bugzooky.biz.Person;
+import com.legacytonew.bugzooky.people.domain.Person;
 import net.sourceforge.stripes.examples.bugzooky.biz.PersonManager;
 import net.sourceforge.stripes.validation.SimpleError;
 import net.sourceforge.stripes.validation.TypeConverter;

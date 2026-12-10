@@ -46,6 +46,76 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — The legacy pages run on the new services
+
+- **Wave / slice:** W2.S4 — Enable Stripes `SpringInterceptor`; ActionBeans get services via `@SpringBean` instead of `new XxxManager()`
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Stripes' Spring integration is on** (`net.sourceforge.stripes.integration.spring` in
+    `Extension.Packages`). Every ActionBean that touched data now gets its service through
+    `@SpringBean` and calls it: login and registration use `AuthService`, the admin pages use
+    `ComponentService` and `PersonService`, and the bug forms and attachment download use `BugService`.
+  - **One copy of the data.** The JSPs (`<jsp:useBean>`) and type converters still create the
+    managers, so `BugManager`, `ComponentManager` and `PersonManager` became read-only windows onto the
+    services. Their static maps and seed code are gone; `DevDataSeeder` is the only seed.
+  - **The new domain types everywhere.** The legacy code now uses `Bug`, `Person`, `Component` and
+    `Attachment` from the modules. The legacy versions are no longer compiled: their source moved to
+    `src/main/viewer-only`, which the build copies only for the source viewer.
+  - **The reset hook reseeds the repositories** (`deleteAll` on each port, then the seeder); the
+    reflection-based `LegacyStateSnapshot` is gone.
+  - **Architecture rules for the meeting point:** the legacy code may use only the modules'
+    services and domain types (never ports, adapters, `bootstrap` or hosting code); ActionBeans may
+    not use the managers; the new code never uses the legacy domain. The managers are the one
+    documented exception to "the legacy domain has no web dependencies": they find the services
+    through the Stripes request.
+- **Why this way:**
+  - No page could change (Wave 2 is a pure refactor), and the goldens pin two things that limited the
+    design. The footer's source menu on every page lists the 33 legacy file names, so no file could
+    be added, removed or renamed. And the source viewer's golden shows `BugList.jsp`, so the JSPs had
+    to keep their `<jsp:useBean class="…BugManager">`. That is why the managers stay, as windows, and
+    why the old model sources stay on show without being compiled.
+  - The managers can't simply be deleted in W2.S5 either, because the JSPs still create them. W2.S5's
+    plan row now says they shrink to read-only JSP helpers and go with the JSPs in Wave 3.
+  - Legacy quirks that depend on sharing the stored object still hold, because the in-memory
+    repositories return the stored instances: a rejected save still changes the bug (BUG-023), and a
+    bug keeps a deleted owner (BHV-040). The scenarios for both pass unchanged.
+  - The reset hook move was planned for W2.S7 but had to happen here: once the pages used the
+    repositories, resetting the managers' statics would have reset nothing.
+  - I didn't run the 50-minute baseline differential. It runs the scenarios against the original app,
+    and neither the app nor any scenario changed in this slice, so it would repeat the Wave 1 gate
+    result exactly. What tests this slice is the current code passing every scenario and all 48
+    goldens recorded from the original, unchanged. While planning it I found the documented runner
+    doesn't exist (BUG-025).
+- **Learned:**
+  - The running app I'd started for the maintainer held the war open, so `mvn clean` couldn't delete
+    it on Windows. Stop it before building.
+  - The deploy check's retry test was timing-dependent (BUG-026).
+- **Bugs:** BUG-025 (documented differential runner never built; open, due at the Wave 2 gate) and
+  BUG-026 (flaky retry test; fixed).
+- **Verified by:**
+  - `./mvnw clean verify`: 362 tests, 0 failures (3 skipped as before); GR-06 95.02 % (floor raised to
+    95.01 %); GR-03 html 47. All parity scenarios and 48 golden exchanges pass with no golden
+    re-recorded.
+  - The war's source menu is the same 33 files, `Bug.java` is byte-for-byte the original, and no
+    legacy model class is compiled.
+  - New `LegacyPagesUseTheServicesTest` (6): a bug saved on the page is what `BugService` holds; a new
+    bug from the page gets the service's next id; data changed through a service shows on the pages;
+    registering on the page creates the person; the reset hook restores the seed and the ids; and a
+    request can't bind into an injected service. `GoldenSeedTest` now checks the seed through the
+    services.
+  - Mutations, each failing named tests: Spring integration off (127 failures); a manager keeping its
+    own copy (21); a reset that keeps the components (146); an ActionBean using a manager again
+    (`actionBeansNoLongerUseTheManagers`); a public setter for an injected service
+    (`aRequestCannotReachIntoAnInjectedService`); legacy code using a repository port
+    (`legacyCodeUsesOnlyServicesAndDomainTypes`).
+- **Docs site:** Home: 30/94 slices, 15 unresolved (BUG-025 is new and open), this entry on top;
+  Plan: W2.S4 Done, the W2.S5 and W2.S7 rows reworded; Bugs: BUG-025 and BUG-026 listed; Quality: the
+  corrected Differential row; no console errors. dist rebuilt; deployed and the live check passed.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W2.S5 — the type converters and formatters call the services directly; the managers
+  shrink to the one listing method each JSP uses.
+
 ### 2026-12-10 — Gallery: every page of the app
 
 - **Wave / slice:** W2.S3 (follow-up) — screenshots of every page, asked for by the maintainer

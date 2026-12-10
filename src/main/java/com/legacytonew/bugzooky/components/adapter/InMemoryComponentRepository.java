@@ -15,6 +15,11 @@ public class InMemoryComponentRepository implements ComponentRepository {
     private final SequencedStore<Component> store = new SequencedStore<>(Component::getId, Component::setId);
 
     @Override
+    public void deleteAll() {
+        store.clear();
+    }
+
+    @Override
     public Optional<Component> findById(int id) {
         return store.find(id);
     }

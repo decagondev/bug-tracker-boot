@@ -8,8 +8,9 @@ import net.sourceforge.stripes.action.ForwardResolution;
 import net.sourceforge.stripes.action.RedirectResolution;
 import net.sourceforge.stripes.action.Resolution;
 import net.sourceforge.stripes.action.UrlBinding;
-import net.sourceforge.stripes.examples.bugzooky.biz.Component;
-import net.sourceforge.stripes.examples.bugzooky.biz.ComponentManager;
+import com.legacytonew.bugzooky.components.domain.Component;
+import com.legacytonew.bugzooky.components.application.ComponentService;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 import net.sourceforge.stripes.validation.Validate;
 import net.sourceforge.stripes.validation.ValidateNestedProperties;
 
@@ -22,6 +23,9 @@ import net.sourceforge.stripes.validation.ValidateNestedProperties;
  */
 @UrlBinding( "/bugzooky/AdministerComponents.action")
 public class AdministerComponentsActionBean extends BugzookyActionBean {
+    @SpringBean
+    private ComponentService componentService;
+
     private int[] deleteIds;
 
     @ValidateNestedProperties ({
@@ -38,7 +42,7 @@ public class AdministerComponentsActionBean extends BugzookyActionBean {
      */
     public List<Component> getComponents() {
         if (components == null && !"save".equals(getContext().getEventName())) {
-            components = new ComponentManager().getAllComponents();
+            components = componentService.findAll();
         }
 
         return components;
@@ -55,19 +59,8 @@ public class AdministerComponentsActionBean extends BugzookyActionBean {
     }
 
     public Resolution save() {
-        ComponentManager cm = new ComponentManager();
-
-        // Save any changes to existing components (and create new ones)
-        for (Component component : components) {
-            cm.saveOrUpdate(component);
-        }
-
-        // Then, if the user checked anyone off to be deleted, delete them
-        if (deleteIds != null) {
-            for (int id : deleteIds) {
-                cm.deleteComponent(id);
-            }
-        }
+        // Save any changes to existing components (and create new ones), then delete the checked ones
+        componentService.saveAndDelete(components, deleteIds);
 
         return new RedirectResolution(getClass());
     }

@@ -1,5 +1,7 @@
 package net.sourceforge.stripes.examples.bugzooky;
 
+import java.util.Set;
+
 import net.sourceforge.stripes.action.DefaultHandler;
 import net.sourceforge.stripes.action.DontBind;
 import net.sourceforge.stripes.action.ForwardResolution;
@@ -8,8 +10,10 @@ import net.sourceforge.stripes.action.RedirectResolution;
 import net.sourceforge.stripes.action.Resolution;
 import net.sourceforge.stripes.action.UrlBinding;
 import net.sourceforge.stripes.action.Wizard;
-import net.sourceforge.stripes.examples.bugzooky.biz.Person;
-import net.sourceforge.stripes.examples.bugzooky.biz.PersonManager;
+import com.legacytonew.bugzooky.people.domain.Person;
+import com.legacytonew.bugzooky.identity.application.AuthService;
+import com.legacytonew.bugzooky.identity.application.AuthService.RegistrationProblem;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 import net.sourceforge.stripes.examples.bugzooky.ext.Public;
 import net.sourceforge.stripes.validation.LocalizableError;
 import net.sourceforge.stripes.validation.Validate;
@@ -34,6 +38,9 @@ public class RegisterActionBean extends BugzookyActionBean {
     })
     private Person user;
 
+    @SpringBean
+    private AuthService authService;
+
     @Validate(required=true, minlength=5, maxlength=20) // TODO bug : using expression doesn't work expression="this == user.password")
     private String confirmPassword;
 
@@ -57,10 +64,12 @@ public class RegisterActionBean extends BugzookyActionBean {
      */
     @ValidationMethod
     public void validate(ValidationErrors errors) {
-        if ( new PersonManager().getPerson(this.user.getUsername()) != null ) {
+        Set<RegistrationProblem> problems =
+                authService.registrationProblems(this.user.getUsername(), user.getPassword(), confirmPassword);
+        if (problems.contains(RegistrationProblem.USERNAME_TAKEN)) {
             errors.add("user.username", new LocalizableError("usernameTaken"));
         }
-        if (confirmPassword!=null && !confirmPassword.equals(user.getPassword())) {
+        if (problems.contains(RegistrationProblem.PASSWORDS_DIFFER)) {
             errors.add("confirmPassword", new LocalizableError("confirmPassword.valueFailedExpression"));
         }
     }
@@ -79,8 +88,7 @@ public class RegisterActionBean extends BugzookyActionBean {
      * Registers a new user, logs them in, and redirects them to the bug list page.
      */
     public Resolution register() {
-        PersonManager pm = new PersonManager();
-        pm.saveOrUpdate(this.user);
+        authService.register(this.user);
         getContext().setUser(this.user);
         getContext().getMessages().add(
                 new LocalizableMessage(getClass().getName() + ".successMessage",

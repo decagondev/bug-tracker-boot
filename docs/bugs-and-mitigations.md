@@ -51,6 +51,40 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-026 — The deploy check's retry test failed now and then
+
+- **Status:** Fixed
+- **Severity:** Low (a red build with nothing wrong)
+- **Found:** 2026-12-10 in W2.S4 (the test came in W2.S2)
+- **Symptom:** `DeployedSiteCheckTest.aFileThatCatchesUpWithinTheWaitPasses` failed in a full run:
+  the check passed, but without the "(after N s)" note that proves it retried.
+- **Root cause:** The test's fake server swapped the stale file for the new one after 2 seconds, and
+  the checker runs as a separate `java` process that takes about that long to compile and start. When
+  it started slowly, its first fetch already got the new file, so nothing was retried.
+- **Mitigation:** The fake server now serves the stale copy for the first request only, whatever the
+  timing (real fix).
+- **Verified by:** The test passes three runs in a row and in the full build.
+- **Regression test:** `DeployedSiteCheckTest.BUG026_aFileThatCatchesUpWithinTheWaitPasses`
+- **Parity:** none
+- **Follow-up:** none
+
+### BUG-025 — The differential runner was documented but never built
+
+- **Status:** Open
+- **Severity:** Medium (the wave gates need it; GR-16)
+- **Found:** 2026-12-10 in W2.S4, while planning this slice's baseline check
+- **Symptom:** The quality strategy's "Differential" mode said to run `scripts/parity-diff`, due with the
+  harness in W1.S11. There is no such script.
+- **Root cause:** W1.S11 built the scenario harness and the baseline scripts, but not the runner that
+  points the scenarios at the baseline; the doc row wasn't checked against what shipped. The Wave 1 gate
+  ran the differential with a throwaway test instead, so the gap went unnoticed.
+- **Mitigation:** The strategy row now says what exists. A committed runner is due at the Wave 2 gate.
+- **Verified by:** `ls scripts` has no such script. The W1.S14 and Wave 1 gate differential runs used a
+  temporary test class that was deleted afterwards; the devlog didn't record that at the time.
+- **Regression test:** due with the runner (a test that the documented command exists and runs).
+- **Parity:** none
+- **Follow-up:** Wave 2 gate.
+
 ### BUG-024 — Editing a bug whose component or owner was deleted silently reassigns it
 
 - **Status:** Open

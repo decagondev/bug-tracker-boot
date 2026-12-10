@@ -6,8 +6,10 @@ import net.sourceforge.stripes.action.DefaultHandler;
 import net.sourceforge.stripes.action.Resolution;
 import net.sourceforge.stripes.action.StreamingResolution;
 import net.sourceforge.stripes.action.UrlBinding;
-import net.sourceforge.stripes.examples.bugzooky.biz.Attachment;
-import net.sourceforge.stripes.examples.bugzooky.biz.Bug;
+import com.legacytonew.bugzooky.bugs.domain.Attachment;
+import com.legacytonew.bugzooky.bugs.application.BugService;
+import com.legacytonew.bugzooky.bugs.domain.Bug;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 
 /**
  * Action that responds to a user's request to download an attachment to a bug. This ActionBean
@@ -17,6 +19,9 @@ import net.sourceforge.stripes.examples.bugzooky.biz.Bug;
  */
 @UrlBinding("/attachment/{bug}/{attachmentIndex}")
 public class DownloadAttachmentActionBean extends BugzookyActionBean {
+    @SpringBean
+    private BugService bugService;
+
     private Bug bug;
     private Integer attachmentIndex;
 
@@ -28,7 +33,7 @@ public class DownloadAttachmentActionBean extends BugzookyActionBean {
 
     @DefaultHandler
     public Resolution getAttachment() {
-        Attachment attachment = getBug().getAttachments().get(this.attachmentIndex);
+        Attachment attachment = bugService.attachment(getBug(), this.attachmentIndex);
 
         // Uses a StreamingResolution to send the file contents back to the user.
         // Note the use of the chained .setFilename() method, which causes the

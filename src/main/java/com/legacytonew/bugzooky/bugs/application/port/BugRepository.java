@@ -15,4 +15,7 @@ public interface BugRepository {
 
     /** Inserts a bug without an id (giving it the next one) or replaces the one with its id. */
     Bug save(Bug bug);
+
+    /** Removes every bug and starts the ids from 0 again (the test reset hook reseeds after it). */
+    void deleteAll();
 }

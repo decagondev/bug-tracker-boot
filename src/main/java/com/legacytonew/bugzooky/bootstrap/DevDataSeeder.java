@@ -20,7 +20,8 @@ import org.springframework.stereotype.Service;
  * static initialisers, with the same ids (pinned by {@code DevDataSeederTest} against the golden seed).
  *
  * <p>Runs while the context starts, before the web server accepts a request, and only into empty
- * repositories. Until W2.S5 deletes the legacy managers, the legacy pages still read their own copy.
+ * repositories. Since W2.S4 this is the only copy of the data: the legacy pages read and write it
+ * through the services.
  */
 @Service
 public class DevDataSeeder implements InitializingBean {
@@ -40,6 +41,14 @@ public class DevDataSeeder implements InitializingBean {
         if (components.findAll().isEmpty() && people.findAll().isEmpty() && bugs.findAll().isEmpty()) {
             seed();
         }
+    }
+
+    /** Empties the repositories and seeds them again, ids from 0: the test reset hook's "fresh start". */
+    public synchronized void reseed() {
+        bugs.deleteAll();
+        people.deleteAll();
+        components.deleteAll();
+        seed();
     }
 
     /** Adds the seed data; the repositories must be empty, so the ids come out as 0, 1, 2… */

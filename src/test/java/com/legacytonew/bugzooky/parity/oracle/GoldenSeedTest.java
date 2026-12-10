@@ -2,32 +2,42 @@ package com.legacytonew.bugzooky.parity.oracle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
-import net.sourceforge.stripes.examples.bugzooky.biz.Bug;
-import net.sourceforge.stripes.examples.bugzooky.biz.BugManager;
-import net.sourceforge.stripes.examples.bugzooky.biz.Component;
-import net.sourceforge.stripes.examples.bugzooky.biz.ComponentManager;
-import net.sourceforge.stripes.examples.bugzooky.biz.Person;
-import net.sourceforge.stripes.examples.bugzooky.biz.PersonManager;
+import com.legacytonew.bugzooky.bugs.application.BugService;
+import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.components.application.ComponentService;
+import com.legacytonew.bugzooky.components.domain.Component;
+import com.legacytonew.bugzooky.people.application.PersonService;
+import com.legacytonew.bugzooky.people.domain.Person;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * Proves seed.json is the app's real starting data, both inside the app (every field, via the legacy
- * managers) and on the pages users see. If the seed ever changes, this fails before any scenario does.
+ * Proves seed.json is the app's real starting data, both inside the app (every field, through the
+ * services that hold the one copy of the data since W2.S4) and on the pages users see. If the seed ever
+ * changes, this fails before any scenario does.
  */
 class GoldenSeedTest extends BugzookyWebTest {
 
     private final GoldenSeed seed = GoldenSeed.load();
 
+    @Autowired
+    ComponentService components;
+
+    @Autowired
+    PersonService people;
+
+    @Autowired
+    BugService bugs;
+
     @Test
-    void componentsMatchTheLegacyManager() {
-        List<Component> actual = new ComponentManager().getAllComponents();
+    void componentsMatchTheApp() {
+        List<Component> actual = components.findAll();
 
         assertThat(actual).hasSameSizeAs(seed.components());
         for (Component c : actual) {
@@ -36,8 +46,8 @@ class GoldenSeedTest extends BugzookyWebTest {
     }
 
     @Test
-    void peopleMatchTheLegacyManager() {
-        List<Person> actual = new PersonManager().getAllPeople();
+    void peopleMatchTheApp() {
+        List<Person> actual = people.findAll();
 
         assertThat(actual).hasSameSizeAs(seed.people());
         for (Person p : actual) {
@@ -49,8 +59,8 @@ class GoldenSeedTest extends BugzookyWebTest {
     }
 
     @Test
-    void bugsMatchTheLegacyManager() {
-        List<Bug> actual = new BugManager().getAllBugs();
+    void bugsMatchTheApp() {
+        List<Bug> actual = bugs.findAll();
 
         assertThat(actual).hasSameSizeAs(seed.bugs());
         for (Bug b : actual) {
@@ -64,17 +74,17 @@ class GoldenSeedTest extends BugzookyWebTest {
             assertThat(b.getOwner().getId()).as(as).isEqualTo(g.ownerId());
             assertThat(b.getDueDate()).as(as).isNull();
             assertThat(b.getPercentComplete()).as(as).isEqualTo(g.percentComplete());
-            assertThat(b.getAttachments() == null ? 0 : b.getAttachments().size()).as(as).isEqualTo(g.attachments());
+            assertThat(b.getAttachments().size()).as(as).isEqualTo(g.attachments());
             assertThat(b.getOpenDate()).as(as + " openDate (startup time, not in the seed)").isNotNull();
         }
     }
 
     @Test
-    void nextIdsMatchTheLegacySequences() throws Exception {
+    void nextIdsMatchTheLegacySequences() {
         Map<String, Integer> actual = Map.of(
-                "bug", idSequence(BugManager.class),
-                "person", idSequence(PersonManager.class),
-                "component", idSequence(ComponentManager.class));
+                "bug", bugs.save(new Bug(), null).getId(),
+                "person", people.save(new Person()).getId(),
+                "component", saveComponent());
 
         assertThat(actual).isEqualTo(seed.nextIds());
     }
@@ -113,10 +123,10 @@ class GoldenSeedTest extends BugzookyWebTest {
         assertThat(admin.doc().select("input[type=password]")).as("the admin page never shows passwords").isEmpty();
     }
 
-    private static int idSequence(Class<?> manager) throws ReflectiveOperationException {
-        Field f = manager.getDeclaredField("idSequence");
-        f.setAccessible(true);
-        return f.getInt(null);
+    private int saveComponent() {
+        Component c = new Component("next");
+        components.saveAndDelete(List.of(c), null);
+        return c.getId();
     }
 
     /** HTML collapses runs of spaces when rendered as text. */

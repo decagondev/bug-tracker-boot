@@ -88,9 +88,10 @@ class ModuleRulesTest {
 
     @ArchTest
     static final ArchRule nothingDependsOnTheCompositionRoot = noClasses()
-            .that().resideOutsideOfPackage(BASE + "bootstrap..")
+            .that().resideOutsideOfPackages(BASE + "bootstrap..", BASE + "testsupport..")
             .should().dependOnClassesThat().resideInAPackage(BASE + "bootstrap..")
-            .because("bootstrap may see every module's ports, so nothing may reach them through it")
+            .because("bootstrap may see every module's ports, so nothing may reach them through it; only the "
+                    + "test-only reset hook (W2.S4) calls it, to reseed")
             .allowEmptyShould(true);
 
     @ArchTest

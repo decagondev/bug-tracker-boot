@@ -4,7 +4,9 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import java.util.Arrays;
+import java.util.stream.Stream;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -18,9 +20,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Architecture guardrails. GR-12: test-only beans exist only in the test profile. GR-05 baseline
- * (W1.S12): the rules that already hold on the legacy code, so Wave 2 can't break them; the full
- * module rules follow in W2.S1.
+ * Architecture guardrails. GR-12: test-only beans exist only in the test profile. GR-05: how the legacy
+ * Stripes code and the new modules may meet (baseline W1.S12, rewritten in W2.S4 when the legacy code
+ * started calling the services); the module rules themselves are in {@code ModuleRulesTest}.
  */
 @AnalyzeClasses(packages = {"com.legacytonew.bugzooky", "net.sourceforge.stripes.examples.bugzooky"},
         importOptions = ImportOption.DoNotIncludeTests.class)
@@ -43,25 +45,43 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAPackage(TEST_SUPPORT)
             .because("GR-12: production code must not reach the test-only reset code");
 
+    /** The packages the legacy code may use since W2.S4: each feature's services and domain types. */
+    private static final String[] SERVICES_AND_DOMAIN = Stream.of("bugs", "components", "people", "identity")
+            .flatMap(m -> Stream.of("com.legacytonew.bugzooky." + m + ".application",
+                    "com.legacytonew.bugzooky." + m + ".domain"))
+            .toArray(String[]::new);
+
     @ArchTest
-    static final ArchRule legacyCodeDoesNotKnowItsHost = noClasses()
+    static final ArchRule legacyCodeUsesOnlyServicesAndDomainTypes = noClasses()
             .that().resideInAPackage(LEGACY)
-            .should().dependOnClassesThat().resideInAPackage(HOSTING)
-            .because("the legacy app stays unchanged until its wave replaces it (ADR-009)");
+            .should().dependOnClassesThat(DescribedPredicate.and(
+                    JavaClass.Predicates.resideInAPackage(HOSTING),
+                    DescribedPredicate.not(JavaClass.Predicates.resideInAnyPackage(SERVICES_AND_DOMAIN))))
+            .because("GR-05 (W2.S4): the Stripes code reaches the new modules only through their services and "
+                    + "domain types, never ports, adapters, the composition root or the hosting code");
+
+    @ArchTest
+    static final ArchRule actionBeansNoLongerUseTheManagers = noClasses()
+            .that().resideInAPackage("net.sourceforge.stripes.examples.bugzooky")
+            .should().dependOnClassesThat().haveSimpleNameEndingWith("Manager")
+            .because("W2.S4: ActionBeans get services through @SpringBean; the managers are left only for the "
+                    + "JSPs and type converters");
 
     @ArchTest
     static final ArchRule legacyDomainHasNoWebDependencies = noClasses()
-            .that().resideInAPackage(LEGACY_DOMAIN)
+            .that().resideInAPackage(LEGACY_DOMAIN).and().haveSimpleNameNotEndingWith("Manager")
             .should().dependOnClassesThat().resideInAnyPackage("javax.servlet..", "net.sourceforge.stripes.action..",
                     "net.sourceforge.stripes.controller..", "net.sourceforge.stripes.validation..",
                     "net.sourceforge.stripes.examples.bugzooky", "net.sourceforge.stripes.examples.bugzooky.ext..")
-            .because("GR-05: the domain must not depend on the web layer; the legacy domain already complies");
+            .because("GR-05: the domain must not depend on the web layer. Exception since W2.S4: the managers, "
+                    + "now read-only windows onto the services that look them up through the Stripes request");
 
     @ArchTest
-    static final ArchRule hostingCodeOnlyTouchesTheLegacyDomainForTests = noClasses()
-            .that().resideInAPackage(HOSTING).and().resideOutsideOfPackage(TEST_SUPPORT)
+    static final ArchRule newCodeNeverUsesTheLegacyDomain = noClasses()
+            .that().resideInAPackage(HOSTING)
             .should().dependOnClassesThat().resideInAPackage(LEGACY_DOMAIN)
-            .because("GR-05: until Wave 2 the hosting code only configures Stripes; it doesn't use the domain");
+            .because("GR-05 (W2.S4): the new code has its own domain; the test reset hook no longer needs "
+                    + "the legacy managers either");
 
     private static ArchCondition<JavaClass> beInOnlyTheTestProfile() {
         return new ArchCondition<>("be annotated @Profile(\"" + TestResetController.PROFILE + "\")") {

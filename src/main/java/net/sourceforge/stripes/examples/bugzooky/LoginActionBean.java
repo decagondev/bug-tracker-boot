@@ -6,8 +6,9 @@ import net.sourceforge.stripes.action.ForwardResolution;
 import net.sourceforge.stripes.action.RedirectResolution;
 import net.sourceforge.stripes.action.Resolution;
 import net.sourceforge.stripes.action.UrlBinding;
-import net.sourceforge.stripes.examples.bugzooky.biz.Person;
-import net.sourceforge.stripes.examples.bugzooky.biz.PersonManager;
+import com.legacytonew.bugzooky.people.domain.Person;
+import com.legacytonew.bugzooky.identity.application.AuthService;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 import net.sourceforge.stripes.examples.bugzooky.ext.Public;
 import net.sourceforge.stripes.validation.LocalizableError;
 import net.sourceforge.stripes.validation.Validate;
@@ -23,6 +24,9 @@ import net.sourceforge.stripes.validation.ValidationError;
 @Public
 @UrlBinding( "/bugzooky/Login.action" )
 public class LoginActionBean extends BugzookyActionBean {
+    @SpringBean
+    private AuthService authService;
+
     @Validate(required=true)
     private String username;
 
@@ -56,21 +60,20 @@ public class LoginActionBean extends BugzookyActionBean {
     }
 
     public Resolution login() {
-        PersonManager pm = new PersonManager();
-        Person person = pm.getPerson(this.username);
+        AuthService.LoginResult result = authService.login(this.username, this.password);
 
-        if (person == null) {
+        if (result.outcome() == AuthService.LoginResult.Outcome.UNKNOWN_USERNAME) {
             ValidationError error = new LocalizableError("usernameDoesNotExist");
             getContext().getValidationErrors().add("username", error);
             return getContext().getSourcePageResolution();
         }
-        else if (!person.getPassword().equals(password)) {
+        else if (result.outcome() == AuthService.LoginResult.Outcome.WRONG_PASSWORD) {
             ValidationError error = new LocalizableError("incorrectPassword");
             getContext().getValidationErrors().add("password", error);
             return getContext().getSourcePageResolution();
         }
         else {
-            getContext().setUser(person);
+            getContext().setUser(result.person());
             if (this.targetUrl != null) {
                 return new RedirectResolution(this.targetUrl);
             }

@@ -15,6 +15,11 @@ public class InMemoryPersonRepository implements PersonRepository {
     private final SequencedStore<Person> store = new SequencedStore<>(Person::getId, Person::setId);
 
     @Override
+    public void deleteAll() {
+        store.clear();
+    }
+
+    @Override
     public Optional<Person> findById(int id) {
         return store.find(id);
     }

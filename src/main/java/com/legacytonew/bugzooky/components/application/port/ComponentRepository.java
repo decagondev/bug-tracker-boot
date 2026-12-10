@@ -18,4 +18,7 @@ public interface ComponentRepository {
 
     /** Removes the component; bugs keep pointing at it (BHV-040). Unknown ids are ignored. */
     void deleteById(int id);
+
+    /** Removes every component and starts the ids from 0 again (the test reset hook reseeds after it). */
+    void deleteAll();
 }

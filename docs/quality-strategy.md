@@ -50,10 +50,9 @@ The legacy seed data (5 components, 6 people, 5 bugs, with IDs starting at 0) is
 state for every scenario. To keep runs deterministic:
 
 - **State reset:** a test-profile-only hook (`POST /__test/reset`) restores the seed before each
-  scenario. While the legacy static managers exist, `LegacyStateSnapshot` deep-copies their static
-  fields once at startup (a static initialiser can't be re-run) and writes a fresh copy back on each
-  reset, with shared references kept (a bug's owner is the same `Person` as in the people map). The
-  legacy code is not changed. From W2 the hook resets the repositories instead. Guardrail GR-12 proves
+  scenario. Since W2.S4 it empties the repositories and runs `DevDataSeeder` again, so ids restart at
+  0 as on a fresh start. (Until then `LegacyStateSnapshot` copied the legacy managers' static fields
+  at startup and wrote them back on each reset.) Guardrail GR-12 proves
   the hook does not exist in any other profile. Since W1.S3, `BugzookyWebTest` calls it before every
   test.
 - **Time:** dates the app generates (`openDate`) are masked as `<DATE>` by the normalizer, and from W2
@@ -342,7 +341,7 @@ matrix is covered or marked: 47 pass on the HTML driver, BHV-018 and BHV-047 are
 |---|---|---|
 | Embedded | `./mvnw verify` | Normal build: app started on a random port, active drivers only |
 | External | `./mvnw verify -Pparity -Dparity.baseUrl=https://staging…` | Check a deployed environment |
-| Differential | `scripts/baseline.ps1 start` (or `scripts/baseline.sh start`), then `scripts/parity-diff` | Run the baseline (`baseline/wave-0`, port 18080) and the candidate side by side and diff observations. This catches behaviours nobody thought to write down. `scripts/baseline` exists since W1.S2; `parity-diff` arrives with the harness (W1.S11). |
+| Differential | `scripts/baseline.ps1 start` (or `scripts/baseline.sh start`), then the scenarios against port 18080 | Run every scenario against the baseline (`baseline/wave-0`) too, restarting it per scenario (it has no reset hook; about 50 minutes). This shows which scenarios describe the original app and which describe a deviation. **No committed runner yet (BUG-025):** `scripts/parity-diff`, promised for W1.S11, was never built; the Wave 1 gate used a throwaway test. The Wave 2 gate adds a committed runner. |
 
 ### 4.4 Scorecard and parity score
 
@@ -449,7 +448,7 @@ flowchart LR
 | GR-02 | Smoke suite green (first CI stage; fail fast) | CI `smoke` job: `./mvnw test -Dgroups=smoke` | W1 |
 | GR-03 | Parity score 100 % for active drivers; scores never drop below `main` (ratchet) | `scripts/CheckParity.java` on `./mvnw verify` (floor in `quality/parity-ratchet.properties`), so in CI too | W1 |
 | GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/CheckGoldenApproval.java` (since W1.S11; CI `guardrails` job) | W1 |
-| GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (baseline since W1.S12) and `ModuleRulesTest` (module rules since W2.S1; ArchUnit) | W2 (baseline in W1) |
+| GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (baseline since W1.S12; since W2.S4 the legacy code may use only services and domain types) and `ModuleRulesTest` (module rules since W2.S1; ArchUnit) | W2 (baseline in W1) |
 | GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo + `scripts/CoverageRatchet.java` on `./mvnw verify`; floor in `quality/coverage-ratchet.properties` | W1 (ratchet), W2 (80 %) |
 | GR-07 | Mutation score ≥ 70 % on domain + application | PIT at wave gates | W2 |
 | GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | `scripts/CheckDependencies.java` (OSV.dev) in `./mvnw -Psecurity verify`; OWASP dependency-check once an NVD key exists (ENV-003) | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002) |

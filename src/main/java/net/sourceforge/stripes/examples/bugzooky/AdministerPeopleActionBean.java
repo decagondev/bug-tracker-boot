@@ -9,8 +9,9 @@ import net.sourceforge.stripes.action.HandlesEvent;
 import net.sourceforge.stripes.action.RedirectResolution;
 import net.sourceforge.stripes.action.Resolution;
 import net.sourceforge.stripes.action.UrlBinding;
-import net.sourceforge.stripes.examples.bugzooky.biz.Person;
-import net.sourceforge.stripes.examples.bugzooky.biz.PersonManager;
+import com.legacytonew.bugzooky.people.domain.Person;
+import com.legacytonew.bugzooky.people.application.PersonService;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 import net.sourceforge.stripes.validation.EmailTypeConverter;
 import net.sourceforge.stripes.validation.Validate;
 import net.sourceforge.stripes.validation.ValidateNestedProperties;
@@ -24,6 +25,9 @@ import net.sourceforge.stripes.validation.ValidateNestedProperties;
  */
 @UrlBinding( "/bugzooky/AdministerPeople.action" )
 public class AdministerPeopleActionBean extends BugzookyActionBean {
+    @SpringBean
+    private PersonService personService;
+
     private int[] deleteIds;
 
     @ValidateNestedProperties ({
@@ -44,7 +48,7 @@ public class AdministerPeopleActionBean extends BugzookyActionBean {
      */
     public List<Person> getPeople() {
         if (people == null && !"Save".equals(getContext().getEventName())) {
-            people = new PersonManager().getAllPeople();
+            people = personService.findAll();
         }
 
         return people;
@@ -62,19 +66,8 @@ public class AdministerPeopleActionBean extends BugzookyActionBean {
 
     @HandlesEvent("Save")
     public Resolution saveChanges() {
-        PersonManager pm = new PersonManager();
-
-        // Save any changes to existing people (and create new ones)
-        for (Person person : people) {
-            pm.saveOrUpdate(person);
-        }
-
-        // Then, if the user checked anyone off to be deleted, delete them
-        if (deleteIds != null) {
-            for (int id : deleteIds) {
-                pm.deletePerson(id);
-            }
-        }
+        // Save any changes to existing people (and create new ones), then delete the checked ones
+        personService.saveAndDelete(people, deleteIds);
 
         return new RedirectResolution(getClass());
     }

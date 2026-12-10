@@ -23,6 +23,8 @@ class DeployedSiteCheckTest {
 
     private HttpServer host;
     private final Map<String, byte[]> served = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Served once in place of the real file, then forgotten. */
+    private final Map<String, byte[]> staleOnce = new java.util.concurrent.ConcurrentHashMap<>();
 
     @BeforeEach
     void start() throws Exception {
@@ -33,7 +35,9 @@ class DeployedSiteCheckTest {
         host = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         host.createContext("/", ex -> {
             String path = ex.getRequestURI().getPath();
-            byte[] body = served.get(path.equals("/") ? "index.html" : path.substring(1));
+            String rel = path.equals("/") ? "index.html" : path.substring(1);
+            byte[] stale = staleOnce.remove(rel);
+            byte[] body = stale != null ? stale : served.get(rel);
             ex.sendResponseHeaders(body == null ? 404 : 200, body == null ? -1 : body.length);
             if (body != null) {
                 ex.getResponseBody().write(body);
@@ -60,21 +64,15 @@ class DeployedSiteCheckTest {
     }
 
     @Test
-    void aFileThatCatchesUpWithinTheWaitPasses() throws Exception {
-        byte[] fresh = served.get("content.js");
-        served.put("content.js", "old".getBytes(StandardCharsets.UTF_8));
-        Thread catchUp = new Thread(() -> {
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException e) {
-                return;
-            }
-            served.put("content.js", fresh);
-        });
-        catchUp.start();
+    void BUG026_aFileThatCatchesUpWithinTheWaitPasses() throws Exception {
+        // The first fetch gets the old copy, every later one the new: like an edge that hasn't caught up.
+        // Counting requests, not time, because the checker takes a variable while to start.
+        staleOnce.put("content.js", "old".getBytes(StandardCharsets.UTF_8));
+
         String result = check("--wait=30");
-        catchUp.join();
+
         assertThat(result).startsWith("0:").contains("3 files").contains("(after ");
+        assertThat(staleOnce).as("the stale copy was served").isEmpty();
     }
 
     @Test

@@ -9,8 +9,9 @@ import net.sourceforge.stripes.action.ForwardResolution;
 import net.sourceforge.stripes.action.RedirectResolution;
 import net.sourceforge.stripes.action.Resolution;
 import net.sourceforge.stripes.action.UrlBinding;
-import net.sourceforge.stripes.examples.bugzooky.biz.Bug;
-import net.sourceforge.stripes.examples.bugzooky.biz.BugManager;
+import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.bugs.application.BugService;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 import net.sourceforge.stripes.examples.bugzooky.ext.BugzookyActionBeanContext;
 import net.sourceforge.stripes.validation.SimpleError;
 import net.sourceforge.stripes.validation.Validate;
@@ -24,6 +25,9 @@ import net.sourceforge.stripes.validation.ValidateNestedProperties;
  */
 @UrlBinding( "/bugzooky/MultiBug.action" )
 public class MultiBugActionBean extends BugzookyActionBean {
+    @SpringBean
+    private BugService bugService;
+
     /** Populated during bulk add/edit operations. */
     @ValidateNestedProperties({
         @Validate(field="shortDescription", required=true, maxlength=75),
@@ -63,11 +67,7 @@ public class MultiBugActionBean extends BugzookyActionBean {
     }
 
     public Resolution save() {
-        BugManager bm = new BugManager();
-
-        for (Bug bug : bugs) {
-            bm.saveOrUpdate(bug);
-        }
+        bugService.saveAll(bugs);
 
         return new RedirectResolution(BugListActionBean.class);
     }

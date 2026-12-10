@@ -15,6 +15,11 @@ public class InMemoryBugRepository implements BugRepository {
     private final SequencedStore<Bug> store = new SequencedStore<>(Bug::getId, Bug::setId);
 
     @Override
+    public void deleteAll() {
+        store.clear();
+    }
+
+    @Override
     public Optional<Bug> findById(int id) {
         return store.find(id);
     }

@@ -2,7 +2,6 @@ package net.sourceforge.stripes.examples.bugzooky;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Date;
 
 import net.sourceforge.stripes.action.DefaultHandler;
 import net.sourceforge.stripes.action.DontValidate;
@@ -11,9 +10,10 @@ import net.sourceforge.stripes.action.ForwardResolution;
 import net.sourceforge.stripes.action.RedirectResolution;
 import net.sourceforge.stripes.action.Resolution;
 import net.sourceforge.stripes.action.UrlBinding;
-import net.sourceforge.stripes.examples.bugzooky.biz.Attachment;
-import net.sourceforge.stripes.examples.bugzooky.biz.Bug;
-import net.sourceforge.stripes.examples.bugzooky.biz.BugManager;
+import com.legacytonew.bugzooky.bugs.domain.Attachment;
+import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.bugs.application.BugService;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 import net.sourceforge.stripes.validation.PercentageTypeConverter;
 import net.sourceforge.stripes.validation.Validate;
 import net.sourceforge.stripes.validation.ValidateNestedProperties;
@@ -28,6 +28,9 @@ import net.sourceforge.stripes.validation.ValidateNestedProperties;
  */
 @UrlBinding( "/bugzooky/SingleBug.action" )
 public class SingleBugActionBean extends BugzookyActionBean {
+    @SpringBean
+    private BugService bugService;
+
     @ValidateNestedProperties({
         @Validate(field="shortDescription", required=true),
         @Validate(field="longDescription", required=true),
@@ -52,11 +55,10 @@ public class SingleBugActionBean extends BugzookyActionBean {
 
     /** Saves (or updates) a bug, and then returns the user to the bug list. */
     public Resolution save() throws IOException {
-        BugManager bm = new BugManager();
-
         Bug bug = getBug();
+        Attachment attachment = null;
         if (this.newAttachment != null) {
-            Attachment attachment = new Attachment();
+            attachment = new Attachment();
             attachment.setName(this.newAttachment.getFileName());
             attachment.setSize(this.newAttachment.getSize());
             attachment.setContentType(this.newAttachment.getContentType());
@@ -65,14 +67,10 @@ public class SingleBugActionBean extends BugzookyActionBean {
             InputStream in = this.newAttachment.getInputStream();
             in.read(data);
             attachment.setData(data);
-            bug.addAttachment(attachment);
         }
 
-        // Set the open date for new bugs
-        if (bug.getOpenDate() == null)
-            bug.setOpenDate(new Date());
-
-        bm.saveOrUpdate(bug);
+        // Adds the attachment, sets the open date for new bugs, and saves
+        bugService.save(bug, attachment);
 
         return new RedirectResolution(BugListActionBean.class);
     }
