@@ -4,8 +4,9 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Wave 0 done; Wave 1 next |
-| **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · docs site in `docs/site/` |
+| **Status** | Wave 0 done; Wave 1 (safety net, parity harness, guardrails) next |
+| **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
+| **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
 
 ---
@@ -25,8 +26,10 @@ and roll back on its own.
 
 **Goals**
 
-1. Feature parity at every step. Every existing behaviour keeps working until it is deliberately
-   replaced, and the replacement is verified against the same characterization tests.
+1. **Measurable feature parity at every step.** Every legacy behaviour is inventoried in the
+   [parity matrix](parity-matrix.md) (`BHV-nnn`) and verified by one implementation-neutral scenario
+   catalogue run against each implementation (Stripes → Spring MVC → REST → React). The parity
+   score stays at 100 %, apart from deviations (`DEV-nnn`) that were explicitly approved.
 2. End state: a **Spring Boot 3 REST API** (Java 21, Spring Security, JPA, Flyway, OpenAPI) and a **React +
    TypeScript app built with Vite**, with no Stripes, JSP or Thymeleaf left.
 3. A **modular, SOLID core** (package-by-feature, ports and adapters). Three web layers (Stripes,
@@ -117,8 +120,10 @@ Module rules, enforced by ArchUnit tests from W2.S1:
 1. **Strangler fig.** Replace one URL/feature at a time behind the same entry point. During Wave 3,
    Stripes' `DynamicMappingFilter` hands a request to Stripes only if Spring did not handle it, so a
    Spring mapping on the same URL takes over automatically.
-2. **Characterization tests first** (Wave 1). Capture what the legacy app does *today*, then keep those
-   tests green through every replacement.
+2. **The original is the oracle; prove parity, don't assume it** (Wave 1). Tag the unchanged app as
+   `baseline/wave-0`, record golden sets from it, and run the parity eval harness on every build.
+   Negative paths count as much as happy paths (see BUG-008, which a happy-path smoke test missed).
+   Details: [quality-strategy.md](quality-strategy.md).
 3. **Share state across frameworks.** While Stripes and Spring coexist, both read the same `user`
    session attribute and the same Spring service beans.
 4. **The `javax` → `jakarta` boundary sets the order.** Stripes must be fully gone (end of Wave 3)
@@ -141,14 +146,21 @@ Module rules, enforced by ArchUnit tests from W2.S1:
 **Definition of Done for a slice**
 
 - [ ] Code builds: `./mvnw verify` (and `npm run build && npm test` once the frontend exists).
-- [ ] All characterization, unit and contract tests pass; new behaviour has tests.
-- [ ] App starts and the smoke path works (login → list → edit → save).
-- [ ] Slice status updated in this PRD.
-- [ ] Devlog entry added; any bug or error hit is logged in bugs-and-mitigations.
-- [ ] Commit message: `W<n>.S<n>: <imperative summary>` (for example, `W1.S1: Add Maven wrapper pinned to 3.9.9`).
+- [ ] Smoke suite green (from W1.S5).
+- [ ] Parity score unchanged or higher for every active driver (from W1.S8).
+- [ ] Golden files and characterization tests untouched, **or** changed together with a `DEV-nnn` in
+      the [deviation ledger](parity-matrix.md#deviation-ledger) (GR-04).
+- [ ] Every bug fixed in the slice has a regression test named after its `BUG-nnn`.
+- [ ] Unit, contract and architecture tests pass; coverage did not drop (GR-06).
+- [ ] Slice status updated in this PRD; parity matrix coverage cells updated if they changed.
+- [ ] Devlog entry added; any bug, error or risk hit is logged in bugs-and-mitigations.
+- [ ] Commit message: `W<n>.S<n>: <imperative summary>`, with no AI/assistant attribution or co-author
+      trailers (GR-10). Example: `W1.S1: Add Maven wrapper pinned to 3.9.9`.
 
-**Definition of Done for a wave:** every slice is Done, the wave's exit criteria (section 8) are met,
-and a devlog entry summarises the wave.
+**Definition of Done for a wave (the wave gate, GR-16):** every slice is Done; the exit criteria in
+section 8 are met; **all** drivers and the differential run against `baseline/wave-0` have been run;
+mutation score (from W2) holds; the scorecard is committed as `docs/parity/scorecard-wave-<n>.md`;
+the parity matrix coverage summary is updated; and a devlog entry summarises the wave.
 
 **Branching:** `main` is always releasable. Each wave can use a branch `wave/<n>-<name>` with one commit
 per slice, merged into `main` once the wave is done (or per slice if the wave is long).
@@ -177,17 +189,54 @@ Host the app on Spring Boot, get a repeatable build, and reach the modern platfo
 - **US-04** As an *operator*, I want health checks, structured logs and a container image, so that
   I can run the app reliably. → W9.S6
 
-### E2 — Safety net and quality
+### E2 — Quality, parity and guardrails
 
-- **F2.1 Characterization tests** · **F2.2 Architecture tests** · **F2.3 API contract tests** ·
-  **F2.4 End-to-end UI tests**
-- **US-05** As a *developer*, I want automated tests that capture today's behaviour, so that I can
-  replace any piece and know immediately if something changed.
-  *AC:* tests cover auth redirect, login/logout, register, list, view, add/edit with validation
-  errors, bulk edit, attachments, both admin pages; they run in `mvn verify` against the real
-  running app (random port). → W1.S2–W1.S5
+Prove at every step that the app is still true to the original and feature complete. Strategy:
+[quality-strategy.md](quality-strategy.md). Inventory: [parity-matrix.md](parity-matrix.md).
+
+- **F2.1 Smoke suite** (10 checks, < 30 s, runs against any URL)
+- **F2.2 Golden sets**: behaviour inventory (`BHV-nnn`), golden seed dataset, golden-master HTTP
+  snapshots, API golden files, visual/a11y baselines
+- **F2.3 Parity eval harness**: one scenario catalogue; HTML, REST and Playwright drivers; scorecard;
+  differential runs against `baseline/wave-0`
+- **F2.4 Regression policy**: test first for every bug, deviation ledger, no silent test edits
+- **F2.5 Guardrails**: CI gates, ratchets (coverage, parity), mutation testing, dependency and secret
+  scanning, commit and docs rules (GR-01…GR-16)
+- **F2.6 Architecture tests** (ArchUnit module rules)
+- **F2.7 Contract, end-to-end, visual and accessibility tests** for the API and SPA
+
+- **US-05** As a *developer*, I want golden scenarios that capture what the original app does today,
+  including its error paths and quirks, so that I can replace any piece and know immediately if
+  behaviour changed. *AC:* every `BHV-nnn` in the parity matrix has a scenario or is marked
+  not applicable; scenarios run in `./mvnw verify` against the real running app; a scenario for a
+  known legacy defect asserts the legacy behaviour until its deviation slice. → W1.S6–W1.S10
 - **US-06** As a *developer*, I want module boundaries checked automatically, so that the modular
-  design doesn't erode. → W2.S1, W4.S1
+  design doesn't erode. → W1.S12 (baseline), W2.S1, W4.S1
+- **US-24** As a *developer*, I want a smoke suite that runs in under 30 seconds against any running
+  instance, so that I get instant feedback after every slice and after every deploy.
+  *AC:* the 10 checks in quality-strategy §5, including at least one negative path; `@Tag("smoke")`
+  runs first in CI; `scripts/smoke.ps1`/`.sh` accept a base URL. → W1.S5, W9.S7
+- **US-25** As a *developer*, I want golden-master snapshots recorded from the untouched original,
+  so that any change in status, redirects, headers, messages or form contents is caught even when
+  no scenario asserts it. *AC:* baseline tagged `baseline/wave-0`; snapshots normalized (session
+  IDs, encrypted fields, dates masked); updating them needs `-Dgolden.update=true` plus a deviation
+  entry. → W1.S2, W1.S4, W1.S11
+- **US-26** As a *tech lead*, I want the same scenarios to run against every implementation (Stripes,
+  Thymeleaf, REST, React) with a parity score per driver, so that "feature complete" is a number,
+  not an opinion. *AC:* driver ports by capability; driver contract tests; scorecard JSON and markdown
+  per build; differential mode against the baseline jar; scorecard committed at each wave gate.
+  → W1.S6–W1.S7, W6.S10, W8.S9, W9.S3
+- **US-27** As a *tech lead*, I want automated guardrails that block merges which break parity, drop
+  coverage, add vulnerabilities or secrets, or skip the docs and commit rules, so that quality can't
+  silently erode. *AC:* GR-01…GR-12 active by the end of Wave 1; later guardrails switch on in their
+  waves. → W1.S12–W1.S13, W2.S7, W6.S10, W7.S7, W8.S10
+- **US-28** As a *product owner*, I want every intentional behaviour change recorded as a deviation
+  with a reason and a slice, so that I can see and approve exactly where the new app differs from the
+  old one. *AC:* deviation ledger in the parity matrix; CI rejects golden or characterization changes
+  that don't update it. → W1.S11, W1.S14
+- **US-29** As a *developer*, I want every bug fix to come with a regression test named after the
+  bug, so that it can never come back unnoticed. *AC:* test names reference `BUG-nnn`; the bugs log
+  links the test. → Definition of Done; first applied in W1.S14
 
 ### E3 — Modular domain core
 
@@ -207,10 +256,15 @@ Host the app on Spring Boot, get a repeatable build, and reach the modern platfo
   priority, status and owner, so that I know what needs attention. → W3.S4, W6.S3, W8.S1
 - **US-10** As a *team member*, I want to add or edit a bug and get clear errors when required
   fields are missing or the percentage is out of range, so that bug data stays valid.
-  *AC:* short and long description required; percent complete 0–100 %; a new bug gets today's open
-  date; "Save and add another" keeps the form open. → W3.S5–W3.S6, W6.S4, W8.S2
+  *AC:* short and long description required; percent complete entered as a percentage (0–100 %,
+  stored 0–1); a new bug gets today's open date; "Save and Add Another" re-opens the saved bug, as
+  the legacy app does (BHV-027; DEV-008 under review). Full oracle: BHV-020…BHV-029.
+  → W3.S5–W3.S6, W6.S4, W8.S2
 - **US-11** As a *team member*, I want to select several bugs and edit or add them in one form,
-  so that triage is fast. → W3.S8, W6.S5, W8.S4
+  so that triage is fast. *AC:* no selection → "You must select at least one bug to edit."; the
+  "Bulk Add" entry shows 5 blank rows; bulk validation is stricter than single edit (short ≤ 75,
+  long ≥ 25, component/owner/priority required). Oracle: BHV-019, BHV-033…BHV-036.
+  → W3.S8, W6.S5, W8.S4
 - **US-12** As a *team member*, I want to attach files to a bug and download them later, so that
   screenshots and logs stay with the bug. → W3.S6–W3.S7, W6.S6, W8.S3
 
@@ -225,9 +279,11 @@ Host the app on Spring Boot, get a repeatable build, and reach the modern platfo
 ### E6 — Identity and access
 
 - **F6.1 Login/logout** · **F6.2 Registration** · **F6.3 Secure credentials and sessions**
-- **US-15** As a *visitor*, I want to log in and be returned to the page I originally asked for,
-  so that deep links work. *AC:* unauthenticated requests redirect to login with the target URL
-  preserved; logout ends the session. → W3.S2, W3.S11, W6.S8, W7.S5
+- **US-15** As a *visitor*, I want to log in, see a clear message when my details are wrong, and be
+  returned to the page I originally asked for, so that deep links work. *AC:* unauthenticated
+  requests redirect to login with the target URL preserved; wrong username, wrong password and blank
+  fields each show their message (fixes legacy defect BUG-008 via DEV-001); logout ends the session.
+  Oracle: BHV-001…BHV-008. → W1.S14, W3.S2, W3.S11, W6.S8, W7.S5
 - **US-16** As a *visitor*, I want to register in two steps (account details, then password
   confirmation), so that I can start using Bugzooky. → W3.S13, W6.S8, W8.S7
 - **US-17** As an *operator*, I want passwords hashed and forms protected against CSRF, so that the
@@ -286,25 +342,38 @@ the repository and living docs exist.
 | W0.S5 | Package Java sources into `WEB-INF/src` for the source viewer (BUG-002) | E1 / US-01 | ✅ Done |
 | W0.S6 | Context path `/examples` and entry redirects (BUG-003, BUG-004) | E1 / US-01 | ✅ Done |
 | W0.S7 | Git repository, devlog, bugs and mitigations, PRD, docs site | E10 / US-23 | ✅ Done |
+| W0.S8 | Quality plan: behaviour inventory, quality strategy, parity matrix, deviation ledger, guardrails | E2 / US-26 | ✅ Done |
 
-### Wave 1 — Safety net
+### Wave 1 — Safety net, parity harness and guardrails
 
-*Exit criteria:* `./mvnw verify` runs a characterization suite covering every legacy feature against
-the running app, locally and in CI.
+*Exit criteria:* every `BHV-nnn` has a golden scenario or is marked not applicable; the HTML driver
+scores 100 % against `baseline/wave-0` (legacy defects asserted as-is); golden-master snapshots are
+recorded; smoke suite under 30 s; guardrails GR-01…GR-12 block merges in CI; the first deviation
+(DEV-001) has gone through the full process.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
-| W1.S1 | Maven wrapper pinned to 3.9.9; remove dependency on `tools/` (ENV-001) | E1 / US-02 | ⬜ Planned |
-| W1.S2 | Test harness: `@SpringBootTest(RANDOM_PORT)`, cookie-keeping HTTP client, jsoup, login helper | E2 / US-05 | ⬜ Planned |
-| W1.S3 | Characterization: auth redirect, login, logout, registration wizard | E2 / US-05 | ⬜ Planned |
-| W1.S4 | Characterization: bug list, view, add/edit, validation errors, attachment upload/download | E2 / US-05 | ⬜ Planned |
-| W1.S5 | Characterization: bulk add/edit, administer components, administer people | E2 / US-05 | ⬜ Planned |
-| W1.S6 | CI pipeline (GitHub Actions): build, test, publish test report | E1 / US-02 | ⬜ Planned |
+| W1.S1 | Maven wrapper pinned to 3.9.9; `.gitattributes` for line endings; remove dependency on `tools/` (ENV-001) | E1 / US-02 | ⬜ Planned |
+| W1.S2 | Tag `baseline/wave-0`; `scripts/baseline` builds and runs the baseline jar on port 18080 | E2 / US-25 | ⬜ Planned |
+| W1.S3 | Test foundation: `@SpringBootTest(RANDOM_PORT)`, cookie-keeping client, Stripes form helper (`_sourcePage`/`__fp`), jsoup; test-only state reset hook (GR-12) | E2 / US-05 | ⬜ Planned |
+| W1.S4 | Golden seed dataset, attachment fixtures, normalizer (session IDs, encrypted fields, dates) | E2 / US-25 | ⬜ Planned |
+| W1.S5 | Smoke suite: 10 checks with `@Tag("smoke")` + `scripts/smoke.ps1`/`.sh` for any base URL | E2 / US-24 | ⬜ Planned |
+| W1.S6 | Parity harness core: scenario DSL, capability driver ports, runner, scorecard (JSON + markdown) | E2 / US-26 | ⬜ Planned |
+| W1.S7 | `LegacyHtmlDriver` + driver contract tests | E2 / US-26 | ⬜ Planned |
+| W1.S8 | Golden scenarios: identity and access (BHV-001…BHV-015), incl. BUG-008/BUG-009 asserted as-is | E2 / US-05 | ⬜ Planned |
+| W1.S9 | Golden scenarios: bug list, single bug, attachments (BHV-016…BHV-032) | E2 / US-05 | ⬜ Planned |
+| W1.S10 | Golden scenarios: bulk, administration, cross-cutting (BHV-033…BHV-048) | E2 / US-05 | ⬜ Planned |
+| W1.S11 | Golden-master HTTP snapshots recorded from the baseline; `-Dgolden.update` approval flow + ledger check (GR-04) | E2 / US-25, US-28 | ⬜ Planned |
+| W1.S12 | Build guardrails: JaCoCo ratchet, ArchUnit baseline, OWASP dependency-check (suppressions with expiry), gitleaks, commit-msg hook (GR-10), devlog check (GR-11) | E2 / US-27 | ⬜ Planned |
+| W1.S13 | CI pipeline (GitHub Actions): guardrails → unit → smoke → golden + parity → publish reports and scorecard | E2 / US-27 | ⬜ Planned |
+| W1.S14 | Fix login error display (BUG-008, DEV-001): regression test first, ledger and goldens updated | E6 / US-15, US-29 | ⬜ Planned |
 
 ### Wave 2 — Modular domain core in Spring
 
 *Exit criteria:* all business logic lives in Spring services behind repository ports; ActionBeans are
-thin adapters; module rules are enforced by tests.
+thin adapters; module rules are enforced by tests; HTML-driver parity still 100 % and golden
+snapshots unchanged (a pure refactor wave: zero deviations); mutation score ≥ 70 % on domain and
+application code.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
@@ -314,32 +383,36 @@ thin adapters; module rules are enforced by tests.
 | W2.S4 | Enable Stripes `SpringInterceptor`; ActionBeans get services via `@SpringBean` instead of `new XxxManager()` | E3 / US-07 | ⬜ Planned |
 | W2.S5 | Stripes type converters and formatters delegate to services; delete legacy managers | E3 / US-07 | ⬜ Planned |
 | W2.S6 | Unit tests for services; repository contract test suite | E2 / US-07 | ⬜ Planned |
+| W2.S7 | Mutation testing (PIT) on domain + application; 70 % gate at wave end (GR-07); state reset hook moves to repositories | E2 / US-27 | ⬜ Planned |
 
 ### Wave 3 — Spring MVC + Thymeleaf strangler
 
-*Exit criteria:* every legacy URL is served by Spring MVC; no ActionBean or JSP remains; the
-characterization suite is unchanged and green.
+*Exit criteria:* every legacy URL is served by Spring MVC; no ActionBean or JSP remains; the **same
+unchanged HTML driver** scores 100 % (Thymeleaf keeps legacy URLs and form field names); golden
+snapshots differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W3.S1 | Thymeleaf + shared layout matching `standard.jsp` (drops dead examples link, BUG-005) | E7 / US-18 | ⬜ Planned |
-| W3.S2 | Spring `HandlerInterceptor` + `@PublicEndpoint`, sharing the `user` session attribute with Stripes | E6 / US-15 | ⬜ Planned |
+| W3.S2 | Spring `HandlerInterceptor` + `@PublicEndpoint`, sharing the `user` session attribute with Stripes; malformed posts → 400 (DEV-010) | E6 / US-15 | ⬜ Planned |
 | W3.S3 | Spring `Converter`/`Formatter`s for Bug, Person, Component, percentage | E7 / US-18 | ⬜ Planned |
 | W3.S4 | Bug list (`/bugzooky/BugList.action`) on Spring MVC; delete `BugListActionBean` + JSP | E4 / US-09 | ⬜ Planned |
 | W3.S5 | Single bug view/add form (`SingleBug.action` GET) | E4 / US-10 | ⬜ Planned |
 | W3.S6 | Single bug save + "save and add another" with Bean Validation and multipart attachment | E4 / US-10, US-12 | ⬜ Planned |
-| W3.S7 | Attachment download (`/attachment/{bug}/{index}`) | E4 / US-12 | ⬜ Planned |
+| W3.S7 | Attachment download (`/attachment/{bug}/{index}`); bad index → 404 (DEV-002) | E4 / US-12 | ⬜ Planned |
 | W3.S8 | Bulk add/edit (`MultiBug.action`) with indexed list binding | E4 / US-11 | ⬜ Planned |
 | W3.S9 | Administer components | E5 / US-13 | ⬜ Planned |
-| W3.S10 | Administer people | E5 / US-14 | ⬜ Planned |
+| W3.S10 | Administer people; password required for new people (BUG-009, DEV-009) | E5 / US-14 | ⬜ Planned |
 | W3.S11 | Login and logout (removes hard-coded context path, BUG-004/BUG-006) | E6 / US-15 | ⬜ Planned |
-| W3.S12 | Retire the source viewer (`ViewResourceActionBean`, `WEB-INF/src` copy, RISK-003) | E7 / US-18 | ⬜ Planned |
+| W3.S12 | Retire the source viewer (`ViewResourceActionBean`, `WEB-INF/src` copy, RISK-003, DEV-003) | E7 / US-18 | ⬜ Planned |
 | W3.S13 | Two-step registration with a session-scoped form | E6 / US-16 | ⬜ Planned |
+| W3.S14 | Wave gate: full harness + differential run vs baseline; scorecard committed; ledger reviewed | E2 / US-26 | ⬜ Planned |
 
 ### Wave 4 — Remove Stripes and upgrade the platform
 
 *Exit criteria:* no Stripes, JSP or `javax` left; Spring Boot 3 / Java 21; Spring Security with hashed
-passwords; clean URLs with legacy redirects.
+passwords; clean URLs with legacy redirects; HTML driver at 100 % with CSRF support and the route
+table; every legacy URL covered by a redirect golden; OWASP suppressions for Boot 2.7 removed.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
@@ -349,11 +422,13 @@ passwords; clean URLs with legacy redirects.
 | W4.S4 | Switch packaging from war to jar; drop the servlet initializer | E1 / US-03 | ⬜ Planned |
 | W4.S5 | Spring Security: form login, BCrypt passwords, CSRF; replaces the custom interceptor (RISK-001) | E6 / US-17 | ⬜ Planned |
 | W4.S6 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from `.action` URLs | E7 / US-19 | ⬜ Planned |
+| W4.S7 | Harness: HTML driver reads a route table and handles CSRF tokens; redirect goldens for every legacy URL (DEV-004, DEV-005, DEV-011) | E2 / US-26 | ⬜ Planned |
 
 ### Wave 5 — Persistence
 
 *Exit criteria:* data lives in PostgreSQL (H2 for fast tests), with schema managed by Flyway and
-repository contract tests green against both in-memory and JPA adapters.
+repository contract tests green against both in-memory and JPA adapters; the full harness passes on
+the PostgreSQL profile; the golden seed is a Flyway dev/test migration.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
@@ -362,11 +437,14 @@ repository contract tests green against both in-memory and JPA adapters.
 | W5.S3 | Attachment storage port and adapter (decision: ADR-006) | E3 / US-08 | ⬜ Planned |
 | W5.S4 | PostgreSQL via Docker Compose; Testcontainers integration tests; dev-profile seed migration | E3 / US-08 | ⬜ Planned |
 | W5.S5 | Optimistic locking (`@Version`) and a conflict message on concurrent edits | E3 / US-08 | ⬜ Planned |
+| W5.S6 | Harness on PostgreSQL (Testcontainers); restart-survival scenario for DEV-006; settle BHV-040 (deleting referenced rows) | E2 / US-26 | ⬜ Planned |
 
 ### Wave 6 — REST API
 
 *Exit criteria:* every feature is available under `/api/v1`, documented by OpenAPI and covered by
-contract tests; the Thymeleaf UI still works.
+contract tests; the **REST driver** runs the same scenario catalogue at 100 % of the behaviours it
+covers; the HTML driver is still at 100 % (the Thymeleaf UI still works); openapi-diff guards the
+contract.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
@@ -379,6 +457,7 @@ contract tests; the Thymeleaf UI still works.
 | W6.S7 | Admin CRUD: `/components`, `/people` | E8 / US-13, US-14 | ⬜ Planned |
 | W6.S8 | SPA auth: `POST /auth/login`, `/auth/logout`, `GET /auth/me`, `POST /auth/register`; CSRF cookie | E8 / US-15, US-16 | ⬜ Planned |
 | W6.S9 | Contract tests (REST Assured) + OpenAPI snapshot check in CI | E2 / US-20 | ⬜ Planned |
+| W6.S10 | `RestApiDriver` for the parity harness; API golden files; openapi-diff breaking-change gate (GR-14) | E2 / US-26, US-27 | ⬜ Planned |
 
 ### Wave 7 — React foundation
 
@@ -393,11 +472,13 @@ and end-to-end test harnesses.
 | W7.S4 | App shell: React Router, layout, design tokens matching Bugzooky's look | E9 / US-21 | ⬜ Planned |
 | W7.S5 | Login page, session check, protected routes, CSRF header | E9 / US-15 | ⬜ Planned |
 | W7.S6 | Test harness: Vitest + React Testing Library + MSW; Playwright skeleton | E2 / US-21 | ⬜ Planned |
+| W7.S7 | Frontend guardrails in CI: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget (GR-13) | E2 / US-27 | ⬜ Planned |
 
 ### Wave 8 — React feature parity
 
-*Exit criteria:* every user story US-09…US-16 works in the SPA, with component tests and a Playwright
-parity suite.
+*Exit criteria:* every user story US-09…US-16 works in the SPA, with component tests; the
+**Playwright driver** runs the scenario catalogue at 100 % of applicable behaviours (including
+BHV-018 range selection); visual baselines approved; no serious axe violations.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
@@ -409,38 +490,49 @@ parity suite.
 | W8.S6 | Administer people screen | E9 / US-14 | ⬜ Planned |
 | W8.S7 | Two-step registration screen | E9 / US-16 | ⬜ Planned |
 | W8.S8 | Accessibility (axe) and responsive pass | E9 / US-21 | ⬜ Planned |
+| W8.S9 | `PlaywrightDriver` (Playwright for Java) for the parity harness | E2 / US-26 | ⬜ Planned |
+| W8.S10 | Visual regression baselines (1280 px, 375 px) + axe gate in CI (GR-15) | E2 / US-27 | ⬜ Planned |
 
 ### Wave 9 — Cutover and decommission
 
 *Exit criteria:* the SPA is the only UI; Thymeleaf and page controllers are deleted; legacy URLs
-redirect; the app is production-ready.
+redirect; the app is production-ready; a final **parity certification** scorecard (REST + SPA
+drivers, all deviations implemented or explicitly rejected) is committed; smoke runs on a schedule
+against production.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W9.S1 | Serve the SPA (decision: ADR-004) with history-API fallback | E10 / US-22 | ⬜ Planned |
 | W9.S2 | Feature-flagged, route-by-route switch from Thymeleaf pages to SPA routes | E10 / US-22 | ⬜ Planned |
-| W9.S3 | Playwright parity suite runs against the SPA in CI | E2 / US-22 | ⬜ Planned |
+| W9.S3 | Parity certification: all drivers + differential run; final scorecard committed | E2 / US-26 | ⬜ Planned |
 | W9.S4 | Delete Thymeleaf templates and MVC page controllers | E10 / US-22 | ⬜ Planned |
 | W9.S5 | Final URL scheme and context path (decision: ADR-005); redirects from all legacy URLs | E10 / US-22 | ⬜ Planned |
 | W9.S6 | Production readiness: Actuator health, structured logging, Dockerfile, config profiles | E1 / US-04 | ⬜ Planned |
+| W9.S7 | Scheduled smoke checks against production (synthetic monitoring) with alerting | E2 / US-24 | ⬜ Planned |
 
 ## 9. Architecture decisions
 
 | ID | Decision | Status |
 |---|---|---|
 | ADR-001 | Strangler fig migration over a big-bang rewrite | Accepted (W0) |
-| ADR-002 | Spring Boot 2.7 + Stripes 1.6.0 while Stripes remains (javax boundary) | Accepted (W0) |
+| ADR-002 | Spring Boot 2.7 + Stripes 1.6.0 while Stripes remains (javax boundary). Option noted: the Stripes repo has a `1.6.0-Jakarta-beta` tag (2023) that could allow Boot 3 sooner; not adopted because it is an unreleased beta | Accepted (W0) |
 | ADR-003 | Thymeleaf as a transitional server-rendered UI before React | Accepted (W0) |
 | ADR-004 | Serve the SPA from the Spring Boot jar vs. a separate static host/CDN | Open (decide in W7.S2) |
 | ADR-005 | Final context path (`/` vs `/examples`) and URL scheme | Open (decide in W4.S6) |
 | ADR-006 | Attachment storage: database BLOB vs filesystem/object storage | Open (decide in W5.S3) |
 | ADR-007 | SPA authentication: same-site session cookie + CSRF token (not JWT) | Proposed |
+| ADR-008 | Parity scenarios in a Java DSL (type-safe, refactorable) rather than YAML; one catalogue for all drivers | Accepted (W0.S8) |
+| ADR-009 | The tagged unchanged app (`baseline/wave-0`) is the oracle; behaviour changes only through the deviation ledger | Accepted (W0.S8) |
+| ADR-010 | Golden masters compare normalized extracts (errors, fields, rows, headers), not raw HTML | Accepted (W0.S8) |
 
 ## 10. Risks
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Hidden legacy behaviour (build steps, conventions) lost during porting | Broken features | Characterization tests first (Wave 1); log every surprise in bugs-and-mitigations |
+| Hidden legacy behaviour (build steps, conventions) lost during porting | Broken features | Behaviour inventory + golden scenarios first (Wave 1); differential runs against the baseline catch what nobody wrote down; log every surprise |
+| False confidence from happy-path testing | Defects ship unnoticed (BUG-008 slipped past Wave 0's smoke test) | Negative paths in the smoke suite and in every feature's scenarios; mutation testing (GR-07) |
+| Golden files "fixed" to make a build pass | Parity silently lost | GR-04: golden changes require a deviation entry in the same commit |
+| Flaky tests from shared in-memory state or time | Ignored failures | Test-only reset hook, golden seed, masked dates, `Clock` bean; flaky = bug |
 | Stripes and Spring disagree on session/auth during coexistence | Login loops, leaks | Single shared `user` session attribute; W3.S2 tests both directions |
 | End-of-life Boot 2.7 runtime (RISK-002) | Security exposure | Local-only until Wave 4; keep Wave 3 short |
 | Plain-text passwords (RISK-001) | Credential exposure | Fixed in W4.S5 before any deployment |
@@ -448,7 +540,9 @@ redirect; the app is production-ready.
 
 ## 11. Success metrics
 
-- 100 % of user stories US-09…US-16 covered by automated tests at every wave boundary.
-- Zero regressions in the characterization suite across Waves 2–4.
+- 100 % of the behaviour inventory (`BHV-nnn`) covered by golden scenarios from the end of Wave 1.
+- Parity score 100 % for every active driver at every wave gate; every difference is an approved `DEV-nnn`.
+- Zero golden-master changes in Wave 2 (pure refactor); zero unexplained differential-run differences.
+- Smoke suite under 30 s; mutation score ≥ 70 % on domain and application code from Wave 2.
 - No Stripes/JSP code after Wave 4; no Thymeleaf after Wave 9.
 - Every commit maps to exactly one slice ID; every slice has a devlog entry.

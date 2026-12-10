@@ -44,6 +44,43 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Quality plan: golden sets, parity harness, guardrails
+
+- **Wave / slice:** W0.S8 — Quality plan (behaviour inventory, strategy, parity matrix, guardrails)
+- **Status:** Done
+- **Commit:** this commit
+- **What:** Reviewed the plan for smoke, regression, golden-set and eval coverage. It had
+  characterization tests, but no shared oracle, no golden sets, no cross-implementation harness and
+  almost no guardrails. Added:
+  - `docs/quality-strategy.md`: test layers L0–L7, golden sets G1–G5, parity eval harness design,
+    smoke suite, regression policy, guardrails GR-01…GR-16.
+  - `docs/parity-matrix.md`: 48 legacy behaviours (`BHV-001`…`BHV-048`) written from the source and
+    spot-checked against the running app, and a deviation ledger (`DEV-001`…`DEV-011`).
+  - PRD: epic E2 rebuilt (7 features, stories US-24…US-29), Wave 1 rebuilt into 14 slices, quality
+    slices and parity gates added to Waves 2–9, ADR-008…ADR-010, new risks and metrics.
+- **Why this way:** One implementation-neutral scenario catalogue with swappable drivers (HTML form →
+  REST → Playwright) turns "feature complete" into a parity score that is comparable from Stripes all
+  the way to React. The unchanged app, tagged `baseline/wave-0`, is the oracle, and a differential mode
+  catches behaviours nobody wrote down. Any behaviour change has to go through the deviation ledger,
+  so golden files can't be "fixed" to make a build pass.
+- **Learned:**
+  - Probing negative paths immediately found **BUG-008**: login never displays its errors. Wave 0's
+    happy-path smoke test passed straight over it, and BUG-006, logged as "harmless log noise",
+    turned out to be the root cause.
+  - Probes must speak the framework's protocol. Without Stripes' `_sourcePage`/`__fp` fields, curl
+    produced misleading 500s (RISK-005). The harness gets a Stripes form helper (W1.S3).
+  - Reading the source surfaced quirks that need explicit decisions: bulk edit validates more strictly
+    than single edit, "Save and Add Another" re-opens the same bug, admin-created people have no
+    password (BUG-009), and percent complete is stored as 0–1.
+  - The Stripes repo has a `1.6.0-Jakarta-beta` tag, noted in ADR-002 as a possible shortcut to
+    Boot 3. We're not adopting it.
+- **Bugs:** BUG-008, BUG-009, BUG-010, RISK-005; BUG-006 reassessed (Low → Medium)
+- **Verified by:** curl probes against the running app (form posts with `_sourcePage`/`__fp`). Docs
+  site in the browser: new Quality & Parity page (48 behaviours, 11 deviations, coverage per layer,
+  deep links such as BHV-027 and the deviation ledger); home shows 8/90 slices and 10 unresolved
+  issues; no horizontal overflow on any page at 713 px; no console errors.
+- **Next:** W1.S1 — Maven wrapper and `.gitattributes`.
+
 ### 2026-12-10 — Living docs, PRD, docs site and git repository
 
 - **Wave / slice:** W0.S7 — Repository, living documentation and docs site

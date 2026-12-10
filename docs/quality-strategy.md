@@ -1,0 +1,219 @@
+# Quality Strategy: Smoke, Regression, Golden Sets, Parity Harness, Guardrails
+
+How we prove that every step of the migration is still **true to the original Bugzooky and feature
+complete**. Behaviour inventory and deviation ledger: [parity-matrix.md](parity-matrix.md). Slices that
+build all of this: [PRD.md](PRD.md) (Wave 1 and the quality slices in later waves).
+
+## 1. Principles
+
+1. **The original app is the oracle.** The tagged Wave 0 build (`baseline/wave-0`, the unchanged
+   Stripes code) defines correct behaviour. Opinions, memory and the new code do not.
+2. **Parity = every behaviour passes, or has an approved deviation.** Every legacy behaviour has an ID
+   (`BHV-nnn`) in the parity matrix. A behaviour may change only through a deviation (`DEV-nnn`) that
+   is written down, justified and linked to a slice.
+3. **One scenario catalogue, many implementations.** The same golden scenarios run against Stripes,
+   Spring MVC/Thymeleaf, the REST API and the React SPA, through swappable drivers. Each wave reports a
+   parity score.
+4. **Tests are never edited to make them pass.** A characterization test or golden file changes only
+   with a deviation entry in the same commit (enforced by guardrail GR-04).
+5. **Every bug gets a regression test named after it** (for example, `BUG008_loginErrorsAreDisplayed`).
+6. **Negative paths are first-class.** Validation errors, wrong passwords, missing records, malformed
+   requests. Wave 0's happy-path smoke test missed BUG-008, and we don't repeat that.
+7. **Fast feedback first.** Smoke tests in seconds, then unit tests, then the parity suite. Slow suites
+   (mutation, visual, cross-driver) run at wave gates and nightly.
+
+## 2. Test layers
+
+| Layer | What it proves | Tooling | Runs | Budget |
+|---|---|---|---|---|
+| **L0 Static guardrails** | Code compiles, module rules hold, no secrets, no vulnerable dependencies, commit rules | `javac`, ArchUnit, gitleaks, OWASP dependency-check, commit-msg hook | Every commit (hooks) and CI | < 2 min |
+| **L1 Unit** | Services, validators, converters, formatters behave | JUnit 5, AssertJ | Every build | < 20 s |
+| **L2 Smoke** | The app starts and the critical path works end to end | `@Tag("smoke")` tests + `scripts/smoke.(ps1\|sh)` against any `BASE_URL` | First CI stage, after every slice locally, after every deploy | < 30 s |
+| **L3 Golden master (HTTP)** | Page-level responses match the recorded baseline (status, redirect, headers, normalized content) | JUnit + jsoup + golden JSON files | Every build (Waves 1–4) | < 60 s |
+| **L4 Parity harness** | Behaviour-level parity per `BHV-nnn`, implementation-neutral, across drivers | Scenario catalogue + drivers + scorecard | Every build (active drivers); all drivers at wave gates | < 3 min |
+| **L5 Contract** | REST API matches its OpenAPI contract; no breaking changes | REST Assured, OpenAPI snapshot, openapi-diff | Every build from Wave 6 | < 60 s |
+| **L6 UI end-to-end** | The SPA works in a real browser; looks the same as its last approved baseline; accessible | Playwright (Java) driver, screenshot baselines, axe | Every build from Wave 8 (smoke subset); full suite at gates | < 5 min |
+| **L7 Mutation** | Tests actually detect broken logic | PIT | Nightly and at wave gates | < 15 min |
+
+## 3. Golden sets
+
+### G1 — Behaviour inventory (the parity matrix)
+
+[parity-matrix.md](parity-matrix.md) lists every observable behaviour of the original app, written from
+the legacy source (ActionBeans, JSPs, validation annotations, `StripesResources.properties`, seed data)
+and confirmed against the running baseline. Each row says which layers cover it. Behaviours we don't
+yet understand are marked *to characterize* and get settled by a W1 scenario before any code moves.
+
+### G2 — Golden seed dataset
+
+The legacy seed data (5 components, 6 people, 5 bugs, with IDs starting at 0) is the fixed starting
+state for every scenario. To keep runs deterministic:
+
+- **State reset:** a test-profile-only hook (`POST /__test/reset`) restores the seed before each
+  scenario. While the legacy static managers exist, it re-runs their static initialisers; from W2 it
+  resets the repositories. Guardrail GR-12 proves the hook does not exist in any other profile.
+- **Time:** dates the app generates (`openDate`) are masked as `<DATE>` by the normalizer, and from W2
+  the services take a `Clock` bean, so tests can fix the time.
+- **Files:** attachment fixtures live in `src/test/resources/golden/files/` (text, PNG, empty file,
+  name with spaces and unicode).
+
+### G3 — Golden master HTTP snapshots
+
+Recorded once from the baseline (W1.S11) and replayed against every later build:
+
+```json
+{
+  "id": "BHV-017/bulk-edit-without-selection",
+  "request":  { "method": "POST", "path": "/bugzooky/MultiBug.action", "form": { "view": "Bulk Edit" }, "as": "scooby" },
+  "response": {
+    "status": 200,
+    "redirect": null,
+    "headers": { "Content-Type": "text/html;charset=UTF-8" },
+    "extract": {
+      "globalErrors": ["You must select at least one bug to edit."],
+      "fieldErrors": {},
+      "table#bugs rows": 5
+    }
+  }
+}
+```
+
+- We compare **normalized extracts**, not raw HTML: error lists, form field names/values/options,
+  table rows, messages, links. Markup can change; meaning cannot.
+- The normalizer masks `jsessionid`, Stripes' encrypted `_sourcePage`/`__fp` values, CSRF tokens
+  (from W4) and dates.
+- Approval workflow: `./mvnw verify -Dgolden.update=true` rewrites golden files. CI rejects a commit
+  that changes `src/test/resources/golden/**` without also changing the deviation ledger (GR-04).
+
+### G4 — API golden files (from Wave 6)
+
+JSON response snapshots per endpoint plus a committed `openapi.json` snapshot. `openapi-diff` blocks
+breaking changes without a version bump (GR-14).
+
+### G5 — Visual and accessibility baselines (from Wave 8)
+
+Playwright screenshots of every SPA screen at 1280 px and 375 px, compared with a small pixel
+tolerance, plus an axe scan. These guard the *new* UI against regressions. They are not a parity
+oracle, because the React UI is meant to look different from the JSPs.
+
+## 4. Parity eval harness
+
+### 4.1 Design
+
+```text
+src/test/java/com/legacytonew/bugzooky/parity/
+├── scenario/   Scenario, Step, Expectation, ScenarioCatalog      (what to check: tagged BHV-nnn)
+├── driver/     IdentityDriver · BugDriver · AttachmentDriver · AdminDriver   (ports)
+│   ├── html/      LegacyHtmlDriver   W1: HTTP forms (Stripes, then Thymeleaf: same URLs and fields)
+│   ├── rest/      RestApiDriver      W6: /api/v1 JSON
+│   └── browser/   PlaywrightDriver   W8: the React SPA in a real browser
+├── oracle/     GoldenStore · Normalizer · Differ                   (what "correct" means)
+├── report/     Scorecard → target/parity/scorecard.json + .md       (how we report)
+└── ParityTest  JUnit 5 @TestFactory: scenarios × active drivers
+```
+
+| SOLID | In the harness |
+|---|---|
+| Single responsibility | Scenarios describe behaviour; drivers talk to one implementation; the oracle decides pass or fail; the report formats results. |
+| Open/closed | A new implementation means a new driver. No scenario changes. |
+| Liskov substitution | Every driver passes the same driver contract tests, so the scenario results are comparable. |
+| Interface segregation | Capability-sized ports. A driver can support identity but not bulk edit yet; unsupported scenarios are reported as *not yet covered*, not as failures. |
+| Dependency inversion | Scenarios depend only on the ports and on neutral observations (`BugRow`, `FieldError`, `Redirect`, `Download`). |
+
+### 4.2 Scenarios
+
+Written in a small Java DSL (type-safe, refactorable, debuggable; see ADR-008):
+
+```java
+scenario("BHV-021", "Percent complete above 100% is rejected")
+    .given(goldenSeed(), loggedInAs("scooby"))
+    .when(bugs -> bugs.save(BugForm.edit(1).percentComplete("150%")))
+    .then(fieldError(Field.PERCENT_COMPLETE, "Percent Complete must be a number between 0 and 100"))
+    .and(bugUnchanged(1));
+```
+
+- Field names are neutral (`Field.PERCENT_COMPLETE`). Each driver maps them to its own form
+  (`bug.percentComplete` in HTML, `/percentComplete` in API problem details, a labelled input in the SPA).
+- Messages are compared exactly while text is part of parity (Waves 1–5). From Wave 6, API scenarios
+  compare message *keys* and the SPA scenarios compare visible text.
+- Each scenario carries a stability tag. `@KnownLegacyDefect("BUG-008")` asserts the *legacy*
+  behaviour until the deviation's slice flips it, which makes the change visible in the scorecard.
+
+### 4.3 Modes
+
+| Mode | Command | Use |
+|---|---|---|
+| Embedded | `./mvnw verify` | Normal build: app started on a random port, active drivers only |
+| External | `./mvnw verify -Pparity -Dparity.baseUrl=https://staging…` | Check a deployed environment |
+| Differential | `scripts/parity-diff` | Run the baseline jar (`baseline/wave-0`, port 18080) and the candidate side by side and diff observations. This catches behaviours nobody thought to write down. |
+
+### 4.4 Scorecard and parity score
+
+```text
+Parity score (driver) = passed / (total − approved deviations − not-yet-covered)
+Coverage (driver)     = scenarios the driver supports / total scenarios
+```
+
+The scorecard lists every `BHV-nnn` × driver as ✅ pass · ❌ fail · ⚖️ approved deviation · ⬜ not
+covered. CI publishes it as a build artefact. At each wave gate a copy is committed to
+`docs/parity/scorecard-wave-<n>.md`, so the docs site shows the history.
+
+## 5. Smoke suite
+
+Ten checks, under 30 seconds, read-only except one write that gets cleaned up:
+
+| # | Check |
+|---|---|
+| S1 | App answers on the entry URL and redirects to login |
+| S2 | Protected page without a session → login with `targetUrl` |
+| S3 | Wrong password shows an error message (catches BUG-008-class failures) |
+| S4 | Valid login → bug list with the 5 seed bugs |
+| S5 | Bug edit form renders with populated component/owner/priority options |
+| S6 | Save with a missing required field shows the field error |
+| S7 | Save a valid edit (then restore it) → redirect to list, change visible |
+| S8 | Attachment upload and download round-trip byte-for-byte |
+| S9 | Admin page renders both forms |
+| S10 | Logout ends the session (protected page redirects again) |
+
+`scripts/smoke.ps1 -BaseUrl http://localhost:8080/examples` and `scripts/smoke.sh` run the same
+checks against any running instance. After cutover (W9) they run on a schedule against production
+(synthetic monitoring).
+
+## 6. Regression policy
+
+- A failing behaviour gets a `BUG-nnn` entry and **a failing test first**; then the fix. The test is
+  named after the bug and stays forever.
+- A characterization test or golden file changes only with a `DEV-nnn` deviation in the same commit.
+- Flaky tests are bugs: they're quarantined with a `BUG-nnn` and an owner, never silently retried.
+- Each wave gate re-runs **all** drivers (even retired ones, while their implementation still exists)
+  and the differential mode against the baseline.
+
+## 7. Guardrails
+
+| ID | Guardrail | Enforced by | From |
+|---|---|---|---|
+| GR-01 | Build and all tests green before merge | CI required check | W1 |
+| GR-02 | Smoke suite green (first CI stage; fail fast) | CI | W1 |
+| GR-03 | Parity score 100 % for active drivers; scores never drop below `main` (ratchet) | Scorecard check in CI | W1 |
+| GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/check-golden-approval` in CI | W1 |
+| GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | ArchUnit | W2 (baseline in W1) |
+| GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo ratchet | W1 (ratchet), W2 (80 %) |
+| GR-07 | Mutation score ≥ 70 % on domain + application | PIT at wave gates | W2 |
+| GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | OWASP dependency-check | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002) |
+| GR-09 | No secrets in the repository | gitleaks (pre-commit + CI) | W1 |
+| GR-10 | Commit subject matches `W<n>.S<n>: …` (or `W<n>: …` for wave merges) and contains no AI/assistant attribution or co-author trailers | `commit-msg` hook + CI | W1 |
+| GR-11 | Any commit touching `src/` or `frontend/` also touches `docs/devlog.md` | CI script | W1 |
+| GR-12 | Test-only endpoints (`/__test/**`) return 404 outside the `test` profile | Test + ArchUnit | W1 |
+| GR-13 | Frontend: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget | CI | W7 |
+| GR-14 | No breaking OpenAPI change without a version bump | openapi-diff | W6 |
+| GR-15 | No serious axe violations; visual diffs approved | Playwright | W8 |
+| GR-16 | Wave gate: every slice Done, all drivers run, differential run clean or explained, scorecard committed | Wave checklist in PRD | W1 |
+
+## 8. Ownership of living documents
+
+| Document | Changes when |
+|---|---|
+| [parity-matrix.md](parity-matrix.md) | A behaviour is discovered, a coverage cell turns green, a deviation is proposed or approved |
+| [bugs-and-mitigations.md](bugs-and-mitigations.md) | A test or probe finds a defect, environment problem or risk |
+| [devlog.md](devlog.md) | Every slice |
+| This document | The strategy itself changes (new layer, new guardrail) |

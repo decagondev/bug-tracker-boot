@@ -11,8 +11,11 @@
     prd: '../PRD.md',
     devlog: '../devlog.md',
     bugs: '../bugs-and-mitigations.md',
-    guide: '../README.md'
+    guide: '../README.md',
+    parity: '../parity-matrix.md',
+    strategy: '../quality-strategy.md'
   };
+  var LAYERS = ['Smoke', 'Golden', 'HTML', 'API', 'SPA'];
   var docs = {};
   var model = {};
   var main = document.getElementById('main');
@@ -131,6 +134,38 @@
     });
   }
 
+  function cells(line) {
+    return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); });
+  }
+
+  /** Coverage cell: ✅ covered · ⬜ planned · ➖ not applicable. Smoke cells hold a check number (S3). */
+  function coverageKey(text) {
+    if (/✅/.test(text)) return 'done';
+    if (/➖/.test(text)) return 'na';
+    if (/^S\d+$/.test(text)) return 'planned';
+    return 'planned';
+  }
+
+  function parseParity(src) {
+    var behaviours = [];
+    var deviations = [];
+    var group = '';
+    codeFreeLines(src).forEach(function (l) {
+      var h = l.match(/^### (.+)$/);
+      if (h) { group = h[1].trim(); return; }
+      if (/^\|\s*BHV-\d{3}\s*\|/.test(l)) {
+        var c = cells(l);
+        var cov = {};
+        LAYERS.forEach(function (layer, i) { cov[layer] = { text: c[4 + i] || '', key: coverageKey(c[4 + i] || '') }; });
+        behaviours.push({ id: c[0], group: group, area: c[1], behaviour: c[2], policy: c[3], cov: cov });
+      } else if (/^\|\s*DEV-\d{3}\s*\|/.test(l)) {
+        var d = cells(l);
+        deviations.push({ id: d[0], behaviours: d[1], change: d[2], why: d[3], slice: d[4], status: d[5] });
+      }
+    });
+    return { behaviours: behaviours, deviations: deviations };
+  }
+
   // ---------- shared fragments ----------
 
   function badge(text, kind) {
@@ -222,6 +257,7 @@
         stat(wavesDone + '<small> / ' + waves.length + '</small>', 'waves complete') +
         stat(current ? 'Wave ' + current.n : '—', current ? esc(current.title) : 'all done') +
         stat(String(unresolved.length), 'unresolved bugs &amp; risks', '#/bugs') +
+        stat(parityCovered('HTML') + '<small> / ' + parityApplicable('HTML') + '</small>', 'behaviours under golden test', '#/quality') +
       '</section>' +
 
       '<section><div class="section-head"><h2>Roadmap</h2><a href="#/plan">Full plan →</a></div>' +
@@ -238,6 +274,7 @@
           (latest ? devlogCard(latest, true) : '<p>No entries yet.</p>') + '</section>' +
         '<section><div class="section-head"><h2>Where to go</h2></div><div class="cards">' +
           card('#/plan', 'Plan', 'PRD: epics, features, user stories, and every wave broken into commit-sized slices.') +
+          card('#/quality', 'Quality & Parity', 'The golden behaviour inventory, test coverage per layer, deviations, and guardrails.') +
           card('#/devlog', 'Devlog', 'What changed in each slice, why we did it that way, and what we learned.') +
           card('#/bugs', 'Bugs & Mitigations', 'Every error, environment problem and legacy risk, with root cause and fix.') +
           card('#/guide', 'How we work', 'The slice loop, commit conventions, and how to run the app and this site.') +
@@ -388,6 +425,103 @@
     focusTarget(target);
   }
 
+  function parityApplicable(layer) {
+    return model.parity.behaviours.filter(function (b) { return b.cov[layer].key !== 'na'; }).length;
+  }
+  function parityCovered(layer) {
+    return model.parity.behaviours.filter(function (b) { return b.cov[layer].key === 'done'; }).length;
+  }
+
+  function viewQuality(target) {
+    var p = model.parity;
+    var groups = [];
+    p.behaviours.forEach(function (b) { if (groups.indexOf(b.group) === -1) groups.push(b.group); });
+    var devCounts = {};
+    p.deviations.forEach(function (d) { devCounts[d.status] = (devCounts[d.status] || 0) + 1; });
+    var defects = p.behaviours.filter(function (b) { return /BUG-\d{3}/.test(b.behaviour); }).length;
+    var strategyHtml = md.render(docs.strategy.replace(/^# .*\n/, ''));
+    var toc = [];
+    strategyHtml.replace(/<h2 id="([^"]+)">(.*?)<\/h2>/g, function (m, id, text) { toc.push({ id: id, text: text }); });
+
+    main.innerHTML = '' +
+      '<header class="page-head"><p class="eyebrow">Quality &amp; parity</p><h1>Is it still true to the original?</h1>' +
+      '<div class="prose">' + md.render(intro(docs.parity)) + '</div></header>' +
+
+      '<section class="stats small">' +
+        stat(String(p.behaviours.length), 'legacy behaviours inventoried') +
+        stat(String(defects), 'known legacy defects in the inventory') +
+        stat(String(p.deviations.length), 'deviations in the ledger', '#/quality/deviation-ledger') +
+        stat(String(devCounts.Approved || 0) + '<small> / ' + String((devCounts.Implemented || 0)) + '</small>', 'approved / implemented') +
+      '</section>' +
+
+      '<section><div class="section-head"><h2>Coverage by layer</h2><a href="#/quality/strategy">How the layers work →</a></div>' +
+        '<div class="coverage">' + LAYERS.map(function (layer) {
+          var total = parityApplicable(layer);
+          var done = parityCovered(layer);
+          var pct = total ? Math.round(done / total * 100) : 0;
+          var state = total && done === total ? 'done' : done ? 'wip' : 'planned';
+          var label = { Smoke: 'Smoke suite', Golden: 'Golden master (HTTP)', HTML: 'Parity · HTML driver', API: 'Parity · REST driver', SPA: 'Parity · Playwright driver' }[layer];
+          return '<div class="cov-row"><span class="cov-label">' + label + '</span>' + progressBar(pct, state) +
+            '<span class="cov-count">' + done + ' / ' + total + '</span></div>';
+        }).join('') + '</div></section>' +
+
+      '<section id="inventory"><div class="section-head"><h2>Behaviour inventory (golden set)</h2></div>' +
+        '<div class="toolbar"><div class="filters" role="group" aria-label="Filter by area">' +
+          '<button class="chip active" data-group="all">All</button>' +
+          groups.map(function (g) { return '<button class="chip" data-group="' + esc(g) + '">' + esc(g) + '</button>'; }).join('') +
+        '</div><input type="search" id="q" placeholder="Search behaviours… (e.g. bulk, BUG-008, 500)" aria-label="Search behaviours"></div>' +
+        '<div class="table-wrap"><table class="matrix"><thead><tr><th>ID</th><th>Area</th><th>Legacy behaviour (oracle)</th><th>Policy</th>' +
+          LAYERS.map(function (l) { return '<th class="c">' + l + '</th>'; }).join('') + '</tr></thead><tbody id="rows"></tbody></table></div>' +
+      '</section>' +
+
+      '<section id="deviation-ledger"><div class="section-head"><h2>Deviation ledger</h2></div>' +
+        '<p class="muted">Every intentional difference from the original. Golden files may only change together with an entry here (GR-04).</p>' +
+        '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Behaviours</th><th>Change</th><th>Why</th><th>Slice</th><th>Status</th></tr></thead><tbody>' +
+        p.deviations.map(function (d) {
+          return '<tr id="' + d.id + '"><td><strong>' + d.id + '</strong></td><td>' + md.inline(d.behaviours) + '</td><td>' + md.inline(d.change) +
+            '</td><td>' + md.inline(d.why) + '</td><td>' + md.inline(d.slice) + '</td><td>' + badge(d.status, devStatusKey(d.status)) + '</td></tr>';
+        }).join('') + '</tbody></table></div></section>' +
+
+      '<div class="doc-layout" id="strategy"><aside class="toc"><p class="toc-title">Quality strategy</p><ul>' +
+        toc.map(function (t) { return '<li><a href="#/quality/' + t.id + '">' + t.text.replace(/<[^>]+>/g, '') + '</a></li>'; }).join('') +
+      '</ul></aside><article class="prose"><h1>Quality strategy</h1>' + strategyHtml + '</article></div>';
+
+    var state = { group: 'all' };
+    var q = document.getElementById('q');
+    function draw() {
+      var term = q.value.trim().toLowerCase();
+      document.getElementById('rows').innerHTML = p.behaviours.filter(function (b) {
+        var hay = (b.id + ' ' + b.area + ' ' + b.behaviour + ' ' + b.policy).toLowerCase();
+        return (state.group === 'all' || b.group === state.group) && (!term || hay.indexOf(term) !== -1);
+      }).map(function (b) {
+        return '<tr id="' + b.id + '"><td class="nowrap"><strong>' + b.id + '</strong></td><td>' + esc(b.area) + '</td><td>' + md.inline(b.behaviour) +
+          '</td><td>' + md.inline(b.policy) + '</td>' + LAYERS.map(function (l) {
+            var c = b.cov[l];
+            return '<td class="c cov-' + c.key + '" title="' + l + ': ' + esc(c.text) + '">' + esc(c.text) + '</td>';
+          }).join('') + '</tr>';
+      }).join('') || '<tr><td colspan="9" class="empty">No behaviours match.</td></tr>';
+    }
+    main.querySelectorAll('[data-group]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.group = btn.getAttribute('data-group');
+        main.querySelectorAll('[data-group]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        draw();
+      });
+    });
+    q.addEventListener('input', draw);
+    draw();
+    focusTarget(target);
+  }
+
+  function devStatusKey(status) {
+    var s = status.toLowerCase();
+    if (/implemented/.test(s)) return 'done';
+    if (/approved/.test(s)) return 'wip';
+    if (/rejected/.test(s)) return 'parked';
+    if (/review/.test(s)) return 'open';
+    return 'planned';
+  }
+
   function viewGuide() {
     main.innerHTML = '<article class="prose guide">' + md.render(docs.guide) + '</article>';
   }
@@ -412,9 +546,10 @@
       a.classList.toggle('active', a.getAttribute('data-route') === page);
     });
     document.getElementById('nav').classList.remove('open');
-    var titles = { '': 'Home', plan: 'Plan', devlog: 'Devlog', bugs: 'Bugs & Mitigations', guide: 'How we work' };
+    var titles = { '': 'Home', plan: 'Plan', devlog: 'Devlog', bugs: 'Bugs & Mitigations', guide: 'How we work', quality: 'Quality & Parity' };
     document.title = (titles[page] || 'Home') + ' · Bugzooky Modernization';
     if (page === 'plan') viewPlan(target);
+    else if (page === 'quality') viewQuality(target);
     else if (page === 'devlog') viewDevlog();
     else if (page === 'bugs') viewBugs(target);
     else if (page === 'guide') viewGuide();
@@ -450,6 +585,7 @@
       model.waves = parsePlan(docs.prd);
       model.devlog = parseDevlog(docs.devlog);
       model.bugs = parseBugs(docs.bugs);
+      model.parity = parseParity(docs.parity);
       var updated = docs.prd.match(/\*\*Last updated\*\*\s*\|\s*([^|]+)\|/);
       if (updated) document.getElementById('footer-updated').textContent = 'Plan last updated ' + updated[1].trim();
     });

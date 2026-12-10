@@ -1,0 +1,132 @@
+# Parity Matrix
+
+The **golden behaviour inventory** of the original Bugzooky, and the **deviation ledger** for every
+place we have chosen to behave differently. This is the checklist that "feature complete" is measured
+against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan: [PRD.md](PRD.md).
+
+## How to read and update this
+
+- **Source of truth:** the unchanged Stripes app at git tag `baseline/wave-0`. Rows were written from the
+  legacy source (ActionBeans, JSPs, validation annotations, `StripesResources.properties`, seed data)
+  and spot-checked against the running app on 2026-12-10. Rows marked *to characterize* are
+  confirmed by their Wave 1 scenario before any legacy code is replaced.
+- **Policy:** `Preserve` (must behave identically) · `DEV-nnn` (an approved or proposed deviation; see
+  the ledger) · `Retire` (removed on purpose, also via a deviation).
+- **Coverage columns:** **Smoke** = smoke check number · **Golden** = golden-master HTTP snapshot ·
+  **HTML** = parity scenario via the HTML-form driver (Stripes, later Thymeleaf) · **API** = via the
+  REST driver · **SPA** = via the Playwright driver. Cell values: ✅ covered and passing · ⬜ planned ·
+  ➖ not applicable.
+- Exact message texts are captured in the golden files (W1). Wording here is descriptive.
+- New behaviour discovered? Add a row with the next ID. IDs are never reused.
+
+## Behaviour inventory
+
+### Identity and access
+
+| ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
+|---|---|---|---|---|---|---|---|---|
+| BHV-001 | Auth | Any non-`@Public` page without a session redirects to `Login.action?targetUrl=<original path and query>` | Preserve | S2 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-002 | Login | Login page shows username and password fields, focus on username; hidden `targetUrl` carried through | Preserve | S1 | ⬜ | ⬜ | ➖ | ⬜ |
+| BHV-003 | Login | Blank username or password fails validation (required). **Legacy defect: no message is displayed** (BUG-008) | DEV-001 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-004 | Login | Unknown username fails with "The Username '…' does not exist…". **Message not displayed** (BUG-008) | DEV-001 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-005 | Login | Wrong password fails with "…does not match the Password on file". **Message not displayed** (BUG-008) | DEV-001 | S3 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-006 | Login | Success stores the user in the session and redirects to `targetUrl` if present, else to the bug list. `targetUrl` is context-relative: an absolute URL produces a broken local redirect, not an off-site one | Preserve (validation added by DEV-004) | S4 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link | Preserve | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
+| BHV-008 | Logout | Logout invalidates the session and shows the Exit page (forward, not redirect); the next protected request goes to login | Preserve | S10 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-009 | Register | Step 1: username (required, 5–20), first and last name (required, ≤ 50); "Next" | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-010 | Register | Taken username fails on step 1 with "The Username '…' is already taken." (*to characterize: shown via field errors*) | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-011 | Register | Step 2: password and confirm (required, 5–20); mismatch → "The Passwords entered did not match." | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-012 | Register | Success creates the person, logs them in, redirects to the bug list with "Thank you for registering, {first}. Your account has been created with username '{username}'." | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-013 | Register | Step-1 values are carried to step 2 by the wizard (Stripes `@Wizard`, encrypted hidden fields) | Preserve outcome (mechanism may change) | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
+| BHV-014 | Login | A person created on the admin page has no password; logging in as them fails with HTTP 500 (BUG-009, *to characterize*) | DEV-009 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-015 | Robustness | A form post missing Stripes' `_sourcePage` and with validation errors returns HTTP 500 (RISK-005) | DEV-010 | ➖ | ⬜ | ⬜ | ➖ | ➖ |
+
+### Bug list
+
+| ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
+|---|---|---|---|---|---|---|---|---|
+| BHV-016 | Seed | Fresh start contains 5 components (IDs 0–4), 6 people (scooby, shaggy, scrappy, daphne, velma, fred; IDs 0–5) and 5 bugs (IDs 0–4) with fixed fields | Preserve (dev/test seed) | S4 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link | Preserve | S4 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-018 | List | Shift-click on a checkbox selects the range between it and the last clicked box (`bugzooky.js`) | Preserve | ➖ | ➖ | ➖ | ➖ | ⬜ |
+| BHV-019 | List | "Bulk Edit" with no bug selected → global error "You must select at least one bug to edit." on the list page | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+
+### Single bug (add / edit)
+
+| ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
+|---|---|---|---|---|---|---|---|---|
+| BHV-020 | Form | Add form (no `bug` param): status defaults to New, priority to Medium; owner options sorted by username; component options in ID order; focus on short description | Preserve | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
+| BHV-021 | Form | Edit form (`?bug=<id>`) pre-fills every field; due date in medium date format; percent complete shown as a percentage; existing attachments listed as download links | Preserve | S5 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-022 | Form | `?bug=<unknown id>` silently shows an empty add form (the converter returns null, no error) | Preserve in UI; DEV-007 in API | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-023 | Validate | Short and long description are required | Preserve | S6 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-024 | Validate | Percent complete is entered as a percentage and stored as 0–1; outside 0–100 % → "Percent Complete must be a number between 0 and 100" | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-025 | Validate | Invalid number or date input → converter error messages ("must be a valid number", date error) | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-026 | Save | "Save and Return": a new bug gets the next ID and open date = now; redirect to the bug list | Preserve | S7 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-027 | Save | "Save and Add Another" saves, then redirects to `SingleBug.action?bug=<saved id>`, re-opening the **same** bug, not a blank form (confirmed 2026-12-10) | Preserve (DEV-008 under review) | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
+| BHV-028 | Save | An optional file in the form is stored as an attachment (name, size, content type, bytes) and appended to the bug's list | Preserve | S8 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-029 | Save | Validation failure re-displays the form with entered values and field errors; nothing is saved | Preserve | S6 | ⬜ | ⬜ | ⬜ | ⬜ |
+
+### Attachments
+
+| ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
+|---|---|---|---|---|---|---|---|---|
+| BHV-030 | Download | `GET /attachment/{bug}/{index}` streams the exact bytes with the original content type and `Content-Disposition` filename | Preserve | S8 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-031 | Download | Bad index, or a bug with no attachments → HTTP 500 (`NullPointerException`/`IndexOutOfBounds`; confirmed 2026-12-10) | DEV-002 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-032 | Download | Downloads require login | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+
+### Bulk add / edit
+
+| ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
+|---|---|---|---|---|---|---|---|---|
+| BHV-033 | Bulk | Arriving with selected bugs shows one editable row per bug; arriving via the "Bulk Add" link shows 5 blank rows | Preserve | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
+| BHV-034 | Bulk | Validation is **stricter than single edit**: short description required ≤ 75, long description required ≥ 25, component, owner and priority required | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-035 | Bulk | Completely blank rows are ignored (Stripes skips empty indexed rows) (*to characterize*) | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-036 | Bulk | Save persists every row (new rows get IDs; open date is **not** set for bulk-added bugs, *to characterize*) and redirects to the list | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+
+### Administration
+
+| ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
+|---|---|---|---|---|---|---|---|---|
+| BHV-037 | Admin | One page shows a people form and a components form, each listing existing rows plus one blank "new" row and a delete checkbox per row | Preserve | S9 | ⬜ | ⬜ | ➖ | ⬜ |
+| BHV-038 | Admin | Component name required, 3–25 characters; save updates, creates (blank row filled) and deletes (checked) in one submit, then redirects back | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-039 | Admin | People: username required 3–15, first/last name required ≤ 25, email validated ("…is not a valid email address"), password optional 6–20 (no password field on the page) | Preserve (DEV-009 adds password on create) | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-040 | Admin | Deleting a component or person that bugs still reference is allowed; those bugs keep showing the old value (*to characterize*) | Preserve (*decide in W5.S2*) | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-041 | Admin | The two forms submit different event names (`save` for components, `Save` for people) | Preserve in HTML waves; internal detail afterwards | ➖ | ⬜ | ⬜ | ➖ | ➖ |
+| BHV-042 | Admin | Any logged-in user can administer; there are no roles | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+
+### Cross-cutting
+
+| ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
+|---|---|---|---|---|---|---|---|---|
+| BHV-043 | Errors | Errors render as a list at the top of the form and next to fields, with field labels from `StripesResources.properties` | Preserve | S6 | ⬜ | ⬜ | ➖ | ⬜ |
+| BHV-044 | Layout | Every page shares the standard layout: header with nav (Bug List, Add Bug, Bulk Add, Administer), welcome line, footer | Preserve (minus BUG-005 link) | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
+| BHV-045 | Source viewer | Footer offers "View this JSP" and a source-file dropdown; `/bugzooky/view…` shows the file; `/WEB-INF` outside `/WEB-INF/src` is refused | Retire (DEV-003) | ➖ | ⬜ | ⬜ | ➖ | ➖ |
+| BHV-046 | Data | All data is in memory and resets on restart | DEV-006 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
+| BHV-047 | Security | Passwords stored and compared in plain text (RISK-001) | DEV-005 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
+| BHV-048 | URLs | Pages live at `/examples/bugzooky/*.action`; attachments at `/examples/attachment/{bug}/{index}` | Preserve until DEV-011 | S1 | ⬜ | ⬜ | ➖ | ➖ |
+
+## Deviation ledger
+
+Every intentional difference from the baseline. A deviation needs a reason, a slice, and the
+golden/scenario updates committed with it (guardrail GR-04).
+
+| ID | Behaviour | Change | Why | Slice | Status |
+|---|---|---|---|---|---|
+| DEV-001 | BHV-003, 004, 005 | Login validation errors are displayed | Legacy defect BUG-008: users get no feedback | W1.S14 | Proposed |
+| DEV-002 | BHV-031 | Bad attachment index → 404, not 500 | Error handling, no stack traces | W3.S7 | Proposed |
+| DEV-003 | BHV-045 | Source viewer removed | Demo-only feature; exposes source; RISK-003 | W3.S12 | Proposed |
+| DEV-004 | BHV-006 | `targetUrl` accepted only as a same-app relative path | Defence in depth (no open redirects) | W4.S5 | Proposed |
+| DEV-005 | BHV-047 | Passwords hashed (BCrypt); CSRF token required on every form | RISK-001; basic security | W4.S5 | Proposed |
+| DEV-006 | BHV-046 | Data persists across restarts | Target platform needs a database | W5.S4 | Proposed |
+| DEV-007 | BHV-022 | API returns 404 for an unknown bug ID (UI keeps its add-form behaviour until W8) | REST semantics | W6.S3 | Proposed |
+| DEV-008 | BHV-027 | "Save and Add Another" opens a blank form | Label promises a new bug; current behaviour may be a legacy bug | W8.S2 | Under review |
+| DEV-009 | BHV-014, 039 | Admin "new person" requires a password; login never 500s on a missing password | Legacy defect BUG-009 | W3.S10 | Proposed |
+| DEV-010 | BHV-015 | Malformed form posts return 400 with a message, not 500 | Robustness; RISK-005 | W3.S2 | Proposed |
+| DEV-011 | BHV-048 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from every legacy URL | Readable URLs; bookmarks keep working | W4.S6 | Proposed |
+
+## Coverage summary
+
+Updated at each wave gate from the parity scorecard.
+
+| Wave gate | Behaviours | HTML driver | API driver | SPA driver | Deviations implemented |
+|---|---|---|---|---|---|
+| Wave 0 (today) | 48 | 0 (manual smoke only) | ➖ | ➖ | 0 / 11 |

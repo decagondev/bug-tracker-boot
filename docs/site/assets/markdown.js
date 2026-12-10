@@ -11,7 +11,9 @@
     'PRD.md': '#/plan',
     'devlog.md': '#/devlog',
     'bugs-and-mitigations.md': '#/bugs',
-    'README.md': '#/guide'
+    'README.md': '#/guide',
+    'parity-matrix.md': '#/quality',
+    'quality-strategy.md': '#/quality/strategy'
   };
 
   function esc(s) {
@@ -29,8 +31,12 @@
   }
 
   function linkFor(href) {
-    var file = href.split('/').pop();
-    if (MD_ROUTES[file]) return MD_ROUTES[file];
+    var parts = href.split('#');
+    var file = parts[0].split('/').pop();
+    if (MD_ROUTES[file]) {
+      // parity-matrix.md#deviation-ledger → #/quality/deviation-ledger
+      return parts[1] ? MD_ROUTES[file].split('/').slice(0, 2).join('/') + '/' + parts[1] : MD_ROUTES[file];
+    }
     return href;
   }
 
@@ -57,6 +63,8 @@
       t = t.replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![\w*])/g, '$1<em>$2</em>');
       t = t.replace(/(^|[^\w\/#>-])((?:BUG|ENV|RISK)-\d{3})(?![\w-])/g,
         '$1<a class="ref ref-bug" href="#/bugs/$2">$2</a>');
+      t = t.replace(/(^|[^\w\/#>-])((?:BHV|DEV)-\d{3})(?![\w-])/g,
+        '$1<a class="ref ref-parity" href="#/quality/$2">$2</a>');
       t = t.replace(/(^|[^\w\/#>.])(W\d+\.S\d+)(?![\w.]*\w)/g,
         '$1<a class="ref ref-slice" href="#/plan/$2">$2</a>');
       return t.replace(/\u0000(\d+)\u0000/g, function (m, n) { return codes[+n]; });

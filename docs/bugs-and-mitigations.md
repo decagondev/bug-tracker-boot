@@ -28,6 +28,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Root cause:** Why it happened.
 - **Mitigation:** What we changed (files, settings). Say whether it is a workaround or a real fix.
 - **Verified by:** Test, smoke check or manual step that proves it.
+- **Regression test:** `BUGnnn_<what it proves>` (required before Status = Fixed, from W1 on)
+- **Parity:** BHV-nnn / DEV-nnn affected, or "none"
 - **Follow-up:** Slice that removes the workaround, or "none".
 ```
 
@@ -49,6 +51,59 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-010 — Docs site scrolls sideways at medium widths (700–980 px)
+
+- **Status:** Fixed
+- **Severity:** Low
+- **Found:** 2026-12-10 in W0.S8 (checking the new Quality page in a narrower browser pane)
+- **Symptom:** With six nav items, the top bar wrapped onto several lines. On the Quality page, the
+  strategy's table of contents stretched to 900 px, so the whole page scrolled horizontally.
+- **Root cause:** (1) The hamburger menu only switched on below 720 px. (2) The single-column doc
+  layout used a `1fr` grid track, whose minimum is the article's widest content (code blocks, tables).
+- **Mitigation:** The hamburger menu switches on below 980 px and nav labels don't wrap. Doc layout
+  tracks use `minmax(0, 1fr)` with `min-width: 0` on grid children (real fix).
+- **Verified by:** Script check in the browser at 713 px: no horizontal overflow on any of the six pages.
+- **Regression test:** none yet (site has no automated tests; consider a Playwright check in W7).
+- **Parity:** none
+- **Follow-up:** none
+
+### BUG-009 — People added on the admin page cannot log in (HTTP 500 expected)
+
+- **Status:** Open
+- **Severity:** High
+- **Found:** 2026-12-10 in W0.S8 (code review during the behaviour inventory; to be confirmed by a
+  W1.S8 scenario)
+- **Symptom:** Expected: logging in as a person created through *Administer → People* returns HTTP 500
+  (`NullPointerException`) instead of logging in or showing an error.
+- **Root cause:** The admin page's "new person" row has no password field, so the person is saved with
+  `password = null`. `LoginActionBean.login()` calls `person.getPassword().equals(password)` without a
+  null check.
+- **Mitigation:** None yet. The W1.S8 scenario asserts the legacy behaviour (`@KnownLegacyDefect`).
+- **Verified by:** Reading `AdministerBugzooky.jsp`, `AdministerPeopleActionBean` and
+  `LoginActionBean`. A curl probe was inconclusive because it didn't send a complete Stripes form.
+- **Follow-up:** DEV-009 in W3.S10 (password required on create; login never 500s).
+
+### BUG-008 — Login errors are never shown (wrong username, wrong password, blank fields)
+
+- **Status:** Open
+- **Severity:** High
+- **Found:** 2026-12-10 in W0.S8 (probing negative paths for the behaviour inventory)
+- **Symptom:** Submitting the login form with an unknown username, a wrong password or blank fields
+  returns the login page (HTTP 200) with the username kept, but **no error message at all**. The user
+  has no idea why login failed.
+- **Root cause:** `Login.jsp` renders errors with `<stripes:errors action="/examples/bugzooky/Login.action"/>`.
+  The tag shows errors only for the form whose ActionBean matches that action. Stripes can't resolve
+  the context-prefixed path to an ActionBean (the lookup that logs BUG-006), so it shows nothing. The
+  original deployment used the same JSP, context path and Stripes behaviour, so this is almost
+  certainly a **legacy defect**, not one we introduced. The differential run (W1.S2) will confirm it.
+- **Mitigation:** None yet. Characterized as-is in W1.S8 with `@KnownLegacyDefect("BUG-008")`.
+- **Verified by:** Real form posts (with `_sourcePage` and `__fp`) on 2026-12-10: all three cases →
+  200 with no error markup in the response.
+- **Follow-up:** W1.S14 fixes it via DEV-001, with a regression test written first. This is the first
+  run of the full deviation process.
+- **Lesson:** Wave 0's smoke test only covered the happy path, so it passed. Negative paths are now
+  required in the smoke suite (S3) and in every feature's scenarios.
+
 ### BUG-007 — Docs site shows raw `**` when bold text contains inline code
 
 - **Status:** Fixed
@@ -66,18 +121,20 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-006 — Login page logs "Could not locate an ActionBean" errors
 
-- **Status:** Deferred
-- **Severity:** Low
+- **Status:** Open
+- **Severity:** Medium (was Low: **reassessed 2026-12-10 in W0.S8**)
 - **Found:** 2026-12-10 in W0.S6
 - **Symptom:** Every render of `Login.jsp` logs two `ERROR` lines from `net.sourceforge.stripes.tag.FormTag`:
   `Could not locate an ActionBean that was bound to the URL [/examples/bugzooky/Login.action]`.
-  The page works; the form posts to the correct URL.
-- **Root cause:** `Login.jsp` passes a context-prefixed URL to `<stripes:form action=...>`. Stripes
-  strips the context when building the link, but not when looking up the ActionBean, which it only
-  does to detect wizard forms.
-- **Mitigation:** None. The error is harmless and the legacy JSP is kept unchanged for now.
-- **Verified by:** Login works in the browser and in the curl smoke test.
-- **Follow-up:** Disappears in W3.S11 (login moves to Spring MVC).
+  The form posts to the correct URL.
+- **Root cause:** `Login.jsp` passes a context-prefixed URL to `<stripes:form action=...>` and
+  `<stripes:errors action=...>`. Stripes strips the context when building the link, but not when
+  looking up the ActionBean.
+- **Mitigation:** None. First logged as "harmless log noise", which was **wrong**: the same failed
+  lookup makes `<stripes:errors>` hide every login error (BUG-008). Lesson: an `ERROR` log line is never
+  "harmless" until a test proves what it affects.
+- **Verified by:** Login works on the happy path; negative paths are broken (see BUG-008).
+- **Follow-up:** W1.S14 (fix with BUG-008); the log lines disappear in W3.S11 (login on Spring MVC).
 
 ### BUG-005 — "Back To Examples Index" link returns 404
 
@@ -170,6 +227,25 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Follow-up:** W1.S1 adds the Maven wrapper (`mvnw`), pinned to 3.9.9.
 
 ## Legacy risks
+
+### RISK-005 — Malformed or partial form posts return HTTP 500 with stack traces
+
+- **Status:** Open
+- **Severity:** Medium
+- **Found:** 2026-12-10 in W0.S8 (curl probes without Stripes' hidden fields)
+- **Symptom:** A POST that fails validation but lacks `_sourcePage` throws
+  `SourcePageNotFoundException`, then `MissingResourceException: Could not find an error message
+  with key: usernameDoesNotExist` (the bean class is not set on that path), and returns 500 with a
+  full stack trace in the log. A bad attachment index or a bug with no attachments also returns 500
+  (`NullPointerException` in `DownloadAttachmentActionBean`).
+- **Root cause:** Stripes needs its hidden `_sourcePage` field to re-display a form, and the legacy
+  code has no defensive error handling.
+- **Mitigation:** None yet. Real browsers always send the hidden fields, so this needs a scripted
+  client or a tampered request. Login's `targetUrl` was also checked: it is **not** an open redirect,
+  because Stripes treats it as context-relative (`https://evil.example` becomes a broken local URL).
+- **Verified by:** curl probes on 2026-12-10 (see BHV-015, BHV-031).
+- **Follow-up:** DEV-010 in W3.S2 (400 with a message), DEV-002 in W3.S7 (404 for bad attachment
+  index), DEV-004 in W4.S5 (validate `targetUrl`).
 
 ### RISK-001 — Passwords stored and compared in plain text
 

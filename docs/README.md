@@ -8,16 +8,25 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
 | [PRD.md](PRD.md) | Product requirements: epics, features, user stories, waves and slices | Change a slice's status when you start or finish it; add slices when the plan changes |
 | [devlog.md](devlog.md) | What we did, why, and what we learned, newest first | One entry per slice, in the same commit |
 | [bugs-and-mitigations.md](bugs-and-mitigations.md) | Every bug, environment problem and legacy risk, and what we did about it | Whenever something breaks or a risk is spotted |
+| [parity-matrix.md](parity-matrix.md) | Golden behaviour inventory (`BHV-nnn`) with test coverage per layer, plus the deviation ledger (`DEV-nnn`) | A behaviour is discovered, coverage changes, or a deviation is proposed or approved |
+| [quality-strategy.md](quality-strategy.md) | Smoke, regression, golden sets, parity eval harness, guardrails | When the strategy itself changes |
 | `site/` | Static HTML/CSS/JS docs site | Only when changing the site itself |
 
 ## The slice loop
 
 1. Pick the next **⬜ Planned** slice in [PRD.md](PRD.md) and mark it **🚧 In progress**.
-2. Make the change. Keep it small and vertical: build passes, tests pass, app runs.
-3. Hit an error or find a bug? Add a `BUG-nnn` / `ENV-nnn` / `RISK-nnn` entry to
+2. Check which `BHV-nnn` behaviours the slice touches in the [parity matrix](parity-matrix.md).
+   Their scenarios must stay green.
+3. Fixing a bug? Write the failing regression test first (`BUGnnn_…`), then the fix.
+4. Make the change. Keep it small and vertical: build passes, smoke passes, parity score unchanged.
+5. Changing behaviour on purpose? Add or update a `DEV-nnn` in the deviation ledger **in the same
+   commit** as the golden/scenario update (guardrail GR-04).
+6. Hit an error or find a bug? Add a `BUG-nnn` / `ENV-nnn` / `RISK-nnn` entry to
    [bugs-and-mitigations.md](bugs-and-mitigations.md), even if you fixed it a minute later.
-4. Mark the slice **✅ Done** and add a [devlog](devlog.md) entry (template at the top of the file).
-5. Commit everything together: `W<n>.S<n>: <imperative summary>`.
+7. Mark the slice **✅ Done**, update coverage cells in the parity matrix, and add a
+   [devlog](devlog.md) entry (template at the top of the file).
+8. Commit everything together: `W<n>.S<n>: <imperative summary>`. No AI/assistant attribution or
+   co-author trailers (GR-10).
 
 ## Commit message convention
 
