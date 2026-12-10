@@ -51,6 +51,67 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-029 — The plan's status filters didn't filter
+
+- **Status:** Fixed
+- **Severity:** Low (docs site only)
+- **Found:** 2026-12-10 in W2.S5, reported by the maintainer
+- **Symptom:** On the docs site's Plan page, clicking "✅ Done", "🚧 In progress" or "⬜ Planned"
+  highlighted the button but every slice stayed on screen.
+- **Root cause:** The filter hid slices with the `hidden` attribute, but the stylesheet gives `.slice`
+  `display: grid`, which overrides the browser's built-in `[hidden] { display: none }`. Nothing tested
+  the filters, and I never clicked them when checking the site.
+- **Mitigation:** A `[hidden] { display: none !important; }` rule; the filter also hides waves with no
+  matching slice, and says so when nothing matches ("In progress" is usually empty, since a slice
+  goes from Planned to Done in one commit). Real fix.
+- **Verified by:** In the browser: Done shows 30 slices in 3 waves, Planned 64 in 8, All 94 in 10,
+  In progress shows the message.
+- **Regression test:** `DocsSiteFiltersTest.BUG029_hiddenBeatsTheComponentsOwnDisplay` and
+  `BUG029_thePlanFilterHidesAWaveWithNoMatchingSlice` (source checks; the site has no browser tests).
+- **Parity:** none
+- **Follow-up:** Site checks now click each filter on the page they change.
+
+### BUG-028 — The baseline script lost track of the app it started
+
+- **Status:** Fixed
+- **Severity:** Medium (it broke a recording run against the original app)
+- **Found:** 2026-12-10 in W2.S5, recording the converter goldens from `baseline/wave-0`
+- **Symptom:** After 25 exchanges, every restart failed with "Could not restart the baseline";
+  19 exchanges errored. `scripts/baseline.sh status` said "stopped" while the original app was still
+  listening on port 18080.
+- **Root cause:** `running_pid` deleted the pid file whenever `tasklist` didn't report the process. When
+  that check failed once (most likely a slow or failed `tasklist` under load; the pid itself was right,
+  as four start/stop cycles showed), the script forgot its own app. Every later start was refused
+  because the port was in use, and `stop` had nothing to stop.
+- **Mitigation:** If the pid file is missing or stale but the process listening on the port is this
+  baseline's war (checked by its command line), the script adopts it again. Real fix.
+- **Verified by:** The regression test fails without the fix (and leaves the same orphan the recording
+  hit) and passes with it; the recording then reran.
+- **Regression test:** `BaselineScriptTest.BUG028_aBaselineWhosePidFileWasLostIsStillStoppedAndRestarted`
+  (opt-in, `-Dbaseline.scripts=true`, as it starts the original app).
+- **Parity:** none
+- **Follow-up:** `scripts/baseline.ps1` keeps its own pid; check it at the Wave 2 gate with the
+  differential runner (BUG-025).
+
+### BUG-027 — A bad id in a form says "The number Bug is not a valid Bug ID"
+
+- **Status:** Open
+- **Severity:** Low (the user still learns which field is wrong, but not what was wrong with it)
+- **Found:** 2026-12-10 in W2.S5, characterising the type converters before moving them onto the services
+- **Symptom:** `SingleBug.action?bug=abc` shows "The number Bug is not a valid Bug ID"; a save with
+  component `abc` and owner `abc` shows "The number Component is not a valid Component ID" and "The
+  number Assigned To is not a valid Person ID". The message should name the value, `abc`.
+- **Root cause:** The three type converters build `new SimpleError("The number {0} is not a valid … ID",
+  input)`, expecting `{0}` to be the input. Stripes reserves `{0}` for the field's label and `{1}` for
+  the value, so the label is printed. The original app has the same code: a **legacy defect**.
+- **Mitigation:** None yet; kept as-is (Wave 2 changes no behaviour). Pinned by the BHV-051 golden
+  exchanges recorded from `baseline/wave-0`.
+- **Verified by:** Probes on HEAD at W2.S4 (2026-12-10), then the golden exchanges recorded from the
+  baseline and passing on HEAD.
+- **Regression test:** due with DEV-016 (`BUG027_…`, written first in W3.S5).
+- **Parity:** BHV-051; DEV-016 (proposed)
+- **Follow-up:** W3.S5 (the Spring MVC bug form reports conversion errors itself).
+
 ### BUG-026 — The deploy check's retry test failed now and then
 
 - **Status:** Fixed

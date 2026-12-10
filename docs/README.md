@@ -214,6 +214,14 @@ Add `"-Dgolden.update=true"` to rewrite the files that differ, then review the d
 to a golden file needs a `DEV-nnn` in the deviation ledger in the same commit; check with
 `java scripts/CheckGoldenApproval.java --staged` before committing.
 
+A run takes about 4 minutes, since the baseline restarts (through `scripts/baseline.sh`) after each
+exchange that changes data. If you change `baseline.sh`, run its own test, which starts and stops the
+baseline several times (about a minute):
+
+```powershell
+.\mvnw test "-Dtest=BaselineScriptTest" "-Dbaseline.scripts=true"
+```
+
 ### Smoke checks
 
 The ten smoke checks run inside `.\mvnw test`; `.\mvnw test -Dgroups=smoke` runs only them. To

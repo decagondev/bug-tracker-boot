@@ -39,10 +39,30 @@ pid_kill() {
   else kill "$1"; fi
 }
 
+# The pid of whatever listens on $PORT, if its command line is this baseline's war; else nothing.
+listening_baseline_pid() {
+  local pid args
+  if is_msys; then
+    pid="$(netstat.exe -ano | tr -d '\r' | awk -v p=":$PORT" '$2 ~ p"$" && $4 == "LISTENING" {print $5; exit}')"
+    [[ -n "$pid" ]] || return 1
+    args="$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=$pid').CommandLine" | tr -d '\r')"
+  else
+    pid="$(lsof -t -iTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | head -1)"
+    [[ -n "$pid" ]] || return 1
+    args="$(ps -o args= -p "$pid")"
+  fi
+  [[ "$args" == *bugzooky-baseline.war* ]] && echo "$pid"
+}
+
 running_pid() {
-  [[ -f "$PID_FILE" ]] || return 1
-  local pid; pid="$(tr -d '[:space:]' < "$PID_FILE")"
-  if pid_alive "$pid"; then echo "$pid"; return 0; fi
+  local pid
+  if [[ -f "$PID_FILE" ]]; then
+    pid="$(tr -d '[:space:]' < "$PID_FILE")"
+    if pid_alive "$pid"; then echo "$pid"; return 0; fi
+  fi
+  # The pid file is missing or stale (a failed `tasklist` once made us delete it while the app ran:
+  # BUG-028). If our war is still listening on the port, adopt it again.
+  if pid="$(listening_baseline_pid)"; then echo "$pid" > "$PID_FILE"; echo "$pid"; return 0; fi
   rm -f "$PID_FILE"; return 1
 }
 

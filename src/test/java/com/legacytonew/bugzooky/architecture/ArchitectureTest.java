@@ -61,11 +61,11 @@ class ArchitectureTest {
                     + "domain types, never ports, adapters, the composition root or the hosting code");
 
     @ArchTest
-    static final ArchRule actionBeansNoLongerUseTheManagers = noClasses()
-            .that().resideInAPackage("net.sourceforge.stripes.examples.bugzooky")
+    static final ArchRule onlyTheJspsUseTheManagers = noClasses()
+            .that().haveSimpleNameNotEndingWith("Manager")
             .should().dependOnClassesThat().haveSimpleNameEndingWith("Manager")
-            .because("W2.S4: ActionBeans get services through @SpringBean; the managers are left only for the "
-                    + "JSPs and type converters");
+            .because("ActionBeans (W2.S4) and type converters (W2.S5) get services through @SpringBean; the "
+                    + "managers are left only for the JSPs' <jsp:useBean>, until Wave 3 replaces the JSPs");
 
     @ArchTest
     static final ArchRule legacyDomainHasNoWebDependencies = noClasses()

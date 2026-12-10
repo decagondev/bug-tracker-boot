@@ -18,23 +18,29 @@ import java.util.Collection;
 import java.util.Locale;
 
 import com.legacytonew.bugzooky.components.domain.Component;
-import net.sourceforge.stripes.examples.bugzooky.biz.ComponentManager;
+import com.legacytonew.bugzooky.components.application.ComponentService;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 import net.sourceforge.stripes.validation.SimpleError;
 import net.sourceforge.stripes.validation.TypeConverter;
 import net.sourceforge.stripes.validation.ValidationError;
 
 /**
  * A {@link TypeConverter} that parses its input string to an integer and queries the
- * {@link ComponentManager} for a {@link Component} object with that ID. If no {@link Component}
+ * {@link ComponentService} for a {@link Component} object with that ID. If no {@link Component}
  * with the ID is found, then it simply returns null. If the input string cannot be parsed as an
  * integer, then this {@link TypeConverter} adds a validation error and returns null.
  * 
  * @author Ben Gunter
  */
 public class ComponentTypeConverter implements TypeConverter<Component> {
+
+    /** Injected by Stripes' Spring integration when Stripes creates the converter (W2.S5). */
+    @SpringBean
+    private ComponentService componentService;
+
     /**
      * Attempt to parse the input string to an integer and look up the {@link Component} with that
-     * ID using a {@link ComponentManager}.
+     * ID using a {@link ComponentService}.
      * 
      * @param input The input string to be parsed as the Component ID.
      * @param targetType The type of object we're supposed to be returning.
@@ -47,8 +53,7 @@ public class ComponentTypeConverter implements TypeConverter<Component> {
 
         try {
             int id = Integer.valueOf(input);
-            ComponentManager componentManager = new ComponentManager();
-            component = componentManager.getComponent(id);
+            component = componentService.find(id).orElse(null);
         }
         catch (NumberFormatException e) {
             errors.add(new SimpleError("The number {0} is not a valid Component ID", input));

@@ -18,23 +18,29 @@ import java.util.Collection;
 import java.util.Locale;
 
 import com.legacytonew.bugzooky.people.domain.Person;
-import net.sourceforge.stripes.examples.bugzooky.biz.PersonManager;
+import com.legacytonew.bugzooky.people.application.PersonService;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 import net.sourceforge.stripes.validation.SimpleError;
 import net.sourceforge.stripes.validation.TypeConverter;
 import net.sourceforge.stripes.validation.ValidationError;
 
 /**
  * A {@link TypeConverter} that parses its input string to an integer and queries the
- * {@link PersonManager} for a {@link Person} object with that ID. If no {@link Person} with the ID
+ * {@link PersonService} for a {@link Person} object with that ID. If no {@link Person} with the ID
  * is found, then it simply returns null. If the input string cannot be parsed as an integer, then
  * this {@link TypeConverter} adds a validation error and returns null.
  * 
  * @author Ben Gunter
  */
 public class PersonTypeConverter implements TypeConverter<Person> {
+
+    /** Injected by Stripes' Spring integration when Stripes creates the converter (W2.S5). */
+    @SpringBean
+    private PersonService personService;
+
     /**
      * Attempt to parse the input string to an integer and look up the {@link Person} with that ID
-     * using a {@link PersonManager}.
+     * using a {@link PersonService}.
      * 
      * @param input The input string to be parsed as the Person ID.
      * @param targetType The type of object we're supposed to be returning.
@@ -47,8 +53,7 @@ public class PersonTypeConverter implements TypeConverter<Person> {
 
         try {
             int id = Integer.valueOf(input);
-            PersonManager personManager = new PersonManager();
-            person = personManager.getPerson(id);
+            person = personService.find(id).orElse(null);
         }
         catch (NumberFormatException e) {
             errors.add(new SimpleError("The number {0} is not a valid Person ID", input));

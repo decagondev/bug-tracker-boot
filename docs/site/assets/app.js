@@ -380,6 +380,7 @@
               badge(s.status.replace(/^[^\w]+/, ''), s.key) + '</li>';
           }).join('') + '</ul></section>';
       }).join('') + '</div>' +
+      '<p class="empty" id="no-slices" hidden>No slices have this status. A slice goes from Planned to Done in one commit, so In progress is usually empty.</p>' +
       '<div class="doc-layout"><aside class="toc"><p class="toc-title">PRD contents</p><ul>' +
         toc.map(function (t) { return '<li><a href="#/plan/' + t.id + '">' + t.text.replace(/<[^>]+>/g, '') + '</a></li>'; }).join('') +
       '</ul></aside><article class="prose" id="prd">' + prdHtml + '</article></div>';
@@ -391,6 +392,10 @@
         main.querySelectorAll('.slice').forEach(function (li) {
           li.hidden = filter !== 'all' && li.getAttribute('data-key') !== filter;
         });
+        main.querySelectorAll('.wave-card').forEach(function (card) {
+          card.hidden = !card.querySelector('.slice:not([hidden])');
+        });
+        main.querySelector('#no-slices').hidden = !!main.querySelector('.wave-card:not([hidden])');
       });
     });
     focusTarget(target);

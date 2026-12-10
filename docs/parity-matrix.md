@@ -75,6 +75,8 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-030 | Download | `GET /attachment/{bug}/{index}` streams the exact bytes (empty and 300 KB files included) with the original content type plus `;charset=UTF-8` (even for `image/png`), and `Content-Disposition: attachment;filename="<name>"` with the name raw (accented names as ISO-8859-1 bytes, no `filename*=`). The edit page lists `<name> (<size> bytes) - <first 30 bytes as text>...`, or `[Binary File]...` for non-text. Pinned by `AttachmentFixtureTest` (W1.S4) | Preserve | S8 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-031 | Download | Bad index, or a bug with no attachments → HTTP 500 (`NullPointerException`/`IndexOutOfBounds`; confirmed 2026-12-10). On `baseline/wave-0` the server drops the connection mid-response instead (W1.S9) | DEV-002 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-050 | Download | A file name outside ISO-8859-1 (`check ✓ 日本.txt`) is stored and shown correctly, but its download has **no** `Content-Disposition` header, so browsers can't name the file (BUG-017; same on `baseline/wave-0`, confirmed 2026-12-10) | DEV-012 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-051 | Converters | A bug, component or owner id that isn't a number is a field error **"The number {field} is not a valid … ID"**, with the field's label where the value was meant ("The number Bug is not a valid Bug ID"; BUG-027). On the form it shows in the error list (`?bug=abc` shows the empty add form with the error); on `/attachment/abc/0`, which has no source page, Stripes' "validation error report" page comes back with HTTP 200 (added W2.S5) | Preserve until DEV-016 | ➖ | ✅ | ⬜ | ➖ | ⬜ |
+| BHV-052 | Converters | A component or owner id that nobody has is silently dropped: the converter returns null, the single bug form doesn't require either, so the bug is saved with no component and no owner (added W2.S5) | Preserve | ➖ | ✅ | ⬜ | ⬜ | ⬜ |
 | BHV-032 | Download | Downloads require login | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 
 ### Bulk add / edit
@@ -131,6 +133,7 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-013 | BHV-029 | A rejected save changes nothing | Legacy defect BUG-023: rejected input is saved anyway | W3.S6 | Proposed |
 | DEV-014 | BHV-020 | The add form selects status New | Legacy defect BUG-022: new bugs are saved with no status | W3.S5 | Proposed |
 | DEV-015 | BHV-040 | A bug's edit form keeps its component and owner even after they are deleted, so saving never reassigns it | Legacy defect BUG-024: silent data change | W3.S5 | Proposed |
+| DEV-016 | BHV-051 | A bad id in a form names the value that was typed, not the field | Legacy defect BUG-027: the message reads "The number Bug is not a valid Bug ID" | W3.S5 | Proposed |
 
 ## Coverage summary
 

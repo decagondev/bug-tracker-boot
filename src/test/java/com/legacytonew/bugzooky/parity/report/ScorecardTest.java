@@ -30,7 +30,7 @@ class ScorecardTest {
     void cellsAndScoresFollowTheFormula() {
         Scorecard card = build(BehaviourInventory.load());
 
-        assertThat(card.behaviours()).hasSize(50);
+        assertThat(card.behaviours()).hasSize(52);
         assertThat(row(card, "BHV-005").cells()).containsEntry("fake", Cell.PASS).containsEntry("broken", Cell.FAIL)
                 .containsEntry("partial", Cell.PASS);
         assertThat(row(card, "BHV-029").cells()).as("covered via alsoCovers").containsEntry("fake", Cell.PASS)
@@ -39,9 +39,9 @@ class ScorecardTest {
         assertThat(row(card, "BHV-040").scenarios()).isEmpty();
 
         // fake: BHV-005, 006, 017, 023, 029 pass; the other 45 aren't covered.
-        assertThat(summary(card, "fake")).isEqualTo(new Scorecard.DriverSummary("fake", 50, 5, 0, 0, 45, 0, 1.0, 4, 5));
-        assertThat(summary(card, "broken")).isEqualTo(new Scorecard.DriverSummary("broken", 50, 4, 1, 0, 45, 0, 0.8, 4, 5));
-        assertThat(summary(card, "partial")).isEqualTo(new Scorecard.DriverSummary("partial", 50, 2, 0, 0, 48, 0, 1.0, 2, 5));
+        assertThat(summary(card, "fake")).isEqualTo(new Scorecard.DriverSummary("fake", 52, 5, 0, 0, 47, 0, 1.0, 4, 5));
+        assertThat(summary(card, "broken")).isEqualTo(new Scorecard.DriverSummary("broken", 52, 4, 1, 0, 47, 0, 0.8, 4, 5));
+        assertThat(summary(card, "partial")).isEqualTo(new Scorecard.DriverSummary("partial", 52, 2, 0, 0, 50, 0, 1.0, 2, 5));
         assertThat(card.problems()).isEmpty();
         assertThat(card.generatedAt()).isEqualTo("2026-12-10T12:00:00Z");
     }
@@ -98,8 +98,8 @@ class ScorecardTest {
         assertThat(json.at("/scenarios").size()).isEqualTo(15);
 
         String md = Files.readString(dir.resolve("scorecard.md"));
-        assertThat(md).contains("| fake | 100.0 % | 5 | 0 | 0 | 45 | 0 | 4 / 5 |")
-                .contains("| broken | 80.0 % | 4 | 1 | 0 | 45 | 0 | 4 / 5 |")
+        assertThat(md).contains("| fake | 100.0 % | 5 | 0 | 0 | 47 | 0 | 4 / 5 |")
+                .contains("| broken | 80.0 % | 4 | 1 | 0 | 47 | 0 | 4 / 5 |")
                 .contains("| BHV-005 | Login | DEV-001 | ✅ | ❌ | ✅ | 1 |")
                 .contains("### BHV-005 Wrong password is refused [broken]")
                 .contains("- BUG-008: BHV-005 Wrong password is refused [broken] ❌")
@@ -143,15 +143,15 @@ class ScorecardTest {
         assertThat(row(card, "BHV-047").cells()).containsEntry("html", Cell.NOT_APPLICABLE);
         assertThat(row(card, "BHV-017").cells()).containsEntry("html", Cell.NOT_COVERED);
         assertThat(summary(card, "html")).returns(2, Scorecard.DriverSummary::notApplicable)
-                .returns(48, Scorecard.DriverSummary::notCovered).returns(null, Scorecard.DriverSummary::score);
+                .returns(50, Scorecard.DriverSummary::notCovered).returns(null, Scorecard.DriverSummary::score);
     }
 
     @Test
     void noDriversStillListsEveryBehaviour() {
         Scorecard card = Scorecard.build(BehaviourInventory.load(), List.of(), examples, List.of(), CLOCK);
 
-        assertThat(card.behaviours()).hasSize(50).allSatisfy(b -> assertThat(b.cells()).isEmpty());
-        assertThat(ScorecardWriter.markdown(card)).contains("No drivers are active yet").contains("| BHV-050 |");
+        assertThat(card.behaviours()).hasSize(52).allSatisfy(b -> assertThat(b.cells()).isEmpty());
+        assertThat(ScorecardWriter.markdown(card)).contains("No drivers are active yet").contains("| BHV-050 |").contains("| BHV-052 |");
     }
 
     private Scorecard build(BehaviourInventory inventory) {

@@ -5,24 +5,23 @@ import java.util.List;
 import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.people.application.PersonService;
 import net.sourceforge.stripes.controller.StripesFilter;
-import org.springframework.web.context.support.WebApplicationContextUtils;
+import net.sourceforge.stripes.integration.spring.SpringBean;
+import net.sourceforge.stripes.integration.spring.SpringHelper;
 
 /**
  * Manager class that is used to access a "database" of people that is tracked in memory.
  *
  * <p>Since W2.S4 this is only a read-only window onto {@link PersonService}, which holds the one copy of the
- * data. It stays because the JSPs create it with {@code <jsp:useBean>} and the type converters call it;
- * both go when their pages are replaced. It must be used during a Stripes request.
+ * data. Since W2.S5 it has just the listing a JSP reads through {@code <jsp:useBean>}; it goes with
+ * the JSPs in Wave 3. It must be created during a Stripes request.
  */
 public class PersonManager {
 
-    private final PersonService service = WebApplicationContextUtils
-            .getRequiredWebApplicationContext(StripesFilter.getConfiguration().getServletContext())
-            .getBean(PersonService.class);
+    @SpringBean
+    private PersonService service;
 
-    /** Gets the person with the corresponding ID, or null if it does not exist. */
-    public Person getPerson(int id) {
-        return service.find(id).orElse(null);
+    public PersonManager() {
+        SpringHelper.injectBeans(this, StripesFilter.getConfiguration().getServletContext());
     }
 
     /** Returns a sorted list of all people in the system. */

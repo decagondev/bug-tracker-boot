@@ -150,6 +150,25 @@ public final class GoldenExchanges {
                 exchange("BHV-032", "download-requires-login", "Downloading without a session")
                         .does(web -> web.get("/attachment/1/0")),
 
+                // Type converters (W2.S5 characterises them before moving them onto the services)
+                exchange("BHV-051", "bad-bug-id", "The bug form for a bug id that isn't a number")
+                        .as("scooby")
+                        .does(web -> web.get(BUG_FORM + "?bug=abc")),
+                exchange("BHV-051", "save-bug-bad-ids", "Saving a bug with a component and owner that aren't numbers")
+                        .as("scooby")
+                        .mutates()
+                        .does(web -> bugForm(web, 2).set("bug.component", "abc").set("bug.owner", "abc").submit("save")),
+                exchange("BHV-051", "download-bad-bug-id", "Downloading from a bug id that isn't a number")
+                        .as("scooby")
+                        .does(web -> web.get("/attachment/abc/0")),
+                exchange("BHV-052", "save-bug-unknown-owner", "Saving a bug with an owner id nobody has, then reopening it")
+                        .as("scooby")
+                        .mutates()
+                        .does(web -> {
+                            bugForm(web, 2).set("bug.component", "99").set("bug.owner", "999").submit("save");
+                            return web.get(BUG_FORM + "?bug=2");
+                        }),
+
                 // Bulk add and edit
                 exchange("BHV-033", "bulk-edit-form", "Bulk Edit of bugs 1 and 3")
                         .as("scooby")

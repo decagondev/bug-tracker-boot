@@ -46,6 +46,62 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — The type converters use the services; the managers are JSP-only
+
+- **Wave / slice:** W2.S5 — Stripes type converters and formatters delegate to services; legacy managers shrink to read-only JSP helpers
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Characterised first.** No scenario or golden covered what the converters do with a bad id, so
+    before touching them I recorded four new golden exchanges from the original app (44 → 48):
+    a bug id that isn't a number on the form (BHV-051) and on the attachment download; a save with a
+    component and owner that aren't numbers; and a save with ids nobody has (BHV-052).
+  - **The converters get their service through `@SpringBean`** (Stripes' Spring integration injects
+    type converters as well as ActionBeans) and call `find(id)`. The formatters only read the object
+    they're given, so they needed no change.
+  - **The managers shrink** to the one listing method a JSP reads through `<jsp:useBean>`
+    (`getAllBugs`, `getAllComponents`, `getAllPeople`), and get their service through Stripes'
+    `SpringHelper.injectBeans` instead of a hand-written Spring lookup.
+  - **The architecture rule tightens:** no Java class uses the managers any more
+    (`onlyTheJspsUseTheManagers`); only the JSPs do, until Wave 3 replaces them.
+- **Why this way:**
+  - Wave 2 changes no behaviour, so the converters' odd edges had to be pinned from the original app
+    before the switch, not written down from the new code. Two of them are surprising: the error
+    message prints the field's label where the bad value should be (BUG-027, kept until DEV-016 in
+    W3.S5), and an unknown component or owner is silently dropped, saving the bug with neither.
+  - The managers can't go yet: the JSPs create them by class name, and the source viewer's
+    golden shows `BugList.jsp` doing so.
+- **Learned:**
+  - My notes said 48 goldens; there were 44 exchanges (48 is the golden test count). Corrected in the
+    W2.S4 entry.
+  - The baseline script could lose track of the app it started and then refuse every restart
+    (BUG-028), which broke the first recording run 25 exchanges in.
+  - The plan page's status filters had never worked (BUG-029, reported by the maintainer). My site
+    checks read the text but never clicked anything; they now click each filter on the page they
+    change.
+- **Bugs:** BUG-027 (legacy: bad-id message names the field; open), BUG-028 (baseline script lost its
+  pid; fixed), BUG-029 (plan filters didn't filter; fixed).
+- **Verified by:**
+  - The four new exchanges recorded from `baseline/wave-0` with every existing exchange still
+    matching the original (0 errors, about 4 minutes), then passing on the new converters.
+  - `./mvnw clean verify`: 369 tests, 0 failures (4 skipped: the opt-in baseline tests); GR-06 96.02 %
+    (floor raised to 96.02 %); GR-03 html 47.
+  - Mutations, each caught: a converter ignoring its service (5 goldens fail); a converter without its
+    injection (6); a converter going back to a manager (`onlyTheJspsUseTheManagers`); the bad-id
+    message showing the value, as the eventual BUG-027 fix will (both BHV-051 form goldens).
+  - BUG-028: the regression test fails without the fix, leaving the same orphaned app the recording
+    hit, and passes with it. BUG-029: both tests failed before the fix; in the browser Done shows 30
+    slices in 3 waves, Planned 64 in 8, All 94 in 10, and In progress explains why it's empty.
+  - The parity report tests that count the matrix were updated for the two new behaviours and the new
+    deviation (52 behaviours, 16 deviations).
+- **Docs site:** Home: 31/94 slices, 16 unresolved, this entry on top. Plan: W2.S5 Done; clicking the
+  filters shows Done 31, Planned 63, All 94, and the In progress message. Bugs: BUG-027 to BUG-029
+  listed, and the Fixed status filter hides the open BUG-027. Quality: BHV-051, BHV-052 and DEV-016 in
+  the parity matrix. No console errors. dist rebuilt; deployed and the live check passed.
+- **Gallery:** no visible change to the app. The docs site's plan filters changed (BUG-029); no gallery
+  shot, as the gallery shows the app.
+- **Next:** W2.S6 — service unit tests and a repository contract test suite.
+
 ### 2026-12-10 — The legacy pages run on the new services
 
 - **Wave / slice:** W2.S4 — Enable Stripes `SpringInterceptor`; ActionBeans get services via `@SpringBean` instead of `new XxxManager()`
@@ -95,7 +151,7 @@ Copy this template to the top of **Entries**:
   BUG-026 (flaky retry test; fixed).
 - **Verified by:**
   - `./mvnw clean verify`: 362 tests, 0 failures (3 skipped as before); GR-06 95.02 % (floor raised to
-    95.01 %); GR-03 html 47. All parity scenarios and 48 golden exchanges pass with no golden
+    95.01 %); GR-03 html 47. All parity scenarios and the 44 golden exchanges (48 tests) pass with no golden
     re-recorded.
   - The war's source menu is the same 33 files, `Bug.java` is byte-for-byte the original, and no
     legacy model class is compiled.

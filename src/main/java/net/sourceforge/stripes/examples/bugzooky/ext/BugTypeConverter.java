@@ -18,23 +18,29 @@ import java.util.Collection;
 import java.util.Locale;
 
 import com.legacytonew.bugzooky.bugs.domain.Bug;
-import net.sourceforge.stripes.examples.bugzooky.biz.BugManager;
+import com.legacytonew.bugzooky.bugs.application.BugService;
+import net.sourceforge.stripes.integration.spring.SpringBean;
 import net.sourceforge.stripes.validation.SimpleError;
 import net.sourceforge.stripes.validation.TypeConverter;
 import net.sourceforge.stripes.validation.ValidationError;
 
 /**
  * A {@link TypeConverter} that parses its input string to an integer and queries the
- * {@link BugManager} for a {@link Bug} object with that ID. If no {@link Bug} with the ID is found,
+ * {@link BugService} for a {@link Bug} object with that ID. If no {@link Bug} with the ID is found,
  * then it simply returns null. If the input string cannot be parsed as an integer, then this
  * {@link TypeConverter} adds a validation error and returns null.
  * 
  * @author Ben Gunter
  */
 public class BugTypeConverter implements TypeConverter<Bug> {
+
+    /** Injected by Stripes' Spring integration when Stripes creates the converter (W2.S5). */
+    @SpringBean
+    private BugService bugService;
+
     /**
      * Attempt to parse the input string to an integer and look up the {@link Bug} with that ID
-     * using a {@link BugManager}.
+     * using a {@link BugService}.
      * 
      * @param input The input string to be parsed as the Bug ID.
      * @param targetType The type of object we're supposed to be returning.
@@ -47,8 +53,7 @@ public class BugTypeConverter implements TypeConverter<Bug> {
 
         try {
             int id = Integer.valueOf(input);
-            BugManager bugManager = new BugManager();
-            bug = bugManager.getBug(id);
+            bug = bugService.find(id).orElse(null);
         }
         catch (NumberFormatException e) {
             errors.add(new SimpleError("The number {0} is not a valid Bug ID", input));

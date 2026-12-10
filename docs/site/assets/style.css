@@ -1,3 +1,6 @@
+/* Filters hide with the hidden attribute; components set their own display, so this must win (BUG-029). */
+[hidden] { display: none !important; }
+
 /* Bugzooky modernization docs site. Greens nod to the original Bugzooky look. */
 
 :root,
