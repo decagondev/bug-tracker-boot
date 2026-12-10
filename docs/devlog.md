@@ -46,6 +46,40 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Gallery: every page of the app
+
+- **Wave / slice:** W2.S3 (follow-up) — screenshots of every page, asked for by the maintainer
+- **Status:** Done
+- **Commit:** this commit
+- **What:** Eleven new gallery shots, so every page and its main states are pictured: register
+  steps 1 and 2 and the password-mismatch error; the blank Add Bug form and its required-field
+  errors; Bulk Edit with nothing ticked; Bulk Edit with two bugs; Bulk Add; the bulk form's stricter
+  errors; the edit form with a text and a binary attachment; and the source viewer. The four Wave 0
+  shots (login, bug list, edit bug, admin) still match the app, so they stay.
+- **Why this way:**
+  - The rule so far was a shot only when a slice changes something visible, which left most pages
+    unpictured. Wave 3 rewrites every page in Thymeleaf, so this is the full "before" set to compare
+    against.
+  - Taken from a second, freshly seeded copy of the app at `127.0.0.1:8081` in its own tab, so the
+    maintainer's session on `localhost:8080` was untouched (cookies are shared across ports on the
+    same host, hence the different host name).
+- **Learned:** my first curl upload for the attachments shot posted `bug.id=0`, which makes Stripes
+  build a new bug instead of loading bug 0: the bug lost its status and priority, and the second
+  upload replaced the first. The form posts `bug=<id>`, which loads the stored bug through the
+  converter; with that, bug 2 kept its fields and listed both files. Only the throwaway copy was
+  affected, and that shot was retaken.
+- **Bugs:** none new. The shots show BUG-022 (no status on the Add form) as it is.
+- **Verified by:** looking at each shot as it was taken; seed data checked on the bug list shot
+  (five bugs, seed owners and priorities).
+- **Docs site:** Gallery: a "Wave 2 (11)" group above the earlier shots, all 16 images load
+  (fetched: 200, JPEG); Devlog: this entry on top with its thumbnails (they also show on the W2.S3
+  entry, which shares the slice ID); no console errors. dist rebuilt; deployed and the live check
+  passed.
+- **Gallery:** the eleven shots above, at the 728-pixel width the pane gives (the same as the Wave 0
+  shots).
+- **Next:** W2.S4 — Stripes `SpringInterceptor`; the ActionBeans get the services through
+  `@SpringBean`, and the test reset hook resets the new repositories too.
+
 ### 2026-12-10 — Application services with the ActionBeans' rules
 
 - **Wave / slice:** W2.S3 — Application services (`BugService`, `ComponentService`, `PersonService`, `AuthService`) with rules pulled out of ActionBeans

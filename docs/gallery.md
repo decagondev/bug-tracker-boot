@@ -26,6 +26,94 @@ hand in a browser at about 1280×800.
 
 ## Shots
 
+### Source viewer
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-source-viewer.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** `Bug.java` as the footer's "view other source files" menu shows it: plain text, no page layout, login required (BHV-045). The whole feature is retired in W3.S12 (DEV-003).
+
+### Edit bug with attachments
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-edit-bug-attachments.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** Bug 2 with a text file and a binary one. A text file shows its first 30 bytes as a preview and a binary file shows "[Binary File]"; each links to its download (BHV-028). The pane can't attach files, so the two files were uploaded with curl, using the same request the form sends.
+
+### Bulk save errors
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-bulk-errors.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** One row filled in badly. The bulk form is stricter than the single one: component, owner and priority are required and the long description needs at least 25 characters (BHV-034). The blank rows were dropped silently (BHV-035).
+
+### Bulk Add
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-bulk-add.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** The "Bulk Add" link opens five blank rows with no ID column values (BHV-033). Bugs saved from here get no open date and no status (BHV-036).
+
+### Bulk Edit
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-bulk-edit.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** Bugs 1 and 3 ticked on the list and opened together: one editable row each (BHV-033).
+
+### Bug list: Bulk Edit with nothing ticked
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-bug-list-no-selection.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** "You must select at least one bug to edit." above the unchanged list (BHV-019). Also the seed bugs and owners as a fresh start shows them.
+
+### Add bug: required fields
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-add-bug-errors.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** Saving the blank form: both descriptions are required, listed at the top and flagged next to their fields (BHV-023, BHV-043).
+
+### Add bug
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-add-bug.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** The blank form: priority defaults to Medium, but **no status is selected**, so a bug saved as offered has none (BHV-020, BUG-022).
+
+### Register: passwords don't match
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-register-mismatch.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** Step 2 with different passwords: "The Passwords entered did not match." in the error list and the confirm field flagged (BHV-011).
+
+### Register, step 2
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-register-step2.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** The wizard carries step 1's values (BHV-013) and greets the person by first name before asking for a password twice.
+
+### Register, step 1
+
+- **Slice:** W2.S3 (full gallery sweep)
+- **Date:** 2026-12-10
+- **Image:** gallery/w2-register-step1.jpg
+- **App version:** HEAD (W2.S3), freshly seeded
+- **Shows:** First name, last name and username. A taken username is refused here, before the password step (BHV-010).
+
 ### Login error shown (DEV-001)
 
 - **Slice:** W1.S14
