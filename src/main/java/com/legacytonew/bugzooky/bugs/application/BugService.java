@@ -1,0 +1,66 @@
+package com.legacytonew.bugzooky.bugs.application;
+
+import java.time.Clock;
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
+
+import com.legacytonew.bugzooky.bugs.application.port.BugRepository;
+import com.legacytonew.bugzooky.bugs.domain.Attachment;
+import com.legacytonew.bugzooky.bugs.domain.Bug;
+import org.springframework.stereotype.Service;
+
+/** The bugs module's public face: listing, the single and bulk saves, and attachment downloads. */
+@Service
+public class BugService {
+
+    private final BugRepository bugs;
+    private final Clock clock;
+
+    public BugService(BugRepository bugs, Clock clock) {
+        this.bugs = bugs;
+        this.clock = clock;
+    }
+
+    /** Every bug, sorted by id. */
+    public List<Bug> findAll() {
+        return bugs.findAll();
+    }
+
+    public Optional<Bug> find(int id) {
+        return bugs.findById(id);
+    }
+
+    /**
+     * The single-bug form's save: adds the uploaded file, if any, gives a new bug today's open date
+     * (a bug that has one keeps it), and saves (a new bug gets the next id): BHV-026 and BHV-028. Returns
+     * the bug.
+     */
+    public Bug save(Bug bug, Attachment newAttachment) {
+        if (newAttachment != null) {
+            bug.addAttachment(newAttachment);
+        }
+        if (bug.getOpenDate() == null) {
+            bug.setOpenDate(Date.from(clock.instant()));
+        }
+        return bugs.save(bug);
+    }
+
+    /**
+     * The bulk form's save: saves each bug as it is. Unlike the single form it sets no open date, so a
+     * bug added here has none (BHV-036: the list shows a blank open date).
+     */
+    public void saveAll(Collection<Bug> changed) {
+        changed.forEach(bugs::save);
+    }
+
+    /**
+     * The attachment at this position on the bug, for download.
+     *
+     * @throws IndexOutOfBoundsException for a position the bug doesn't have (the page answers 500: BHV-031, RISK-005)
+     */
+    public Attachment attachment(Bug bug, int index) {
+        return bug.getAttachments().get(index);
+    }
+}

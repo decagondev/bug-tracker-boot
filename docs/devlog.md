@@ -46,6 +46,50 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Application services with the ActionBeans' rules
+
+- **Wave / slice:** W2.S3 — Application services (`BugService`, `ComponentService`, `PersonService`, `AuthService`) with rules pulled out of ActionBeans
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`BugService`:** the single-bug save (append the uploaded file, give a new bug today's open
+    date, save: BHV-026, BHV-028), the bulk save (no open date: BHV-036) and the attachment lookup
+    (a bad position throws, as the download page's 500 does: BHV-031).
+  - **`ComponentService` and `PersonService`:** listing, finding (people also by username, ignoring
+    case), and the admin pages' save: save every row, then delete the ticked ones (BHV-038, BHV-039),
+    with bugs keeping deleted owners and components (BHV-040).
+  - **`AuthService`** (identity module): login (an unknown username is reported before the password
+    is checked; passwords in plain text, RISK-001), registration's two cross-field checks (username
+    free, ignoring case; confirmation matches when given: BHV-010, BHV-011) and saving the new person.
+  - A `Clock` bean in `bootstrap`, so the open date can be tested with a fixed time.
+- **Why this way:**
+  - The services copy the ActionBean rules exactly, odd parts included, because W2.S4 points the
+    ActionBeans at them and no page may change. So `AuthService.login` still throws for a person with
+    no password (BUG-009), and an edited-and-ticked admin row is still deleted.
+  - `AuthService` lives in `identity` and reaches people through `PersonService`, not the people
+    repository: the module rules allow nothing else.
+  - The single-field validation (required, lengths, email) stays on the ActionBeans as Stripes
+    annotations until the Thymeleaf pages replace them; only rules that need data moved here.
+  - Nothing calls the services yet, so this slice changes no page.
+- **Learned:** my first mutation runner passed multi-line patterns as command-line arguments, which
+  Windows mangled; the rerun from a script then started Maven through `cmd`, which can't run
+  `./mvnw`, and every case "failed" without running a test. A mutation result only counts if the
+  failing test is named. Now the runner calls `sh ./mvnw` and reports the failing tests.
+- **Bugs:** none new; BUG-009 and RISK-001 are carried into `AuthService` on purpose.
+- **Verified by:** `./mvnw clean verify`: 360 tests, 0 failures (3 skipped as before); GR-06 94.92 %
+  (floor raised to 94.92 %); GR-03 html 47. 22 service tests on hand-wired modules (`SeededModules`:
+  the legacy seed and a fixed clock); the Spring wiring test now checks the services and clock beans
+  too. Mutations, each failing a named test: deleting before saving, never deleting, case-insensitive
+  passwords, a null-safe password check (would hide BUG-009), requiring a confirmation on step 1,
+  dropping the username-taken check, always resetting the open date, giving bulk-saved bugs an open
+  date, and dropping the uploaded file.
+- **Docs site:** Home: 29/94 slices, this entry on top; Plan: W2.S3 Done and the status line says
+  W2.S1–W2.S3; no console errors. dist rebuilt; deployed and the live check passed.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W2.S4 — Stripes `SpringInterceptor`; the ActionBeans get these services through
+  `@SpringBean`. The test reset hook (`POST /__test/reset`) must then reset the new repositories as
+  well as the legacy managers, or scenarios will leak data into each other.
+
 ### 2026-12-10 — Domain model, repository ports and the seed in the new code
 
 - **Wave / slice:** W2.S2 — Domain model and repository ports; in-memory adapters; seed data moved to a `DevDataSeeder`
