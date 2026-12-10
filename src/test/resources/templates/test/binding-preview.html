@@ -1,0 +1,12 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!--/* Test-only page showing a form bound with the W3.S3 formatters (BindingTest). */-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<form th:object="${form}" method="post">
+    <input id="bug" th:field="*{bug}"/>
+    <input id="component" th:field="*{component}"/>
+    <input id="owner" th:field="*{owner}"/>
+    <input id="percentComplete" th:field="*{percentComplete}"/>
+</form>
+</body>
+</html>

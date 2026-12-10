@@ -37,7 +37,10 @@ public class PersonFormatter implements Formatter<Person> {
 
     private String formatType, formatPattern;
 
-    /** Format the {@link Person} object according to the format type and pattern. */
+    /**
+     * Format the {@link Person} object according to the format type and pattern. The names are quoted
+     * for appendReplacement (DEV-020, BUG-032): unquoted, a "$" in a name threw and a "\" vanished.
+     */
     public String format(Person person) {
         if (person == null) {
             return "";
@@ -55,16 +58,16 @@ public class PersonFormatter implements Formatter<Person> {
                 char spec = matcher.group().charAt(1);
                 switch (spec) {
                 case 'E':
-                    matcher.appendReplacement(buf, checkNull(person.getEmail()));
+                    matcher.appendReplacement(buf, Matcher.quoteReplacement(checkNull(person.getEmail())));
                     break;
                 case 'F':
-                    matcher.appendReplacement(buf, checkNull(person.getFirstName()));
+                    matcher.appendReplacement(buf, Matcher.quoteReplacement(checkNull(person.getFirstName())));
                     break;
                 case 'L':
-                    matcher.appendReplacement(buf, checkNull(person.getLastName()));
+                    matcher.appendReplacement(buf, Matcher.quoteReplacement(checkNull(person.getLastName())));
                     break;
                 case 'U':
-                    matcher.appendReplacement(buf, checkNull(person.getUsername()));
+                    matcher.appendReplacement(buf, Matcher.quoteReplacement(checkNull(person.getUsername())));
                     break;
                 default:
                     buf.append(matcher.group());

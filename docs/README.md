@@ -149,7 +149,9 @@ Spring MVC are Thymeleaf templates in `src/main/resources/templates/`, with cont
 `web.mvc`; they all use `templates/layout/standard.html`, the twin of the JSP layout, and start with
 the same XHTML DOCTYPE (`LayoutTest` checks both). A Spring mapping on a legacy URL takes over from
 Stripes automatically. Every Spring handler needs a login unless it is marked `@PublicEndpoint`; the
-login is the legacy one (the `user` session attribute, `SessionUser`).
+login is the legacy one (the `user` session attribute, `SessionUser`). Form fields bind bugs,
+components and people by id, and `@Percent` fields as percentages, exactly as the Stripes converters
+did (`web.mvc.convert`; `LegacyConversionParityTest` runs both side by side).
 
 ## Running the tests
 

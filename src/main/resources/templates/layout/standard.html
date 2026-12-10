@@ -21,7 +21,7 @@
                     <tr>
                         <td id="pageHeader">bugzooky: stripes demo application</td>
                         <td id="loginInfo"><th:block th:if="${session.user != null}">
-                            Welcome: <th:block th:text="|${session.user.firstName} ${session.user.lastName}|">First Last</th:block>
+                            Welcome: <th:block th:text="${@personNames.full(session.user, '%F %L')}">First Last</th:block>
                             |
                             <a th:href="@{/bugzooky/Logout.action}">Logout</a></th:block>
                         </td>

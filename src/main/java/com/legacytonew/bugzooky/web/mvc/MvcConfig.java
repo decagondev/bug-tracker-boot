@@ -4,19 +4,53 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
+import org.springframework.format.FormatterRegistry;
+
+import com.legacytonew.bugzooky.bugs.application.BugService;
+import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.components.application.ComponentService;
+import com.legacytonew.bugzooky.components.domain.Component;
+import com.legacytonew.bugzooky.people.application.PersonService;
+import com.legacytonew.bugzooky.people.domain.Person;
+import com.legacytonew.bugzooky.web.mvc.convert.EntityIdConverter;
+import com.legacytonew.bugzooky.web.mvc.convert.PercentFormatterFactory;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Spring MVC setup for the Thymeleaf pages: every handler needs a login unless it is public, and a
- * request that can't be decoded is refused before anything reads it.
+ * request that can't be decoded is refused before anything reads it. Form fields bind bugs, components
+ * and people by id, and {@code @Percent} fields as percentages, like the legacy converters (W3.S3).
  */
 @Configuration
 public class MvcConfig implements WebMvcConfigurer {
 
+    private final BugService bugs;
+    private final ComponentService components;
+    private final PersonService people;
+
+    public MvcConfig(BugService bugs, ComponentService components, PersonService people) {
+        this.bugs = bugs;
+        this.components = components;
+        this.people = people;
+    }
+
+    @Override
+    public void addFormatters(FormatterRegistry registry) {
+        addIdConverter(registry, Bug.class, new EntityIdConverter<>("Bug", bugs::find, Bug::getId));
+        addIdConverter(registry, Component.class, new EntityIdConverter<>("Component", components::find, Component::getId));
+        addIdConverter(registry, Person.class, new EntityIdConverter<>("Person", people::find, Person::getId));
+        registry.addFormatterForFieldAnnotation(new PercentFormatterFactory());
+    }
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new LoginRequiredInterceptor());
+    }
+
+    private static <T> void addIdConverter(FormatterRegistry registry, Class<T> type, EntityIdConverter<T> converter) {
+        registry.addConverter(String.class, type, converter);
+        registry.addConverter(type, String.class, converter::print);
     }
 
     /**

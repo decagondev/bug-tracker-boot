@@ -130,6 +130,19 @@ public final class IdentityScenarios implements ScenarioCatalog {
                         })
                         .then(signedInAs("<b>Scooby</b> Doo")),
 
+                // DEV-020 (W3.S3): the original failed with HTTP 500 on every page for this name (BUG-032).
+                scenario("BHV-007", "A name with a dollar sign is shown as typed")
+                        .implementsDeviation("DEV-020")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            GoldenSeed.Person scooby = c.seed().person("scooby");
+                            c.admin().savePeople(PeopleEdits.none().changing("scooby",
+                                    new PersonRow("scooby", "Ca$h", scooby.lastName(), scooby.email())));
+                            c.identity().logout();
+                            return c.identity().login("scooby", "scooby");
+                        })
+                        .then(signedInAs("Ca$h Doo")),
+
                 scenario("BHV-008", "Logout shows the exit screen and ends the session")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.identity().logout())

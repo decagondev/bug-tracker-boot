@@ -34,7 +34,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-004 | Login | Unknown username fails with "The Username '…' does not exist…". Not displayed by the legacy app (BUG-008, fixed by DEV-001) | DEV-001 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-005 | Login | Wrong password fails with "…does not match the Password on file". Not displayed by the legacy app (BUG-008, fixed by DEV-001) | DEV-001 | S3 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-006 | Login | Success stores the user in the session and redirects to `targetUrl` if present, else to the bug list. `targetUrl` is context-relative: an absolute URL produces a broken local redirect, not an off-site one | Preserve (validation added by DEV-004) | S4 | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link. The original printed the name as markup (BUG-031); it is text since DEV-018 | Preserve (the name as text, DEV-018) | ➖ | ✅ | ✅ | ➖ | ⬜ |
+| BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link. The original printed the name as markup (BUG-031); it is text since DEV-018, and a "$" in it no longer fails every page (BUG-032, DEV-020) | Preserve (the name as text, DEV-018, DEV-020) | ➖ | ✅ | ✅ | ➖ | ⬜ |
 | BHV-008 | Logout | Logout invalidates the session and shows the Exit page (forward, not redirect); the next protected request goes to login | Preserve | S10 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-009 | Register | Step 1: username (required, 5–20), first and last name (required, ≤ 50); "Next" | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-010 | Register | Taken username fails on step 1 with "The Username '…' is already taken.", shown next to the username field (confirmed W1.S8) | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
@@ -137,6 +137,7 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-017 | BHV-044 | The header's "<< Back To Examples Index" link is removed from every page | Legacy defect BUG-005: it points at the Stripes examples index, which was never ported (404) | W3.S1 | Implemented |
 | DEV-018 | BHV-007 | The welcome line prints the name as text on every page | Legacy defect BUG-031: a name with markup in it ran in the page (stored script injection) | W3.S1 | Implemented |
 | DEV-019 | BHV-017 | The bug list prints descriptions, component names and usernames as text | Legacy defect BUG-031, as above, in the list's cells | W3.S4 | Proposed |
+| DEV-020 | BHV-007 | A name with `$` or `\` in it is written as typed, everywhere the legacy `PersonFormatter` writes names | Legacy defect BUG-032: a "$" threw, so that person got HTTP 500 on every page; a `\` vanished | W3.S3 | Implemented |
 
 ## Coverage summary
 

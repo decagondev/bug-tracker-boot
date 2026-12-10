@@ -51,6 +51,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-032 — A "$" in a person's name broke every page for them
+
+- **Status:** Fixed
+- **Severity:** Medium (anyone can set a name on the admin page, locking that person out)
+- **Found:** 2026-12-10 in W3.S3, while comparing the new `PersonNames` with the legacy
+  `PersonFormatter` and asking what it does with regex replacement characters
+- **Symptom:** A person whose first name is `Ca$h` gets HTTP 500 on every page after logging in,
+  because the welcome line can't be written ("Illegal group reference"); `$1` gives "No group 1". A
+  backslash in a name silently disappears (`Back\slash` shows as `Backslash`).
+- **Root cause:** `PersonFormatter` passes the name to `Matcher.appendReplacement`, which reads `$` and
+  `\` in its replacement as group references and escapes.
+- **Mitigation:** Real fix (DEV-020): the four parts are quoted with `Matcher.quoteReplacement`. The new
+  `PersonNames` does the same, and the side-by-side test now includes such names.
+- **Verified by:** A probe of the legacy formatter (five names: three threw, one lost its backslash),
+  then every logged-in page for a person named `Ca$h` (HTTP 500 before, 200 after).
+- **Regression test:** `NameFormattingRegressionTest.BUG032_everyPageWelcomesAPersonWithADollarInTheirName`,
+  `BUG032_theFormatterWritesNamesAsTheyAre`
+- **Parity:** BHV-007 (DEV-020, scenario "A name with a dollar sign is shown as typed")
+- **Follow-up:** none. Upstream candidate for the stretch list.
+
 ### BUG-031 — Names, components and bug descriptions were printed into pages as HTML
 
 - **Status:** Mitigated (the welcome line is fixed; the bug list is fixed in W3.S4)

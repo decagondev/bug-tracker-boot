@@ -46,6 +46,54 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — W3.S3: converters that read exactly like the Stripes ones
+
+- **Wave / slice:** W3.S3 — Spring converters and formatters for Bug, Person, Component, percentage
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`EntityIdConverter`** for bugs, components and people, both ways: blank is nothing, the trimmed
+    text is parsed as an int, an unknown id is nothing (BHV-052), anything else is a type mismatch
+    (BHV-051). Registered in `MvcConfig`; no page uses them yet (the bug form moves in W3.S5).
+  - **`@Percent` and `PercentFormatter`**, the steps of Stripes' `PercentageTypeConverter` and its
+    percentage formatter, read from the Stripes bytecode: trim, drop the locale's currency symbol,
+    "(5)" is -5, add a missing "%", close up spaces before it, and the locale's percent format must
+    read all of it. Printed without grouping (Stripes' "plain" pattern).
+  - **`PersonNames`**, the legacy `PersonFormatter`'s "full" and "short" formats for templates; the
+    layout's welcome line now uses it.
+  - **BUG-032, found here:** the legacy formatter crashed on a name containing "$", so that person got
+    HTTP 500 on every page, and it dropped backslashes. Fixed in the legacy formatter too (DEV-020),
+    with a BHV-007 scenario.
+- **Why this way:**
+  - Equal to the old behaviour by construction is not enough, so `LegacyConversionParityTest` runs the
+    real Stripes classes and the new ones on the same inputs: 22 ids for each entity, 39 percentages
+    in 9 locales, 11 values printed in 9 locales, and names with odd characters and patterns.
+  - IDs use a Spring `Converter`, not a `Formatter`: Spring refuses a formatter that reads to null, so
+    an unknown id became an error. The binding test caught that.
+- **Learned:**
+  - Stripes' percentage formatter prints "1235%", not "1,235%": its default pattern turns grouping off.
+  - Comparing converter to converter isn't the whole story: Stripes trims and skips blank values
+    before converting, so the comparison has to model that.
+  - Asking "what does the old one do with this?" found a second legacy bug in two slices.
+- **Bugs:** BUG-032 found and fixed.
+- **Verified by:**
+  - `LegacyConversionParityTest` (8) and `BindingTest` (5), a real Spring MVC request against the seed:
+    ids and percentages bind, blanks are nothing, unknown ids aren't errors, bad text is a type
+    mismatch, and a form shows `1.5` as `1%`.
+  - Mutations, each caught: no trim, an unknown id as an error, no "%" added, no "(5)" handling,
+    grouping on.
+  - `NameFormattingRegressionTest` failed before the fix (HTTP 500; "No group with name {x}").
+  - `./mvnw clean verify -Pmutation`: 494 tests, 0 failures (5 skipped: the opt-in baseline
+    tests); GR-06 97.78 % (floor raised), domain + application 100 %; GR-03 html 48; PIT 106 of 106.
+    4 minutes 35 seconds.
+  - Against `baseline/wave-0`, BHV-007, 024 and 051: 12 matches and the 2 deviations (DEV-018, DEV-020).
+- **Docs site:** Home: 36/94 slices, 16 unresolved, this entry on top. Plan: Wave 3 at 3 / 14; the
+  filters show Done 36, Planned 58, All 94. Bugs: BUG-032 Fixed. Deviation ledger: DEV-020
+  Implemented; its backslash first showed doubled (a markdown escape this site doesn't use), now in
+  code formatting. No console errors. dist rebuilt; deployed and the live check passed.
+- **Gallery:** no new screenshots: no page changed for the seed users.
+- **Next:** W3.S4 — the bug list on Spring MVC and Thymeleaf, with its cells printed as text (DEV-019).
+
 ### 2026-12-10 — W3.S2: one login for both frameworks, and 400 for posts no page could send
 
 - **Wave / slice:** W3.S2 — Spring `HandlerInterceptor` + `@PublicEndpoint`; malformed posts → 400
