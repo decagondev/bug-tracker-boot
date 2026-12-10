@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) in progress: W3.S1 done |
+| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) in progress: W3.S1–W3.S2 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -429,7 +429,7 @@ snapshots differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so.
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W3.S1 | Thymeleaf + shared layout matching `standard.jsp` (drops dead examples link, BUG-005, DEV-017; the welcome name as text, BUG-031, DEV-018) | E7 / US-18 | ✅ Done |
-| W3.S2 | Spring `HandlerInterceptor` + `@PublicEndpoint`, sharing the `user` session attribute with Stripes; malformed posts → 400 (DEV-010) | E6 / US-15 | ⬜ Planned |
+| W3.S2 | Spring `HandlerInterceptor` + `@PublicEndpoint`, sharing the `user` session attribute with Stripes; malformed posts → 400 (DEV-010) | E6 / US-15 | ✅ Done |
 | W3.S3 | Spring `Converter`/`Formatter`s for Bug, Person, Component, percentage | E7 / US-18 | ⬜ Planned |
 | W3.S4 | Bug list (`/bugzooky/BugList.action`) on Spring MVC; delete `BugListActionBean` + JSP; cells printed as text (BUG-031, DEV-019); decide what the footer's "View this JSP" shows once the JSP is gone | E4 / US-09 | ⬜ Planned |
 | W3.S5 | Single bug view/add form (`SingleBug.action` GET); status New preselected (BUG-022, DEV-014); a deleted component or owner stays selected (BUG-024, DEV-015) | E4 / US-10 | ⬜ Planned |

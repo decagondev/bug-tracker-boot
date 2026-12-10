@@ -42,7 +42,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-012 | Register | Success creates the person, logs them in, redirects to the bug list with "Thank you for registering, {first}. Your account has been created with username '{username}'." | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-013 | Register | Step-1 values are carried to step 2 by the wizard (Stripes `@Wizard`, encrypted hidden fields) | Preserve outcome (mechanism may change) | ➖ | ✅ | ✅ | ➖ | ⬜ |
 | BHV-014 | Login | A person created on the admin page has no password; logging in as them fails with HTTP 500 (BUG-009, confirmed W1.S8: `NullPointerException` in `LoginActionBean.login`) | DEV-009 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-015 | Robustness | A bug-form post missing Stripes' `_sourcePage` and with validation errors returns Stripes' "validation error report" developer page (HTTP 200, corrected W1.S8; RISK-005) | DEV-010 | ➖ | ✅ | ✅ | ➖ | ➖ |
+| BHV-015 | Robustness | A form post the pages could never send (no `_sourcePage`, or a body that can't be decoded) gets HTTP 400 with a message and changes nothing (DEV-010, W3.S2). The original showed Stripes' "validation error report" developer page (HTTP 200) for a bug-form post with errors, saved one without errors, failed with HTTP 500 on login, and partly saved a bug from an undecodable body (RISK-005) | DEV-010 | ➖ | ✅ | ✅ | ➖ | ➖ |
 
 ### Bug list
 
@@ -127,7 +127,7 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-007 | BHV-022 | API returns 404 for an unknown bug ID (UI keeps its add-form behaviour until W8) | REST semantics | W6.S3 | Proposed |
 | DEV-008 | BHV-027 | "Save and Add Another" opens a blank form | Label promises a new bug; current behaviour may be a legacy bug | W8.S2 | Under review |
 | DEV-009 | BHV-014, 039 | Admin "new person" requires a password; login never 500s on a missing password | Legacy defect BUG-009 | W3.S10 | Proposed |
-| DEV-010 | BHV-015 | Malformed form posts return 400 with a message, not a 500 or Stripes' developer page | Robustness; RISK-005 | W3.S2 | Proposed |
+| DEV-010 | BHV-015 | Malformed form posts (no `_sourcePage`, or an undecodable body) return 400 with a message and change nothing, not a 500, Stripes' developer page or a (partial) save | Robustness; RISK-005 | W3.S2 | Implemented |
 | DEV-011 | BHV-048 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from every legacy URL | Readable URLs; bookmarks keep working | W4.S6 | Proposed |
 | DEV-012 | BHV-050 | Send download names per RFC 6266 (`filename=` ASCII fallback plus `filename*=UTF-8''…`), so every name survives | Non-English file names are common; today the browser gets no name at all | W3.S7 | Proposed |
 | DEV-013 | BHV-029 | A rejected save changes nothing | Legacy defect BUG-023: rejected input is saved anyway | W3.S6 | Proposed |

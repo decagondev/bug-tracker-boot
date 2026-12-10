@@ -74,7 +74,12 @@ public final class GoldenExchanges {
                         }),
                 exchange("BHV-015", "bug-save-without-source-page", "A bug form post without _sourcePage and with errors")
                         .as("scooby")
+                        .deviation("DEV-010")
                         .does(web -> bugForm(web, null).remove("_sourcePage").submit("save")),
+                exchange("BHV-015", "bug-save-undecodable-body", "A bug form post with a raw % in its body")
+                        .as("scooby")
+                        .deviation("DEV-010")
+                        .does(web -> bugForm(web, 1).submitWithRawValue("save", "bug.percentComplete", "150%")),
 
                 // Bug list and bug form
                 exchange("BHV-017", "bug-list", "The bug list")

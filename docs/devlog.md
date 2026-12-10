@@ -46,6 +46,59 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — W3.S2: one login for both frameworks, and 400 for posts no page could send
+
+- **Wave / slice:** W3.S2 — Spring `HandlerInterceptor` + `@PublicEndpoint`; malformed posts → 400
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`LoginRequiredInterceptor` and `@PublicEndpoint`**, the Spring twins of the legacy
+    `SecurityInterceptor` and `@Public`. Every handler of the application needs a login unless it is
+    marked public (on the class or the method). The redirect is the legacy one: the same Location,
+    `targetUrl` with the path and query. The login itself stays the legacy one: both read the `user`
+    session attribute (`SessionUser`). The test reset hook is marked public.
+  - **DEV-010 (RISK-005):** a post no page could have sent gets HTTP 400 with a one-line message and
+    changes nothing. `MalformedRequestFilter` catches a body Tomcat couldn't decode (a raw `%`); the
+    original then saved a bug with the fields after it blanked. `SourcePageRequiredInterceptor`, a
+    Stripes interceptor, catches a form post without `_sourcePage`; the original saved it, showed
+    Stripes' developer report when it had errors, or failed with HTTP 500 on login.
+  - Parity: a `BAD_REQUEST` screen in the HTML driver; BHV-015's scenario flipped to DEV-010, and a
+    new one for the crafted save without errors. Goldens: BHV-015's exchange re-recorded from HEAD as a
+    DEV-010 deviation, and a new one for the undecodable body.
+- **Why this way:**
+  - Default closed: a new Spring page is protected unless someone marks it public, as with Stripes.
+  - The `_sourcePage` check is a Stripes interceptor, not a filter, because only Stripes forms send
+    that field; the Spring pages that replace them won't. It runs after the login check, so an
+    anonymous post still goes to the login page, and before binding, so nothing is changed.
+- **Learned:**
+  - The login check must skip Spring Boot's own error page. A legacy URL reaches Stripes only after
+    Spring has answered it with 404; when a mutation let the check redirect that error page to login,
+    every legacy page broke.
+  - Tomcat doesn't reject an undecodable body: it drops the parameters after the bad one and sets
+    `org.apache.catalina.parameter_parse_failed`.
+  - The filter's "skip multipart bodies" branch survived its mutation: asking for the parameters
+    doesn't read a multipart body here (no multipart config), so I removed the branch and let the
+    upload test guard it.
+- **Bugs:** RISK-005 mitigated (the posts; the attachment index and `targetUrl` parts stay with
+  DEV-002 and DEV-004).
+- **Verified by:**
+  - `MalformedPostRegressionTest` (6): the five `RISK005_` tests failed before (a partial save, a crafted
+    save, the developer report, a 500), plus a control. `LoginRequiredTest` (7), against the legacy
+    redirect.
+  - Mutations, each caught: no query in `targetUrl`, no encoding, the method annotation ignored, the
+    interceptor not registered, the error page put behind the login (every legacy page broke), the
+    filter not mapped, the Stripes interceptor not loaded, and the `_sourcePage` check on GETs too.
+  - Against `baseline/wave-0`, BHV-001, 002, 006 and 015: 5 matches and the 2 DEV-010 deviations.
+  - `./mvnw clean verify -Pmutation`: 478 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 96.39 % (floor raised to 96.38 %), domain + application 100 %; GR-03 html 48; PIT 106 of 106.
+    5 minutes.
+- **Docs site:** Home: 35/94 slices, 16 unresolved, this entry on top. Plan: Wave 3 at 2 / 14; the
+  filters show Done 35, Planned 59, All 94. Bugs: RISK-005 Mitigated. Deviation ledger: DEV-010
+  Implemented (W3.S2), BHV-015 citing it. No console errors. dist rebuilt; deployed and the live check
+  passed.
+- **Gallery:** no new screenshots: no browser can reach the 400 page, and nothing else changed.
+- **Next:** W3.S3 — Spring `Converter`s and `Formatter`s for Bug, Person, Component and percentage.
+
 ### 2026-12-10 — W3.S1: a Thymeleaf layout, a dead link gone and a name that ran as HTML
 
 - **Wave / slice:** W3.S1 — Thymeleaf + shared layout matching `standard.jsp`

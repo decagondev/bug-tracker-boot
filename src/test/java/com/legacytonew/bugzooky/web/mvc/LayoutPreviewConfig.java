@@ -25,6 +25,7 @@ class LayoutPreviewConfig {
      * would pick up a {@code @Controller} and put this page into every test's app.
      */
     @RequestMapping
+    @PublicEndpoint // the anonymous layout test needs it
     static class LayoutPreviewController {
 
         @GetMapping(PATH)

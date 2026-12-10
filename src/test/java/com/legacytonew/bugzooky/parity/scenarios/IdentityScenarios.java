@@ -211,10 +211,21 @@ public final class IdentityScenarios implements ScenarioCatalog {
                         })
                         .then(landedOn(Screen.ERROR)),
 
-                scenario("BHV-015", "A bug form posted without _sourcePage and with errors gets Stripes' error report")
+                // DEV-010 (W3.S2): the original showed Stripes' developer report (RISK-005).
+                scenario("BHV-015", "A bug form posted without _sourcePage and with errors is a bad request")
+                        .implementsDeviation("DEV-010")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.html().saveBugWithoutSourcePage(BugForm.edit(1).shortDescription("")))
-                        .then(landedOn(Screen.ERROR))
+                        .then(landedOn(Screen.BAD_REQUEST))
+                        .and(message("This form was not sent from a Bugzooky page, so it can't be processed."))
+                        .and(bugUnchanged(1)),
+
+                // DEV-010: the original saved this one (RISK-005).
+                scenario("BHV-015", "A bug form posted without _sourcePage is refused even without errors")
+                        .implementsDeviation("DEV-010")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().saveBugWithoutSourcePage(BugForm.edit(1).shortDescription("Crafted")))
+                        .then(landedOn(Screen.BAD_REQUEST))
                         .and(bugUnchanged(1)));
     }
 }

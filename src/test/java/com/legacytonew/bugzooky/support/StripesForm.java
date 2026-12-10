@@ -132,6 +132,21 @@ public final class StripesForm {
         return multipart ? postMultipart(all) : postUrlEncoded(all);
     }
 
+    /**
+     * Submits URL-encoded with one field's value sent exactly as given, not encoded: what a broken or
+     * hand-made client sends (a raw {@code %}, for instance). Browsers never do this.
+     */
+    public Page submitWithRawValue(String buttonName, String name, String rawValue) {
+        Element button = buttons.stream().filter(b -> b.attr("name").equals(buttonName)).findFirst()
+                .orElseThrow(() -> new AssertionError("No submit button named '" + buttonName + "'"));
+        List<Map.Entry<String, String>> all = new ArrayList<>(fields);
+        all.removeIf(f -> f.getKey().equals(name));
+        all.add(new SimpleEntry<>(buttonName, button.attr("value")));
+        String body = all.stream().map(f -> enc(f.getKey()) + "=" + enc(f.getValue())).collect(Collectors.joining("&"))
+                + "&" + enc(name) + "=" + rawValue;
+        return web.post(action, "application/x-www-form-urlencoded", body.getBytes(StandardCharsets.UTF_8));
+    }
+
     private Page postUrlEncoded(List<Map.Entry<String, String>> all) {
         String body = all.stream()
                 .map(f -> enc(f.getKey()) + "=" + enc(f.getValue()))

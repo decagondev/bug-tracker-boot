@@ -4,26 +4,23 @@
   "behaviours" : [
     "BHV-015"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "HEAD (deviates from baseline/wave-0: DEV-010)",
   "request" : {
     "as" : "scooby",
     "method" : "POST",
     "path" : "/examples/bugzooky/SingleBug.action"
   },
   "response" : {
-    "status" : 200,
+    "status" : 400,
     "redirect" : null,
     "headers" : {
       "content-type" : "text/html;charset=UTF-8",
       "content-language" : "en-GB"
     },
     "page" : {
-      "title" : "",
+      "title" : "Bugzooky - Bad Request",
       "loginInfo" : null,
-      "errors" : [
-        "Long Description is a required field",
-        "Short Description is a required field"
-      ],
+      "errors" : [ ],
       "fieldErrors" : [ ],
       "flaggedFields" : [ ],
       "messages" : [ ],
@@ -31,7 +28,7 @@
       "controlsOutsideForms" : [ ],
       "tables" : [ ],
       "links" : [ ],
-      "text" : "Stripes validation error report Here's how it is. Someone (quite possibly the Stripes Dispatcher) needed to get the source page resolution. But no source page was supplied in the request, and unless you override ActionBeanContext.getSourcePageResolution() you're going to need that value. When you use a <stripes:form> tag a hidden field called '_sourcePage' is included. If you write your own forms or links that could generate validation errors, you must include a value for this parameter. This can be done by calling request.getServletPath(). Validation errors Please fix the following errors: Long Description is a required field Short Description is a required field"
+      "text" : "Bad Request This form was not sent from a Bugzooky page, so it can't be processed."
     }
   }
 }

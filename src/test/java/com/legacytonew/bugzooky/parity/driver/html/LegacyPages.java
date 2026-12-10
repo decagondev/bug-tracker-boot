@@ -66,6 +66,9 @@ final class LegacyPages {
         if (page.status() >= 500) {
             return Screen.ERROR;
         }
+        if (page.status() == 400) {
+            return Screen.BAD_REQUEST;
+        }
         if (page.doc().selectFirst("h1:containsOwn(Stripes validation error report)") != null) {
             // Stripes' developer page for a post it can't send back to a form (BHV-015); HTTP 200.
             return Screen.ERROR;
@@ -92,6 +95,10 @@ final class LegacyPages {
         if (screen == Screen.ERROR && page.status() < 500) {
             // Stripes' validation error report lists the errors it couldn't send back to a form.
             return new Outcome(screen, List.of(), page.doc().select("li").eachText());
+        }
+        if (screen == Screen.BAD_REQUEST) {
+            // The 400 page (DEV-010) says why in one message.
+            return new Outcome(screen, List.of(), page.doc().select("p.message").eachText());
         }
         if (screen == Screen.NOT_FOUND || screen == Screen.ERROR || screen == Screen.SOURCE) {
             return Outcome.on(screen);

@@ -1,5 +1,6 @@
 package com.legacytonew.bugzooky.testsupport;
 
+import com.legacytonew.bugzooky.web.mvc.PublicEndpoint;
 import com.legacytonew.bugzooky.bootstrap.DevDataSeeder;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
  * the URL is a 404. Guardrail GR-12 ({@code ResetHookProfileGuardTest}) proves it.
  */
 @RestController
+@PublicEndpoint // the test harness resets before it logs in
 @Profile(TestResetController.PROFILE)
 public class TestResetController {
 

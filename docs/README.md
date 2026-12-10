@@ -148,7 +148,8 @@ needed: `mvnw` downloads the pinned Maven 3.9.9 (SHA-256 verified) on first use.
 Spring MVC are Thymeleaf templates in `src/main/resources/templates/`, with controllers in
 `web.mvc`; they all use `templates/layout/standard.html`, the twin of the JSP layout, and start with
 the same XHTML DOCTYPE (`LayoutTest` checks both). A Spring mapping on a legacy URL takes over from
-Stripes automatically.
+Stripes automatically. Every Spring handler needs a login unless it is marked `@PublicEndpoint`; the
+login is the legacy one (the `user` session attribute, `SessionUser`).
 
 ## Running the tests
 

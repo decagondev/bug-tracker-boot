@@ -7,6 +7,8 @@ public enum Screen {
     SOURCE,
     /** A server error page (the legacy app's HTTP 500). */
     ERROR,
+    /** A request the pages could never have sent, refused with HTTP 400 (DEV-010). */
+    BAD_REQUEST,
     /** Not found (HTTP 404, or the SPA's not-found route). */
     NOT_FOUND
 }

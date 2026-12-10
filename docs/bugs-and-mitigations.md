@@ -757,7 +757,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### RISK-005 — Malformed or partial form posts return HTTP 500 with stack traces
 
-- **Status:** Open
+- **Status:** Mitigated (crafted and undecodable posts fixed in W3.S2; bad attachment index and `targetUrl` still open)
 - **Severity:** Medium
 - **Found:** 2026-12-10 in W0.S8 (curl probes without Stripes' hidden fields)
 - **Symptom:** A POST that fails validation but lacks `_sourcePage` throws
@@ -767,7 +767,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   (`NullPointerException` in `DownloadAttachmentActionBean`).
 - **Root cause:** Stripes needs its hidden `_sourcePage` field to re-display a form, and the legacy
   code has no defensive error handling.
-- **Mitigation:** None yet. Real browsers always send the hidden fields, so this needs a scripted
+- **Mitigation:** W3.S2 (DEV-010), real fix for the posts: `MalformedRequestFilter` answers 400 for a
+  request Tomcat couldn't decode, before anything reads it, and `SourcePageRequiredInterceptor` answers
+  400 for a Stripes form post without `_sourcePage`, after the login check and before binding. Both
+  change nothing and show a one-line message (`BadRequestPage`). Before W3.S2: none. Real browsers always send the hidden fields, so this needs a scripted
   client or a tampered request. Login's `targetUrl` was also checked: it is **not** an open redirect,
   because Stripes treats it as context-relative (`https://evil.example` becomes a broken local URL).
   Found in W1.S2 on both the baseline and HEAD: a POST whose URL-encoded body contains a raw `%`
@@ -781,7 +784,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   scenario asserts that. W1.S9: a bad attachment index on `baseline/wave-0` drops the connection
   mid-response instead of returning the 500 that HEAD returns. The only main-code difference is
   JavaMail (BUG-021), so the error handler probably failed on it; not traced further.
-- **Follow-up:** DEV-010 in W3.S2 (400 with a message), DEV-002 in W3.S7 (404 for bad attachment
+- **Regression test:** `MalformedPostRegressionTest` (`RISK005_…`, 5 tests; each failed before W3.S2:
+  a partial save, a crafted save, the developer report, a 500)
+- **Follow-up:** DEV-010 done in W3.S2. DEV-002 in W3.S7 (404 for bad attachment
   index), DEV-004 in W4.S5 (validate `targetUrl`).
 
 ### RISK-001 — Passwords stored and compared in plain text
