@@ -30,9 +30,9 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 |---|---|---|---|---|---|---|---|---|
 | BHV-001 | Auth | Any non-`@Public` page without a session redirects to `Login.action?targetUrl=<original path and query>` | Preserve | S2 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-002 | Login | Login page shows username and password fields, focus on username; hidden `targetUrl` carried through | Preserve | S1 | ✅ | ✅ | ➖ | ⬜ |
-| BHV-003 | Login | Blank username or password fails validation (required). **Legacy defect: no message is displayed** (BUG-008) | DEV-001 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-004 | Login | Unknown username fails with "The Username '…' does not exist…". **Message not displayed** (BUG-008) | DEV-001 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-005 | Login | Wrong password fails with "…does not match the Password on file". **Message not displayed** (BUG-008) | DEV-001 | S3 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-003 | Login | Blank username or password fails validation (required): "Username is a required field", "Password is a required field". The legacy app showed no message (BUG-008, fixed by DEV-001 in W1.S14) | DEV-001 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-004 | Login | Unknown username fails with "The Username '…' does not exist…". Not displayed by the legacy app (BUG-008, fixed by DEV-001) | DEV-001 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-005 | Login | Wrong password fails with "…does not match the Password on file". Not displayed by the legacy app (BUG-008, fixed by DEV-001) | DEV-001 | S3 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-006 | Login | Success stores the user in the session and redirects to `targetUrl` if present, else to the bug list. `targetUrl` is context-relative: an absolute URL produces a broken local redirect, not an off-site one | Preserve (validation added by DEV-004) | S4 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link | Preserve | ➖ | ✅ | ✅ | ➖ | ⬜ |
 | BHV-008 | Logout | Logout invalidates the session and shows the Exit page (forward, not redirect); the next protected request goes to login | Preserve | S10 | ✅ | ✅ | ⬜ | ⬜ |
@@ -116,7 +116,7 @@ golden/scenario updates committed with it (guardrail GR-04).
 
 | ID | Behaviour | Change | Why | Slice | Status |
 |---|---|---|---|---|---|
-| DEV-001 | BHV-003, 004, 005 | Login validation errors are displayed | Legacy defect BUG-008: users get no feedback | W1.S14 | Proposed |
+| DEV-001 | BHV-003, 004, 005, 014 | Login validation errors are displayed (also when a person added on the admin page, who has no password, tries to log in) | Legacy defect BUG-008: users get no feedback | W1.S14 | Implemented |
 | DEV-002 | BHV-031 | Bad attachment index → 404, not 500 | Error handling, no stack traces | W3.S7 | Proposed |
 | DEV-003 | BHV-045 | Source viewer removed | Demo-only feature; exposes source; RISK-003 | W3.S12 | Proposed |
 | DEV-004 | BHV-006 | `targetUrl` accepted only as a same-app relative path | Defence in depth (no open redirects) | W4.S5 | Proposed |

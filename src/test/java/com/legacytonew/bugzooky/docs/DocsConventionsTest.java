@@ -32,7 +32,7 @@ class DocsConventionsTest {
 
     private static final Path DOCS = Path.of("docs");
     private static final List<String> DOC_FILES = List.of("PRD.md", "devlog.md", "bugs-and-mitigations.md",
-            "parity-matrix.md", "quality-strategy.md", "README.md", "gallery.md");
+            "parity-matrix.md", "quality-strategy.md", "README.md", "gallery.md", "parity/scorecards.md");
 
     private static final Pattern WAVE = Pattern.compile("^### Wave (\\d+) — (.+)$");
     private static final Pattern SLICE_ROW = Pattern.compile("^\\|\\s*(W\\d+\\.S\\d+)\\s*\\|\\s*(.+?)\\s*\\|\\s*(.+?)\\s*\\|\\s*(.+?)\\s*\\|\\s*$");

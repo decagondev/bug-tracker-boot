@@ -7,7 +7,9 @@
 			<tr>
 				<td style="width: 25%; vertical-align: top;">
 				<!-- Somewhat contrived example of using the errors tag 'beanclass' attribute. -->
-				<stripes:errors action="/examples/bugzooky/Login.action"/>
+				<%-- DEV-001 / BUG-008: the original named the form by its context-prefixed URL, which Stripes
+				     can't resolve to an ActionBean, so no error was ever shown. Naming the class works. --%>
+				<stripes:errors beanclass="net.sourceforge.stripes.examples.bugzooky.LoginActionBean"/>
 				<stripes:form action="/examples/bugzooky/Login.action" focus="username">
 					<table>
 						<tr>

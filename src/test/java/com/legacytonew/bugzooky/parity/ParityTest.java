@@ -50,6 +50,7 @@ class ParityTest {
     @Test
     void catalogueMatchesTheParityMatrix() {
         assertThat(Scorecard.problems(BehaviourInventory.load(), ScenarioCatalogs.all())).isEmpty();
+        assertThat(Scorecard.unassertedDeviations(BehaviourInventory.load(), ScenarioCatalogs.all())).isEmpty();
     }
 
     @TestFactory

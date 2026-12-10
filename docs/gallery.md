@@ -26,6 +26,15 @@ hand in a browser at about 1280×800.
 
 ## Shots
 
+### Login error shown (DEV-001)
+
+- **Slice:** W1.S14
+- **Date:** 2026-12-10
+- **Image:** gallery/w1-login-error.jpg
+- **App version:** HEAD (W1.S14)
+- **Shows:** A wrong password now says why: "The Password entered does not match the Password on
+  file." Compare with the legacy login page below, which showed nothing (BUG-008).
+
 ### Legacy admin: people and components
 
 - **Slice:** W0.S12
@@ -59,4 +68,5 @@ hand in a browser at about 1280×800.
 - **Date:** 2026-12-10
 - **Image:** gallery/w0-legacy-login.jpg
 - **App version:** `baseline/wave-0` behaviour (HEAD at W1.S3)
-- **Shows:** The original Stripes demo layout. A wrong password shows no error here (BUG-008).
+- **Shows:** The original Stripes demo layout. A wrong password showed no error here (BUG-008, fixed
+  in W1.S14).

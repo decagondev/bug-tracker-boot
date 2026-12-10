@@ -76,8 +76,17 @@ the folder always matches the latest slice; rebuild again if you edit docs betwe
 - `content.js`, with all the markdown baked in;
 - `gallery/` screenshots, once there are any.
 
-Upload that folder as-is to any static host (Netlify drop, GitHub Pages, S3, nginx). To check it the
-way a host will serve it, serve only that folder:
+The site is live at <https://bugzooky-modernization.vortixwave.com/>, hosted on Cloudflare Pages
+(project `dawn-hall-fbb7`). For now the maintainer uploads the
+folder by hand after each slice. Later, once the slice loop has proven itself, deploying becomes the
+loop's last step:
+
+```powershell
+wrangler pages deploy dist/docs-site --project-name dawn-hall-fbb7
+```
+
+Any other static host works too (GitHub Pages, S3, nginx). To check it the way a host will serve it,
+serve only that folder:
 
 ```powershell
 jwebserver -d C:\Users\tom\Documents\legacytonew\bugzooky-boot\dist\docs-site -p 8001

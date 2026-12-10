@@ -42,7 +42,7 @@ class TestFoundationTest extends BugzookyWebTest {
     void wrongPasswordStaysOnLoginPage() {
         Page login = loginAs("scooby", "wrong");
 
-        // Legacy behaviour BHV-005: no redirect, and (BUG-008) no visible error message either.
+        // BHV-005: no redirect; the reason is shown since DEV-001 (smoke S03 and the parity scenarios check it).
         assertThat(login.status()).isEqualTo(200);
         assertThat(login.doc().select("form[action*=Login.action]")).hasSize(1);
         assertThat(web.get("/bugzooky/BugList.action").status()).as("still logged out").isEqualTo(302);

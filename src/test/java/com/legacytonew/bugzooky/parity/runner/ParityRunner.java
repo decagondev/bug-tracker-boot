@@ -47,7 +47,8 @@ public final class ParityRunner {
             detail = "error: " + e + (e.getCause() == null ? "" : " (cause: " + e.getCause() + ")");
         }
         return new ScenarioResult(scenario.name(), scenario.behaviours(), factory.name(), verdict, detail,
-                scenario.knownLegacyDefect().orElse(null), (System.nanoTime() - start) / 1_000_000);
+                scenario.knownLegacyDefect().orElse(null), scenario.deviation().orElse(null),
+                (System.nanoTime() - start) / 1_000_000);
     }
 
     public static List<ScenarioResult> runAll(List<Scenario<?>> scenarios, List<DriverFactory> drivers) {

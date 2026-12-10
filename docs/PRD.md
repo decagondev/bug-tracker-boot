@@ -179,7 +179,7 @@ Module rules, enforced by ArchUnit tests from W2.S1:
 
 **Definition of Done for a wave (the wave gate, GR-16):** every slice is Done; the exit criteria in
 section 8 are met; **all** drivers and the differential run against `baseline/wave-0` have been run;
-mutation score (from W2) holds; the scorecard is committed as `docs/parity/scorecard-wave-<n>.md`;
+mutation score (from W2) holds; the scorecard is added to `docs/parity/scorecards.md` (newest first);
 the parity matrix coverage summary is updated; and a devlog entry summarises the wave.
 
 **Branching:** `main` is always releasable. Each wave can use a branch `wave/<n>-<name>` with one commit
@@ -392,7 +392,7 @@ recorded; smoke suite under 30 s; guardrails GR-01…GR-12 block merges in CI; t
 | W1.S11 | Golden-master HTTP snapshots recorded from the baseline; `-Dgolden.update` approval flow + ledger check (GR-04) | E2 / US-25, US-28 | ✅ Done |
 | W1.S12 | Build guardrails: JaCoCo ratchet, ArchUnit baseline, dependency vulnerability check (suppressions with expiry; OSV, ENV-003), secrets scan, commit-msg hook (GR-10), devlog check (GR-11), `DocsConventionsTest` for the docs site's formats and cross-references (GR-17) | E2 / US-27, US-23 | ✅ Done |
 | W1.S13 | CI pipeline (GitHub Actions): guardrails → unit → smoke → golden + parity → publish reports and scorecard | E2 / US-27 | ✅ Done |
-| W1.S14 | Fix login error display (BUG-008, DEV-001): regression test first, ledger and goldens updated | E6 / US-15, US-29 | ⬜ Planned |
+| W1.S14 | Fix login error display (BUG-008, DEV-001): regression test first, ledger and goldens updated | E6 / US-15, US-29 | ✅ Done |
 
 ### Wave 2 — Modular domain core in Spring
 

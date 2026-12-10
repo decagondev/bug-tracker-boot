@@ -14,7 +14,8 @@
     guide: '../README.md',
     parity: '../parity-matrix.md',
     strategy: '../quality-strategy.md',
-    gallery: '../gallery.md'
+    gallery: '../gallery.md',
+    scorecards: '../parity/scorecards.md'
   };
   var LAYERS = ['Smoke', 'Golden', 'HTML', 'API', 'SPA'];
   var docs = {};
@@ -569,6 +570,10 @@
           return '<tr id="' + d.id + '"><td><strong>' + d.id + '</strong></td><td>' + md.inline(d.behaviours) + '</td><td>' + md.inline(d.change) +
             '</td><td>' + md.inline(d.why) + '</td><td>' + md.inline(d.slice) + '</td><td>' + badge(d.status, devStatusKey(d.status)) + '</td></tr>';
         }).join('') + '</tbody></table></div></section>' +
+
+      '<section id="scorecard-history"><div class="section-head"><h2>Scorecard history</h2></div>' +
+        '<p class="muted">The parity scorecard committed at each wave gate (GR-16), newest first.</p>' +
+        '<article class="prose">' + md.render(docs.scorecards.replace(/^# .*\n/, '')) + '</article></section>' +
 
       '<div class="doc-layout" id="strategy"><aside class="toc"><p class="toc-title">Quality strategy</p><ul>' +
         toc.map(function (t) { return '<li><a href="#/quality/' + t.id + '">' + t.text.replace(/<[^>]+>/g, '') + '</a></li>'; }).join('') +

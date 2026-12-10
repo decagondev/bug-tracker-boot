@@ -24,6 +24,22 @@ class ScenarioDslTest {
     }
 
     @Test
+    void aScenarioCanImplementADeviationButNotAlsoAssertTheDefect() {
+        Scenario<?> s = Scenario.scenario("BHV-005", "Wrong password names the reason").implementsDeviation("DEV-001")
+                .when(c -> null).then(Expectations.that("anything", o -> true));
+
+        assertThat(s.deviation()).hasValue("DEV-001");
+        assertThat(s.knownLegacyDefect()).isEmpty();
+        assertThat(ExampleScenarios.WRONG_PASSWORD.deviation()).isEmpty();
+        assertThatThrownBy(() -> Scenario.scenario("BHV-005", "x").implementsDeviation("BUG-008"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Scenario.scenario("BHV-005", "x").knownLegacyDefect("BUG-008").implementsDeviation("DEV-001"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> Scenario.scenario("BHV-005", "x").implementsDeviation("DEV-001").knownLegacyDefect("BUG-008"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void andReturnsANewScenario() {
         Scenario<?> base = ExampleScenarios.WRONG_PASSWORD;
         Scenario<?> more = ExampleScenarios.WRONG_PASSWORD.and(Expectations.that("anything", o -> true));

@@ -382,7 +382,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-008 — Login errors are never shown (wrong username, wrong password, blank fields)
 
-- **Status:** Open
+- **Status:** Fixed
 - **Severity:** High
 - **Found:** 2026-12-10 in W0.S8 (probing negative paths for the behaviour inventory)
 - **Symptom:** Submitting the login form with an unknown username, a wrong password or blank fields
@@ -392,14 +392,19 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   The tag shows errors only for the form whose ActionBean matches that action. Stripes can't resolve
   the context-prefixed path to an ActionBean (the lookup that logs BUG-006), so it shows nothing. The
   original deployment used the same JSP, context path and Stripes behaviour, so this is almost
-  certainly a **legacy defect**, not one we introduced. The differential run (W1.S2) will confirm it.
-- **Mitigation:** None yet. Characterized as-is in W1.S8 with `@KnownLegacyDefect("BUG-008")`.
-- **Verified by:** Real form posts (with `_sourcePage` and `__fp`) on 2026-12-10: all three cases →
-  200 with no error markup in the response. Since W1.S8, four scenarios assert it
-  (`@KnownLegacyDefect("BUG-008")`, BHV-003/004/005) on HEAD and on `baseline/wave-0`; showing the
-  errors makes all four fail.
-- **Follow-up:** W1.S14 fixes it via DEV-001, with a regression test written first. This is the first
-  run of the full deviation process.
+  certainly a **legacy defect**, not one we introduced. The W1.S8 scenarios confirmed it: the
+  baseline behaves the same.
+- **Mitigation:** W1.S14, through DEV-001: the tag names the ActionBean class
+  (`<stripes:errors beanclass="…LoginActionBean"/>`), which is what the JSP's own comment says it
+  demonstrates. A real fix. The message texts are the legacy app's own, from `StripesResources.properties`.
+- **Verified by:** Regression tests first: the four DEV-001 scenarios (BHV-003/004/005) and smoke S03
+  were changed to expect the messages and failed (5 of 101) before the JSP changed, then passed. The
+  goldens for BHV-003, 004, 005 and 014 were re-recorded from HEAD with the ledger change (GR-04).
+  Undoing the fix fails exactly those 9 checks. The baseline still fails the four scenarios, as a
+  deviation should.
+- **Regression test:** `IdentityScenarios` (`implementsDeviation("DEV-001")`), smoke S03, and the four
+  golden files.
+- **Follow-up:** none. This was the first run of the full deviation process: ledger, flipped scenarios and goldens in one commit.
 - **Lesson:** Wave 0's smoke test only covered the happy path, so it passed. Negative paths are now
   required in the smoke suite (S3) and in every feature's scenarios.
 
@@ -432,8 +437,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Mitigation:** None. First logged as "harmless log noise", which was **wrong**: the same failed
   lookup makes `<stripes:errors>` hide every login error (BUG-008). Lesson: an `ERROR` log line is never
   "harmless" until a test proves what it affects.
-- **Verified by:** Login works on the happy path; negative paths are broken (see BUG-008).
-- **Follow-up:** W1.S14 (fix with BUG-008); the log lines disappear in W3.S11 (login on Spring MVC).
+- **Verified by:** Login works on the happy path. Negative paths were broken by the same lookup until
+  W1.S14 (BUG-008, fixed by naming the bean class in the errors tag).
+- **Follow-up:** W3.S11: the form tag's log lines disappear with login on Spring MVC. W1.S14 left
+  `<stripes:form action=…>` alone, since the form works and changing it would change the page.
 
 ### BUG-005 — "Back To Examples Index" link returns 404
 

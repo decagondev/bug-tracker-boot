@@ -63,6 +63,31 @@ class ScorecardTest {
     }
 
     @Test
+    void scenariosThatImplementADeviationMustMatchTheLedger() {
+        Scenario<?> implementing = Scenario.scenario("BHV-005", "Wrong password names the reason")
+                .implementsDeviation("DEV-001").when(c -> null)
+                .then(com.legacytonew.bugzooky.parity.scenario.Expectations.that("anything", o -> true));
+        Scenario<?> other = Scenario.scenario("BHV-006", "Wrong behaviour").implementsDeviation("DEV-001").when(c -> null)
+                .then(com.legacytonew.bugzooky.parity.scenario.Expectations.that("anything", o -> true));
+        String rows = String.join("\n",
+                "| BHV-005 | Login | Wrong password | DEV-001 | S3 | ⬜ | ⬜ | ⬜ | ⬜ |",
+                "| BHV-006 | Login | Valid login | Preserve | S4 | ⬜ | ⬜ | ⬜ | ⬜ |");
+
+        assertThat(Scorecard.problems(BehaviourInventory.parse(rows + "\n| DEV-001 | BHV-005 | Show it | BUG-008 | W1.S14 | Implemented |"),
+                List.of(implementing))).isEmpty();
+        assertThat(Scorecard.problems(BehaviourInventory.parse(rows + "\n| DEV-001 | BHV-005 | Show it | BUG-008 | W1.S14 | Approved |"),
+                List.of(implementing))).singleElement().asString().contains("which is Approved, not Implemented");
+        assertThat(Scorecard.problems(BehaviourInventory.parse(rows), List.of(implementing)))
+                .singleElement().asString().contains("isn't in the deviation ledger");
+        assertThat(Scorecard.problems(BehaviourInventory.parse(rows + "\n| DEV-001 | BHV-005 | Show it | BUG-008 | W1.S14 | Implemented |"),
+                List.of(implementing, other))).singleElement().asString().contains("doesn't list BHV-006");
+        BehaviourInventory implemented = BehaviourInventory.parse(rows + "\n| DEV-001 | BHV-005 | Show it | BUG-008 | W1.S14 | Implemented |");
+        assertThat(Scorecard.unassertedDeviations(implemented, List.of()))
+                .containsExactly("DEV-001 is Implemented but no scenario asserts it");
+        assertThat(Scorecard.unassertedDeviations(implemented, List.of(implementing))).isEmpty();
+    }
+
+    @Test
     void writesJsonAndMarkdown(@TempDir Path dir) throws Exception {
         ScorecardWriter.write(build(BehaviourInventory.load()), dir);
 
@@ -79,6 +104,27 @@ class ScorecardTest {
                 .contains("### BHV-005 Wrong password is refused [broken]")
                 .contains("- BUG-008: BHV-005 Wrong password is refused [broken] ❌")
                 .doesNotContain("## Catalogue problems");
+    }
+
+    @Test
+    void implementedDeviationsAreListedInTheMarkdown() {
+        BehaviourInventory inventory = BehaviourInventory.parse(String.join("\n",
+                "| BHV-005 | Login | Wrong password | DEV-001 | S3 | ⬜ | ⬜ | ⬜ | ⬜ |",
+                "| DEV-001 | BHV-005 | Show it | BUG-008 | W1.S14 | Implemented |"));
+        var result = new com.legacytonew.bugzooky.parity.runner.ScenarioResult("BHV-005 Wrong password names the reason",
+                List.of("BHV-005"), "html", com.legacytonew.bugzooky.parity.runner.Verdict.PASS, null, null, "DEV-001", 3);
+        DriverFactory html = new DriverFactory() {
+            public String name() { return "html"; }
+            public String description() { return "deviation test"; }
+            public com.legacytonew.bugzooky.parity.driver.ParityDriver open() { throw new UnsupportedOperationException(); }
+            public void resetToSeed() { }
+        };
+
+        String md = ScorecardWriter.markdown(Scorecard.build(inventory, List.of(html), List.of(), List.of(result), CLOCK));
+
+        assertThat(md).contains("## Deviations implemented")
+                .contains("- DEV-001: BHV-005 Wrong password names the reason [html] ✅")
+                .doesNotContain("## Known legacy defects");
     }
 
     @Test

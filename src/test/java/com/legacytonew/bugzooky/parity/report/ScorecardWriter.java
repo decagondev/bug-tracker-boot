@@ -95,6 +95,15 @@ public final class ScorecardWriter {
             }
         }
 
+        List<ScenarioResult> deviating = s.scenarios().stream().filter(r -> r.deviation() != null).collect(Collectors.toList());
+        if (!deviating.isEmpty()) {
+            md.append("## Deviations implemented (these differ from baseline/wave-0 on purpose)\n\n");
+            deviating.forEach(r -> md.append("- ").append(r.deviation()).append(": ").append(escape(r.scenario()))
+                    .append(" [").append(r.driver()).append("] ").append(r.verdict() == Verdict.PASS ? "✅" : r.verdict() == Verdict.FAIL ? "❌" : "⬜")
+                    .append('\n'));
+            md.append('\n');
+        }
+
         List<ScenarioResult> defects = s.scenarios().stream().filter(r -> r.knownLegacyDefect() != null).collect(Collectors.toList());
         if (!defects.isEmpty()) {
             md.append("## Known legacy defects asserted as-is\n\n");

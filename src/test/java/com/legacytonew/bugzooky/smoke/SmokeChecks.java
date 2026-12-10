@@ -85,9 +85,9 @@ public abstract class SmokeChecks {
         assertThat(page.status()).as("back on the login page " + page).isEqualTo(200);
         assertThat(page.formFor("Login.action").value("username")).isEqualTo("scooby");
         assertThat(web.get(BUG_LIST).status()).as("still not logged in").isEqualTo(302);
-        // BUG-008 (legacy defect, kept until DEV-001 in W1.S14): the reason is never shown. When the
-        // fix lands this assertion flips to expect the "does not match" message.
-        assertThat(page.body()).doesNotContain("does not match");
+        // DEV-001 (W1.S14, fixing BUG-008): the reason is shown.
+        assertThat(page.doc().select("ol > li").eachText())
+                .containsExactly("The Password entered does not match the Password on file.");
     }
 
     @Test

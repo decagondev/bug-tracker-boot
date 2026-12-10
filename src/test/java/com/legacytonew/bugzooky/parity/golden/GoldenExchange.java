@@ -23,6 +23,7 @@ public final class GoldenExchange {
     private Optional<String> as = Optional.empty();
     private boolean mutates;
     private Optional<String> baselineGap = Optional.empty();
+    private Optional<String> deviation = Optional.empty();
     private Function<WebClient, Page> request;
 
     private GoldenExchange(String behaviour, String slug, String title) {
@@ -62,6 +63,18 @@ public final class GoldenExchange {
         return this;
     }
 
+    /**
+     * The response deliberately differs from the baseline because of an implemented deviation (for
+     * example DEV-001: login errors are shown). Recorded from HEAD; the baseline comparison skips it.
+     */
+    public GoldenExchange deviation(String deviationId) {
+        if (deviationId == null || !deviationId.matches("DEV-\\d{3}")) {
+            throw new IllegalArgumentException("Not a deviation id (DEV-nnn): " + deviationId);
+        }
+        this.deviation = Optional.of(deviationId);
+        return this;
+    }
+
     public GoldenExchange does(Function<WebClient, Page> request) {
         this.request = request;
         return this;
@@ -79,6 +92,8 @@ public final class GoldenExchange {
     public boolean isMutating() { return mutates; }
 
     public Optional<String> baselineGap() { return baselineGap; }
+
+    public Optional<String> deviation() { return deviation; }
 
     public Page perform(WebClient web) {
         return Objects.requireNonNull(request, "no request for " + id()).apply(web);

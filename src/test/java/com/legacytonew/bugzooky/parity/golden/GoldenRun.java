@@ -65,8 +65,12 @@ public final class GoldenRun {
             return;
         }
         if (UPDATE) {
-            String from = exchange.baselineGap().filter(gap -> !target.name().startsWith("baseline"))
-                    .map(gap -> target.name() + " (baseline/wave-0 can't serve it: " + gap + ")").orElse(target.name());
+            boolean head = !target.name().startsWith("baseline");
+            String from = exchange.deviation().filter(dev -> head)
+                    .map(dev -> target.name() + " (deviates from baseline/wave-0: " + dev + ")")
+                    .or(() -> exchange.baselineGap().filter(gap -> head)
+                            .map(gap -> target.name() + " (baseline/wave-0 can't serve it: " + gap + ")"))
+                    .orElse(target.name());
             store.write(exchange, actual, from);
             System.out.println("GOLDEN UPDATED " + store.file(exchange) + " from " + from);
             return;

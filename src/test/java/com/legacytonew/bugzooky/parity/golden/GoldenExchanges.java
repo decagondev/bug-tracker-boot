@@ -32,10 +32,13 @@ public final class GoldenExchanges {
                 exchange("BHV-002", "login-page", "The login page")
                         .does(web -> web.get(LOGIN)),
                 exchange("BHV-003", "login-blank", "Login with nothing filled in")
+                        .deviation("DEV-001")
                         .does(web -> login(web, "", "")),
                 exchange("BHV-004", "login-unknown-user", "Login as a user who doesn't exist")
+                        .deviation("DEV-001")
                         .does(web -> login(web, "nobody", "whatever")),
                 exchange("BHV-005", "login-wrong-password", "Login with the wrong password")
+                        .deviation("DEV-001")
                         .does(web -> login(web, "scooby", "wrong")),
                 exchange("BHV-006", "login-returns-to-target", "Login after being sent there from a protected page")
                         .does(web -> web.follow(web.get(BUG_FORM + "?bug=2")).formFor("Login.action")
@@ -60,6 +63,7 @@ public final class GoldenExchanges {
                 exchange("BHV-014", "admin-added-person-cannot-log-in", "A person added on the admin page can't log in")
                         .mutates()
                         .baselineGap("BUG-021")
+                        .deviation("DEV-001")
                         .does(web -> {
                             GoldenRun.login(web, "scooby");
                             StripesForm people = web.get(adminLink(web)).formFor("AdministerPeople.action")

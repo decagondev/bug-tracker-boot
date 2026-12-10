@@ -55,6 +55,20 @@ class GoldenMasterTest {
     }
 
     @Test
+    void everyDeviatingExchangeNamesAnImplementedDeviationForItsBehaviour() {
+        var ledger = BehaviourInventory.load().deviations();
+        for (GoldenExchange e : GoldenExchanges.all()) {
+            e.deviation().ifPresent(dev -> assertThat(ledger)
+                    .as("%s deviates by %s", e.id(), dev)
+                    .anySatisfy(d -> {
+                        assertThat(d.id()).isEqualTo(dev);
+                        assertThat(d.status()).isEqualTo("Implemented");
+                        assertThat(d.behaviours()).contains(e.behaviours().get(0));
+                    }));
+        }
+    }
+
+    @Test
     void exchangeIdsAreUnique() {
         assertThat(GoldenExchanges.all()).extracting(GoldenExchange::id).doesNotHaveDuplicates();
     }

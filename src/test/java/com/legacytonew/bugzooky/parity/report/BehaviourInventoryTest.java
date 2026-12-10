@@ -20,9 +20,9 @@ class BehaviourInventoryTest {
         assertThat(inventory.deviations()).hasSize(15);
         assertThat(inventory.deviations().get(0)).satisfies(d -> {
             assertThat(d.id()).isEqualTo("DEV-001");
-            assertThat(d.behaviours()).containsExactly("BHV-003", "BHV-004", "BHV-005");
+            assertThat(d.behaviours()).containsExactly("BHV-003", "BHV-004", "BHV-005", "BHV-014");
             assertThat(d.slice()).isEqualTo("W1.S14");
-            assertThat(d.status()).isEqualTo("Proposed");
+            assertThat(d.status()).isEqualTo("Implemented");
         });
         assertThat(inventory.deviations()).extracting(BehaviourInventory.Deviation::status)
                 .allMatch(s -> s.matches("Proposed|Under review|Approved|Implemented|Rejected"));

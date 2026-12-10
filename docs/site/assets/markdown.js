@@ -14,7 +14,8 @@
     'README.md': '#/guide',
     'parity-matrix.md': '#/quality',
     'quality-strategy.md': '#/quality/strategy',
-    'gallery.md': '#/gallery'
+    'gallery.md': '#/gallery',
+    'scorecards.md': '#/quality/scorecard-history'
   };
 
   function esc(s) {

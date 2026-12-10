@@ -29,15 +29,17 @@ public final class Scenario<O> {
     private final List<String> behaviours;
     private final String title;
     private final String knownLegacyDefect;
+    private final String deviation;
     private final List<Given> givens;
     private final Action<O> action;
     private final List<Expectation<? super O>> expectations;
 
-    private Scenario(List<String> behaviours, String title, String knownLegacyDefect, List<Given> givens,
-                     Action<O> action, List<Expectation<? super O>> expectations) {
+    private Scenario(List<String> behaviours, String title, String knownLegacyDefect, String deviation,
+                     List<Given> givens, Action<O> action, List<Expectation<? super O>> expectations) {
         this.behaviours = List.copyOf(behaviours);
         this.title = title;
         this.knownLegacyDefect = knownLegacyDefect;
+        this.deviation = deviation;
         this.givens = List.copyOf(givens);
         this.action = action;
         this.expectations = List.copyOf(expectations);
@@ -45,14 +47,14 @@ public final class Scenario<O> {
 
     /** Starts a scenario for a behaviour from the parity matrix. */
     public static Draft scenario(String behaviourId, String title) {
-        return new Draft(List.of(checkId(behaviourId)), Objects.requireNonNull(title), null, List.of());
+        return new Draft(List.of(checkId(behaviourId)), Objects.requireNonNull(title), null, null, List.of());
     }
 
     /** Adds an expectation. */
     public Scenario<O> and(Expectation<? super O> expectation) {
         List<Expectation<? super O>> more = new ArrayList<>(expectations);
         more.add(Objects.requireNonNull(expectation));
-        return new Scenario<>(behaviours, title, knownLegacyDefect, givens, action, more);
+        return new Scenario<>(behaviours, title, knownLegacyDefect, deviation, givens, action, more);
     }
 
     /** The first behaviour is the one the scenario is about; others are also exercised by it. */
@@ -62,6 +64,12 @@ public final class Scenario<O> {
 
     /** Set when the scenario asserts a legacy defect on purpose, until its deviation slice flips it. */
     public Optional<String> knownLegacyDefect() { return Optional.ofNullable(knownLegacyDefect); }
+
+    /**
+     * Set when the scenario asserts the new behaviour of an implemented deviation (e.g. "DEV-001"), so
+     * it is expected to differ from {@code baseline/wave-0}.
+     */
+    public Optional<String> deviation() { return Optional.ofNullable(deviation); }
 
     public List<Given> givens() { return givens; }
 
@@ -92,12 +100,15 @@ public final class Scenario<O> {
         private final List<String> behaviours;
         private final String title;
         private final String knownLegacyDefect;
+        private final String deviation;
         private final List<Given> givens;
 
-        private Draft(List<String> behaviours, String title, String knownLegacyDefect, List<Given> givens) {
+        private Draft(List<String> behaviours, String title, String knownLegacyDefect, String deviation,
+                      List<Given> givens) {
             this.behaviours = behaviours;
             this.title = title;
             this.knownLegacyDefect = knownLegacyDefect;
+            this.deviation = deviation;
             this.givens = givens;
         }
 
@@ -105,7 +116,7 @@ public final class Scenario<O> {
         public Draft alsoCovers(String... behaviourIds) {
             List<String> more = new ArrayList<>(behaviours);
             Arrays.stream(behaviourIds).map(Scenario::checkId).forEach(more::add);
-            return new Draft(more, title, knownLegacyDefect, givens);
+            return new Draft(more, title, knownLegacyDefect, deviation, givens);
         }
 
         /** Marks the scenario as asserting a known legacy defect (e.g. "BUG-008"). */
@@ -113,13 +124,27 @@ public final class Scenario<O> {
             if (bugId == null || !bugId.matches("BUG-\\d{3}")) {
                 throw new IllegalArgumentException("Not a bug id (BUG-nnn): " + bugId);
             }
-            return new Draft(behaviours, title, bugId, givens);
+            if (deviation != null) {
+                throw new IllegalStateException("A scenario asserts a legacy defect or a deviation, not both");
+            }
+            return new Draft(behaviours, title, bugId, deviation, givens);
+        }
+
+        /** Marks the scenario as asserting an implemented deviation's new behaviour (e.g. "DEV-001"). */
+        public Draft implementsDeviation(String deviationId) {
+            if (deviationId == null || !deviationId.matches("DEV-\\d{3}")) {
+                throw new IllegalArgumentException("Not a deviation id (DEV-nnn): " + deviationId);
+            }
+            if (knownLegacyDefect != null) {
+                throw new IllegalStateException("A scenario asserts a legacy defect or a deviation, not both");
+            }
+            return new Draft(behaviours, title, knownLegacyDefect, deviationId, givens);
         }
 
         public Draft given(Given... steps) {
             List<Given> more = new ArrayList<>(givens);
             more.addAll(Arrays.asList(steps));
-            return new Draft(behaviours, title, knownLegacyDefect, more);
+            return new Draft(behaviours, title, knownLegacyDefect, deviation, more);
         }
 
         public <O> When<O> when(Action<O> action) {
@@ -139,7 +164,7 @@ public final class Scenario<O> {
         }
 
         public Scenario<O> then(Expectation<? super O> expectation) {
-            return new Scenario<>(draft.behaviours, draft.title, draft.knownLegacyDefect, draft.givens, action,
+            return new Scenario<>(draft.behaviours, draft.title, draft.knownLegacyDefect, draft.deviation, draft.givens, action,
                     List.of(Objects.requireNonNull(expectation)));
         }
     }

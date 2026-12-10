@@ -262,11 +262,16 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
   (`bug.percentComplete` in HTML, `/percentComplete` in API problem details, a labelled input in the SPA).
 - Messages are compared exactly while text is part of parity (Waves 1–5). From Wave 6, API scenarios
   compare message *keys* and the SPA scenarios compare visible text.
-- `.knownLegacyDefect("BUG-008")` marks a scenario that asserts the *legacy* behaviour on purpose,
+- `.knownLegacyDefect("BUG-nnn")` marks a scenario that asserts the *legacy* behaviour on purpose,
   until the deviation's slice flips it. The scorecard lists these separately, so the change is
   visible.
-- `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, or if two
-  scenarios share a name.
+- `.implementsDeviation("DEV-nnn")` marks a flipped scenario: it asserts the new behaviour, so it is
+  expected to fail on `baseline/wave-0`. A scenario carries one marker or the other, never both.
+  Golden exchanges have the same marker (`.deviation("DEV-nnn")`): they are recorded from HEAD and the
+  baseline comparison skips them.
+- `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, if two
+  scenarios share a name, if a scenario implements a deviation that isn't *Implemented* in the
+  ledger or doesn't list its behaviour, or if an *Implemented* deviation has no scenario.
 
 #### 4.2.1 Identity and access catalogue (W1.S8)
 
@@ -287,8 +292,8 @@ the legacy app's exact text, captured from `baseline/wave-0`. Things it settled:
   steps and stops where a user would be stopped. The REST and SPA drivers may do it in one step.
 - **Malformed requests** have their own port (`MalformedRequestDriver`, part of `HtmlDetailsDriver` since W1.S10), implemented only by the
   HTML driver: BHV-015 is ➖ for API and SPA.
-- **Known legacy defects asserted as-is:** BUG-008 (BHV-003/004/005, four scenarios) and BUG-009
-  (BHV-014).
+- **Known legacy defects asserted as-is:** BUG-009 (BHV-014). BUG-008's four scenarios were flipped
+  by DEV-001 in W1.S14 and now assert that the messages are shown.
 
 Checked three ways: 20/20 on HEAD; 19/20 on `baseline/wave-0` with the baseline restarted before each
 scenario (it has no reset hook), the difference being BUG-021, fixed in this slice; and showing the
@@ -353,7 +358,8 @@ deviation for it is *Approved* but not yet *Implemented* (the behaviour is in fl
 scored). ➖ isn't scored either. Once the
 deviation is implemented, its flipped scenarios count normally. `ParityTest` writes it on every build
 to `target/parity/scorecard.json` (for CI and tools) and `scorecard.md` (for people). CI publishes it as a build artefact. At each wave gate a copy is committed to
-`docs/parity/scorecard-wave-<n>.md`, so the docs site shows the history.
+`docs/parity/scorecards.md` (one section per wave, newest first), which the docs site shows as the
+Quality page's scorecard history.
 
 ## 5. Smoke suite
 
@@ -363,7 +369,7 @@ Ten checks, under 30 seconds (about 2–3 s of checks against a running app, mea
 |---|---|
 | S1 | App answers on the entry URL and redirects to login |
 | S2 | Protected page without a session → login with `targetUrl` |
-| S3 | Wrong password is refused: back on the login page, username kept, no session. The reason is **not** shown today (BUG-008, legacy); the check flips to expect the message with DEV-001 (W1.S14) |
+| S3 | Wrong password is refused: back on the login page, username kept, no session. Since DEV-001 (W1.S14) the reason is shown: "The Password entered does not match the Password on file." |
 | S4 | Valid login → bug list with the 5 seed bugs |
 | S5 | Bug edit form renders with populated component/owner/priority options |
 | S6 | Save with a missing required field shows the field error |

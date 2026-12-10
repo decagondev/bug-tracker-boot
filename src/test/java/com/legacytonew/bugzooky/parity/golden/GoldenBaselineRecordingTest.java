@@ -36,6 +36,7 @@ class GoldenBaselineRecordingTest {
         }, GoldenStore.standard());
         return GoldenExchanges.all().stream().map(e -> DynamicTest.dynamicTest(e.toString(), () -> {
             Assumptions.assumeTrue(e.baselineGap().isEmpty(), () -> "the baseline can't serve it: " + e.baselineGap().get());
+            Assumptions.assumeTrue(e.deviation().isEmpty(), () -> "deliberately differs from the baseline: " + e.deviation().get());
             run.check(e);
         }));
     }

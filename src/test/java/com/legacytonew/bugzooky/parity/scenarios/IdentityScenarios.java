@@ -53,39 +53,44 @@ public final class IdentityScenarios implements ScenarioCatalog {
                         .and(asksFor(Field.USERNAME, Field.PASSWORD))
                         .and(noFieldErrors()),
 
-                scenario("BHV-003", "Blank username and password are refused without a message")
-                        .knownLegacyDefect("BUG-008")
+                // DEV-001 (W1.S14): the legacy app refused these without saying why (BUG-008).
+                scenario("BHV-003", "Blank username and password are refused, naming both fields")
+                        .implementsDeviation("DEV-001")
                         .given(goldenSeed())
                         .when(c -> c.identity().login("", ""))
                         .then(landedOn(Screen.LOGIN))
-                        .and(noFieldErrors())
+                        .and(fieldErrorsExactly(
+                                new FieldError(Field.USERNAME, "Username is a required field"),
+                                new FieldError(Field.PASSWORD, "Password is a required field")))
                         .and(noMessages())
                         .and(stillAnonymous()),
 
-                scenario("BHV-003", "A blank password is refused without a message")
-                        .knownLegacyDefect("BUG-008")
+                scenario("BHV-003", "A blank password is refused, naming the password")
+                        .implementsDeviation("DEV-001")
                         .given(goldenSeed())
                         .when(c -> c.identity().login("scooby", ""))
                         .then(landedOn(Screen.LOGIN))
-                        .and(noFieldErrors())
+                        .and(fieldErrorsExactly(new FieldError(Field.PASSWORD, "Password is a required field")))
                         .and(noMessages())
                         .and(stillAnonymous()),
 
-                scenario("BHV-004", "An unknown username is refused without a message")
-                        .knownLegacyDefect("BUG-008")
+                scenario("BHV-004", "An unknown username is refused with the reason")
+                        .implementsDeviation("DEV-001")
                         .given(goldenSeed())
                         .when(c -> c.identity().login("nobody", "whatever"))
                         .then(landedOn(Screen.LOGIN))
-                        .and(noFieldErrors())
+                        .and(fieldErrorsExactly(new FieldError(Field.USERNAME,
+                                "The Username 'nobody' does not exist. Please check your Username and try again.")))
                         .and(noMessages())
                         .and(stillAnonymous()),
 
-                scenario("BHV-005", "A wrong password is refused without a message")
-                        .knownLegacyDefect("BUG-008")
+                scenario("BHV-005", "A wrong password is refused with the reason")
+                        .implementsDeviation("DEV-001")
                         .given(goldenSeed())
                         .when(c -> c.identity().login("scooby", "wrong"))
                         .then(landedOn(Screen.LOGIN))
-                        .and(noFieldErrors())
+                        .and(fieldErrorsExactly(new FieldError(Field.PASSWORD,
+                                "The Password entered does not match the Password on file.")))
                         .and(noMessages())
                         .and(stillAnonymous()),
 

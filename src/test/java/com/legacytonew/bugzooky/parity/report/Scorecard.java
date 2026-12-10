@@ -89,8 +89,27 @@ public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<Drive
             if (!seen.add(s.name())) {
                 problems.add("Duplicate scenario name '" + s.name() + "'");
             }
+            s.deviation().ifPresent(dev -> {
+                var d = inventory.deviations().stream().filter(x -> x.id().equals(dev)).findFirst();
+                if (d.isEmpty()) {
+                    problems.add("Scenario '" + s.name() + "' implements " + dev + ", which isn't in the deviation ledger");
+                } else if (!"Implemented".equalsIgnoreCase(d.get().status())) {
+                    problems.add("Scenario '" + s.name() + "' implements " + dev + ", which is " + d.get().status()
+                            + ", not Implemented");
+                } else if (!d.get().behaviours().contains(s.behaviours().get(0))) {
+                    problems.add("Scenario '" + s.name() + "' implements " + dev + ", which doesn't list "
+                            + s.behaviours().get(0));
+                }
+            });
         }
         return problems;
+    }
+
+    /** Implemented deviations that no scenario in the (complete) catalogue asserts. */
+    public static List<String> unassertedDeviations(BehaviourInventory inventory, List<Scenario<?>> catalogue) {
+        return inventory.deviations().stream().filter(d -> "Implemented".equalsIgnoreCase(d.status()))
+                .filter(d -> catalogue.stream().noneMatch(s -> s.deviation().filter(d.id()::equals).isPresent()))
+                .map(d -> d.id() + " is Implemented but no scenario asserts it").collect(Collectors.toList());
     }
 
     private static Cell cell(String behaviour, String driver, List<ScenarioResult> results) {

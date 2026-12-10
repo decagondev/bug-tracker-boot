@@ -46,6 +46,57 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Login errors are shown: BUG-008 fixed through DEV-001
+
+- **Wave / slice:** W1.S14 — Fix login error display (BUG-008, DEV-001): regression test first, ledger and goldens updated
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The fix:** one line in `Login.jsp`. The errors tag now names `LoginActionBean` by class instead
+    of a context-prefixed URL that Stripes couldn't resolve. Wrong username, wrong password and blank
+    fields now show the legacy app's own messages ("The Password entered does not match the Password
+    on file.").
+  - **The deviation process, first run:** DEV-001 went from Proposed to Implemented. The four BUG-008
+    scenarios became `implementsDeviation("DEV-001")` and assert the messages; smoke S03 too. The
+    goldens for BHV-003, 004, 005 and 014 were re-recorded from HEAD and say why in `recordedFrom`.
+    BHV-014 was added to DEV-001: the person added on the admin page has no password, so their login
+    now shows "Password is a required field".
+  - **Scorecard:** results now carry the deviation, and `scorecard.md` lists the implemented ones. The
+    docs site gets a "Scorecard history" section fed by `docs/parity/scorecards.md`, ready for the
+    wave gate. The README records where the site is deployed (Cloudflare Pages).
+  - **New checks:** `ParityTest` rejects a scenario that implements a deviation which isn't
+    Implemented or doesn't list its behaviour, and an Implemented deviation without a scenario.
+    `GoldenMasterTest` checks the same for golden exchanges, which the baseline comparison now skips.
+- **Why this way:**
+  - `beanclass` rather than fixing the URL: the JSP's own comment says the tag demonstrates
+    `beanclass`, and it doesn't depend on the context path at all.
+  - The form tag's context-prefixed URL (BUG-006's log lines) was left alone: the form works, and
+    changing it would change the page for no user-visible gain. Spring MVC replaces it in W3.S11.
+  - Messages come from the legacy resource bundle unchanged, so Thymeleaf (W3) must match them.
+- **Learned:**
+  - The golden for BHV-014 changed too, which the ledger hadn't predicted. Goldens catch side effects
+    the scenarios don't look for: that is why they exist.
+  - Restarting the baseline per scenario costs about 35 seconds each, so the full differential run
+    takes about 50 minutes, not "a few". Quote it as that.
+  - Splitting "every implemented deviation has a scenario" from the per-scenario checks keeps the
+    unit tests of the scorecard independent of the real ledger.
+- **Bugs:** BUG-008 (fixed); BUG-006 (note updated); DEV-001 Implemented
+- **Verified by:** Red first: with only the tests changed, 5 of 101 failed (the four DEV-001
+  scenarios and smoke S03); after the JSP change all passed. `./mvnw clean verify`: 299 tests, 0 failures (3 skipped as before), GR-06 93.07 %,
+  GR-03 html 47. Mutations: undoing the fix
+  fails exactly those 5 plus the 4 goldens; setting DEV-001 back to Proposed fails the catalogue check
+  (4 problems) and the golden ledger check. Differential run, all 90 scenarios against `baseline/wave-0` (restarted per scenario, about 50
+  minutes): 78 match and 12 differ. The 12 are the 4 DEV-001 scenarios (as intended) and 8 known gaps
+  (5 people-form saves, BUG-021; 3 dropped connections, RISK-005). GR-04 passes with the ledger staged and fails
+  without it.
+- **Docs site:** Home: 26/94 slices, 14 unresolved (BUG-008 fixed), this entry on top; Plan: W1.S14
+  Done; Bugs: BUG-008 Fixed; Quality: DEV-001 Implemented, new "Scorecard history" section (empty
+  until the Wave 1 gate); Gallery: the new shot loads; Guide: the Cloudflare Pages project and URL;
+  no console errors. dist rebuilt.
+- **Gallery:** "Login error shown (DEV-001)", the wrong-password page on HEAD. The app log still has
+  BUG-006's two `FormTag` lines per render, as expected.
+- **Next:** Wave 1 gate: the scorecard committed, the exit criteria checked. Then W2.S1.
+
 ### 2026-12-10 — CI pipeline on GitHub Actions, and the parity ratchet
 
 - **Wave / slice:** W1.S13 — CI pipeline (GitHub Actions): guardrails → unit → smoke → golden + parity → publish reports and scorecard

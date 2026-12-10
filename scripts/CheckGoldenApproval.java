@@ -28,7 +28,7 @@ public class CheckGoldenApproval {
         try {
             List<String> failures = new ArrayList<>();
             if (args.length == 1 && args[0].equals("--staged")) {
-                check("the staged changes", git("diff", "--cached", "--name-status", "-M"), "HEAD", "", failures);
+                check("the staged commit", git("diff", "--cached", "--name-status", "-M"), "HEAD", "", failures);
             } else if (args.length <= 2) {
                 String base = args.length > 0 ? args[0] : "HEAD~1";
                 String head = args.length > 1 ? args[1] : "HEAD";
