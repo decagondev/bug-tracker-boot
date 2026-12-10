@@ -20,6 +20,8 @@ Copy this template to the top of **Entries**:
 - **Learned:** Anything surprising: framework quirks, gotchas, things to remember.
 - **Bugs:** BUG-nnn, BUG-nnn (or "none")
 - **Verified by:** How we know it works (tests, smoke script, manual check).
+- **Docs site:** Pages checked and what they showed (for example, "Plan: W3.S4 Done; Home: 21/90;
+  Bugs: BUG-012 Fixed; no console errors").
 - **Next:** The slice that should follow.
 ```
 
@@ -43,6 +45,31 @@ Copy this template to the top of **Entries**:
 ---
 
 ## Entries
+
+### 2026-12-10 — Docs site check becomes part of every slice
+
+- **Wave / slice:** W0.S9 — Process: docs-site check in the Definition of Done; GR-17 planned
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Definition of Done (PRD §6) and the slice loop (`docs/README.md`) now require checking the docs
+    site on every slice, and extending the site in the same commit when a new kind of document or ID
+    appears.
+  - The devlog template gets a **Docs site** field.
+  - New guardrail GR-17: a `DocsConventionsTest` (built in W1.S12) fails the build if a doc breaks the
+    formats the site parses or references an ID that doesn't exist. A headless-browser page check is
+    added in W7.S6.
+- **Why this way:** The site renders the markdown live, so its *content* can't go stale, but it can
+  silently *break*. A malformed slice row, a bug entry missing **Status**, or a typo in an ID just
+  disappears from the dashboards. The site was being checked (it was for W1.S1) only because someone
+  remembered to. Putting it in the Definition of Done makes it routine, and GR-17 makes it automatic.
+- **Learned:** A check that lives only in someone's head isn't a process. Questions like "did we
+  update X?" should end in a checklist item or a guardrail, not just a yes.
+- **Bugs:** none
+- **Verified by:** Docs re-read; the PRD slice table, devlog and bug entries still parse.
+- **Docs site:** Home: 10/91 slices, Wave 0 at 9/9, this entry on top. Plan: W0.S9 Done. Guide: the new
+  step 8 renders with its nested list. Quality: GR-17 in the guardrails table. No console errors.
+- **Next:** W1.S2 — tag `baseline/wave-0` and the baseline runner script.
 
 ### 2026-12-10 — Maven wrapper and line-ending rules
 
@@ -79,6 +106,8 @@ Copy this template to the top of **Entries**:
   - The app started from the wrapper-built war, and smoke checks S1–S4, S8 and S10 behaved exactly as
     before, including the legacy defects BHV-005 (no login error, BUG-008) and BHV-031 (500 on a
     missing attachment). That's correct for a build-tooling slice.
+- **Docs site:** Home: 9/90 slices, Wave 1 at 1/14, 10 unresolved, this entry on top. Plan: W1.S1
+  Done. Bugs: ENV-001 Fixed, ENV-002 Deferred. No console errors.
 - **Next:** W1.S2 — tag `baseline/wave-0` and the baseline runner script.
 
 ### 2026-12-10 — Quality plan: golden sets, parity harness, guardrails

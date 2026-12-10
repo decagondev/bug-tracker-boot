@@ -208,6 +208,7 @@ checks against any running instance. After cutover (W9) they run on a schedule a
 | GR-14 | No breaking OpenAPI change without a version bump | openapi-diff | W6 |
 | GR-15 | No serious axe violations; visual diffs approved | Playwright | W8 |
 | GR-16 | Wave gate: every slice Done, all drivers run, differential run clean or explained, scorecard committed | Wave checklist in PRD | W1 |
+| GR-17 | Living docs stay renderable and consistent: every slice row, devlog entry, bug entry, `BHV` and `DEV` row matches the format the docs site parses; every referenced ID (`W<n>.S<n>`, `BUG/ENV/RISK`, `BHV`, `DEV`) exists; links between docs resolve; the latest devlog entry names the slice being committed. Later, the site's pages load in a headless browser with no console errors | `DocsConventionsTest` (JUnit, part of `./mvnw verify`); Playwright site check | W1.S12 (conventions), W7.S6 (headless site check) |
 
 ## 8. Ownership of living documents
 
@@ -217,3 +218,4 @@ checks against any running instance. After cutover (W9) they run on a schedule a
 | [bugs-and-mitigations.md](bugs-and-mitigations.md) | A test or probe finds a defect, environment problem or risk |
 | [devlog.md](devlog.md) | Every slice |
 | This document | The strategy itself changes (new layer, new guardrail) |
+| Docs site (`docs/site/`) | Checked on every slice (Definition of Done). Its code changes only when a new kind of document or ID convention is added, in the same commit as the new document |

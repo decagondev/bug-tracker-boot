@@ -25,7 +25,17 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
    [bugs-and-mitigations.md](bugs-and-mitigations.md), even if you fixed it a minute later.
 7. Mark the slice **✅ Done**, update coverage cells in the parity matrix, and add a
    [devlog](devlog.md) entry (template at the top of the file).
-8. Commit everything together: `W<n>.S<n>: <imperative summary>`. No AI/assistant attribution or
+8. **Check the docs site** (see *Viewing the docs site* below):
+   - **Home:** slice and wave counters, unresolved-issue count and latest devlog entry are right.
+   - **Plan:** the slice shows its new status.
+   - **Devlog / Bugs:** the new entry renders with all its fields; IDs link correctly.
+   - **Quality:** coverage cells and deviations match the parity matrix.
+   - **Console:** no errors in the browser console.
+
+   Added a new kind of document or ID? Extend the site in the same commit. From W1.S12, the
+   `DocsConventionsTest` (GR-17) checks the markdown formats automatically, but still look at the
+   pages.
+9. Commit everything together: `W<n>.S<n>: <imperative summary>`. No AI/assistant attribution or
    co-author trailers (GR-10).
 
 ## Commit message convention

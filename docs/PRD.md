@@ -154,6 +154,12 @@ Module rules, enforced by ArchUnit tests from W2.S1:
 - [ ] Unit, contract and architecture tests pass; coverage did not drop (GR-06).
 - [ ] Slice status updated in this PRD; parity matrix coverage cells updated if they changed.
 - [ ] Devlog entry added; any bug, error or risk hit is logged in bugs-and-mitigations.
+- [ ] **Docs site checked:** served locally, the slice shows correctly on every page it affects (Plan
+      status, latest devlog entry, new or changed bug entries, Quality coverage cells), the home
+      counters moved as expected, and there are no console errors. Automated by GR-17 from W1.S12;
+      until then, checked by hand.
+- [ ] If the slice adds a new kind of document or a new ID convention, the docs site is extended to
+      render it in the same commit.
 - [ ] Commit message: `W<n>.S<n>: <imperative summary>`, with no AI/assistant attribution or co-author
       trailers (GR-10). Example: `W1.S1: Add Maven wrapper pinned to 3.9.9`.
 
@@ -321,8 +327,10 @@ Prove at every step that the app is still true to the original and feature compl
 - **US-22** As a *team member*, I want the switch to the new UI to happen without downtime or broken
   links, so that my work isn't interrupted. → W9.S1–W9.S5
 - **US-23** As a *developer*, I want a devlog, a bugs-and-mitigations log and a docs site updated with
-  every slice, so that the migration's decisions and lessons are easy to follow. → W0.S7 and the
-  Definition of Done for every slice
+  every slice, so that the migration's decisions and lessons are easy to follow. *AC:* every slice's
+  commit updates the living docs, and the docs site is checked as part of the Definition of Done;
+  from W1.S12 `DocsConventionsTest` (GR-17) fails the build if a doc breaks the formats the site
+  parses or references an ID that doesn't exist. → W0.S7, W0.S9, W1.S12, W7.S6
 
 ## 8. Waves and slices
 
@@ -343,6 +351,7 @@ the repository and living docs exist.
 | W0.S6 | Context path `/examples` and entry redirects (BUG-003, BUG-004) | E1 / US-01 | ✅ Done |
 | W0.S7 | Git repository, devlog, bugs and mitigations, PRD, docs site | E10 / US-23 | ✅ Done |
 | W0.S8 | Quality plan: behaviour inventory, quality strategy, parity matrix, deviation ledger, guardrails | E2 / US-26 | ✅ Done |
+| W0.S9 | Process: docs-site check in the Definition of Done and slice loop; guardrail GR-17 planned | E10 / US-23 | ✅ Done |
 
 ### Wave 1 — Safety net, parity harness and guardrails
 
@@ -364,7 +373,7 @@ recorded; smoke suite under 30 s; guardrails GR-01…GR-12 block merges in CI; t
 | W1.S9 | Golden scenarios: bug list, single bug, attachments (BHV-016…BHV-032) | E2 / US-05 | ⬜ Planned |
 | W1.S10 | Golden scenarios: bulk, administration, cross-cutting (BHV-033…BHV-048) | E2 / US-05 | ⬜ Planned |
 | W1.S11 | Golden-master HTTP snapshots recorded from the baseline; `-Dgolden.update` approval flow + ledger check (GR-04) | E2 / US-25, US-28 | ⬜ Planned |
-| W1.S12 | Build guardrails: JaCoCo ratchet, ArchUnit baseline, OWASP dependency-check (suppressions with expiry), gitleaks, commit-msg hook (GR-10), devlog check (GR-11) | E2 / US-27 | ⬜ Planned |
+| W1.S12 | Build guardrails: JaCoCo ratchet, ArchUnit baseline, OWASP dependency-check (suppressions with expiry), gitleaks, commit-msg hook (GR-10), devlog check (GR-11), `DocsConventionsTest` for the docs site's formats and cross-references (GR-17) | E2 / US-27, US-23 | ⬜ Planned |
 | W1.S13 | CI pipeline (GitHub Actions): guardrails → unit → smoke → golden + parity → publish reports and scorecard | E2 / US-27 | ⬜ Planned |
 | W1.S14 | Fix login error display (BUG-008, DEV-001): regression test first, ledger and goldens updated | E6 / US-15, US-29 | ⬜ Planned |
 
@@ -471,7 +480,7 @@ and end-to-end test harnesses.
 | W7.S3 | Typed API client generated from OpenAPI (`openapi-typescript`) + TanStack Query | E9 / US-20 | ⬜ Planned |
 | W7.S4 | App shell: React Router, layout, design tokens matching Bugzooky's look | E9 / US-21 | ⬜ Planned |
 | W7.S5 | Login page, session check, protected routes, CSRF header | E9 / US-15 | ⬜ Planned |
-| W7.S6 | Test harness: Vitest + React Testing Library + MSW; Playwright skeleton | E2 / US-21 | ⬜ Planned |
+| W7.S6 | Test harness: Vitest + React Testing Library + MSW; Playwright skeleton, including a headless check that every docs-site page loads without console errors (GR-17) | E2 / US-21, US-23 | ⬜ Planned |
 | W7.S7 | Frontend guardrails in CI: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget (GR-13) | E2 / US-27 | ⬜ Planned |
 
 ### Wave 8 — React feature parity
