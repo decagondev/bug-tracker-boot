@@ -51,6 +51,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-030 — No test noticed a service that forgot to save an edit
+
+- **Status:** Fixed
+- **Severity:** Medium (latent: harmless on the in-memory store, data loss on a database)
+- **Found:** 2026-12-10 in W2.S6, by mutation while writing the repository contract
+- **Symptom:** With `BugService`, `ComponentService` or `PersonService` changed to skip `save` for rows
+  that already have an id, all 82 service, golden, scenario and page tests still passed.
+- **Root cause:** The in-memory repositories hand out the stored object itself (as the legacy managers
+  did), so an edit changes the store before anyone saves it. Every test checked the stored data, which
+  can't tell a saved edit from an unsaved one here. A database adapter (Wave 5) keeps its own copy, and
+  the edit would be lost. A gap in the tests, not a defect in the app: no code skips a save today.
+- **Mitigation:** `*ServiceSavesTest` wraps each in-memory repository in a Mockito spy and checks that
+  every edited, added or registered row is handed to `save`, and deletes to `deleteById` after the saves.
+- **Verified by:** Six mutations (skipping saves of existing rows in each service's bulk save, single
+  save and registration) each fail at least one of the new tests; all passed the old suite.
+- **Regression test:** `BugServiceSavesTest`, `ComponentServiceSavesTest`, `PersonServiceSavesTest`
+  (`BUG030_…`)
+- **Parity:** none
+- **Follow-up:** none. The repository contract (W2.S6) is what the Wave 5 adapters must pass.
+
 ### BUG-029 — The plan's status filters didn't filter
 
 - **Status:** Fixed

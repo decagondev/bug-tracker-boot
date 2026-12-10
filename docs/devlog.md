@@ -46,6 +46,53 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — A contract every repository must pass
+
+- **Wave / slice:** W2.S6 — Unit tests for services; repository contract test suite
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **A repository contract suite.** `RepositoryContract` holds what every repository must do;
+    `DeletableRepositoryContract` adds deleting one row (components and people; bugs are never deleted).
+    Each port has its own contract on top: `ComponentRepositoryContract`, `PersonRepositoryContract`
+    (username lookup) and `BugRepositoryContract` (every field, empty fields, attachments in order).
+    The in-memory adapters' tests now just extend their contracts (56 tests, up from 6, plus a first
+    test for the bug repository), and the Wave 5 database adapters will extend the same ones.
+  - **Service tests that watch the calls.** `*ServiceSavesTest` checks that every change is handed to
+    the repository (BUG-030).
+  - The tests that only hold for the in-memory store stay in the in-memory tests: it hands out the
+    stored object, which BUG-023 (a rejected edit still shows) depends on until DEV-013.
+- **Why this way:**
+  - The contract holds only what the app relies on, taken from the legacy managers: ids start at 0 and
+    only go up (`idSequence++`), rows are kept in a `TreeMap` (so listings come in id order), and a
+    username matches with `equalsIgnoreCase`, first match in id order. The goldens depend on the ids:
+    every option value on the forms is one. A database adapter will have to reproduce them, or a
+    deviation will have to say why not.
+  - I didn't add a "person with no username" case: the admin and registration pages both require a
+    username, so the legacy crash it would cause can't happen.
+  - The existing service tests already covered the edge cases I'd planned to add (unknown ids, bad
+    attachment positions, a null confirmation, both registration problems at once). The real gap was
+    one level down: checking stored data can't prove a save happened (BUG-030).
+- **Learned:** My mutation runner wrote files back with Windows line endings, which showed as changes
+  to two untouched files. The diff was line endings only; I restored them from git and fixed the
+  runner to write bytes.
+- **Bugs:** BUG-030 (no test noticed a missing save; fixed).
+- **Verified by:**
+  - `./mvnw clean verify`: 425 tests (up from 369), 0 failures, 4 skipped as before; GR-06 96.02 %;
+    GR-03 html 47. The repository suite passed three more runs in a row (it includes a concurrency test).
+  - Eight mutations of the store and adapters, each caught by the contract test aimed at it: a
+    case-sensitive username, the last username match winning, ids from 1, a reset that keeps the
+    sequence, deleted ids reused, a live listing, updates using up ids, and an unsynchronised save
+    (caught by the concurrency test).
+  - Six mutations that skip a save: all six passed the 82 service, golden, scenario and page tests
+    before this slice, and each fails a `BUG030_` test now.
+- **Docs site:** Home: 32/94 slices, 16 unresolved, this entry on top. Plan: W2.S6 Done; the filters
+  show Done 32, Planned 62, All 94. Bugs: BUG-030 listed. Quality: the new "L1 Repository contract"
+  layer. No console errors. dist rebuilt; deployed and the live check passed.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W2.S7 — mutation testing with PIT on the domain and application code, with a 70 % gate at
+  the end of the wave (GR-07).
+
 ### 2026-12-10 — The type converters use the services; the managers are JSP-only
 
 - **Wave / slice:** W2.S5 — Stripes type converters and formatters delegate to services; legacy managers shrink to read-only JSP helpers

@@ -27,7 +27,8 @@ build all of this: [PRD.md](PRD.md) (Wave 1 and the quality slices in later wave
 | Layer | What it proves | Tooling | Runs | Budget |
 |---|---|---|---|---|
 | **L0 Static guardrails** | Code compiles, module rules hold, no secrets, no vulnerable dependencies, commit rules | `javac`, ArchUnit, secrets scan (gitleaks in CI), OSV dependency check, commit-msg hook | Every commit (hooks) and CI | < 2 min |
-| **L1 Unit** | Services, validators, converters, formatters behave | JUnit 5, AssertJ | Every build | < 20 s |
+| **L1 Unit** | Services, validators, converters, formatters behave; every change reaches the repository (checked on the calls, since the in-memory store hides a missing save: BUG-030) | JUnit 5, AssertJ, Mockito spies | Every build | < 20 s |
+| **L1 Repository contract** | Every repository adapter does what the app relies on: ids from 0 in save order and never reused, updates in place, listings in id order as snapshots, delete and reset, username lookup ignoring case, every field kept, safe under concurrent saves. One suite per port (`*RepositoryContract`); each adapter's test extends it, so the Wave 5 database adapters must pass the same tests (W2.S6) | JUnit 5, AssertJ | Every build | < 5 s |
 | **L2 Smoke** | The app starts and the critical path works end to end | `@Tag("smoke")` tests + `scripts/smoke.(ps1\|sh)` against any `BASE_URL` | First CI stage, after every slice locally, after every deploy | < 30 s |
 | **L3 Golden master (HTTP)** | Page-level responses match the recorded baseline (status, redirect, headers, normalized content) | JUnit + jsoup + golden JSON files | Every build (Waves 1–4) | < 60 s |
 | **L4 Parity harness** | Behaviour-level parity per `BHV-nnn`, implementation-neutral, across drivers | Scenario catalogue + drivers + scorecard | Every build (active drivers); all drivers at wave gates | < 3 min |

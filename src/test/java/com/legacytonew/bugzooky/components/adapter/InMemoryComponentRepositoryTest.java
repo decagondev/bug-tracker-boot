@@ -2,31 +2,28 @@ package com.legacytonew.bugzooky.components.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.legacytonew.bugzooky.components.application.port.ComponentRepository;
+import com.legacytonew.bugzooky.components.application.port.ComponentRepositoryContract;
 import com.legacytonew.bugzooky.components.domain.Component;
 import org.junit.jupiter.api.Test;
 
-class InMemoryComponentRepositoryTest {
+class InMemoryComponentRepositoryTest extends ComponentRepositoryContract {
 
-    private final InMemoryComponentRepository components = new InMemoryComponentRepository();
+    @Override
+    protected ComponentRepository newRepository() {
+        return new InMemoryComponentRepository();
+    }
 
     @Test
-    void savesRenamesAndDeletes() {
-        Component zero = components.save(new Component("Component 0"));
-        Component one = components.save(new Component("Component 1"));
-        one.setName("Renamed");
-        components.save(one);
-        components.deleteById(zero.getId());
-        components.deleteById(42);
+    void returnsTheStoredObjectItself() {
+        Component saved = repository.save(new Component("A"));
 
-        assertThat(components.findAll()).extracting(Component::getName).containsExactly("Renamed");
-        assertThat(components.findById(0)).isEmpty();
-        assertThat(zero.getName()).as("bugs still pointing at it keep its name (BHV-040)").isEqualTo("Component 0");
-        assertThat(components.save(new Component("next")).getId()).isEqualTo(2);
+        assertThat(repository.findById(saved.getId())).containsSame(saved);
     }
 
     @Test
     void equalityIsByIdOnceSaved() {
-        Component saved = components.save(new Component("A"));
+        Component saved = repository.save(new Component("A"));
         Component sameId = new Component();
         sameId.setId(saved.getId());
 
