@@ -7,12 +7,15 @@ Stripes/JSP to a **Spring Boot REST API** and a **React (Vite)** front end, one 
 
 ## Run it
 
-Requires a JDK (17+). Maven 3.9 for now; a Maven wrapper is planned (W1.S1).
+Requires only a JDK (17+). The Maven wrapper downloads Maven 3.9.9 on first use and checks its
+SHA-256, so no Maven install is needed.
 
 ```powershell
-mvn package -DskipTests
+.\mvnw package -DskipTests
 java -jar target\bugzooky-boot.war
 ```
+
+On macOS/Linux use `./mvnw`.
 
 Open <http://localhost:8080/examples/> and log in as `scooby` / `scooby`.
 

@@ -60,5 +60,8 @@ Then open <http://localhost:8000/site/>. Any static host that serves the `docs/`
 .\mvnw package -DskipTests; java -jar target\bugzooky-boot.war
 ```
 
-Open <http://localhost:8080/examples/> and log in as `scooby` / `scooby` (seed data). Until the Maven
-wrapper lands in W1.S1, use `..\tools\apache-maven-3.9.9\bin\mvn` instead of `.\mvnw`.
+Open <http://localhost:8080/examples/> and log in as `scooby` / `scooby` (seed data). Only a JDK is
+needed: `mvnw` downloads the pinned Maven 3.9.9 (SHA-256 verified) on first use.
+
+**Line endings** are fixed by `.gitattributes`: LF everywhere, CRLF only for `*.cmd`, `*.bat` and
+`*.ps1`. Don't fight it with `core.autocrlf`; the attributes take precedence.

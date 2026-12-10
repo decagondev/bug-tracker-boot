@@ -213,9 +213,27 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Environment
 
+### ENV-002 — JDK 25 prints "restricted method" warnings on every Maven run
+
+- **Status:** Deferred
+- **Severity:** Low
+- **Found:** 2026-12-10 in W1.S1
+- **Symptom:** Every `mvnw` run starts with four `WARNING: A restricted method in java.lang.System has
+  been called … JansiLoader …` lines. Builds succeed. In PowerShell, these stderr lines plus a
+  truncated pipe (`| Select-Object -First 2`) made a successful run look like exit code 255.
+- **Root cause:** Maven 3.9.9 bundles Jansi, which loads a native library. JDK 24+ warns about native
+  access unless it's explicitly enabled.
+- **Mitigation:** None. Adding `--enable-native-access=ALL-UNNAMED` to `.mvn/jvm.config` would silence
+  it, but we haven't confirmed that the flag is accepted by every JDK the CI matrix will use (17/21).
+- **Verified by:** `.\mvnw.cmd -v` in PowerShell without the pipe → `exit=0`.
+- **Regression test:** n/a (tooling)
+- **Parity:** none
+- **Follow-up:** W1.S13 (CI): choose the JDK matrix, then add `jvm.config` if every JDK in it accepts
+  the flag.
+
 ### ENV-001 — Maven not installed on the development machine
 
-- **Status:** Mitigated
+- **Status:** Fixed
 - **Severity:** Blocker
 - **Found:** 2026-12-10 in W0.S1
 - **Symptom:** `mvn: command not found`; no Maven found in IntelliJ, scoop or chocolatey folders.
@@ -224,7 +242,14 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   checksum, unpacked to `legacytonew/tools/` (outside the repo). Workaround only: the build depends on
   a path outside the repository.
 - **Verified by:** `mvn -v` → Apache Maven 3.9.9; project builds.
-- **Follow-up:** W1.S1 adds the Maven wrapper (`mvnw`), pinned to 3.9.9.
+- **Fix (W1.S1):** Maven wrapper 3.3.2 (`only-script`: no binary jar in the repo) pinned to Maven 3.9.9,
+  with `distributionSha256Sum` taken from the checksum-verified zip. Maven Central's SHA-512 matches the
+  Apache archive's, so it's the same artifact. The build no longer touches `legacytonew/tools/`.
+- **Fix verified by:** `./mvnw -q clean package` (Git Bash) and `.\mvnw.cmd -v` (PowerShell) → Maven
+  3.9.9 from `~/.m2/wrapper`, exit 0; the app runs and smoke checks match previous behaviour. A copy of
+  the wrapper with a wrong checksum and an empty Maven home refused to run ("Failed to validate Maven
+  distribution SHA-256", exit 1).
+- **Follow-up:** `legacytonew/tools/` can be deleted. It's outside the repository and no longer used.
 
 ## Legacy risks
 

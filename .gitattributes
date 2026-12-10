@@ -1,0 +1,22 @@
+# Line endings: LF everywhere in the repository and working tree (stable diffs, golden files and
+# checksums across Windows, macOS, Linux and CI), except Windows-only scripts, which need CRLF.
+* text=auto eol=lf
+
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+# Unix scripts must stay LF, or they fail with "bad interpreter" on Linux/macOS CI.
+mvnw   text eol=lf
+*.sh   text eol=lf
+
+# Binary files: never convert or diff as text.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.jar  binary
+*.war  binary
+*.zip  binary
+*.pdf  binary

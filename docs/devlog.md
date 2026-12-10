@@ -44,6 +44,43 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Maven wrapper and line-ending rules
+
+- **Wave / slice:** W1.S1 — Maven wrapper pinned to 3.9.9; `.gitattributes`; no dependency on `tools/`
+- **Status:** Done
+- **Commit:** this commit
+- **What:** Added the Maven wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`),
+  pinned to Maven 3.9.9 with a `distributionSha256Sum`. Added `.gitattributes`: LF everywhere, CRLF for
+  Windows scripts, binary for images and archives. `mvnw` has its executable bit set in git. Docs now
+  say `.\mvnw` / `./mvnw` instead of pointing at the hand-downloaded Maven.
+- **Why this way:**
+  - **`only-script` wrapper.** It commits no `maven-wrapper.jar`, so there's no opaque binary in the
+    repo for a secret or vulnerability scanner to flag.
+  - **Pinned SHA-256.** A wrapper that downloads whatever the URL serves is a supply-chain risk. The
+    checksum came from the zip already verified against Apache's SHA-512. Maven Central's SHA-512 is
+    identical, so it's the same artifact.
+  - **Line endings fixed in the repo, not per machine.** Golden files, checksums and the `mvnw`
+    shebang all break if Git rewrites line endings differently on Windows and CI.
+- **Learned:**
+  - The index was already pure LF (`core.autocrlf=true` had normalized every commit), so
+    renormalizing changed nothing. The attributes now make that explicit, and the CRLF warnings on
+    every commit are gone. Legacy files copied from the Windows checkout still have CRLF *in this
+    working tree*; fresh clones get LF.
+  - `mvnw` (Git Bash) and `mvnw.cmd` (PowerShell) hash the distribution URL differently, so each keeps
+    its own copy of Maven under `~/.m2/wrapper/dists`. It's harmless, just a second download.
+  - In PowerShell, a native command's stderr warnings plus a truncated pipe can look like a failure
+    (exit 255). Check `$LASTEXITCODE` without the pipe before believing it (ENV-002).
+- **Bugs:** ENV-001 fixed; ENV-002 logged (deferred to W1.S13)
+- **Verified by:**
+  - `./mvnw -q clean package` → exit 0, same war (34 source files in `WEB-INF/src`).
+  - `.\mvnw.cmd -v` in PowerShell → Maven 3.9.9, exit 0.
+  - Tamper test: a wrong checksum with an empty Maven home → "Failed to validate Maven distribution
+    SHA-256", exit 1.
+  - The app started from the wrapper-built war, and smoke checks S1–S4, S8 and S10 behaved exactly as
+    before, including the legacy defects BHV-005 (no login error, BUG-008) and BHV-031 (500 on a
+    missing attachment). That's correct for a build-tooling slice.
+- **Next:** W1.S2 — tag `baseline/wave-0` and the baseline runner script.
+
 ### 2026-12-10 — Quality plan: golden sets, parity harness, guardrails
 
 - **Wave / slice:** W0.S8 — Quality plan (behaviour inventory, strategy, parity matrix, guardrails)

@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Wave 0 done; Wave 1 (safety net, parity harness, guardrails) next |
+| **Status** | Wave 0 done; Wave 1 (safety net, parity harness, guardrails) in progress: W1.S1 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -353,7 +353,7 @@ recorded; smoke suite under 30 s; guardrails GR-01…GR-12 block merges in CI; t
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
-| W1.S1 | Maven wrapper pinned to 3.9.9; `.gitattributes` for line endings; remove dependency on `tools/` (ENV-001) | E1 / US-02 | ⬜ Planned |
+| W1.S1 | Maven wrapper pinned to 3.9.9; `.gitattributes` for line endings; remove dependency on `tools/` (ENV-001) | E1 / US-02 | ✅ Done |
 | W1.S2 | Tag `baseline/wave-0`; `scripts/baseline` builds and runs the baseline jar on port 18080 | E2 / US-25 | ⬜ Planned |
 | W1.S3 | Test foundation: `@SpringBootTest(RANDOM_PORT)`, cookie-keeping client, Stripes form helper (`_sourcePage`/`__fp`), jsoup; test-only state reset hook (GR-12) | E2 / US-05 | ⬜ Planned |
 | W1.S4 | Golden seed dataset, attachment fixtures, normalizer (session IDs, encrypted fields, dates) | E2 / US-25 | ⬜ Planned |
