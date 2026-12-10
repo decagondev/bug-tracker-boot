@@ -43,6 +43,8 @@ public final class BugForm {
 
     public BugForm dueDate(String value) { return with(Field.DUE_DATE, value); }
 
+    public BugForm priority(String value) { return with(Field.PRIORITY, value); }
+
     /** Empty for a new bug. */
     public Optional<Integer> bugId() {
         return Optional.ofNullable(bugId);

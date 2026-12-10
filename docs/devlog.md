@@ -46,6 +46,46 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Golden scenarios for the bug list, bug form and attachments
+
+- **Wave / slice:** W1.S9 — Golden scenarios: bug list, single bug, attachments (BHV-016…BHV-032)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`BugScenarios`** (30) and **`AttachmentScenarios`** (6 + 5 round trips): the seeded list, bulk
+    edit with nothing selected, add-form choices and defaults, the edit form, unknown ids, required
+    fields, every percent and date case one by one, Save and Return, Save and Add Another, rejected
+    saves, attachments listed and downloaded byte for byte, bad indexes and anonymous downloads.
+  - **Ports grew:** `openNew`, `choices`, `formShown`, `saveAndAddAnother`, `bulkEdit`; `Download`
+    reports the page shown instead of a file, and a cut connection.
+  - **Two legacy defects found and asserted as-is:** BUG-022 (no default status) and BUG-023 (a
+    rejected save still changes the bug), with deviations DEV-014 (W3.S5) and DEV-013 (W3.S6) proposed.
+  - The HTML parity score is 31/31 scorable behaviours; 18 remain for W1.S10.
+- **Why this way:**
+  - One scenario per input value rather than one per behaviour, so a future driver that differs on a
+    single value (say `1.5`) fails exactly that scenario.
+  - Dates go in as ISO, the one format Stripes reads in every locale; what comes back is still the
+    legacy medium style.
+  - The attachment preview is reported as stored (newline kept), matching every other driver text.
+- **Learned:**
+  - **Three matrix rows were wrong.** BHV-020: status doesn't default to New. BHV-029: a rejected save
+    isn't harmless; whatever converted is already in the shared in-memory store. BHV-024: `1.5` shows
+    as `1%`, not 1.5 %. All corrected.
+  - **Dates follow the server locale on input too** (BUG-019): with en-GB, `Dec 31, 2026` is refused.
+  - On `baseline/wave-0` a bad download index drops the connection instead of returning 500; HEAD
+    returns 500. Probably the missing JavaMail (BUG-021) breaking the error handler.
+- **Bugs:** BUG-022, BUG-023 (new, open, legacy); RISK-005 updated
+- **Verified by:** `./mvnw test`: 167 tests, 0 failures (1 skipped: `RemoteSmokeTest`). Scenarios 56/56 on HEAD; the 36 new ones 34/36 on
+  `baseline/wave-0` (restarted per scenario), the two BHV-031 downloads differing as above. Mutations:
+  priority default High, Save and Add Another redirecting to the list, and a reworded range message
+  fail exactly the 7 scenarios that pin them.
+- **Docs site:** Home: 21/94 slices, Wave 1 9/14, 31/49 behaviours under golden test, 14 unresolved,
+  this entry on top; Plan: W1.S9 Done; Bugs: BUG-022 and BUG-023 Open; Quality: HTML ✅ for
+  BHV-016…032 (BHV-018 ➖), DEV-013/014 in the ledger, §4.2.2; no console errors. dist rebuilt.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W1.S10 — golden scenarios for bulk edit, administration and cross-cutting behaviours
+  (BHV-033…BHV-048).
+
 ### 2026-12-10 — Golden scenarios for identity and access
 
 - **Wave / slice:** W1.S8 — Golden scenarios: identity and access (BHV-001…BHV-015), incl. BUG-008/BUG-009 asserted as-is

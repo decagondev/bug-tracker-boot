@@ -2,8 +2,10 @@ package com.legacytonew.bugzooky.parity.scenario;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Map;
 import java.util.function.Predicate;
 
+import com.legacytonew.bugzooky.parity.driver.BugForm;
 import com.legacytonew.bugzooky.parity.driver.BugRow;
 import com.legacytonew.bugzooky.parity.driver.Field;
 import com.legacytonew.bugzooky.parity.driver.FieldError;
@@ -92,6 +94,22 @@ public final class Expectations {
                     .returns(bug.status(), BugRow::status)
                     .returns(seed.ownerOf(bug).username(), BugRow::owner);
         });
+    }
+
+    /** The bug form (as read by the driver) shows exactly these field values; others aren't checked. */
+    public static Expectation<BugForm> formShows(Map<Field, String> expected) {
+        return new Expectation<>("form shows " + expected, (form, c) -> {
+            Map<Field, String> shown = new java.util.EnumMap<>(Field.class);
+            expected.keySet().forEach(f -> shown.put(f, form.value(f).orElse(null)));
+            assertThat(shown).as("form fields").isEqualTo(expected);
+        });
+    }
+
+    /** Bug {@code bugId}'s row on the list, checked with {@code check}. */
+    public static Expectation<Object> listRow(int bugId, String description, java.util.function.Consumer<BugRow> check) {
+        return new Expectation<>("on the list, bug " + bugId + " " + description, (o, c) -> check.accept(
+                c.bugs().list().stream().filter(r -> r.id() == bugId).findFirst()
+                        .orElseThrow(() -> new AssertionError("bug " + bugId + " is not on the list"))));
     }
 
     /** Any other check, with the description the scorecard shows. */

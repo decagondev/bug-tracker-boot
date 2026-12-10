@@ -1,0 +1,105 @@
+package com.legacytonew.bugzooky.parity.scenarios;
+
+import static com.legacytonew.bugzooky.parity.scenario.Givens.goldenSeed;
+import static com.legacytonew.bugzooky.parity.scenario.Givens.loggedInAs;
+import static com.legacytonew.bugzooky.parity.scenario.Scenario.scenario;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.legacytonew.bugzooky.parity.driver.AttachmentInfo;
+import com.legacytonew.bugzooky.parity.driver.Download;
+import com.legacytonew.bugzooky.parity.driver.Screen;
+import com.legacytonew.bugzooky.parity.oracle.AttachmentFixture;
+import com.legacytonew.bugzooky.parity.scenario.Expectation;
+import com.legacytonew.bugzooky.parity.scenario.Scenario;
+import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
+
+/**
+ * Attachments, BHV-028 and BHV-030…BHV-032 (W1.S9), with the W1.S4 fixtures. The non-Latin-1 name
+ * (BHV-050, BUG-017) belongs to W1.S10.
+ */
+public final class AttachmentScenarios implements ScenarioCatalog {
+
+    private static final List<AttachmentFixture> ROUND_TRIP = List.of(AttachmentFixture.HELLO_TEXT,
+            AttachmentFixture.EMPTY_TEXT, AttachmentFixture.LATIN1_NAME, AttachmentFixture.PNG_IMAGE,
+            AttachmentFixture.LARGE_BINARY);
+
+    @Override
+    public List<Scenario<?>> scenarios() {
+        List<Scenario<?>> scenarios = new ArrayList<>();
+        scenarios.add(scenario("BHV-028", "A file saved with the form is listed on the bug")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> {
+                    AttachmentFixture f = AttachmentFixture.HELLO_TEXT;
+                    assertThat(c.attachments().attach(1, f.fileName(), f.contentType(), f.bytes()).screen())
+                            .as("after saving").isEqualTo(Screen.BUG_LIST);
+                    return c.attachments().attachments(1);
+                })
+                .then(new Expectation<List<AttachmentInfo>>("lists hello.txt, 17 bytes, with its preview", (list, c) ->
+                        assertThat(list).containsExactly(new AttachmentInfo("hello.txt", 17, "hello attachment\n")))));
+        for (AttachmentFixture f : ROUND_TRIP) {
+            scenarios.add(roundTrip(f));
+        }
+        scenarios.add(scenario("BHV-030", "A second file is added after the first, not instead of it")
+                .alsoCovers("BHV-028")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> {
+                    for (AttachmentFixture f : List.of(AttachmentFixture.HELLO_TEXT, AttachmentFixture.PNG_IMAGE)) {
+                        c.attachments().attach(1, f.fileName(), f.contentType(), f.bytes());
+                    }
+                    return c.attachments().download(1, 1);
+                })
+                .then(new Expectation<Download>("index 1 is the PNG", (d, c) ->
+                        assertThat(d.fileName()).hasValue("pixel.png"))));
+        scenarios.add(scenario("BHV-031", "Downloading from a bug with no attachments is a server error")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> c.attachments().download(0, 0))
+                .then(serverError()));
+        scenarios.add(scenario("BHV-031", "Downloading past the last attachment is a server error")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> {
+                    AttachmentFixture f = AttachmentFixture.HELLO_TEXT;
+                    c.attachments().attach(1, f.fileName(), f.contentType(), f.bytes());
+                    return c.attachments().download(1, 5);
+                })
+                .then(serverError()));
+        scenarios.add(scenario("BHV-032", "Downloading without logging in goes to login")
+                .given(goldenSeed())
+                .when(c -> c.attachments().download(0, 0))
+                .then(new Expectation<Download>("shows the login screen, no file", (d, c) -> {
+                    assertThat(d.page()).as("page shown").hasValue(Screen.LOGIN);
+                    assertThat(d.bytes()).as("bytes").isEmpty();
+                })));
+        return scenarios;
+    }
+
+    /** BHV-030: listed with name, size and preview; downloaded byte for byte with type and name. */
+    private static Scenario<?> roundTrip(AttachmentFixture f) {
+        byte[] bytes = f.bytes();
+        String preview = f.contentType().startsWith("text")
+                ? new String(bytes, 0, Math.min(30, bytes.length), StandardCharsets.UTF_8)
+                : "[Binary File]";
+        return scenario("BHV-030", "Attachment " + f.fileName() + " round-trips")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> {
+                    c.attachments().attach(1, f.fileName(), f.contentType(), bytes);
+                    return new Uploaded(c.attachments().attachments(1), c.attachments().download(1, 0));
+                })
+                .then(new Expectation<Uploaded>("listed as \"" + f.fileName() + " (" + bytes.length + " bytes)\" with its preview",
+                        (u, c) -> assertThat(u.listed()).containsExactly(new AttachmentInfo(f.fileName(), bytes.length, preview))))
+                .and(new Expectation<Uploaded>("downloads the same bytes as " + f.contentType() + ";charset=UTF-8 named "
+                        + f.fileName(), (u, c) -> assertThat(u.download()).isEqualTo(new Download(200, bytes,
+                        f.contentType() + ";charset=UTF-8", Optional.of(f.fileName())))));
+    }
+
+    /** BHV-031: the legacy app answers HTTP 500 (DEV-002 changes it to 404 in W3.S7). */
+    private static Expectation<Download> serverError() {
+        return new Expectation<>("HTTP 500", (d, c) -> assertThat(d.status()).as("status").isEqualTo(500));
+    }
+
+    private record Uploaded(List<AttachmentInfo> listed, Download download) { }
+}

@@ -11,6 +11,18 @@ public interface BugDriver extends ParityDriver {
     /** Goes to a bug's edit form like a user following a link, and reports where they end up. */
     Outcome visit(int bugId);
 
+    /** The add form (no bug yet), with every field as the user first sees it. */
+    BugForm openNew();
+
+    /** The choices the add form offers for a field (component, owner, priority, status), in order. */
+    List<String> choices(Field field);
+
+    /** The bug form the user is looking at now, e.g. re-displayed after a rejected save. */
+    BugForm formShown();
+
+    /** Selects these bugs on the list (none is allowed) and starts a bulk edit. */
+    Outcome bulkEdit(List<Integer> bugIds);
+
     /** The edit form for a bug, with every field as the user sees it. */
     BugForm open(int bugId);
 
@@ -19,4 +31,7 @@ public interface BugDriver extends ParityDriver {
      * values the page showed, as when a user changes one field.
      */
     Outcome save(BugForm form);
+
+    /** Submits the form with "Save and Add Another". */
+    Outcome saveAndAddAnother(BugForm form);
 }

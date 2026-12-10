@@ -1,0 +1,218 @@
+package com.legacytonew.bugzooky.parity.scenarios;
+
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.fieldErrorsExactly;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.formShows;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.landedOn;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.listRow;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.message;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.noFieldErrors;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.showsBug;
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.that;
+import static com.legacytonew.bugzooky.parity.scenario.Givens.goldenSeed;
+import static com.legacytonew.bugzooky.parity.scenario.Givens.loggedInAs;
+import static com.legacytonew.bugzooky.parity.scenario.Scenario.scenario;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import com.legacytonew.bugzooky.parity.driver.BugForm;
+import com.legacytonew.bugzooky.parity.driver.BugRow;
+import com.legacytonew.bugzooky.parity.driver.Field;
+import com.legacytonew.bugzooky.parity.driver.FieldError;
+import com.legacytonew.bugzooky.parity.driver.Outcome;
+import com.legacytonew.bugzooky.parity.driver.Screen;
+import com.legacytonew.bugzooky.parity.oracle.GoldenSeed;
+import com.legacytonew.bugzooky.parity.scenario.Expectation;
+import com.legacytonew.bugzooky.parity.scenario.Scenario;
+import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
+
+/**
+ * The bug list and the single-bug form, BHV-016…BHV-029 (W1.S9). Messages and formats are the legacy
+ * app's exact output, captured from {@code baseline/wave-0} on 2026-12-10.
+ *
+ * <p>Dates: the legacy app reads and shows dates in the server JVM's locale (BUG-019); the build pins
+ * it to en-GB. Input uses ISO ({@code 2026-12-31}), which Stripes accepts in any locale; the form shows
+ * it back in the medium style ({@code 31 Dec 2026}).
+ */
+public final class BugScenarios implements ScenarioCatalog {
+
+    private static final String PERCENT_RANGE = "Percent Complete must be a number between 0 and 100";
+
+    @Override
+    public List<Scenario<?>> scenarios() {
+        return List.of(
+                scenario("BHV-016", "The list shows the golden seed's bugs, ordered by id")
+                        .alsoCovers("BHV-017")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().list())
+                        .then(seedRows()),
+
+                scenario("BHV-019", "Bulk Edit with nothing selected stays on the list with an error")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().bulkEdit(List.of()))
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(noFieldErrors())
+                        .and(message("You must select at least one bug to edit.")),
+
+                scenario("BHV-020", "The add form offers owners by username and components by id")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> Map.of(
+                                Field.OWNER, c.bugs().choices(Field.OWNER),
+                                Field.COMPONENT, c.bugs().choices(Field.COMPONENT),
+                                Field.PRIORITY, c.bugs().choices(Field.PRIORITY),
+                                Field.STATUS, c.bugs().choices(Field.STATUS)))
+                        .then(new Expectation<Map<Field, List<String>>>("choices in legacy order", (choices, c) ->
+                                assertThat(choices).containsExactlyInAnyOrderEntriesOf(Map.of(
+                                        Field.OWNER, List.of("daphne", "fred", "scooby", "scrappy", "shaggy", "velma"),
+                                        Field.COMPONENT, List.of("Component 0", "Component 1", "Component 2", "Component 3", "Component 4"),
+                                        Field.PRIORITY, List.of("Blocker", "Critical", "High", "Medium", "Low", "Trivial"),
+                                        Field.STATUS, List.of("New", "Assigned", "Resolved", "Closed"))))),
+
+                scenario("BHV-020", "The add form defaults priority to Medium and selects no status")
+                        .knownLegacyDefect("BUG-022")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().openNew())
+                        .then(formShows(Map.of(Field.SHORT_DESCRIPTION, "", Field.LONG_DESCRIPTION, "",
+                                Field.PRIORITY, "Medium", Field.STATUS, "", Field.DUE_DATE, "", Field.PERCENT_COMPLETE, ""))),
+
+                scenario("BHV-020", "A bug saved from the add form as it comes has no status")
+                        .knownLegacyDefect("BUG-022")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().save(BugForm.create().shortDescription("Status check").longDescription("Left as offered")))
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(listRow(5, "has no status", row -> assertThat(row.status()).isEmpty())),
+
+                scenario("BHV-021", "The edit form shows every field of the bug")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().open(1))
+                        .then(formShows(Map.of(Field.SHORT_DESCRIPTION, "Another bug!  Oh no!.",
+                                Field.LONG_DESCRIPTION, "How terrible - I found another bug.",
+                                Field.COMPONENT, "Component 2", Field.OWNER, "velma", Field.PRIORITY, "Blocker",
+                                Field.STATUS, "Assigned", Field.DUE_DATE, "", Field.PERCENT_COMPLETE, ""))),
+
+                scenario("BHV-021", "A saved due date and percent come back formatted")
+                        .alsoCovers("BHV-024", "BHV-025")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.bugs().save(BugForm.edit(3).dueDate("2026-12-31").percentComplete("50"));
+                            return c.bugs().open(3);
+                        })
+                        .then(formShows(Map.of(Field.DUE_DATE, "31 Dec 2026", Field.PERCENT_COMPLETE, "50%"))),
+
+                scenario("BHV-022", "An unknown bug id shows an empty add form, no error")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().visit(999))
+                        .then(landedOn(Screen.BUG_FORM))
+                        .and(noFieldErrors())
+                        .and(that("shows no bug", (Outcome o) -> o.bugId().isEmpty())),
+
+                scenario("BHV-023", "Short and long description are required")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().save(BugForm.edit(1).shortDescription("").longDescription("")))
+                        .then(landedOn(Screen.BUG_FORM))
+                        .and(fieldErrorsExactly(
+                                new FieldError(Field.LONG_DESCRIPTION, "Long Description is a required field"),
+                                new FieldError(Field.SHORT_DESCRIPTION, "Short Description is a required field"))),
+
+                percentShownAs("50%", "50%"),
+                percentShownAs("50", "50%"),
+                percentShownAs("1.5", "1%"),
+                percentShownAs("0", "0%"),
+                percentShownAs("100%", "100%"),
+                percentRejected("150%", PERCENT_RANGE),
+                percentRejected("150", PERCENT_RANGE),
+                percentRejected("-5%", PERCENT_RANGE),
+                percentRejected("abc", "The value (abc) entered in field Percent Complete must be a valid number"),
+
+                dateRejected("garbage"),
+                dateRejected("Feb 30, 2026"),
+                dateRejected("12/31/2026"),
+
+                scenario("BHV-026", "Save and Return on a new bug gives it the next id, opened today")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().save(BugForm.create().shortDescription("Brand new").longDescription("Made by a scenario")))
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(listRow(5, "is the new bug, opened today", row -> assertThat(row)
+                                .returns("Brand new", BugRow::shortDescription)
+                                .returns(LocalDate.now(), BugRow::openedOn))),
+
+                scenario("BHV-027", "Save and Add Another on an edit reopens the same bug")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().saveAndAddAnother(BugForm.edit(4).shortDescription("Edited, then again")))
+                        .then(landedOn(Screen.BUG_FORM))
+                        .and(showsBug(4))
+                        .and(listRow(4, "is saved", row -> assertThat(row.shortDescription()).isEqualTo("Edited, then again"))),
+
+                scenario("BHV-027", "Save and Add Another on a new bug opens that new bug, not a blank form")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().saveAndAddAnother(BugForm.create().shortDescription("One more").longDescription("Again")))
+                        .then(landedOn(Screen.BUG_FORM))
+                        .and(showsBug(5)),
+
+                scenario("BHV-029", "A rejected save shows the form again with what was typed")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.bugs().save(BugForm.edit(1).shortDescription("Typed but rejected").percentComplete("abc").dueDate("garbage"));
+                            return c.bugs().formShown();
+                        })
+                        .then(formShows(Map.of(Field.SHORT_DESCRIPTION, "Typed but rejected",
+                                Field.PERCENT_COMPLETE, "abc", Field.DUE_DATE, "garbage", Field.PRIORITY, "Blocker"))),
+
+                scenario("BHV-029", "A rejected save still changes the bug")
+                        .knownLegacyDefect("BUG-023")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().save(BugForm.edit(1).shortDescription("Changed by a rejected save")
+                                .priority("Low").percentComplete("150%")))
+                        .then(landedOn(Screen.BUG_FORM))
+                        .and(fieldErrorsExactly(new FieldError(Field.PERCENT_COMPLETE, PERCENT_RANGE)))
+                        .and(listRow(1, "has the rejected values", row -> assertThat(row)
+                                .returns("Changed by a rejected save", BugRow::shortDescription)
+                                .returns("Low", BugRow::priority))));
+    }
+
+    /** BHV-024: a percent that is accepted, and how the form shows it afterwards. */
+    private static Scenario<?> percentShownAs(String typed, String shown) {
+        return scenario("BHV-024", "Percent complete \"" + typed + "\" is saved and shown as \"" + shown + "\"")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> {
+                    Outcome saved = c.bugs().save(BugForm.edit(2).percentComplete(typed));
+                    assertThat(saved.screen()).as("after saving").isEqualTo(Screen.BUG_LIST);
+                    return c.bugs().open(2);
+                })
+                .then(formShows(Map.of(Field.PERCENT_COMPLETE, shown)));
+    }
+
+    /** BHV-024: a percent that is refused, with the exact message on the field. */
+    private static Scenario<?> percentRejected(String typed, String message) {
+        return scenario("BHV-024", "Percent complete \"" + typed + "\" is refused")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> c.bugs().save(BugForm.edit(2).percentComplete(typed)))
+                .then(landedOn(Screen.BUG_FORM))
+                .and(fieldErrorsExactly(new FieldError(Field.PERCENT_COMPLETE, message)));
+    }
+
+    /** BHV-025: a due date the converter can't read. */
+    private static Scenario<?> dateRejected(String typed) {
+        return scenario("BHV-025", "Due date \"" + typed + "\" is refused")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> c.bugs().save(BugForm.edit(3).dueDate(typed)))
+                .then(landedOn(Screen.BUG_FORM))
+                .and(fieldErrorsExactly(new FieldError(Field.DUE_DATE,
+                        "The value (" + typed + ") entered in field Due Date must be a valid date")));
+    }
+
+    /** BHV-016/017: the list is the seed's bugs in id order, every column as stored, opened today. */
+    private static Expectation<List<BugRow>> seedRows() {
+        return new Expectation<>("the seed's 5 bugs in id order", (rows, c) -> {
+            GoldenSeed seed = c.seed();
+            List<BugRow> expected = seed.bugs().stream()
+                    .map(b -> new BugRow(b.id(), LocalDate.now(), b.shortDescription(), seed.componentOf(b).name(),
+                            b.priority(), b.status(), seed.ownerOf(b).username()))
+                    .collect(Collectors.toList());
+            assertThat(rows).as("bug list rows").containsExactlyElementsOf(expected);
+        });
+    }
+}

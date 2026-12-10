@@ -267,6 +267,23 @@ Checked three ways: 20/20 on HEAD; 19/20 on `baseline/wave-0` with the baseline 
 scenario (it has no reset hook), the difference being BUG-021, fixed in this slice; and showing the
 login errors or changing one message fails exactly the five scenarios that pin them.
 
+#### 4.2.2 Bugs and attachments catalogue (W1.S9)
+
+`BugScenarios` (BHV-016…029) and `AttachmentScenarios` (BHV-028, 030…032): 36 scenarios.
+
+- **Values are checked one by one**: one scenario per percent and date input (`50`, `1.5`, `150%`,
+  `abc`, `garbage`…), so a later driver that differs on one value fails just that one.
+- **Dates** go in as ISO (`2026-12-31`), which Stripes reads in any locale, and come back in the
+  server's medium style (`31 Dec 2026`, en-GB pinned by the build; BUG-019).
+- **New port methods**: `openNew`, `choices`, `formShown` (the form re-displayed after a rejected
+  save), `saveAndAddAnother` and `bulkEdit`. `Download` reports the page shown when no file comes
+  back (login, for an anonymous user), and `CONNECTION_CUT` when the server drops the connection.
+- **Previews are as stored**: the first 30 bytes, newlines kept, like the rest of the driver's text.
+- **Known legacy defects asserted as-is:** BUG-022 (no default status, two scenarios) and BUG-023 (a
+  rejected save still changes the bug).
+- The add form's focus on the short description (BHV-020) isn't asserted; the browser driver
+  (Wave 8) will.
+
 ### 4.3 Modes
 
 | Mode | Command | Use |

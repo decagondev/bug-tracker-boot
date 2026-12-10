@@ -51,6 +51,49 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-023 — A save that fails validation still changes the bug
+
+- **Status:** Open
+- **Severity:** High (rejected input is kept, and everyone sees it)
+- **Found:** 2026-12-10 in W1.S9, probing BHV-029 on the baseline
+- **Symptom:** Saving bug 0 with a new short description, priority Low and percent `150%` shows "Percent
+  Complete must be a number between 0 and 100" on the form, as expected. But the bug list, and every
+  other session, now shows the new description and priority, and the form shows `150%`. A required
+  field left blank, or a value that can't be converted, still lets the other fields through.
+- **Root cause:** `SingleBugActionBean` loads the bug from the in-memory `BugManager` through its type
+  converter, which returns the shared instance, not a copy. Stripes binds the posted fields onto that
+  object before it validates, so the change is already in the store when validation fails. Fields
+  whose conversion fails (`abc`, `garbage`) aren't bound, so those stay. The original app shares the
+  same code and in-memory store, so this is a **legacy defect**.
+- **Mitigation:** None yet. Asserted as-is: `BHV-029 A rejected save still changes the bug`
+  (`@KnownLegacyDefect("BUG-023")`).
+- **Verified by:** Probes on `baseline/wave-0` and HEAD on 2026-12-10 (same result, seen from a second
+  session too), then the scenario on both.
+- **Regression test:** due with DEV-013 (`BUG023_…`, written first in W3.S6).
+- **Parity:** BHV-029; DEV-013 (proposed)
+- **Follow-up:** W3.S6 (Spring MVC save binds to a form object, not the stored bug).
+
+### BUG-022 — The add form selects no status, so new bugs are saved without one
+
+- **Status:** Open
+- **Severity:** Medium
+- **Found:** 2026-12-10 in W1.S9, probing BHV-020
+- **Symptom:** The add form shows priority Medium selected but none of the four status radio buttons
+  checked. Saving a bug as offered stores no status: the list shows an empty Status cell. The matrix
+  said the status defaults to New.
+- **Root cause:** Not yet traced. `AddEditBug.jsp` asks for `checked="New"` on each
+  `<stripes:radio>`, and Stripes' population strategy should fall back to it when the bean has no
+  value. The priority `<stripes:select value="Medium">` default does work. The JSP and Stripes 1.6.0
+  are the originals, so this is treated as a **legacy defect** until traced; the radio tag's body
+  handling under Tomcat 9's Jasper is the first suspect.
+- **Mitigation:** None yet. Asserted as-is by two `BHV-020` scenarios
+  (`@KnownLegacyDefect("BUG-022")`).
+- **Verified by:** The rendered HTML on `baseline/wave-0` and HEAD (no `checked` on any status radio),
+  and the saved bug's empty status.
+- **Regression test:** due with DEV-014 (`BUG022_…`, written first in W3.S5).
+- **Parity:** BHV-020; DEV-014 (proposed)
+- **Follow-up:** W3.S5 (the Thymeleaf form selects New).
+
 ### BUG-021 — Saving the admin people form always failed with HTTP 500
 
 - **Status:** Fixed
@@ -511,7 +554,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Verified by:** curl probes on 2026-12-10 (see BHV-015, BHV-031). W1.S8 refined it: a **bug-form**
   post without `_sourcePage` and with an error returns HTTP 200 with Stripes' "validation error
   report" developer page (it lists the errors and explains the missing field), not a 500. The BHV-015
-  scenario asserts that.
+  scenario asserts that. W1.S9: a bad attachment index on `baseline/wave-0` drops the connection
+  mid-response instead of returning the 500 that HEAD returns. The only main-code difference is
+  JavaMail (BUG-021), so the error handler probably failed on it; not traced further.
 - **Follow-up:** DEV-010 in W3.S2 (400 with a message), DEV-002 in W3.S7 (404 for bad attachment
   index), DEV-004 in W4.S5 (validate `targetUrl`).
 

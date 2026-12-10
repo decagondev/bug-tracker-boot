@@ -126,6 +126,21 @@ public final class FakeBugzooky implements DriverFactory {
         }
 
         @Override
+        public BugForm openNew() { throw new NotCovered("the fake has no add form"); }
+
+        @Override
+        public List<String> choices(com.legacytonew.bugzooky.parity.driver.Field field) { throw new NotCovered("the fake has no choices"); }
+
+        @Override
+        public BugForm formShown() { throw new NotCovered("the fake keeps no page"); }
+
+        @Override
+        public Outcome bulkEdit(List<Integer> bugIds) { throw new NotCovered("the fake has no bulk edit"); }
+
+        @Override
+        public Outcome saveAndAddAnother(BugForm form) { throw new NotCovered("the fake has no save-and-add-another"); }
+
+        @Override
         public Outcome visit(int bugId) {
             return Outcome.on(user == null ? Screen.LOGIN : Screen.BUG_FORM);
         }

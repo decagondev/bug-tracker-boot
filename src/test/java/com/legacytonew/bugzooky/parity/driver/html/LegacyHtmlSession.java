@@ -115,9 +115,50 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public BugForm open(int bugId) {
-        Page page = bugForm(Optional.of(bugId));
+        return readForm(bugForm(Optional.of(bugId)));
+    }
+
+    @Override
+    public BugForm openNew() {
+        return readForm(bugForm(Optional.empty()));
+    }
+
+    @Override
+    public BugForm formShown() {
+        if (current == null) {
+            throw new AssertionError("No page shown yet");
+        }
+        return readForm(on(Screen.BUG_FORM, current));
+    }
+
+    @Override
+    public List<String> choices(Field field) {
+        Element form = bugForm(Optional.empty()).doc().selectFirst("form[action*=SingleBug.action]");
+        String name = LegacyPages.bugFormName(field);
+        Element select = form.selectFirst("select[name=" + name + "]");
+        if (select != null) {
+            return select.select("option").eachText();
+        }
+        List<String> radios = form.select("input[type=radio][name=" + name + "]").eachAttr("value");
+        if (radios.isEmpty()) {
+            throw new AssertionError("No choices for " + field + " on the add form");
+        }
+        return radios;
+    }
+
+    @Override
+    public Outcome bulkEdit(List<Integer> bugIds) {
+        Page list = on(Screen.BUG_LIST, web.get(URLS.get(Screen.BUG_LIST)));
+        StripesForm form = list.formFor("MultiBug.action");
+        bugIds.forEach(id -> form.add("bugs", String.valueOf(id)));
+        return land(form.submit("view"));
+    }
+
+    /** The bug form on a page, every field as the user sees it; the bug id from its hidden field. */
+    private BugForm readForm(Page page) {
         Element form = page.doc().selectFirst("form[action*=SingleBug.action]");
-        BugForm shown = BugForm.edit(bugId);
+        Optional<Integer> id = LegacyPages.outcome(page).bugId();
+        BugForm shown = id.map(BugForm::edit).orElseGet(BugForm::create);
         for (Field field : List.of(Field.SHORT_DESCRIPTION, Field.LONG_DESCRIPTION, Field.COMPONENT, Field.OWNER,
                 Field.PRIORITY, Field.STATUS, Field.DUE_DATE, Field.PERCENT_COMPLETE)) {
             shown = shown.with(field, shownValue(form, LegacyPages.bugFormName(field)));
@@ -127,6 +168,16 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome save(BugForm form) {
+        return land(filled(form).submit("save"));
+    }
+
+    @Override
+    public Outcome saveAndAddAnother(BugForm form) {
+        return land(filled(form).submit("saveAndAgain"));
+    }
+
+    /** The bug's form with the given fields filled in as a user would (choices by label). */
+    private StripesForm filled(BugForm form) {
         Page page = bugForm(form.bugId());
         StripesForm submit = page.formFor("SingleBug.action");
         Element html = page.doc().selectFirst("form[action*=SingleBug.action]");
@@ -134,7 +185,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
             String name = LegacyPages.bugFormName(field);
             submit.set(name, submittedValue(html, name, value));
         });
-        return land(submit.submit("save"));
+        return submit;
     }
 
     // --- MalformedRequestDriver ---
@@ -173,7 +224,8 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
                 if (!m.matches()) {
                     throw new AssertionError("Unreadable attachment line '" + text.toString().strip() + "'");
                 }
-                String preview = ((Element) node).text().replaceFirst("\\.\\.\\.$", "");
+                // As stored: the first 30 bytes as text, newlines kept (the page shows them as spaces).
+                String preview = ((Element) node).wholeText().replaceFirst("\\.\\.\\.$", "");
                 found.add(new AttachmentInfo(m.group(1).strip(), Long.parseLong(m.group(2)), preview));
                 text.setLength(0);
             } else if (node instanceof Element && ((Element) node).tagName().equals("br")) {
@@ -185,7 +237,18 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Download download(int bugId, int index) {
-        Page page = web.get("/attachment/" + bugId + "/" + index);
+        Page page;
+        try {
+            page = web.get("/attachment/" + bugId + "/" + index);
+        } catch (java.io.UncheckedIOException e) {
+            // The server failed mid-response (baseline/wave-0 does this for bad indexes).
+            return new Download(Download.CONNECTION_CUT, new byte[0], "", Optional.empty());
+        }
+        if (page.status() >= 300 && page.status() < 400) {
+            // Not a file: where the link took the user (login, for an anonymous session).
+            Page shown = web.follow(page);
+            return new Download(page.status(), new byte[0], "", Optional.empty(), Optional.of(LegacyPages.screen(shown)));
+        }
         Optional<String> fileName = page.header("Content-Disposition").map(FILENAME::matcher)
                 .filter(Matcher::find).map(m -> m.group(1));
         return new Download(page.status(), page.bytes(), page.header("Content-Type").orElse(""), fileName);

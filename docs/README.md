@@ -150,8 +150,8 @@ JVM's locale, not the header's (BUG-019), so `pom.xml` runs the tests in en-GB. 
 
 `ParityTest` runs every scenario (`parity/scenario/ScenarioCatalogs`) against every driver
 (`parity/driver/ActiveDrivers`) and writes the scorecard to `target/parity/scorecard.md` and `.json`.
-To add scenarios, write a `ScenarioCatalog` for a feature area in `parity/scenarios/` (identity and
-access is `IdentityScenarios`) and list it in `ScenarioCatalogs`; cite the behaviour ids from the
+To add scenarios, write a `ScenarioCatalog` for a feature area in `parity/scenarios/` (`IdentityScenarios`,
+`BugScenarios`, `AttachmentScenarios`) and list it in `ScenarioCatalogs`; cite the behaviour ids from the
 parity matrix, and copy message texts exactly from the baseline. A new driver implements the ports it supports, gets a
 `DriverContract` subclass (see `LegacyHtmlDriverContractTest`), and is added to `ActiveDrivers`; its `matrixColumn()` (HTML, API or SPA) lets the scorecard skip
 behaviours the matrix marks ➖ for it. The harness design is in quality-strategy §4.

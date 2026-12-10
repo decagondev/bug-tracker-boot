@@ -48,34 +48,34 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-016 | Seed | Fresh start contains 5 components (IDs 0–4), 6 people (scooby, shaggy, scrappy, daphne, velma, fred; IDs 0–5) and 5 bugs (IDs 0–4) with fixed fields; next IDs bug 5, person 6, component 5. Exact data: `src/test/resources/golden/seed.json`, pinned by `GoldenSeedTest` (W1.S4) | Preserve (dev/test seed) | S4 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link | Preserve | S4 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-016 | Seed | Fresh start contains 5 components (IDs 0–4), 6 people (scooby, shaggy, scrappy, daphne, velma, fred; IDs 0–5) and 5 bugs (IDs 0–4) with fixed fields; next IDs bug 5, person 6, component 5. Exact data: `src/test/resources/golden/seed.json`, pinned by `GoldenSeedTest` (W1.S4) | Preserve (dev/test seed) | S4 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link | Preserve | S4 | ⬜ | ✅ | ⬜ | ⬜ |
 | BHV-018 | List | Shift-click on a checkbox selects the range between it and the last clicked box (`bugzooky.js`) | Preserve | ➖ | ➖ | ➖ | ➖ | ⬜ |
-| BHV-019 | List | "Bulk Edit" with no bug selected → global error "You must select at least one bug to edit." on the list page | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-019 | List | "Bulk Edit" with no bug selected → global error "You must select at least one bug to edit." on the list page | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
 
 ### Single bug (add / edit)
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-020 | Form | Add form (no `bug` param): status defaults to New, priority to Medium; owner options sorted by username; component options in ID order; focus on short description | Preserve | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
-| BHV-021 | Form | Edit form (`?bug=<id>`) pre-fills every field; due date in medium date format; percent complete shown as a percentage; existing attachments listed as download links | Preserve | S5 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-022 | Form | `?bug=<unknown id>` silently shows an empty add form (the converter returns null, no error) | Preserve in UI; DEV-007 in API | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-023 | Validate | Short and long description are required | Preserve | S6 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-024 | Validate | Percent complete is entered as a percentage and stored as 0–1; a number without `%` is still read as a percentage (`50` = 50 %, `1.5` = 1.5 %); shown back as `50%`; outside 0–100 % (`150%`, `150`) → "Percent Complete must be a number between 0 and 100"; non-numeric → "…must be a valid number" (confirmed against the baseline 2026-12-10) | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-025 | Validate | Invalid number or date input → converter error messages ("must be a valid number", date error) | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-026 | Save | "Save and Return": a new bug gets the next ID and open date = now; redirect to the bug list | Preserve | S7 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-027 | Save | "Save and Add Another" saves, then redirects to `SingleBug.action?bug=<saved id>`, re-opening the **same** bug, not a blank form (confirmed 2026-12-10) | Preserve (DEV-008 under review) | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
-| BHV-028 | Save | An optional file in the form is stored as an attachment (name, size, content type, bytes) and appended to the bug's list | Preserve | S8 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-029 | Save | Validation failure re-displays the form with entered values and field errors; nothing is saved | Preserve | S6 | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-020 | Form | Add form (no `bug` param): priority defaults to Medium; **no status is selected, so a bug saved as offered has no status** (BUG-022; the JSP asks for New); owner options sorted by username; component options in ID order; focus on short description (not asserted by scenarios) | Preserve (DEV-014 proposed) | ➖ | ⬜ | ✅ | ➖ | ⬜ |
+| BHV-021 | Form | Edit form (`?bug=<id>`) pre-fills every field; due date in medium date format; percent complete shown as a percentage; existing attachments listed as download links | Preserve | S5 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-022 | Form | `?bug=<unknown id>` silently shows an empty add form (the converter returns null, no error) | Preserve in UI; DEV-007 in API | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-023 | Validate | Short and long description are required | Preserve | S6 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-024 | Validate | Percent complete is entered as a percentage and stored as 0–1; a number without `%` is still read as a percentage (`50` = 50 %); shown back as a whole percent (`50%`; `1.5` shows as `1%`); outside 0–100 % (`150%`, `150`, `-5%`) → "Percent Complete must be a number between 0 and 100"; non-numeric → "The value (abc) entered in field Percent Complete must be a valid number" (confirmed W1.S9) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-025 | Validate | Invalid number or date input → converter errors, e.g. "The value (garbage) entered in field Due Date must be a valid date". Dates are read in the server JVM's locale (BUG-019): with en-GB, `31/12/2026` and ISO `2026-12-31` are accepted, `Dec 31, 2026`, `12/31/2026` and `Feb 30, 2026` refused; shown back as `31 Dec 2026` (confirmed W1.S9) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-026 | Save | "Save and Return": a new bug gets the next ID and open date = now; redirect to the bug list | Preserve | S7 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-027 | Save | "Save and Add Another" saves, then redirects to `SingleBug.action?bug=<saved id>`, re-opening the **same** bug, not a blank form (confirmed 2026-12-10) | Preserve (DEV-008 under review) | ➖ | ⬜ | ✅ | ➖ | ⬜ |
+| BHV-028 | Save | An optional file in the form is stored as an attachment (name, size, content type, bytes) and appended to the bug's list | Preserve | S8 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-029 | Save | Validation failure re-displays the form with entered values and field errors. **Legacy defect: the bug is still changed** (every field that converted, for every user; BUG-023) | Preserve (DEV-013 proposed) | S6 | ⬜ | ✅ | ⬜ | ⬜ |
 
 ### Attachments
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-030 | Download | `GET /attachment/{bug}/{index}` streams the exact bytes (empty and 300 KB files included) with the original content type plus `;charset=UTF-8` (even for `image/png`), and `Content-Disposition: attachment;filename="<name>"` with the name raw (accented names as ISO-8859-1 bytes, no `filename*=`). The edit page lists `<name> (<size> bytes) - <first 30 bytes as text>...`, or `[Binary File]...` for non-text. Pinned by `AttachmentFixtureTest` (W1.S4) | Preserve | S8 | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-031 | Download | Bad index, or a bug with no attachments → HTTP 500 (`NullPointerException`/`IndexOutOfBounds`; confirmed 2026-12-10) | DEV-002 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-030 | Download | `GET /attachment/{bug}/{index}` streams the exact bytes (empty and 300 KB files included) with the original content type plus `;charset=UTF-8` (even for `image/png`), and `Content-Disposition: attachment;filename="<name>"` with the name raw (accented names as ISO-8859-1 bytes, no `filename*=`). The edit page lists `<name> (<size> bytes) - <first 30 bytes as text>...`, or `[Binary File]...` for non-text. Pinned by `AttachmentFixtureTest` (W1.S4) | Preserve | S8 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-031 | Download | Bad index, or a bug with no attachments → HTTP 500 (`NullPointerException`/`IndexOutOfBounds`; confirmed 2026-12-10). On `baseline/wave-0` the server drops the connection mid-response instead (W1.S9) | DEV-002 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
 | BHV-050 | Download | A file name outside ISO-8859-1 (`check ✓ 日本.txt`) is stored and shown correctly, but its download has **no** `Content-Disposition` header, so browsers can't name the file (BUG-017; same on `baseline/wave-0`, confirmed 2026-12-10) | DEV-012 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-032 | Download | Downloads require login | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-032 | Download | Downloads require login | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
 
 ### Bulk add / edit
 
@@ -128,6 +128,8 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-010 | BHV-015 | Malformed form posts return 400 with a message, not a 500 or Stripes' developer page | Robustness; RISK-005 | W3.S2 | Proposed |
 | DEV-011 | BHV-048 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from every legacy URL | Readable URLs; bookmarks keep working | W4.S6 | Proposed |
 | DEV-012 | BHV-050 | Send download names per RFC 6266 (`filename=` ASCII fallback plus `filename*=UTF-8''…`), so every name survives | Non-English file names are common; today the browser gets no name at all | W3.S7 | Proposed |
+| DEV-013 | BHV-029 | A rejected save changes nothing | Legacy defect BUG-023: rejected input is saved anyway | W3.S6 | Proposed |
+| DEV-014 | BHV-020 | The add form selects status New | Legacy defect BUG-022: new bugs are saved with no status | W3.S5 | Proposed |
 
 ## Coverage summary
 

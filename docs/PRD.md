@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Wave 0 done; Wave 1 (safety net, parity harness, guardrails) in progress: W1.S1–W1.S8 done |
+| **Status** | Wave 0 done; Wave 1 (safety net, parity harness, guardrails) in progress: W1.S1–W1.S9 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -387,7 +387,7 @@ recorded; smoke suite under 30 s; guardrails GR-01…GR-12 block merges in CI; t
 | W1.S6 | Parity harness core: scenario DSL, capability driver ports, runner, scorecard (JSON + markdown) | E2 / US-26 | ✅ Done |
 | W1.S7 | `LegacyHtmlDriver` + driver contract tests | E2 / US-26 | ✅ Done |
 | W1.S8 | Golden scenarios: identity and access (BHV-001…BHV-015), incl. BUG-008/BUG-009 asserted as-is | E2 / US-05 | ✅ Done |
-| W1.S9 | Golden scenarios: bug list, single bug, attachments (BHV-016…BHV-032) | E2 / US-05 | ⬜ Planned |
+| W1.S9 | Golden scenarios: bug list, single bug, attachments (BHV-016…BHV-032) | E2 / US-05 | ✅ Done |
 | W1.S10 | Golden scenarios: bulk, administration, cross-cutting (BHV-033…BHV-048) | E2 / US-05 | ⬜ Planned |
 | W1.S11 | Golden-master HTTP snapshots recorded from the baseline; `-Dgolden.update` approval flow + ledger check (GR-04) | E2 / US-25, US-28 | ⬜ Planned |
 | W1.S12 | Build guardrails: JaCoCo ratchet, ArchUnit baseline, OWASP dependency-check (suppressions with expiry), gitleaks, commit-msg hook (GR-10), devlog check (GR-11), `DocsConventionsTest` for the docs site's formats and cross-references (GR-17) | E2 / US-27, US-23 | ⬜ Planned |
@@ -423,8 +423,8 @@ snapshots differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so.
 | W3.S2 | Spring `HandlerInterceptor` + `@PublicEndpoint`, sharing the `user` session attribute with Stripes; malformed posts → 400 (DEV-010) | E6 / US-15 | ⬜ Planned |
 | W3.S3 | Spring `Converter`/`Formatter`s for Bug, Person, Component, percentage | E7 / US-18 | ⬜ Planned |
 | W3.S4 | Bug list (`/bugzooky/BugList.action`) on Spring MVC; delete `BugListActionBean` + JSP | E4 / US-09 | ⬜ Planned |
-| W3.S5 | Single bug view/add form (`SingleBug.action` GET) | E4 / US-10 | ⬜ Planned |
-| W3.S6 | Single bug save + "save and add another" with Bean Validation and multipart attachment | E4 / US-10, US-12 | ⬜ Planned |
+| W3.S5 | Single bug view/add form (`SingleBug.action` GET); status New preselected (BUG-022, DEV-014) | E4 / US-10 | ⬜ Planned |
+| W3.S6 | Single bug save + "save and add another" with Bean Validation and multipart attachment; a rejected save changes nothing (BUG-023, DEV-013) | E4 / US-10, US-12 | ⬜ Planned |
 | W3.S7 | Attachment download (`/attachment/{bug}/{index}`); bad index → 404 (DEV-002); RFC 6266 file names (DEV-012) | E4 / US-12 | ⬜ Planned |
 | W3.S8 | Bulk add/edit (`MultiBug.action`) with indexed list binding | E4 / US-11 | ⬜ Planned |
 | W3.S9 | Administer components | E5 / US-13 | ⬜ Planned |
