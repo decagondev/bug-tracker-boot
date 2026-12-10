@@ -139,6 +139,13 @@ the `AttachmentFixture` enum. Compare pages with `Normalizer.standard()`, which 
 Stripes' encrypted fields and generated dates. The test client sends `Accept-Language: en-US`, like a
 browser; without it, dates come out as `Date.toString()` (BHV-049).
 
+### Parity harness
+
+`ParityTest` runs every scenario (`parity/scenario/ScenarioCatalogs`) against every driver
+(`parity/driver/ActiveDrivers`) and writes the scorecard to `target/parity/scorecard.md` and `.json`.
+To add scenarios, write a `ScenarioCatalog` for a feature area and list it in `ScenarioCatalogs`; cite
+the behaviour ids from the parity matrix. The harness design is in quality-strategy §4.
+
 ### Smoke checks
 
 The ten smoke checks run inside `.\mvnw test`; `.\mvnw test -Dgroups=smoke` runs only them. To

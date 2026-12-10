@@ -46,6 +46,57 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Parity harness core: scenarios, driver ports, runner, scorecard
+
+- **Wave / slice:** W1.S6 — Parity harness core
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Scenario DSL** (`parity/scenario`):
+    `scenario("BHV-nnn", title).alsoCovers(…).knownLegacyDefect(…).given(…).when(…).then(…).and(…)`.
+    Standard givens (`goldenSeed`, `loggedInAs`) and expectations (`landedOn`, `fieldError`,
+    `message`, `bugUnchanged`, `that`).
+  - **Driver ports** (`parity/driver`), one per capability: `IdentityDriver`, `BugDriver`,
+    `AttachmentDriver`, `AdminDriver`.
+    - Neutral observations: `Outcome`, `Screen`, `Field`, `BugRow`, `BugForm`, `Download`.
+    - `DriverFactory` is one implementation under test; `ActiveDrivers` lists them (empty until
+      W1.S7).
+  - **Runner** (`parity/runner`): a new session per run, every expectation checked, and a verdict of
+    pass, fail or not covered. It also produces JUnit dynamic tests, where not covered shows as
+    skipped.
+  - **Scorecard** (`parity/report`):
+    - reads the behaviours and deviation ledger straight from `parity-matrix.md`;
+    - fills a cell per behaviour × driver and computes the §4.4 score and coverage;
+    - writes `target/parity/scorecard.json` and `.md`;
+    - reports catalogue mistakes (unknown behaviour ids, duplicate names).
+  - **`ParityTest`** wires it together. Today it has no drivers and no scenarios, so it lists all 50
+    behaviours as not covered.
+  - **Fakes** (`parity/fake`): an in-memory correct, broken and identity-only Bugzooky plus five
+    example scenarios. 18 tests prove the harness without any web app.
+- **Why this way:**
+  - Capability ports, not one big driver interface. A driver that can't do bulk edit yet reports
+    "not covered" instead of failing, so coverage and correctness are separate numbers.
+  - The matrix stays the only inventory: the scorecard parses it, so a behaviour can't be forgotten
+    by the report.
+- **Learned:**
+  - The ledger already used a status my first vocabulary lacked: DEV-008 is "Under review". The
+    statuses are now documented as Proposed → Under review → Approved → Implemented, or Rejected.
+  - Mutation check: making the scorecard never fail a cell, or treating "not covered" as a failure,
+    was caught by 5 tests.
+- **Bugs:** none new.
+- **Verified by:**
+  - `./mvnw clean package`: 92 tests, 0 failures; the one skip is `RemoteSmokeTest` with no URL.
+  - `target/parity/scorecard.md` lists 50 behaviours.
+  - The war contains no harness classes.
+- **Docs site:**
+  - Home: 18/94 slices, Wave 1 at 6/14, this entry on top.
+  - Plan: W1.S6 Done.
+  - Quality: §4 redrawn as a Mermaid diagram (runner and report packages added), DSL example
+    updated, cell rules and deviation statuses added.
+  - No console errors.
+  - Gallery: no visible app change, so no new shot.
+- **Next:** W1.S7 — `LegacyHtmlDriver` and the driver contract tests.
+
 ### 2026-12-10 — Smoke suite: ten checks, against any URL
 
 - **Wave / slice:** W1.S5 — Smoke suite (`@Tag("smoke")`) and `scripts/smoke.ps1`/`.sh`

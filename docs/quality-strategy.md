@@ -124,61 +124,83 @@ oracle, because the React UI is meant to look different from the JSPs.
 
 ### 4.1 Design
 
+Built in W1.S6; the first real driver arrives in W1.S7 and the golden scenarios in W1.S8–W1.S10.
+
 ```mermaid
 flowchart LR
     subgraph scenario["scenario/ — what to check"]
-        cat["ScenarioCatalog<br/>Scenario · Step · Expectation<br/>(tagged BHV-nnn)"]
+        cat["ScenarioCatalogs → ScenarioCatalog<br/>Scenario · Given · Action · Expectation<br/>(tagged BHV-nnn)"]
+        ctx["ScenarioContext<br/>hands out only the ports<br/>the driver implements"]
     end
-    subgraph driver["driver/ — ports"]
+    subgraph driver["driver/ — ports and neutral observations"]
         ports["IdentityDriver · BugDriver<br/>AttachmentDriver · AdminDriver"]
-        html["html/ LegacyHtmlDriver<br/>W1: HTTP forms (Stripes, then<br/>Thymeleaf: same URLs and fields)"]
+        obs["Outcome · Screen · Field · FieldError<br/>BugRow · BugForm · Download · PersonRow"]
+        html["html/ LegacyHtmlDriver<br/>W1.S7: HTTP forms (Stripes, then<br/>Thymeleaf: same URLs and fields)"]
         rest["rest/ RestApiDriver<br/>W6: /api/v1 JSON"]
         pw["browser/ PlaywrightDriver<br/>W8: the React SPA in a real browser"]
         html -.->|implements| ports
         rest -.->|implements| ports
         pw -.->|implements| ports
     end
+    subgraph runner["runner/ — how scenarios run"]
+        run["ParityRunner<br/>ScenarioResult · Verdict"]
+    end
     subgraph oracle["oracle/ — what correct means"]
-        orc["GoldenStore · Normalizer · Differ"]
+        orc["GoldenSeed · Normalizer<br/>(GoldenStore · Differ: W1.S11)"]
     end
     subgraph report["report/ — how we report"]
-        sc["Scorecard<br/>target/parity/scorecard.json + .md"]
+        sc["BehaviourInventory (reads parity-matrix.md)<br/>Scorecard → target/parity/scorecard.json + .md"]
     end
-    test["ParityTest<br/>JUnit 5 @TestFactory:<br/>scenarios × active drivers"]
+    test["ParityTest<br/>JUnit 5 @TestFactory:<br/>scenarios × ActiveDrivers"]
     test --> cat
-    test --> ports
-    test --> orc
+    test --> run
+    run --> ctx
+    ctx --> ports
+    ports --> obs
+    cat --> orc
     test --> sc
 ```
 
 All of this lives under `src/test/java/com/legacytonew/bugzooky/parity/`, one package per box.
+`parity/fake/` holds in-memory fake drivers (correct, broken, identity-only) and five example
+scenarios; they test the harness itself, without any web app.
 
 | SOLID | In the harness |
 |---|---|
-| Single responsibility | Scenarios describe behaviour; drivers talk to one implementation; the oracle decides pass or fail; the report formats results. |
-| Open/closed | A new implementation means a new driver. No scenario changes. |
-| Liskov substitution | Every driver passes the same driver contract tests, so the scenario results are comparable. |
-| Interface segregation | Capability-sized ports. A driver can support identity but not bulk edit yet; unsupported scenarios are reported as *not yet covered*, not as failures. |
-| Dependency inversion | Scenarios depend only on the ports and on neutral observations (`BugRow`, `FieldError`, `Redirect`, `Download`). |
+| Single responsibility | Scenarios describe behaviour; drivers talk to one implementation; the runner executes; the oracle decides what correct means; the report formats results. |
+| Open/closed | A new implementation means a new `DriverFactory` in `ActiveDrivers`. No scenario changes. |
+| Liskov substitution | Every driver passes the same driver contract tests (W1.S7), so the scenario results are comparable. |
+| Interface segregation | Capability-sized ports: a driver implements only the ports it supports. A scenario that needs a missing port (or a method that throws `NotCovered`) is reported as *not covered*, not as a failure. |
+| Dependency inversion | Scenarios depend only on the ports and on neutral observations (`Outcome`, `BugRow`, `FieldError`, `Download`). |
 
 ### 4.2 Scenarios
 
 Written in a small Java DSL (type-safe, refactorable, debuggable; see ADR-008):
 
 ```java
-scenario("BHV-021", "Percent complete above 100% is rejected")
+scenario("BHV-024", "Percent complete above 100% is rejected")
+    .alsoCovers("BHV-029")
     .given(goldenSeed(), loggedInAs("scooby"))
-    .when(bugs -> bugs.save(BugForm.edit(1).percentComplete("150%")))
-    .then(fieldError(Field.PERCENT_COMPLETE, "Percent Complete must be a number between 0 and 100"))
+    .when(c -> c.bugs().save(BugForm.edit(1).percentComplete("150%")))
+    .then(landedOn(Screen.BUG_FORM))
+    .and(fieldError(Field.PERCENT_COMPLETE, "<exact legacy message>"))
     .and(bugUnchanged(1));
 ```
 
+- Every run gets a new driver session (no cookies, nobody logged in). The givens set it up, the
+  action returns what the user observed, and **every** expectation is checked, so one run reports
+  all differences, not just the first.
+- Verdicts: **pass**; **fail** (an expectation, a given, or an error in the run); **not covered** (the
+  driver can't do a step yet). In JUnit a failure fails the test and not covered shows as skipped.
 - Field names are neutral (`Field.PERCENT_COMPLETE`). Each driver maps them to its own form
   (`bug.percentComplete` in HTML, `/percentComplete` in API problem details, a labelled input in the SPA).
 - Messages are compared exactly while text is part of parity (Waves 1–5). From Wave 6, API scenarios
   compare message *keys* and the SPA scenarios compare visible text.
-- Each scenario carries a stability tag. `@KnownLegacyDefect("BUG-008")` asserts the *legacy*
-  behaviour until the deviation's slice flips it, which makes the change visible in the scorecard.
+- `.knownLegacyDefect("BUG-008")` marks a scenario that asserts the *legacy* behaviour on purpose,
+  until the deviation's slice flips it. The scorecard lists these separately, so the change is
+  visible.
+- `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, or if two
+  scenarios share a name.
 
 ### 4.3 Modes
 
@@ -195,8 +217,11 @@ Parity score (driver) = passed / (total − approved deviations − not-yet-cove
 Coverage (driver)     = scenarios the driver supports / total scenarios
 ```
 
-The scorecard lists every `BHV-nnn` × driver as ✅ pass · ❌ fail · ⚖️ approved deviation · ⬜ not
-covered. CI publishes it as a build artefact. At each wave gate a copy is committed to
+The scorecard lists every `BHV-nnn` in the parity matrix × driver: ❌ if any of the behaviour's
+scenarios failed on that driver, ✅ if all that ran passed, ⬜ if none ran, and ⚖️ if a deviation for it
+is *Approved* but not yet *Implemented* (the behaviour is in flux, so it isn't scored). Once the
+deviation is implemented, its flipped scenarios count normally. `ParityTest` writes it on every build
+to `target/parity/scorecard.json` (for CI and tools) and `scorecard.md` (for people). CI publishes it as a build artefact. At each wave gate a copy is committed to
 `docs/parity/scorecard-wave-<n>.md`, so the docs site shows the history.
 
 ## 5. Smoke suite

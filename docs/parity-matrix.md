@@ -18,6 +18,9 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
   ➖ not applicable.
 - Exact message texts are captured in the golden files (W1). Wording here is descriptive.
 - New behaviour discovered? Add a row with the next ID. IDs are never reused.
+- **Deviation status** runs Proposed → Under review → Approved → Implemented, or Rejected. The
+  scorecard reads this file: a behaviour with an Approved (not yet Implemented) deviation shows ⚖️ and
+  isn't scored. Keep the table format: `BehaviourInventoryTest` parses it.
 
 ## Behaviour inventory
 
