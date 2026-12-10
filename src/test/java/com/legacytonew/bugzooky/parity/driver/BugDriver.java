@@ -11,6 +11,9 @@ public interface BugDriver extends ParityDriver {
     /** Goes to a bug's edit form like a user following a link, and reports where they end up. */
     Outcome visit(int bugId);
 
+    /** The same with an id typed by hand into the address, which needn't be a number (BHV-051). */
+    Outcome visit(String typedBugId);
+
     /** The add form (no bug yet), with every field as the user first sees it. */
     BugForm openNew();
 

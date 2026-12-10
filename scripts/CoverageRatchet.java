@@ -11,7 +11,9 @@ import java.util.regex.Pattern;
 /**
  * Guardrail GR-06: line coverage never decreases. Reads the report-level LINE counter from JaCoCo's
  * XML report and compares it with the recorded floor; when coverage rose, the floor is raised so the
- * new level is kept (commit the updated file with the slice).
+ * new level is kept (commit the updated file with the slice). Since the Wave 2 gate it also requires
+ * the modules' domain and application packages ({@code com/legacytonew/bugzooky/<module>/domain} and
+ * {@code …/application}, not their ports) to stay at {@value #CORE_MINIMUM} % or more.
  *
  * <pre>
  *   java scripts/CoverageRatchet.java target/site/jacoco/jacoco.xml quality/coverage-ratchet.properties
@@ -23,6 +25,11 @@ import java.util.regex.Pattern;
 public class CoverageRatchet {
 
     static final double TOLERANCE = 0.05;
+    static final int CORE_MINIMUM = 80;
+    private static final Pattern PACKAGE = Pattern.compile("<package name=\"([^\"]+)\">(.*?)</package>", Pattern.DOTALL);
+    private static final Pattern PACKAGE_LINE = Pattern.compile(
+            "<counter type=\"LINE\" missed=\"(\\d+)\" covered=\"(\\d+)\"/>(?:\\s*<counter type=\"[A-Z]+\"[^>]*/>)*\\s*$");
+    private static final Pattern CORE_PACKAGE = Pattern.compile("com/legacytonew/bugzooky/[a-z]+/(domain|application)");
     private static final Pattern REPORT_LINE = Pattern.compile(
             "<counter type=\"LINE\" missed=\"(\\d+)\" covered=\"(\\d+)\"/>\\s*(?:<counter type=\"[A-Z]+\"[^>]*/>\\s*)*</report>");
 
@@ -51,6 +58,13 @@ public class CoverageRatchet {
                     minimum, actual);
             System.exit(1);
         }
+        double core = coreLineCoverage(Files.readString(report, StandardCharsets.UTF_8));
+        System.out.printf(Locale.ROOT, "GR-06 domain + application %.2f %% (minimum %d %%)%n", core, CORE_MINIMUM);
+        if (core < CORE_MINIMUM) {
+            System.err.printf(Locale.ROOT, "GR-06: domain + application line coverage is %.2f %%, below %d %%. Add tests.%n",
+                    core, CORE_MINIMUM);
+            System.exit(1);
+        }
         double newFloor = Math.floor(actual * 100) / 100;
         if (newFloor > minimum) {
             String text = "# GR-06 coverage ratchet: raised automatically by scripts/CoverageRatchet.java on\n"
@@ -60,6 +74,24 @@ public class CoverageRatchet {
             Files.writeString(ratchet, text, StandardCharsets.UTF_8);
             System.out.printf(Locale.ROOT, "GR-06 floor raised to %.2f %%%n", newFloor);
         }
+    }
+
+    /** Line coverage of the modules' domain and application packages together, in percent (100 if none). */
+    static double coreLineCoverage(String xml) {
+        long missed = 0;
+        long covered = 0;
+        Matcher pkg = PACKAGE.matcher(xml);
+        while (pkg.find()) {
+            if (!CORE_PACKAGE.matcher(pkg.group(1)).matches()) {
+                continue;
+            }
+            Matcher line = PACKAGE_LINE.matcher(pkg.group(2));
+            if (line.find()) {
+                missed += Long.parseLong(line.group(1));
+                covered += Long.parseLong(line.group(2));
+            }
+        }
+        return covered + missed == 0 ? 100 : 100.0 * covered / (covered + missed);
     }
 
     /** The whole report's line coverage in percent (the LINE counter that closes the report). */

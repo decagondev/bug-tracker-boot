@@ -155,6 +155,11 @@ public final class FakeBugzooky implements DriverFactory {
         }
 
         @Override
+        public Outcome visit(String typedBugId) {
+            return Outcome.on(user == null ? Screen.LOGIN : Screen.BUG_FORM);
+        }
+
+        @Override
         public BugForm open(int bugId) {
             requireLogin();
             BugRow row = bugs.get(bugId);

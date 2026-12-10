@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0 and 1 done (Wave 1 gate passed); Wave 2 (modular domain core) in progress: W2.S1–W2.S7 done, gate next |
+| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) next |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -542,7 +542,7 @@ against production.
 | W9.S3 | Parity certification: all drivers + differential run; final scorecard committed | E2 / US-26 | ⬜ Planned |
 | W9.S4 | Delete Thymeleaf templates and MVC page controllers | E10 / US-22 | ⬜ Planned |
 | W9.S5 | Final URL scheme and context path (decision: ADR-005); redirects from all legacy URLs | E10 / US-22 | ⬜ Planned |
-| W9.S6 | Production readiness: Actuator health, structured logging, Dockerfile, config profiles | E1 / US-04 | ⬜ Planned |
+| W9.S6 | Production readiness: Actuator health, structured logging, Dockerfile, config profiles; the parity harness's External mode against the deployed app | E1 / US-04 | ⬜ Planned |
 | W9.S7 | Scheduled smoke checks against production (synthetic monitoring) with alerting | E2 / US-24 | ⬜ Planned |
 
 ## 9. Architecture decisions

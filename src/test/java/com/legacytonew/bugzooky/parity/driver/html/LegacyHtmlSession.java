@@ -103,6 +103,12 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     @Override
+    public Outcome visit(String typedBugId) {
+        return land(web.get(URLS.get(Screen.BUG_FORM) + "?bug="
+                + java.net.URLEncoder.encode(typedBugId, java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Override
     public List<BugRow> list() {
         Page page = on(Screen.BUG_LIST, web.get(URLS.get(Screen.BUG_LIST)));
         List<BugRow> rows = new ArrayList<>();

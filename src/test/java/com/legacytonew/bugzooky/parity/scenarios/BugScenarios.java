@@ -109,6 +109,16 @@ public final class BugScenarios implements ScenarioCatalog {
                         .and(noFieldErrors())
                         .and(that("shows no bug", (Outcome o) -> o.bugId().isEmpty())),
 
+                scenario("BHV-051", "A typed bug id that isn't a number is an error naming the field, not the value")
+                        .knownLegacyDefect("BUG-027")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().visit("abc"))
+                        .then(landedOn(Screen.BUG_FORM))
+                        .and(that("shows no bug", (Outcome o) -> o.bugId().isEmpty()))
+                        .and(that("says \"The number Bug is not a valid Bug ID\"", (Outcome o) ->
+                                o.messages().contains("The number Bug is not a valid Bug ID")
+                                        || o.fieldErrors().stream().anyMatch(e -> e.message().equals("The number Bug is not a valid Bug ID")))),
+
                 scenario("BHV-023", "Short and long description are required")
                         .alsoCovers("BHV-043")
                         .given(goldenSeed(), loggedInAs("scooby"))

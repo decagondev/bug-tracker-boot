@@ -78,6 +78,18 @@ public abstract class DriverContract {
     }
 
     @Test
+    void aTypedNumericIdVisitsTheSameBugAsALink() {
+        try (ParityDriver d = loggedIn()) {
+            Outcome typed = bugs(d).visit("1");
+            Outcome linked = bugs(d).visit(1);
+
+            assertThat(typed.screen()).isEqualTo(Screen.BUG_FORM);
+            assertThat(typed.bugId()).isEqualTo(linked.bugId()).hasValue(1);
+            assertThat(typed.fieldErrors()).isEmpty();
+        }
+    }
+
+    @Test
     void formShowsEveryFieldAsTheUserSeesIt() {
         try (ParityDriver d = loggedIn()) {
             GoldenSeed.Bug bug = seed.bug(1);

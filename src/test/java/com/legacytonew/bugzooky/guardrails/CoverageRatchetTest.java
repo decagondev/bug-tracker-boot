@@ -53,6 +53,38 @@ class CoverageRatchetTest {
         assertThat(ratchet(dir.resolve("missing.xml")).exit()).isEqualTo(2);
     }
 
+    @Test
+    void theModulesDomainAndApplicationCodeMustStayAtEightyPercent() throws Exception {
+        floor("1.00");
+        assertThat(ratchet(reportWithCore(79, 21, 0, 1000)).exit()).as("79 % of the core").isEqualTo(1);
+        assertThat(ratchet(reportWithCore(79, 21, 0, 1000)).output())
+                .contains("GR-06: domain + application line coverage is 79.00 %, below 80 %");
+        GitRepo.Result ok = ratchet(reportWithCore(80, 20, 0, 1000));
+        assertThat(ok.exit()).as("80 %").isZero();
+        assertThat(ok.output()).contains("GR-06 domain + application 80.00 % (minimum 80 %)");
+    }
+
+    @Test
+    void onlyTheModulesDomainAndApplicationPackagesCountForTheCore() throws Exception {
+        floor("1.00");
+        assertThat(ratchet(reportWithCore(9, 1, 1000, 0)).exit())
+                .as("90 % core; the legacy and adapter packages at 0 % don't count").isZero();
+    }
+
+    private Path reportWithCore(int coreCovered, int coreMissed, int otherCovered, int otherMissed) throws Exception {
+        Path report = dir.resolve("jacoco.xml");
+        int covered = coreCovered + otherCovered;
+        int missed = coreMissed + otherMissed;
+        Files.writeString(report, "<?xml version=\"1.0\"?><report name=\"app\">"
+                + "<package name=\"com/legacytonew/bugzooky/bugs/domain\"><class name=\"x\"><counter type=\"LINE\" missed=\"0\" covered=\"0\"/></class>"
+                + "<counter type=\"LINE\" missed=\"" + coreMissed + "\" covered=\"" + coreCovered + "\"/></package>"
+                + "<package name=\"com/legacytonew/bugzooky/bugs/application/port\"><counter type=\"LINE\" missed=\"0\" covered=\"0\"/></package>"
+                + "<package name=\"com/legacytonew/bugzooky/bugs/adapter\"><counter type=\"LINE\" missed=\"" + otherMissed + "\" covered=\"0\"/></package>"
+                + "<package name=\"net/sourceforge/stripes/examples/bugzooky\"><counter type=\"LINE\" missed=\"0\" covered=\"" + otherCovered + "\"/></package>"
+                + "<counter type=\"LINE\" missed=\"" + missed + "\" covered=\"" + covered + "\"/></report>", StandardCharsets.UTF_8);
+        return report;
+    }
+
     private void floor(String percent) throws Exception {
         Files.writeString(dir.resolve("ratchet.properties"), "line.coverage.percent=" + percent + "\n");
     }

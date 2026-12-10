@@ -151,20 +151,29 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-025 — The differential runner was documented but never built
 
-- **Status:** Open
+- **Status:** Fixed
 - **Severity:** Medium (the wave gates need it; GR-16)
 - **Found:** 2026-12-10 in W2.S4, while planning this slice's baseline check
 - **Symptom:** The quality strategy's "Differential" mode said to run `scripts/parity-diff`, due with the
-  harness in W1.S11. There is no such script.
+  harness in W1.S11. There was no such script. At the Wave 2 gate the row above it turned out the same:
+  "External" showed `./mvnw verify -Pparity -Dparity.baseUrl=…`, and there is no `parity` profile and
+  nothing reads `parity.baseUrl`.
 - **Root cause:** W1.S11 built the scenario harness and the baseline scripts, but not the runner that
-  points the scenarios at the baseline; the doc row wasn't checked against what shipped. The Wave 1 gate
-  ran the differential with a throwaway test instead, so the gap went unnoticed.
-- **Mitigation:** The strategy row now says what exists. A committed runner is due at the Wave 2 gate.
-- **Verified by:** `ls scripts` has no such script. The W1.S14 and Wave 1 gate differential runs used a
-  temporary test class that was deleted afterwards; the devlog didn't record that at the time.
-- **Regression test:** due with the runner (a test that the documented command exists and runs).
+  points the scenarios at the baseline, and nothing checked the guide's commands against the
+  repository. The Wave 1 gate ran the differential with a temporary test class, deleted afterwards
+  and not recorded in the devlog, so the gap went unnoticed.
+- **Mitigation:** Real fix. `ParityDifferentialTest` (opt-in, `-Dparity.baseline=…`) runs every scenario
+  against the original app and fails on any difference that isn't an implemented deviation or a listed
+  baseline gap with its reason, or when a listed gap matches after all. The External row now says it
+  isn't built, and W9.S6 (the first slice that deploys the app) owns it. `DocumentedCommandsTest` checks
+  that every Maven profile, `-D` property and `scripts/` file named in the README, the strategy and the
+  PRD exists.
+- **Verified by:** The Wave 2 gate run (91 scenarios). `DocumentedCommandsTest` flagged the two
+  External-mode entries before the fix, and flags a made-up profile and script added to the README.
+- **Regression test:** `DocumentedCommandsTest.everyDocumentedProfilePropertyAndScriptExists`;
+  `DifferentialTest` (7) for the sorting.
 - **Parity:** none
-- **Follow-up:** Wave 2 gate.
+- **Follow-up:** W9.S6 (External mode).
 
 ### BUG-024 — Editing a bug whose component or owner was deleted silently reassigns it
 

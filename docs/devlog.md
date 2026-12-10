@@ -46,6 +46,78 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Wave 2 gate: the domain core is in Spring
+
+- **Wave / slice:** W2 gate — Modular domain core in Spring (W2.S1–W2.S7)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Exit criteria, one by one:**
+    - *All business logic lives in Spring services behind repository ports:* met. Every rule about
+      the data is in `BugService`, `ComponentService`, `PersonService` or `AuthService`, and they reach
+      the data only through the repository ports. The legacy managers are read-only listings for the
+      JSPs (W2.S5).
+    - *ActionBeans are thin adapters:* met. I read every event method. What's left is web work:
+      turning a login outcome into a field error, the bulk form's "select at least one bug" check, and
+      turning an uploaded file into an `Attachment`.
+    - *Module rules are enforced by tests:* met. `ModuleRulesTest` and `ArchitectureTest` (GR-05) in
+      every build.
+    - *HTML-driver parity still 100 % and golden snapshots unchanged (zero deviations):* met. 100 %
+      (48 of 52 behaviours pass; 1 not covered, 3 not applicable). No golden file changed in Wave 2;
+      four were added in W2.S5, recorded from the original app. No deviation was implemented (DEV-016
+      was proposed, for W3.S5).
+    - *Mutation score ≥ 70 % on domain and application code:* met. 106 of 106 (100 %).
+  - **The differential runner (BUG-025).** `ParityDifferentialTest` runs every scenario against
+    `baseline/wave-0` and sorts each result with `Differential`. A difference fails the run unless it's
+    an implemented deviation or a listed baseline gap with its reason; a listed gap that matches fails
+    it too. The baseline scripts' restart moved into `BaselineApp`, shared with the golden recorder.
+  - **Documented commands are checked.** The row next to the missing runner, "External", showed a
+    profile and a property that don't exist either. `DocumentedCommandsTest` now checks every Maven
+    profile, `-D` property and `scripts/` file named in the README, strategy and PRD; External is
+    marked as not built and belongs to W9.S6.
+  - **GR-06's Wave 2 half is enforced.** It says domain + application line coverage stays at 80 % or
+    more from Wave 2, but the ratchet only checked overall coverage. `CoverageRatchet` now checks both
+    (domain + application: 100 %).
+  - **BHV-051 has a parity scenario** (a typed `?bug=abc`, through a new `visit(String)` on the bug
+    driver, pinned in the driver contract). BHV-052 is ➖ for HTML: a browser can only pick ids from
+    the lists.
+  - **Scorecard** added to `docs/parity/scorecards.md`, and a Wave 2 row to the matrix's coverage
+    summary.
+- **Why this way:**
+  - The gap list holds scenario names and reasons, not a count. A count of 8 would also pass if a real
+    regression and a fixed gap swapped places.
+  - I didn't fix the gaps themselves: they're in the baseline build (BUG-021: its war lacks JavaMail)
+    and in how the original fails (RISK-005: it cuts the connection), and both describe the original.
+- **Learned:**
+  - The differential run took 20 minutes 38 seconds, not the 50 I quoted from Wave 1: about 14 seconds
+    per scenario, restart included.
+  - A row that names a command nobody runs rots quietly: two in one table. Check the docs against the
+    repository, not against memory.
+  - I checked a suspected upload bug: `SingleBugActionBean` reads an upload with one `read()` and never
+    closes the stream. A 5 MB upload came back byte for byte, and the temp file was deleted at the next
+    garbage collection, so there's nothing to fix; it goes with the JSP pages in Wave 3.
+- **Bugs:** BUG-025 fixed (and widened to the External row).
+- **Verified by:**
+  - `./mvnw clean verify -Pmutation`: 443 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 96.02 %, domain + application 100 %; GR-03 html 48 (floor raised from 47); PIT 106 of 106.
+    3 minutes 32 seconds.
+  - Differential run, all 90 scenarios: 78 match, 4 DEV-001, 8 then-unlisted gaps, exactly Wave 1's
+    split. With the 8 listed, a run of those 8 plus BHV-051 and BHV-046 passes: 8 known gaps, 2
+    matches.
+  - The golden files were compared with the baseline in W2.S5 (all matched); none changed since.
+  - `DifferentialTest` (7), `CoverageRatchetTest` (2 new, the first failing before the script
+    change), `DocumentedCommandsTest` (it flagged the External row, and flags a made-up profile and
+    script), and the driver contract's new typed-id test.
+- **Docs site:** Home: 33/94 slices, 3/10 waves, 15 unresolved (BUG-025 closed), this entry on top,
+  Wave 3 next. Plan: Wave 2 at 7 / 7; the filters show Done 33, Planned 61, All 94. Bugs: BUG-025
+  Fixed. Quality: the Wave 2 scorecard in "Scorecard history", the rewritten Differential row and the
+  External row marked as not built. The matrix's coverage summary isn't rendered by the site (it
+  wasn't at Wave 1 either); the scorecard history has the same numbers. No console errors. dist
+  rebuilt; deployed and the live check passed.
+- **Gallery:** no visible change in the app, so no new screenshots.
+- **Next:** Wave 3 — Spring MVC and Thymeleaf replace the Stripes pages, one page at a time, starting
+  with W3.S1.
+
 ### 2026-12-10 — Mutation testing, and a gate at 70 %
 
 - **Wave / slice:** W2.S7 — Mutation testing (PIT) on domain + application; 70 % gate at wave end (GR-07)

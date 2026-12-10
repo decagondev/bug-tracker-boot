@@ -261,5 +261,17 @@ It builds the tagged source with the pinned wrapper (into `.baseline/`, git-igno
 `-Port` and `-Ref`. On macOS/Linux/CI use `scripts/baseline.sh start` (`BASELINE_PORT`, `BASELINE_REF`).
 Either script can stop a baseline the other started.
 
+**The differential run** (wave gates, GR-16) runs every parity scenario against the baseline and
+fails on any difference that isn't an implemented deviation or a listed baseline gap. It restarts the
+baseline for each scenario, so it takes about 20 minutes:
+
+```powershell
+.\scripts\baseline.ps1 start
+.\mvnw test "-Dtest=ParityDifferentialTest" "-Dparity.baseline=http://localhost:18080/examples"
+```
+
+The report is `target/parity/differential.md`. Add `"-Dparity.only=BHV-039"` (a regex on scenario
+names and behaviours) to run a few scenarios.
+
 **Line endings** are fixed by `.gitattributes`: LF everywhere, CRLF only for `*.cmd`, `*.bat` and
 `*.ps1`. Don't fight it with `core.autocrlf`; the attributes take precedence.

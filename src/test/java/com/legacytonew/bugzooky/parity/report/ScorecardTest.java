@@ -141,9 +141,10 @@ class ScorecardTest {
         // BHV-018 (shift-click range selection) and BHV-047 (plain-text passwords) are ➖ for HTML.
         assertThat(row(card, "BHV-018").cells()).containsEntry("html", Cell.NOT_APPLICABLE);
         assertThat(row(card, "BHV-047").cells()).containsEntry("html", Cell.NOT_APPLICABLE);
+        assertThat(row(card, "BHV-052").cells()).as("only a crafted request can do it").containsEntry("html", Cell.NOT_APPLICABLE);
         assertThat(row(card, "BHV-017").cells()).containsEntry("html", Cell.NOT_COVERED);
-        assertThat(summary(card, "html")).returns(2, Scorecard.DriverSummary::notApplicable)
-                .returns(50, Scorecard.DriverSummary::notCovered).returns(null, Scorecard.DriverSummary::score);
+        assertThat(summary(card, "html")).returns(3, Scorecard.DriverSummary::notApplicable)
+                .returns(49, Scorecard.DriverSummary::notCovered).returns(null, Scorecard.DriverSummary::score);
     }
 
     @Test

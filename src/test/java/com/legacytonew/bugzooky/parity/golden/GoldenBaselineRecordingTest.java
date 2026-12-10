@@ -1,8 +1,7 @@
 package com.legacytonew.bugzooky.parity.golden;
 
-import java.io.File;
+import com.legacytonew.bugzooky.parity.baseline.BaselineApp;
 import java.net.URI;
-import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Assumptions;
@@ -23,8 +22,6 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 @EnabledIfSystemProperty(named = "golden.baseline", matches = "https?://.+")
 class GoldenBaselineRecordingTest {
 
-    private static final String GIT_BASH = "C:/Program Files/Git/bin/bash.exe";
-
     @TestFactory
     Stream<DynamicTest> exchanges() {
         URI root = URI.create(System.getProperty("golden.baseline"));
@@ -32,31 +29,12 @@ class GoldenBaselineRecordingTest {
             public URI contextRoot() { return root; }
             public String name() { return "baseline/wave-0"; }
             public boolean resetsCheaply() { return false; }
-            public void reset() { restartBaseline(); }
+            public void reset() { BaselineApp.restart(); }
         }, GoldenStore.standard());
         return GoldenExchanges.all().stream().map(e -> DynamicTest.dynamicTest(e.toString(), () -> {
             Assumptions.assumeTrue(e.baselineGap().isEmpty(), () -> "the baseline can't serve it: " + e.baselineGap().get());
             Assumptions.assumeTrue(e.deviation().isEmpty(), () -> "deliberately differs from the baseline: " + e.deviation().get());
             run.check(e);
         }));
-    }
-
-    /** Stops and starts the baseline, retrying while the old process lets go of the port. */
-    private static void restartBaseline() {
-        String bash = new File(GIT_BASH).exists() ? GIT_BASH : "bash";
-        String script = "scripts/baseline.sh stop >/dev/null 2>&1; for i in 1 2 3 4 5 6; do "
-                + "scripts/baseline.sh start >/dev/null 2>&1 && exit 0; sleep 3; done; exit 1";
-        try {
-            Process p = new ProcessBuilder(List.of(bash, "-c", script)).redirectErrorStream(true).start();
-            String out = new String(p.getInputStream().readAllBytes());
-            if (p.waitFor() != 0) {
-                throw new IllegalStateException("Could not restart the baseline: " + out);
-            }
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(e);
-        }
     }
 }

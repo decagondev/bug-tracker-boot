@@ -341,8 +341,8 @@ matrix is covered or marked: 47 pass on the HTML driver, BHV-018 and BHV-047 are
 | Mode | Command | Use |
 |---|---|---|
 | Embedded | `./mvnw verify` | Normal build: app started on a random port, active drivers only |
-| External | `./mvnw verify -Pparity -Dparity.baseUrl=https://staging…` | Check a deployed environment |
-| Differential | `scripts/baseline.ps1 start` (or `scripts/baseline.sh start`), then the scenarios against port 18080 | Run every scenario against the baseline (`baseline/wave-0`) too, restarting it per scenario (it has no reset hook; about 50 minutes). This shows which scenarios describe the original app and which describe a deviation. **No committed runner yet (BUG-025):** `scripts/parity-diff`, promised for W1.S11, was never built; the Wave 1 gate used a throwaway test. The Wave 2 gate adds a committed runner. |
+| External | Not built yet: due in W9.S6, the first slice that deploys the app | Check a deployed environment. Until then there is no environment to check, and a deployed app has no reset hook, so it will need its own way back to the seed. (Until the Wave 2 gate this row showed a command that didn't exist: BUG-025.) |
+| Differential | `scripts/baseline.sh start`, then `./mvnw test -Dtest=ParityDifferentialTest -Dparity.baseline=http://localhost:18080/examples` | Every scenario against the original app (`baseline/wave-0`), restarting it per scenario because it has no reset hook (about 20 minutes). `Differential` sorts each result: a match; an implemented deviation, expected to differ; a listed baseline gap, with its reason; or an unexplained difference, which fails the run, as does a listed gap that matches after all. Report: `target/parity/differential.md`. `-Dparity.only=<regex>` runs a subset. Built at the Wave 2 gate (BUG-025). |
 
 ### 4.4 Scorecard and parity score
 
