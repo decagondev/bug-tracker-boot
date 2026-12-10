@@ -27,6 +27,8 @@
 
     <properties>
         <java.version>17</java.version>
+        <!-- GR-07: the -Pmutation build fails below this mutation score (%). -->
+        <pit.threshold>70</pit.threshold>
         <stripes.version>1.6.0</stripes.version>
         <jsoup.version>1.17.2</jsoup.version>
         <archunit.version>1.5.1</archunit.version>
@@ -240,6 +242,61 @@
     </build>
 
     <profiles>
+        <!-- GR-07 (W2.S7): ./mvnw -Pmutation verify runs PIT on the modules' domain and application code
+             with their unit tests, and fails below a 70 % mutation score. It runs at wave gates (and
+             nightly once CI exists), not on every build. Report: target/pit-reports/index.html. -->
+        <profile>
+            <id>mutation</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>1.30.2</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>1.2.3</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <targetClasses>
+                                <param>com.legacytonew.bugzooky.*.domain.*</param>
+                                <param>com.legacytonew.bugzooky.*.application.*</param>
+                            </targetClasses>
+                            <targetTests>
+                                <param>com.legacytonew.bugzooky.bugs.*</param>
+                                <param>com.legacytonew.bugzooky.components.*</param>
+                                <param>com.legacytonew.bugzooky.people.*</param>
+                                <param>com.legacytonew.bugzooky.identity.*</param>
+                                <param>com.legacytonew.bugzooky.shared.*</param>
+                            </targetTests>
+                            <!-- STRONGER adds the checks the defaults miss (it found 8 survivors in
+                                 equals/hashCode that the defaults didn't); about 1.5 minutes. -->
+                            <mutators>
+                                <mutator>STRONGER</mutator>
+                            </mutators>
+                            <mutationThreshold>${pit.threshold}</mutationThreshold>
+                            <outputFormats>
+                                <param>HTML</param>
+                                <param>XML</param>
+                            </outputFormats>
+                            <timestampedReports>false</timestampedReports>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>mutation-gate</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <!-- GR-08: ./mvnw -Psecurity verify fails on a shipped dependency with a HIGH or CRITICAL
              (CVSS >= 7) advisory in OSV.dev that quality/dependency-check-suppressions.xml doesn't
              suppress; each suppression has a reason and an expiry date. Report:

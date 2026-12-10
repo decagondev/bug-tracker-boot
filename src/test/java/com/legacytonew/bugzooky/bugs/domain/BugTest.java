@@ -105,4 +105,28 @@ class BugTest {
         assertThat(a.getData()).isEqualTo(content == null ? null : content.getBytes(StandardCharsets.UTF_8));
         return a;
     }
+
+    @Test
+    void aSavedBugHashesByItsIdSoBugsSpreadInHashCollections() {
+        Bug a = new Bug();
+        a.setId(3);
+        Bug b = new Bug();
+        b.setId(4);
+
+        assertThat(a.hashCode()).isNotEqualTo(b.hashCode());
+        assertThat(new java.util.HashSet<>(java.util.List.of(a, b))).hasSize(2);
+    }
+
+    @Test
+    void aBugIsNeverEqualToAnotherTypeOrNullAndHashesWhileUnsaved() {
+        Bug saved = new Bug();
+        saved.setId(1);
+        Bug unsaved = new Bug();
+
+        assertThat(saved.equals("1")).isFalse();
+        assertThat(saved.equals(Integer.valueOf(1))).isFalse();
+        assertThat(saved.equals(null)).isFalse();
+        assertThat(unsaved.hashCode()).as("no id yet, so it hashes as itself").isEqualTo(System.identityHashCode(unsaved));
+        assertThat(unsaved).isEqualTo(unsaved);
+    }
 }

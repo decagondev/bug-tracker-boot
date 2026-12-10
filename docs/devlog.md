@@ -46,6 +46,49 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Mutation testing, and a gate at 70 %
+
+- **Wave / slice:** W2.S7 — Mutation testing (PIT) on domain + application; 70 % gate at wave end (GR-07)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **A `mutation` Maven profile.** PIT 1.30.2 (with its JUnit 5 plugin) mutates every class in the
+    modules' `domain` and `application` packages and runs the modules' unit tests against each mutant.
+    `./mvnw -Pmutation verify` fails below `pit.threshold`, 70 % as GR-07 sets it.
+  - **The `STRONGER` mutators, not the defaults.** The defaults made 83 mutants and, once four were
+    dealt with, killed them all; `STRONGER` made 106 and found eight more survivors.
+  - **Every mutant killed (106 of 106).** The twelve survivors were all in the entities' `equals`,
+    `hashCode` and `Person.toString`. Six new tests kill them: a saved entity hashes by its id; an
+    unsaved one hashes without failing; an entity is never equal to another type or to null (it
+    returned false only because of `instanceof`, which nothing tested); and `Person` prints its id and
+    username but no password.
+  - **CI runs it on every push** (a `mutation` job after the smoke checks, uploading the report).
+    `CiWorkflowTest` now requires the job and GR-07, and failed before the job existed.
+- **Why this way:**
+  - The mutants that survived didn't change what any page shows. I checked: the admin page's delete
+    checkboxes print `${person}`, but Stripes formats them with `PersonFormatter` (the goldens show the
+    ids), so `toString` never reaches a page. They were still worth killing: an entity that throws when
+    hashed, or when compared with a string, is a real bug waiting for a caller.
+  - The gate stays at GR-07's 70 % although the score is 100 %. A one-off drop to 95 % in a later
+    slice shouldn't block it; a fall towards 70 % would mean the unit tests had stopped keeping up.
+  - The strategy planned it nightly; at about 1.5 minutes it can run on every push instead.
+- **Learned:** PIT's "replaced equality check with true" mutants include the hidden test behind
+  `o instanceof Bug other`; the test that seemed to cover equality never passed it a different type.
+- **Bugs:** none.
+- **Verified by:**
+  - `./mvnw clean verify -Pmutation`: 431 tests, 0 failures (4 skipped as before); GR-06 96.02 %;
+    GR-03 html 47; PIT 106 of 106 killed, 100 % test strength. About 5 minutes 20 seconds in all.
+  - The gate fails when it should: with `BugTest` left out and the threshold at 100, the score was 87 %
+    and the build failed with "Mutation score of 87 is below threshold of 100".
+  - The CI job's exact command run locally: 106 of 106. (There is still no git remote, so CI hasn't
+    run on GitHub.)
+- **Docs site:** Home: 33/94 slices, this entry on top. Plan: W2.S7 Done, Wave 2 at 7 / 7; the filters
+  show Done 33, Planned 61, All 94. Quality: the GR-07 row with 106 of 106. No console errors. dist
+  rebuilt; deployed and the live check passed.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** the Wave 2 gate: the exit criteria, a scorecard, and the differential runner owed since
+  W1.S11 (BUG-025).
+
 ### 2026-12-10 — A contract every repository must pass
 
 - **Wave / slice:** W2.S6 — Unit tests for services; repository contract test suite

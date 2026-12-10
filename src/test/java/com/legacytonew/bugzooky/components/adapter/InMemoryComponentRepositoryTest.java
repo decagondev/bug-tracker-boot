@@ -31,4 +31,25 @@ class InMemoryComponentRepositoryTest extends ComponentRepositoryContract {
         assertThat(new Component("x")).isNotEqualTo(new Component("x"));
         assertThat(saved).hasToString("Component 0 'A'");
     }
+
+    @Test
+    void aSavedComponentHashesByItsId() {
+        Component a = repository.save(new Component("A"));
+        Component b = repository.save(new Component("B"));
+
+        assertThat(a.hashCode()).isNotEqualTo(b.hashCode());
+    }
+
+    @Test
+    void aComponentIsNeverEqualToAnotherTypeOrNullAndHashesWhileUnsaved() {
+        Component saved = new Component();
+        saved.setId(1);
+        Component unsaved = new Component();
+
+        assertThat(saved.equals("1")).isFalse();
+        assertThat(saved.equals(Integer.valueOf(1))).isFalse();
+        assertThat(saved.equals(null)).isFalse();
+        assertThat(unsaved.hashCode()).as("no id yet, so it hashes as itself").isEqualTo(System.identityHashCode(unsaved));
+        assertThat(unsaved).isEqualTo(unsaved);
+    }
 }

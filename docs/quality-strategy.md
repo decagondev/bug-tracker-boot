@@ -34,7 +34,7 @@ build all of this: [PRD.md](PRD.md) (Wave 1 and the quality slices in later wave
 | **L4 Parity harness** | Behaviour-level parity per `BHV-nnn`, implementation-neutral, across drivers | Scenario catalogue + drivers + scorecard | Every build (active drivers); all drivers at wave gates | < 3 min |
 | **L5 Contract** | REST API matches its OpenAPI contract; no breaking changes | REST Assured, OpenAPI snapshot, openapi-diff | Every build from Wave 6 | < 60 s |
 | **L6 UI end-to-end** | The SPA works in a real browser; looks the same as its last approved baseline; accessible | Playwright (Java) driver, screenshot baselines, axe | Every build from Wave 8 (smoke subset); full suite at gates | < 5 min |
-| **L7 Mutation** | Tests actually detect broken logic | PIT | Nightly and at wave gates | < 15 min |
+| **L7 Mutation** | Tests actually detect broken logic | PIT (`-Pmutation`, GR-07) | Every CI push (it takes about 1.5 minutes, so nightly wasn't needed) and at wave gates | < 15 min |
 
 ## 3. Golden sets
 
@@ -423,7 +423,8 @@ flowchart LR
 - Artefacts: the scorecard and the test and coverage reports per JDK, the OSV report, and the
   deployable docs site.
 - `CiWorkflowTest` checks the order of the stages, the JDK matrix, that each CI guardrail has a step,
-  and that every script, test class and profile the workflow names exists.
+  and that every script, test class and profile the workflow names exists. Since W2.S7 a `mutation`
+  job runs the PIT gate (GR-07) after the smoke checks and uploads the report.
 - There is no remote yet, so the workflow hasn't run on GitHub; each job's commands were run locally.
   gitleaks needs a `GITLEAKS_LICENSE` secret only for an organisation's repositories.
 
@@ -451,7 +452,7 @@ flowchart LR
 | GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/CheckGoldenApproval.java` (since W1.S11; CI `guardrails` job) | W1 |
 | GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (baseline since W1.S12; since W2.S4 the legacy code may use only services and domain types) and `ModuleRulesTest` (module rules since W2.S1; ArchUnit) | W2 (baseline in W1) |
 | GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo + `scripts/CoverageRatchet.java` on `./mvnw verify`; floor in `quality/coverage-ratchet.properties` | W1 (ratchet), W2 (80 %) |
-| GR-07 | Mutation score ≥ 70 % on domain + application | PIT at wave gates | W2 |
+| GR-07 | Mutation score ≥ 70 % on domain + application | PIT 1.30 with the `STRONGER` mutators in `./mvnw -Pmutation verify` (threshold `pit.threshold` in `pom.xml`), the CI `mutation` job on every push, and at wave gates. 100 % (106 of 106) at W2.S7 | W2 (since W2.S7) |
 | GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | `scripts/CheckDependencies.java` (OSV.dev) in `./mvnw -Psecurity verify`; OWASP dependency-check once an NVD key exists (ENV-003) | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002) |
 | GR-09 | No secrets in the repository | `scripts/ScanSecrets.java` (pre-commit hook and tests); gitleaks in the CI `guardrails` job, over the whole history | W1 |
 | GR-10 | Commit subject matches `W<n>.S<n>: …` (or `W<n>: …` for wave merges) and contains no AI/assistant attribution or co-author trailers | `scripts/CheckCommitMessage.java` via the `commit-msg` hook; CI `guardrails` job | W1 |

@@ -37,12 +37,13 @@ class CiWorkflowTest {
 
     @Test
     void stagesRunInOrderGuardrailsThenSmokeThenBuild() throws Exception {
-        assertThat(jobs()).containsKeys("guardrails", "smoke", "build", "security", "docs", "baseline");
+        assertThat(jobs()).containsKeys("guardrails", "smoke", "build", "security", "docs", "baseline", "mutation");
         assertThat(needs("guardrails")).isNull();
         assertThat(needs("smoke")).isEqualTo("guardrails");
         assertThat(needs("build")).isEqualTo("smoke");
         assertThat(needs("security")).isEqualTo("guardrails");
         assertThat(needs("baseline")).isEqualTo("build");
+        assertThat(needs("mutation")).as("GR-07, W2.S7").isEqualTo("smoke");
     }
 
     @Test
@@ -61,7 +62,7 @@ class CiWorkflowTest {
         while (m.find()) {
             named.add(m.group());
         }
-        assertThat(named).containsAll(List.of("GR-01", "GR-02", "GR-03", "GR-04", "GR-05", "GR-06", "GR-08",
+        assertThat(named).containsAll(List.of("GR-01", "GR-02", "GR-03", "GR-04", "GR-05", "GR-06", "GR-07", "GR-08",
                 "GR-09", "GR-10", "GR-11", "GR-12", "GR-17"));
     }
 

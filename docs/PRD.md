@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0 and 1 done (Wave 1 gate passed); Wave 2 (modular domain core) in progress: W2.S1–W2.S6 done |
+| **Status** | Waves 0 and 1 done (Wave 1 gate passed); Wave 2 (modular domain core) in progress: W2.S1–W2.S7 done, gate next |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -418,7 +418,7 @@ application code.
 | W2.S4 | Enable Stripes' Spring integration (`SpringInjectionPostProcessor`; Stripes 1.6 has no `SpringInterceptor`); ActionBeans get services via `@SpringBean` instead of `new XxxManager()` | E3 / US-07 | ✅ Done |
 | W2.S5 | Stripes type converters and formatters delegate to services; legacy managers shrink to read-only JSP helpers (they can only go with the JSPs, W3) | E3 / US-07 | ✅ Done |
 | W2.S6 | Unit tests for services; repository contract test suite | E2 / US-07 | ✅ Done |
-| W2.S7 | Mutation testing (PIT) on domain + application; 70 % gate at wave end (GR-07) (the reset hook already moved to the repositories in W2.S4) | E2 / US-27 | ⬜ Planned |
+| W2.S7 | Mutation testing (PIT) on domain + application; 70 % gate at wave end (GR-07) (the reset hook already moved to the repositories in W2.S4) | E2 / US-27 | ✅ Done |
 
 ### Wave 3 — Spring MVC + Thymeleaf strangler
 

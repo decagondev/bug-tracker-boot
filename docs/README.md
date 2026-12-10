@@ -179,7 +179,15 @@ behaviours the matrix marks ➖ for it. The harness design is in quality-strateg
 
 `.\mvnw verify` runs the tests, then the coverage ratchet (GR-06): if coverage rose,
 `quality/coverage-ratchet.properties` gets the new floor, so commit it with the slice. Add `-Psecurity`
-for the dependency vulnerability check (GR-08, report in `target/dependency-check/osv-report.md`).
+for the dependency vulnerability check (GR-08, report in `target/dependency-check/osv-report.md`), and
+`-Pmutation` for the mutation gate (GR-07): PIT mutates the modules' domain and application code, runs
+their unit tests, and fails below `pit.threshold` (70 %) in `pom.xml`. It adds about 1.5 minutes; the
+report is `target/pit-reports/index.html`. To run only PIT:
+
+```powershell
+.\mvnw -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage "-Djacoco.skip=true"
+```
+
 Enable the git hooks once per clone:
 
 ```powershell
