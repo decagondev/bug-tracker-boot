@@ -201,13 +201,13 @@ covered. CI publishes it as a build artefact. At each wave gate a copy is commit
 
 ## 5. Smoke suite
 
-Ten checks, under 30 seconds, read-only except one write that gets cleaned up:
+Ten checks, under 30 seconds (about 2–3 s of checks against a running app, measured W1.S5):
 
 | # | Check |
 |---|---|
 | S1 | App answers on the entry URL and redirects to login |
 | S2 | Protected page without a session → login with `targetUrl` |
-| S3 | Wrong password shows an error message (catches BUG-008-class failures) |
+| S3 | Wrong password is refused: back on the login page, username kept, no session. The reason is **not** shown today (BUG-008, legacy); the check flips to expect the message with DEV-001 (W1.S14) |
 | S4 | Valid login → bug list with the 5 seed bugs |
 | S5 | Bug edit form renders with populated component/owner/priority options |
 | S6 | Save with a missing required field shows the field error |
@@ -216,8 +216,21 @@ Ten checks, under 30 seconds, read-only except one write that gets cleaned up:
 | S9 | Admin page renders both forms |
 | S10 | Logout ends the session (protected page redirects again) |
 
-`scripts/smoke.ps1 -BaseUrl http://localhost:8080/examples` and `scripts/smoke.sh` run the same
-checks against any running instance. After cutover (W9) they run on a schedule against production
+The checks are written once, in `smoke/SmokeChecks` (`@Tag("smoke")`), and run two ways:
+
+- `EmbeddedSmokeTest`: part of `./mvnw test`, against the app the build starts, on reset seed data.
+  `./mvnw test -Dgroups=smoke` runs only the smoke checks (about 11 s with startup).
+- `RemoteSmokeTest`: against any running instance, through `scripts/smoke.ps1 -BaseUrl <context root>`
+  or `scripts/smoke.sh <context root>`. Both print one line per check with the reason for each
+  failure, and exit 0 (all passed), 1 (a check failed or the build failed) or 2 (nothing listening).
+
+They use only what a browser can do and log in as the seed user `scooby`. **Writes:** S7 edits bug 1
+and restores it in a `finally`; S8 adds a small attachment to bug 0, which the legacy app has no way
+to delete, so it stays behind on a remote instance. `-ReadOnly` / `--read-only` skips S7 and S8 (use
+it against shared environments). Each check has a 10-second timeout, so a hung server fails fast.
+
+Checked against HEAD and `baseline/wave-0`: 10/10 pass on both. Breaking S3 (right password) or S6
+(field not blanked) makes exactly that check fail. After cutover (W9) they run on a schedule against production
 (synthetic monitoring).
 
 ## 6. Regression policy

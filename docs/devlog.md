@@ -46,6 +46,51 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Smoke suite: ten checks, against any URL
+
+- **Wave / slice:** W1.S5 — Smoke suite (`@Tag("smoke")`) and `scripts/smoke.ps1`/`.sh`
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The ten checks from quality-strategy §5, written once in `smoke/SmokeChecks`:
+    - entry URL leads to login;
+    - protected page redirects with `targetUrl`;
+    - wrong password refused;
+    - login shows the seed bugs;
+    - edit form options;
+    - missing field error;
+    - edit saved and restored;
+    - attachment round trip;
+    - admin forms;
+    - logout.
+  - `EmbeddedSmokeTest` runs them in every `./mvnw test`, on reset seed data. `RemoteSmokeTest` runs
+    them against a URL given as `-Dsmoke.baseUrl` and is skipped otherwise.
+  - `scripts/smoke.ps1 -BaseUrl … [-ReadOnly]` and `scripts/smoke.sh [url] [--read-only]` print one
+    line per check, with the failure reason, and exit 0, 1 or 2 (nothing listening).
+  - README now explains the golden seed, the fixtures and the normalizer (left out of W1.S4).
+- **Why this way:**
+  - One set of checks, two targets: the build checks itself, and the same code checks any deployed
+    instance, which is what W9.S7's synthetic monitoring needs.
+  - S3 asserts what the legacy app really does (refused, no session, no message: BUG-008), so it
+    passes today and flips with DEV-001 instead of being skipped.
+  - The legacy app can't delete attachments, so S8 leaves one behind. `-ReadOnly` exists for shared
+    environments rather than pretending the run is clean.
+- **Learned:**
+  - The suite passed first time, so I broke two negative checks on purpose: a correct password in S3
+    and a filled field in S6. Exactly those two failed.
+  - PowerShell 5.1 splits a bare `-Dname.with.dots=value` argument, so the script quotes every `-D`.
+- **Bugs:** none new.
+- **Verified by:**
+  - `./mvnw test`: 74 tests, 0 failures. The one skip is `RemoteSmokeTest` with no URL.
+  - `-Dgroups=smoke`: 10 checks in about 11 s, startup included.
+  - Both scripts against HEAD (8080) and `baseline/wave-0` (18080): 10/10, 1.2–3.1 s of checks
+    (about 16 s with Maven).
+  - A wrong context path: 8 failures with reasons, exit 1. A dead port: exit 2.
+- **Docs site:** Home: 17/94 slices, Wave 1 at 5/14, this entry on top. Plan: W1.S5 Done. Quality:
+  §5 shows the updated S3 and how to run. No console errors. Gallery: no visible app change, so no
+  new shot.
+- **Next:** W1.S6 — parity harness core: scenario DSL, driver ports, runner and scorecard.
+
 ### 2026-12-10 — Golden seed, attachment fixtures and the normalizer
 
 - **Wave / slice:** W1.S4 — Golden seed dataset, attachment fixtures, normalizer

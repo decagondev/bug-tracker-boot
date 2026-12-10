@@ -133,6 +133,25 @@ the form helper carries Stripes' hidden `_sourcePage`/`__fp` fields, as a browse
 through Maven, not only from an IDE: the build step that copies sources to `/WEB-INF/src` must run
 first (BUG-015).
 
+Shared test data lives in `src/test/resources/golden/`: `seed.json` is the exact seed (load it with
+`GoldenSeed.load()` instead of repeating literals), and `files/` holds the attachment fixtures listed in
+the `AttachmentFixture` enum. Compare pages with `Normalizer.standard()`, which masks session ids,
+Stripes' encrypted fields and generated dates. The test client sends `Accept-Language: en-US`, like a
+browser; without it, dates come out as `Date.toString()` (BHV-049).
+
+### Smoke checks
+
+The ten smoke checks run inside `.\mvnw test`; `.\mvnw test -Dgroups=smoke` runs only them. To
+check any running instance (your local app, the baseline, later a deployed one):
+
+```powershell
+.\scripts\smoke.ps1 -BaseUrl http://localhost:8080/examples
+```
+
+On macOS/Linux/CI: `scripts/smoke.sh http://localhost:8080/examples`. Add `-ReadOnly` (or
+`--read-only`) for shared environments: otherwise S7 edits and restores bug 1, and S8 leaves one small
+attachment on bug 0, which the legacy app can't delete.
+
 After changing source files in place to check that a test can fail (mutation checks), run
 `.\mvnw clean` before the real build. Restoring a file can give it an older timestamp than its
 compiled class, so an incremental build keeps the broken class (see the W1.S3 devlog entry).

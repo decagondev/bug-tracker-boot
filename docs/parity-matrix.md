@@ -12,7 +12,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
   confirmed by their Wave 1 scenario before any legacy code is replaced.
 - **Policy:** `Preserve` (must behave identically) · `DEV-nnn` (an approved or proposed deviation; see
   the ledger) · `Retire` (removed on purpose, also via a deviation).
-- **Coverage columns:** **Smoke** = smoke check number · **Golden** = golden-master HTTP snapshot ·
+- **Coverage columns:** **Smoke** = smoke check number (implemented in W1.S5, `smoke/SmokeChecks`) · **Golden** = golden-master HTTP snapshot ·
   **HTML** = parity scenario via the HTML-form driver (Stripes, later Thymeleaf) · **API** = via the
   REST driver · **SPA** = via the Playwright driver. Cell values: ✅ covered and passing · ⬜ planned ·
   ➖ not applicable.

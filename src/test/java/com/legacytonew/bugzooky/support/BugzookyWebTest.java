@@ -60,6 +60,11 @@ public abstract class BugzookyWebTest {
     protected List<List<String>> bugListRows() {
         Page list = web.get("/bugzooky/BugList.action");
         assertThat(list.status()).as(list.toString()).isEqualTo(200);
+        return bugListRows(list);
+    }
+
+    /** The rows of an already fetched bug list page (also used by the smoke checks). */
+    public static List<List<String>> bugListRows(Page list) {
         return list.doc().select("table.display tr.even, table.display tr.odd").stream()
                 // The first cell is the bulk-edit checkbox; skip cells that hold only form inputs.
                 .map(tr -> tr.select("td:not(:has(input))").stream().map(Element::text).collect(Collectors.toList()))

@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Wave 0 done; Wave 1 (safety net, parity harness, guardrails) in progress: W1.S1–W1.S4 done |
+| **Status** | Wave 0 done; Wave 1 (safety net, parity harness, guardrails) in progress: W1.S1–W1.S5 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -383,7 +383,7 @@ recorded; smoke suite under 30 s; guardrails GR-01…GR-12 block merges in CI; t
 | W1.S2 | Tag `baseline/wave-0`; `scripts/baseline` builds and runs the baseline jar on port 18080 | E2 / US-25 | ✅ Done |
 | W1.S3 | Test foundation: `@SpringBootTest(RANDOM_PORT)`, cookie-keeping client, Stripes form helper (`_sourcePage`/`__fp`), jsoup; test-only state reset hook (GR-12) | E2 / US-05 | ✅ Done |
 | W1.S4 | Golden seed dataset, attachment fixtures, normalizer (session IDs, encrypted fields, dates) | E2 / US-25 | ✅ Done |
-| W1.S5 | Smoke suite: 10 checks with `@Tag("smoke")` + `scripts/smoke.ps1`/`.sh` for any base URL | E2 / US-24 | ⬜ Planned |
+| W1.S5 | Smoke suite: 10 checks with `@Tag("smoke")` + `scripts/smoke.ps1`/`.sh` for any base URL | E2 / US-24 | ✅ Done |
 | W1.S6 | Parity harness core: scenario DSL, capability driver ports, runner, scorecard (JSON + markdown) | E2 / US-26 | ⬜ Planned |
 | W1.S7 | `LegacyHtmlDriver` + driver contract tests | E2 / US-26 | ⬜ Planned |
 | W1.S8 | Golden scenarios: identity and access (BHV-001…BHV-015), incl. BUG-008/BUG-009 asserted as-is | E2 / US-05 | ⬜ Planned |
