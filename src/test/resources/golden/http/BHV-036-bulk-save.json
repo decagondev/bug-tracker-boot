@@ -1,0 +1,21 @@
+{
+  "id" : "BHV-036-bulk-save",
+  "title" : "Saving one bulk row returns to the list",
+  "behaviours" : [
+    "BHV-036",
+    "BHV-035"
+  ],
+  "recordedFrom" : "baseline/wave-0",
+  "request" : {
+    "as" : "scooby",
+    "method" : "POST",
+    "path" : "/examples/bugzooky/MultiBug.action"
+  },
+  "response" : {
+    "status" : 302,
+    "redirect" : "/examples/bugzooky/BugList.action",
+    "headers" : {
+      "content-language" : "en-GB"
+    }
+  }
+}

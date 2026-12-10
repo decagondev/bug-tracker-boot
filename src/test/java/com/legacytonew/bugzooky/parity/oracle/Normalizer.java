@@ -33,6 +33,7 @@ public final class Normalizer {
     public static final String TOKEN = "<TOKEN>";
     public static final String DATE = "<DATE>";
     public static final String GENERATED_ID = "stripes-<ID>";
+    public static final String FLASH_KEY = "<FLASH>";
 
     /** Headers that change on every response and carry no behaviour. */
     private static final Set<String> VOLATILE_HEADERS = Set.of(
@@ -69,6 +70,8 @@ public final class Normalizer {
         rules.add(replace("((?:^|[?&])(?:_sourcePage|__fp)=)[^&\\s]+", "$1" + ENCRYPTED));
         // Element ids Stripes generates per request (the focus field: id="stripes--1884593310").
         rules.add(replace("\\bstripes--?\\d+\\b", GENERATED_ID));
+        // Stripes' flash-scope key, a random number on redirects that carry a message.
+        rules.add(replace("\\b(__fsk=)-?\\d+", "$1" + FLASH_KEY));
         // CSRF tokens (from Wave 4): hidden field, meta tag, or header value.
         rules.add(replace("(name=\"_csrf\"[^>]*?value=\")[^\"]*(\")", "$1" + TOKEN + "$2"));
         rules.add(replace("(name=\"_csrf\"[^>]*?content=\")[^\"]*(\")", "$1" + TOKEN + "$2"));

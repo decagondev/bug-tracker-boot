@@ -46,6 +46,53 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Golden-master HTTP snapshots and the golden approval check
+
+- **Wave / slice:** W1.S11 — Golden-master HTTP snapshots recorded from the baseline; `-Dgolden.update` approval flow + ledger check (GR-04)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **44 golden exchanges** (`parity/golden/GoldenExchanges`): every page and its main error paths.
+    Each one's normalized response (`HttpSnapshot`) is stored in `golden/http/`: 39 recorded from
+    `baseline/wave-0`, 5 from HEAD where the baseline can't serve them (BUG-016, RISK-005,
+    BUG-021). Every behaviour but BHV-018, 046 and 047 now has a golden.
+  - **`GoldenMasterTest`** compares HEAD with every file on each build, and checks the matrix's
+    Golden column. **`GoldenBaselineRecordingTest`** (`-Dgolden.baseline=…`) does the same against
+    the baseline. `-Dgolden.update=true` rewrites what differs.
+  - **GR-04:** `scripts/CheckGoldenApproval.java` fails a commit that modifies or deletes a golden
+    file or a characterization test without changing the deviation ledger. It is tested against a
+    throwaway git repository; CI runs it from W1.S13. This repo's history passes.
+  - Normalizer: masks Stripes' flash-scope key (`__fsk`). `Page` exposes its request method and all
+    headers.
+- **Why this way:**
+  - Extracts, not HTML (ADR-010): the Thymeleaf and React waves can change markup freely, but not
+    what a page says or asks for.
+  - 404s and 500s compare by status only: their bodies belong to the container, and on the baseline
+    the connection is cut anyway.
+  - The baseline has no reset hook, so the recorder restarts it only after an exchange that changed
+    data: 15 restarts, about two minutes.
+  - Adding a golden file passes GR-04; only changing or deleting one needs a deviation.
+- **Learned:**
+  - HEAD matched the baseline on all 39 baseline-recorded files at the first comparison, apart from
+    `__fsk`: a random number in the redirect after registering, now normalized.
+  - The footer's source menu isn't inside a form, so the first extract missed it; controls outside
+    forms are now recorded too (they pin BUG-018's fix).
+  - Recording twice gives identical files: the 10 pages without a footer didn't change between the
+    two baseline recordings.
+- **Bugs:** none new
+- **Verified by:** `./mvnw test`: 256 tests, 0 failures (3 skipped: `RemoteSmokeTest`, BHV-046, and
+  the baseline recording without `-Dgolden.baseline`). Baseline: 39/39 compared exchanges match,
+  5 gaps skipped. Mutations: rewording the Bulk Edit error and the "Save and Add Another" button
+  failed exactly the 9 goldens that show them. GR-04: 6 tests, covering a change without and with a
+  ledger change, an inventory-only edit, an addition, a deletion, a characterization test, a range
+  and `--staged`.
+- **Docs site:** Home: 23/94 slices, Wave 1 11/14, this entry on top; Plan: W1.S11 Done; Quality:
+  Golden ✅ on every row but BHV-018/046/047, G3 rewritten with the example and baseline gaps, GR-04
+  names the script, diagram renders; Guide: the Golden master section; no console errors. dist rebuilt.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W1.S12 — build guardrails: JaCoCo ratchet, ArchUnit baseline, dependency check, gitleaks,
+  commit-msg hook, devlog check, `DocsConventionsTest`.
+
 ### 2026-12-10 — Golden scenarios for bulk edit, administration and cross-cutting behaviours
 
 - **Wave / slice:** W1.S10 — Golden scenarios: bulk, administration, cross-cutting (BHV-033…BHV-050)

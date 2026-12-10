@@ -73,31 +73,47 @@ state for every scenario. To keep runs deterministic:
 
 ### G3 — Golden master HTTP snapshots
 
-Recorded once from the baseline (W1.S11) and replayed against every later build:
+Recorded once from the baseline (W1.S11) and replayed against every later build. 44 exchanges
+(`parity/golden/GoldenExchanges`) cover every page and its main error paths; each runs on a fresh
+seed and is saved as `src/test/resources/golden/http/<BHV>-<slug>.json`. An abridged example:
 
 ```json
 {
-  "id": "BHV-017/bulk-edit-without-selection",
-  "request":  { "method": "POST", "path": "/bugzooky/MultiBug.action", "form": { "view": "Bulk Edit" }, "as": "scooby" },
-  "response": {
-    "status": 200,
-    "redirect": null,
-    "headers": { "Content-Type": "text/html;charset=UTF-8" },
-    "extract": {
-      "globalErrors": ["You must select at least one bug to edit."],
-      "fieldErrors": {},
-      "table#bugs rows": 5
+  "id" : "BHV-019-bulk-edit-without-selection",
+  "title" : "Bulk Edit with no bug selected",
+  "behaviours" : [ "BHV-019" ],
+  "recordedFrom" : "baseline/wave-0",
+  "request" : { "as" : "scooby", "method" : "POST", "path" : "/examples/bugzooky/MultiBug.action" },
+  "response" : {
+    "status" : 200,
+    "redirect" : null,
+    "headers" : { "content-type" : "text/html;charset=UTF-8", "content-language" : "en-GB" },
+    "page" : {
+      "title" : "Bugzooky - Bug List",
+      "loginInfo" : "Welcome: Scooby Doo | Logout",
+      "errors" : [ "You must select at least one bug to edit." ],
+      "forms" : [ { "action" : "/examples/bugzooky/MultiBug.action", "method" : "post",
+                    "fields" : [ "bugs (checkbox) = 0", "…", "view (submit) = Bulk Edit", "_sourcePage (hidden) = <ENC>" ] } ],
+      "tables" : [ [ "ID | Opened On | Description | …", "0 | <DATE> | First ever bug in the system. | …" ] ],
+      "links" : [ "Bug List -> /examples/bugzooky/BugList.action", "…" ],
+      "text" : "Bug List Please fix the following errors: …"
     }
   }
 }
 ```
 
-- We compare **normalized extracts**, not raw HTML: error lists, form field names/values/options,
-  table rows, messages, links. Markup can change; meaning cannot.
+- We compare **normalized extracts**, not raw HTML (`HttpSnapshot`): title, the welcome line, error
+  lists, inline field errors and flagged fields, messages, every form field with its type, value,
+  checked state and options, controls outside forms (the footer's source menu), table rows, links and
+  the visible text (over 3,000 characters, length, SHA-256 and start). Non-HTML bodies are length and
+  SHA-256. Headers: `Content-Type`, `Content-Disposition`, `Content-Language`. Markup can change;
+  meaning cannot.
+- **404 and 5xx are compared by status only.** Their bodies come from the container.
 - The normalizer (`parity/oracle/Normalizer`, since W1.S4) masks `jsessionid` (URLs and cookies),
   Stripes' encrypted `_sourcePage`/`__fp` values (either attribute order, and in form bodies),
   Stripes-generated element ids (`stripes-<ID>`), CSRF tokens (from W4), and volatile headers
-  (`Date`, `Content-Length`, …). Dates are recognised in every format the app emits:
+  (`Date`, `Content-Length`, …), and Stripes' flash-scope key (`__fsk=<FLASH>` on redirects that carry a
+  message, added in W1.S11). Dates are recognised in every format the app emits:
   `Date.toString()`, en-GB medium and en-US medium (what a server in a US locale prints). A date the app generated (today or yesterday)
   becomes `<DATE>`; any other date becomes ISO `yyyy-MM-dd`, so a due date still compares, and equal
   across locales. Scenarios therefore use dates far from today. `NormalizerTest` has a case per
@@ -109,10 +125,19 @@ Recorded once from the baseline (W1.S11) and replayed against every later build:
 - The legacy "view source" menu on every page must list exactly the baseline's files
   (`golden/source-viewer-files.txt`, `SourceViewerMenuTest`), so classes added during the migration
   don't change legacy pages (BUG-018).
-- 404 bodies differ between the baseline (truncated, BUG-016) and later builds: compare 404s by status
-  only.
-- Approval workflow: `./mvnw verify -Dgolden.update=true` rewrites golden files. CI rejects a commit
-  that changes `src/test/resources/golden/**` without also changing the deviation ledger (GR-04).
+- **Baseline gaps.** Five exchanges can't be served by `baseline/wave-0`: it drops the connection on
+  404s (BUG-016) and on 500s (RISK-005), and it can't save the people form (BUG-021). They are recorded
+  from HEAD, and their files say so in `recordedFrom`; the other 39 come from the baseline.
+- **Running:** `GoldenMasterTest` (part of `./mvnw test`) compares HEAD with every file and checks that
+  the matrix's Golden column marks exactly the behaviours with an exchange. `GoldenBaselineRecordingTest`
+  runs only with `-Dgolden.baseline=http://localhost:18080/examples`: it compares the baseline with
+  the files, restarting it after each exchange that changed data (it has no reset hook).
+- **Approval workflow:** add `-Dgolden.update=true` to either test to rewrite the files that differ
+  (new ones are recorded). A commit that modifies or deletes a golden file or a
+  `*CharacterizationTest.java` must change the deviation ledger too (GR-04):
+  `java scripts/CheckGoldenApproval.java [<base> [<head>]]` checks each commit (default: the last one),
+  `--staged` checks what is staged. Adding a file is recording, so it passes. `GoldenApprovalCheckTest`
+  runs the script against a throwaway repository.
 
 ### G4 — API golden files (from Wave 6)
 
@@ -151,7 +176,8 @@ flowchart LR
         run["ParityRunner<br/>ScenarioResult · Verdict"]
     end
     subgraph oracle["oracle/ — what correct means"]
-        orc["GoldenSeed · Normalizer<br/>(GoldenStore · Differ: W1.S11)"]
+        orc["GoldenSeed · Normalizer"]
+        gold["golden/: GoldenExchanges · HttpSnapshot<br/>GoldenStore · GoldenRun (W1.S11)"]
     end
     subgraph report["report/ — how we report"]
         sc["BehaviourInventory (reads parity-matrix.md)<br/>Scorecard → target/parity/scorecard.json + .md"]
@@ -163,6 +189,7 @@ flowchart LR
     ctx --> ports
     ports --> obs
     cat --> orc
+    gold --> orc
     test --> sc
 ```
 
@@ -378,7 +405,7 @@ Checked against HEAD and `baseline/wave-0`: 10/10 pass on both. Breaking S3 (rig
 | GR-01 | Build and all tests green before merge | CI required check | W1 |
 | GR-02 | Smoke suite green (first CI stage; fail fast) | CI | W1 |
 | GR-03 | Parity score 100 % for active drivers; scores never drop below `main` (ratchet) | Scorecard check in CI | W1 |
-| GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/check-golden-approval` in CI | W1 |
+| GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/CheckGoldenApproval.java` (since W1.S11; in CI from W1.S13) | W1 |
 | GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | ArchUnit | W2 (baseline in W1) |
 | GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo ratchet | W1 (ratchet), W2 (80 %) |
 | GR-07 | Mutation score ≥ 70 % on domain + application | PIT at wave gates | W2 |

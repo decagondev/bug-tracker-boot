@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Wave 0 done; Wave 1 (safety net, parity harness, guardrails) in progress: W1.S1–W1.S10 done |
+| **Status** | Wave 0 done; Wave 1 (safety net, parity harness, guardrails) in progress: W1.S1–W1.S11 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -389,7 +389,7 @@ recorded; smoke suite under 30 s; guardrails GR-01…GR-12 block merges in CI; t
 | W1.S8 | Golden scenarios: identity and access (BHV-001…BHV-015), incl. BUG-008/BUG-009 asserted as-is | E2 / US-05 | ✅ Done |
 | W1.S9 | Golden scenarios: bug list, single bug, attachments (BHV-016…BHV-032) | E2 / US-05 | ✅ Done |
 | W1.S10 | Golden scenarios: bulk, administration, cross-cutting (BHV-033…BHV-050) | E2 / US-05 | ✅ Done |
-| W1.S11 | Golden-master HTTP snapshots recorded from the baseline; `-Dgolden.update` approval flow + ledger check (GR-04) | E2 / US-25, US-28 | ⬜ Planned |
+| W1.S11 | Golden-master HTTP snapshots recorded from the baseline; `-Dgolden.update` approval flow + ledger check (GR-04) | E2 / US-25, US-28 | ✅ Done |
 | W1.S12 | Build guardrails: JaCoCo ratchet, ArchUnit baseline, OWASP dependency-check (suppressions with expiry), gitleaks, commit-msg hook (GR-10), devlog check (GR-11), `DocsConventionsTest` for the docs site's formats and cross-references (GR-17) | E2 / US-27, US-23 | ⬜ Planned |
 | W1.S13 | CI pipeline (GitHub Actions): guardrails → unit → smoke → golden + parity → publish reports and scorecard | E2 / US-27 | ⬜ Planned |
 | W1.S14 | Fix login error display (BUG-008, DEV-001): regression test first, ledger and goldens updated | E6 / US-15, US-29 | ⬜ Planned |

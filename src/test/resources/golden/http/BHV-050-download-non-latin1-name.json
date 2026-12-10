@@ -1,0 +1,25 @@
+{
+  "id" : "BHV-050-download-non-latin1-name",
+  "title" : "Downloading an attachment with a non-Latin-1 name",
+  "behaviours" : [
+    "BHV-050"
+  ],
+  "recordedFrom" : "baseline/wave-0",
+  "request" : {
+    "as" : "scooby",
+    "method" : "GET",
+    "path" : "/examples/attachment/1/0"
+  },
+  "response" : {
+    "status" : 200,
+    "redirect" : null,
+    "headers" : {
+      "content-type" : "text/plain;charset=UTF-8",
+      "content-language" : "en-GB"
+    },
+    "body" : {
+      "length" : 25,
+      "sha256" : "1b82718361e7fabc1f50d46f8dd3c644b5ac2f9ac8dd593026138a32fb2e497b"
+    }
+  }
+}

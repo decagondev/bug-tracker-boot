@@ -12,6 +12,7 @@ import org.jsoup.nodes.Document;
 public final class Page {
 
     private final WebClient client;
+    private final String method;
     private final URI uri;
     private final int status;
     private final HttpHeaders headers;
@@ -19,8 +20,9 @@ public final class Page {
     private final String body;
     private Document document;
 
-    Page(WebClient client, URI uri, int status, HttpHeaders headers, byte[] bytes, Charset charset) {
+    Page(WebClient client, String method, URI uri, int status, HttpHeaders headers, byte[] bytes, Charset charset) {
         this.client = client;
+        this.method = method;
         this.uri = uri;
         this.status = status;
         this.headers = headers;
@@ -30,6 +32,9 @@ public final class Page {
 
     /** The client that fetched this page, so forms on it are submitted with the same session. */
     WebClient client() { return client; }
+
+    /** The request method that fetched this page: GET or POST. */
+    public String method() { return method; }
 
     public URI uri() { return uri; }
 
@@ -47,6 +52,9 @@ public final class Page {
     public byte[] bytes() { return bytes.clone(); }
 
     public Optional<String> header(String name) { return headers.firstValue(name); }
+
+    /** Every response header, by name. */
+    public java.util.Map<String, java.util.List<String>> headers() { return headers.map(); }
 
     /** The body parsed as HTML, with links and form actions resolved against this page's URL. */
     public Document doc() {

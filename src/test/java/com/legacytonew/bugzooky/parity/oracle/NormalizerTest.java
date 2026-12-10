@@ -80,6 +80,13 @@ class NormalizerTest {
     }
 
     @Test
+    void stripesFlashScopeKeysAreMasked() {
+        assertThat(n.normalize("/examples/bugzooky/BugList.action?__fsk=833294783"))
+                .isEqualTo("/examples/bugzooky/BugList.action?__fsk=<FLASH>");
+        assertThat(n.normalize("Location: /x?a=1&__fsk=-12")).isEqualTo("Location: /x?a=1&__fsk=<FLASH>");
+    }
+
+    @Test
     void csrfTokensAreMasked() {
         assertThat(n.normalize("<input type=\"hidden\" name=\"_csrf\" value=\"a1b2-c3\"/>"))
                 .isEqualTo("<input type=\"hidden\" name=\"_csrf\" value=\"<TOKEN>\"/>");

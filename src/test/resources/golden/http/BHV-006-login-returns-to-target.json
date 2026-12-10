@@ -1,0 +1,20 @@
+{
+  "id" : "BHV-006-login-returns-to-target",
+  "title" : "Login after being sent there from a protected page",
+  "behaviours" : [
+    "BHV-006"
+  ],
+  "recordedFrom" : "baseline/wave-0",
+  "request" : {
+    "as" : null,
+    "method" : "POST",
+    "path" : "/examples/bugzooky/Login.action"
+  },
+  "response" : {
+    "status" : 302,
+    "redirect" : "/examples/bugzooky/SingleBug.action?bug=2",
+    "headers" : {
+      "content-language" : "en-GB"
+    }
+  }
+}

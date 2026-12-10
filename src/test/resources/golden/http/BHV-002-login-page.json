@@ -1,0 +1,73 @@
+{
+  "id" : "BHV-002-login-page",
+  "title" : "The login page",
+  "behaviours" : [
+    "BHV-002"
+  ],
+  "recordedFrom" : "baseline/wave-0",
+  "request" : {
+    "as" : null,
+    "method" : "GET",
+    "path" : "/examples/bugzooky/Login.action"
+  },
+  "response" : {
+    "status" : 200,
+    "redirect" : null,
+    "headers" : {
+      "content-type" : "text/html;charset=UTF-8",
+      "content-language" : "en-GB"
+    },
+    "page" : {
+      "title" : "Bugzooky - Login",
+      "loginInfo" : "",
+      "errors" : [ ],
+      "fieldErrors" : [ ],
+      "flaggedFields" : [ ],
+      "messages" : [ ],
+      "forms" : [
+        {
+          "action" : "/examples/bugzooky/Login.action;jsessionid=<SESSION>",
+          "method" : "post",
+          "fields" : [
+            "username (text) = ",
+            "password (password) = ",
+            "targetUrl (hidden) = ",
+            "login (submit) = Login",
+            "_sourcePage (hidden) = <ENC>",
+            "__fp (hidden) = <ENC>"
+          ]
+        }
+      ],
+      "controlsOutsideForms" : [
+        "() (select) = <none>; options: /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION> | /examples/bugzooky/view;jsessionid=<SESSION>"
+      ],
+      "tables" : [
+        [
+          "bugzooky: stripes demo application"
+        ],
+        [
+          "Username: Password: | Welcome Welcome to Bugzooky, a Stripes demo application. If you haven't already created an account, you will need to register in order to log in. Intuitive development Stripes is a mature framework for developing web applications in Java. It uses an action-oriented model that will be familiar to anyone who has previously used Struts, SpringMVC or anything similar. Stripes is designed to be extremely easy to develop with - to be intuitive to developers, and to require the minimum amount of code and configuration. As you try out the demo application you can use the links in the footer to view the source of the current JSP, and of other files that are part of the application."
+        ],
+        [
+          "Username:",
+          "",
+          "Password:",
+          "",
+          ""
+        ]
+      ],
+      "links" : [
+        "<< Back To Examples Index -> ../index.html",
+        "Bug List -> /examples/bugzooky/BugList.action;jsessionid=<SESSION>",
+        "Add Bug -> /examples/bugzooky/SingleBug.action;jsessionid=<SESSION>",
+        "Bulk Add -> /examples/bugzooky/MultiBug.action;jsessionid=<SESSION>",
+        "Administer -> /examples/bugzooky/AdministerComponents.action;jsessionid=<SESSION>",
+        "register -> /examples/bugzooky/Register.action;jsessionid=<SESSION>",
+        "Stripes -> http://stripesframework.org",
+        "View this JSP -> /examples/bugzooky/view;jsessionid=<SESSION>",
+        "Stripes -> http://www.stripesframework.org"
+      ],
+      "text" : "Login Username: Password: Welcome Welcome to Bugzooky, a Stripes demo application. If you haven't already created an account, you will need to register in order to log in. Intuitive development Stripes is a mature framework for developing web applications in Java. It uses an action-oriented model that will be familiar to anyone who has previously used Struts, SpringMVC or anything similar. Stripes is designed to be extremely easy to develop with - to be intuitive to developers, and to require the minimum amount of code and configuration. As you try out the demo application you can use the links in the footer to view the source of the current JSP, and of other files that are part of the application."
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id" : "BHV-001-protected-page-redirects-to-login",
+  "title" : "A protected page without a session redirects to login",
+  "behaviours" : [
+    "BHV-001",
+    "BHV-048"
+  ],
+  "recordedFrom" : "baseline/wave-0",
+  "request" : {
+    "as" : null,
+    "method" : "GET",
+    "path" : "/examples/bugzooky/BugList.action?sort=id"
+  },
+  "response" : {
+    "status" : 302,
+    "redirect" : "/examples/bugzooky/Login.action;jsessionid=<SESSION>?targetUrl=%2Fbugzooky%2FBugList.action%3Fsort%3Did",
+    "headers" : {
+      "content-language" : "en-GB"
+    }
+  }
+}

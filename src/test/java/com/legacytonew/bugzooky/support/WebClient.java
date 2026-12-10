@@ -92,7 +92,7 @@ public final class WebClient {
         HttpRequest built = request.timeout(Duration.ofSeconds(30)).build();
         try {
             HttpResponse<byte[]> r = http.send(built, HttpResponse.BodyHandlers.ofByteArray());
-            return new Page(this, built.uri(), r.statusCode(), r.headers(), r.body(), charsetOf(r));
+            return new Page(this, built.method(), built.uri(), r.statusCode(), r.headers(), r.body(), charsetOf(r));
         } catch (IOException e) {
             throw new UncheckedIOException("Request failed: " + built.method() + " " + built.uri(), e);
         } catch (InterruptedException e) {

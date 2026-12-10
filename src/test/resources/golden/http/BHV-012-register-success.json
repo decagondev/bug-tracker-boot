@@ -1,0 +1,20 @@
+{
+  "id" : "BHV-012-register-success",
+  "title" : "Registration completes and logs the user in",
+  "behaviours" : [
+    "BHV-012"
+  ],
+  "recordedFrom" : "baseline/wave-0",
+  "request" : {
+    "as" : null,
+    "method" : "POST",
+    "path" : "/examples/bugzooky/Register.action"
+  },
+  "response" : {
+    "status" : 302,
+    "redirect" : "/examples/bugzooky/BugList.action?__fsk=<FLASH>",
+    "headers" : {
+      "content-language" : "en-GB"
+    }
+  }
+}

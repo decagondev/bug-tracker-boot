@@ -28,86 +28,86 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-001 | Auth | Any non-`@Public` page without a session redirects to `Login.action?targetUrl=<original path and query>` | Preserve | S2 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-002 | Login | Login page shows username and password fields, focus on username; hidden `targetUrl` carried through | Preserve | S1 | ⬜ | ✅ | ➖ | ⬜ |
-| BHV-003 | Login | Blank username or password fails validation (required). **Legacy defect: no message is displayed** (BUG-008) | DEV-001 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-004 | Login | Unknown username fails with "The Username '…' does not exist…". **Message not displayed** (BUG-008) | DEV-001 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-005 | Login | Wrong password fails with "…does not match the Password on file". **Message not displayed** (BUG-008) | DEV-001 | S3 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-006 | Login | Success stores the user in the session and redirects to `targetUrl` if present, else to the bug list. `targetUrl` is context-relative: an absolute URL produces a broken local redirect, not an off-site one | Preserve (validation added by DEV-004) | S4 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link | Preserve | ➖ | ⬜ | ✅ | ➖ | ⬜ |
-| BHV-008 | Logout | Logout invalidates the session and shows the Exit page (forward, not redirect); the next protected request goes to login | Preserve | S10 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-009 | Register | Step 1: username (required, 5–20), first and last name (required, ≤ 50); "Next" | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-010 | Register | Taken username fails on step 1 with "The Username '…' is already taken.", shown next to the username field (confirmed W1.S8) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-011 | Register | Step 2: password and confirm (required, 5–20); mismatch → "The Passwords entered did not match." in the error list, flagged on Confirm Password | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-012 | Register | Success creates the person, logs them in, redirects to the bug list with "Thank you for registering, {first}. Your account has been created with username '{username}'." | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-013 | Register | Step-1 values are carried to step 2 by the wizard (Stripes `@Wizard`, encrypted hidden fields) | Preserve outcome (mechanism may change) | ➖ | ⬜ | ✅ | ➖ | ⬜ |
-| BHV-014 | Login | A person created on the admin page has no password; logging in as them fails with HTTP 500 (BUG-009, confirmed W1.S8: `NullPointerException` in `LoginActionBean.login`) | DEV-009 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-015 | Robustness | A bug-form post missing Stripes' `_sourcePage` and with validation errors returns Stripes' "validation error report" developer page (HTTP 200, corrected W1.S8; RISK-005) | DEV-010 | ➖ | ⬜ | ✅ | ➖ | ➖ |
+| BHV-001 | Auth | Any non-`@Public` page without a session redirects to `Login.action?targetUrl=<original path and query>` | Preserve | S2 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-002 | Login | Login page shows username and password fields, focus on username; hidden `targetUrl` carried through | Preserve | S1 | ✅ | ✅ | ➖ | ⬜ |
+| BHV-003 | Login | Blank username or password fails validation (required). **Legacy defect: no message is displayed** (BUG-008) | DEV-001 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-004 | Login | Unknown username fails with "The Username '…' does not exist…". **Message not displayed** (BUG-008) | DEV-001 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-005 | Login | Wrong password fails with "…does not match the Password on file". **Message not displayed** (BUG-008) | DEV-001 | S3 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-006 | Login | Success stores the user in the session and redirects to `targetUrl` if present, else to the bug list. `targetUrl` is context-relative: an absolute URL produces a broken local redirect, not an off-site one | Preserve (validation added by DEV-004) | S4 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link | Preserve | ➖ | ✅ | ✅ | ➖ | ⬜ |
+| BHV-008 | Logout | Logout invalidates the session and shows the Exit page (forward, not redirect); the next protected request goes to login | Preserve | S10 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-009 | Register | Step 1: username (required, 5–20), first and last name (required, ≤ 50); "Next" | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-010 | Register | Taken username fails on step 1 with "The Username '…' is already taken.", shown next to the username field (confirmed W1.S8) | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-011 | Register | Step 2: password and confirm (required, 5–20); mismatch → "The Passwords entered did not match." in the error list, flagged on Confirm Password | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-012 | Register | Success creates the person, logs them in, redirects to the bug list with "Thank you for registering, {first}. Your account has been created with username '{username}'." | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-013 | Register | Step-1 values are carried to step 2 by the wizard (Stripes `@Wizard`, encrypted hidden fields) | Preserve outcome (mechanism may change) | ➖ | ✅ | ✅ | ➖ | ⬜ |
+| BHV-014 | Login | A person created on the admin page has no password; logging in as them fails with HTTP 500 (BUG-009, confirmed W1.S8: `NullPointerException` in `LoginActionBean.login`) | DEV-009 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-015 | Robustness | A bug-form post missing Stripes' `_sourcePage` and with validation errors returns Stripes' "validation error report" developer page (HTTP 200, corrected W1.S8; RISK-005) | DEV-010 | ➖ | ✅ | ✅ | ➖ | ➖ |
 
 ### Bug list
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-016 | Seed | Fresh start contains 5 components (IDs 0–4), 6 people (scooby, shaggy, scrappy, daphne, velma, fred; IDs 0–5) and 5 bugs (IDs 0–4) with fixed fields; next IDs bug 5, person 6, component 5. Exact data: `src/test/resources/golden/seed.json`, pinned by `GoldenSeedTest` (W1.S4) | Preserve (dev/test seed) | S4 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link | Preserve | S4 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-016 | Seed | Fresh start contains 5 components (IDs 0–4), 6 people (scooby, shaggy, scrappy, daphne, velma, fred; IDs 0–5) and 5 bugs (IDs 0–4) with fixed fields; next IDs bug 5, person 6, component 5. Exact data: `src/test/resources/golden/seed.json`, pinned by `GoldenSeedTest` (W1.S4) | Preserve (dev/test seed) | S4 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link | Preserve | S4 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-018 | List | Shift-click on a checkbox selects the range between it and the last clicked box (`bugzooky.js`) | Preserve | ➖ | ➖ | ➖ | ➖ | ⬜ |
-| BHV-019 | List | "Bulk Edit" with no bug selected → global error "You must select at least one bug to edit." on the list page | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-019 | List | "Bulk Edit" with no bug selected → global error "You must select at least one bug to edit." on the list page | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 
 ### Single bug (add / edit)
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-020 | Form | Add form (no `bug` param): priority defaults to Medium; **no status is selected, so a bug saved as offered has no status** (BUG-022; the JSP asks for New); owner options sorted by username; component options in ID order; focus on short description (not asserted by scenarios) | Preserve (DEV-014 proposed) | ➖ | ⬜ | ✅ | ➖ | ⬜ |
-| BHV-021 | Form | Edit form (`?bug=<id>`) pre-fills every field; due date in medium date format; percent complete shown as a percentage; existing attachments listed as download links | Preserve | S5 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-022 | Form | `?bug=<unknown id>` silently shows an empty add form (the converter returns null, no error) | Preserve in UI; DEV-007 in API | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-023 | Validate | Short and long description are required | Preserve | S6 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-024 | Validate | Percent complete is entered as a percentage and stored as 0–1; a number without `%` is still read as a percentage (`50` = 50 %); shown back as a whole percent (`50%`; `1.5` shows as `1%`); outside 0–100 % (`150%`, `150`, `-5%`) → "Percent Complete must be a number between 0 and 100"; non-numeric → "The value (abc) entered in field Percent Complete must be a valid number" (confirmed W1.S9) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-025 | Validate | Invalid number or date input → converter errors, e.g. "The value (garbage) entered in field Due Date must be a valid date". Dates are read in the server JVM's locale (BUG-019): with en-GB, `31/12/2026` and ISO `2026-12-31` are accepted, `Dec 31, 2026`, `12/31/2026` and `Feb 30, 2026` refused; shown back as `31 Dec 2026` (confirmed W1.S9) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-026 | Save | "Save and Return": a new bug gets the next ID and open date = now; redirect to the bug list | Preserve | S7 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-027 | Save | "Save and Add Another" saves, then redirects to `SingleBug.action?bug=<saved id>`, re-opening the **same** bug, not a blank form (confirmed 2026-12-10) | Preserve (DEV-008 under review) | ➖ | ⬜ | ✅ | ➖ | ⬜ |
-| BHV-028 | Save | An optional file in the form is stored as an attachment (name, size, content type, bytes) and appended to the bug's list | Preserve | S8 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-029 | Save | Validation failure re-displays the form with entered values and field errors. **Legacy defect: the bug is still changed** (every field that converted, for every user; BUG-023) | Preserve (DEV-013 proposed) | S6 | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-020 | Form | Add form (no `bug` param): priority defaults to Medium; **no status is selected, so a bug saved as offered has no status** (BUG-022; the JSP asks for New); owner options sorted by username; component options in ID order; focus on short description (not asserted by scenarios) | Preserve (DEV-014 proposed) | ➖ | ✅ | ✅ | ➖ | ⬜ |
+| BHV-021 | Form | Edit form (`?bug=<id>`) pre-fills every field; due date in medium date format; percent complete shown as a percentage; existing attachments listed as download links | Preserve | S5 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-022 | Form | `?bug=<unknown id>` silently shows an empty add form (the converter returns null, no error) | Preserve in UI; DEV-007 in API | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-023 | Validate | Short and long description are required | Preserve | S6 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-024 | Validate | Percent complete is entered as a percentage and stored as 0–1; a number without `%` is still read as a percentage (`50` = 50 %); shown back as a whole percent (`50%`; `1.5` shows as `1%`); outside 0–100 % (`150%`, `150`, `-5%`) → "Percent Complete must be a number between 0 and 100"; non-numeric → "The value (abc) entered in field Percent Complete must be a valid number" (confirmed W1.S9) | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-025 | Validate | Invalid number or date input → converter errors, e.g. "The value (garbage) entered in field Due Date must be a valid date". Dates are read in the server JVM's locale (BUG-019): with en-GB, `31/12/2026` and ISO `2026-12-31` are accepted, `Dec 31, 2026`, `12/31/2026` and `Feb 30, 2026` refused; shown back as `31 Dec 2026` (confirmed W1.S9) | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-026 | Save | "Save and Return": a new bug gets the next ID and open date = now; redirect to the bug list | Preserve | S7 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-027 | Save | "Save and Add Another" saves, then redirects to `SingleBug.action?bug=<saved id>`, re-opening the **same** bug, not a blank form (confirmed 2026-12-10) | Preserve (DEV-008 under review) | ➖ | ✅ | ✅ | ➖ | ⬜ |
+| BHV-028 | Save | An optional file in the form is stored as an attachment (name, size, content type, bytes) and appended to the bug's list | Preserve | S8 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-029 | Save | Validation failure re-displays the form with entered values and field errors. **Legacy defect: the bug is still changed** (every field that converted, for every user; BUG-023) | Preserve (DEV-013 proposed) | S6 | ✅ | ✅ | ⬜ | ⬜ |
 
 ### Attachments
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-030 | Download | `GET /attachment/{bug}/{index}` streams the exact bytes (empty and 300 KB files included) with the original content type plus `;charset=UTF-8` (even for `image/png`), and `Content-Disposition: attachment;filename="<name>"` with the name raw (accented names as ISO-8859-1 bytes, no `filename*=`). The edit page lists `<name> (<size> bytes) - <first 30 bytes as text>...`, or `[Binary File]...` for non-text. Pinned by `AttachmentFixtureTest` (W1.S4) | Preserve | S8 | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-031 | Download | Bad index, or a bug with no attachments → HTTP 500 (`NullPointerException`/`IndexOutOfBounds`; confirmed 2026-12-10). On `baseline/wave-0` the server drops the connection mid-response instead (W1.S9) | DEV-002 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-050 | Download | A file name outside ISO-8859-1 (`check ✓ 日本.txt`) is stored and shown correctly, but its download has **no** `Content-Disposition` header, so browsers can't name the file (BUG-017; same on `baseline/wave-0`, confirmed 2026-12-10) | DEV-012 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-032 | Download | Downloads require login | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-030 | Download | `GET /attachment/{bug}/{index}` streams the exact bytes (empty and 300 KB files included) with the original content type plus `;charset=UTF-8` (even for `image/png`), and `Content-Disposition: attachment;filename="<name>"` with the name raw (accented names as ISO-8859-1 bytes, no `filename*=`). The edit page lists `<name> (<size> bytes) - <first 30 bytes as text>...`, or `[Binary File]...` for non-text. Pinned by `AttachmentFixtureTest` (W1.S4) | Preserve | S8 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-031 | Download | Bad index, or a bug with no attachments → HTTP 500 (`NullPointerException`/`IndexOutOfBounds`; confirmed 2026-12-10). On `baseline/wave-0` the server drops the connection mid-response instead (W1.S9) | DEV-002 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-050 | Download | A file name outside ISO-8859-1 (`check ✓ 日本.txt`) is stored and shown correctly, but its download has **no** `Content-Disposition` header, so browsers can't name the file (BUG-017; same on `baseline/wave-0`, confirmed 2026-12-10) | DEV-012 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-032 | Download | Downloads require login | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 
 ### Bulk add / edit
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-033 | Bulk | Arriving with selected bugs shows one editable row per bug; arriving via the "Bulk Add" link shows 5 blank rows | Preserve | ➖ | ⬜ | ✅ | ➖ | ⬜ |
-| BHV-034 | Bulk | Validation is **stricter than single edit**: short description required ≤ 75, long description required ≥ 25, component, owner ("Assigned To") and priority required. Errors name no row (confirmed W1.S10) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-035 | Bulk | Completely blank rows are ignored (Stripes skips empty indexed rows; confirmed W1.S10) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-036 | Bulk | Save persists every row (new rows get IDs; bulk-added bugs have **no open date and no status**, the list shows both cells empty; confirmed W1.S10) and redirects to the list | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-033 | Bulk | Arriving with selected bugs shows one editable row per bug; arriving via the "Bulk Add" link shows 5 blank rows | Preserve | ➖ | ✅ | ✅ | ➖ | ⬜ |
+| BHV-034 | Bulk | Validation is **stricter than single edit**: short description required ≤ 75, long description required ≥ 25, component, owner ("Assigned To") and priority required. Errors name no row (confirmed W1.S10) | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-035 | Bulk | Completely blank rows are ignored (Stripes skips empty indexed rows; confirmed W1.S10) | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-036 | Bulk | Save persists every row (new rows get IDs; bulk-added bugs have **no open date and no status**, the list shows both cells empty; confirmed W1.S10) and redirects to the list | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 
 ### Administration
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-037 | Admin | One page shows a people form and a components form, each listing existing rows plus one blank "new" row and a delete checkbox per row | Preserve | S9 | ⬜ | ✅ | ➖ | ⬜ |
-| BHV-038 | Admin | Component name required, 3–25 characters; save updates, creates (blank row filled) and deletes (checked) in one submit, then redirects back | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-039 | Admin | People: username required 3–15, first/last name required ≤ 25, email validated ("…is not a valid email address"), password optional 6–20 (no password field on the page) | Preserve (DEV-009 adds password on create) | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-040 | Admin | Deleting a component or person that bugs still reference is allowed; those bugs keep showing the old value on the list. **Legacy defect:** their edit form then selects the first option, so saving the bug untouched reassigns it (BUG-024; confirmed W1.S10) | Preserve (*decide in W5.S2*; DEV-015 proposed) | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-041 | Admin | The two forms submit different event names (`save` for components, `Save` for people) | Preserve in HTML waves; internal detail afterwards | ➖ | ⬜ | ✅ | ➖ | ➖ |
-| BHV-042 | Admin | Any logged-in user can administer; there are no roles | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-037 | Admin | One page shows a people form and a components form, each listing existing rows plus one blank "new" row and a delete checkbox per row | Preserve | S9 | ✅ | ✅ | ➖ | ⬜ |
+| BHV-038 | Admin | Component name required, 3–25 characters; save updates, creates (blank row filled) and deletes (checked) in one submit, then redirects back | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-039 | Admin | People: username required 3–15, first/last name required ≤ 25, email validated ("…is not a valid email address"), password optional 6–20 (no password field on the page) | Preserve (DEV-009 adds password on create) | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-040 | Admin | Deleting a component or person that bugs still reference is allowed; those bugs keep showing the old value on the list. **Legacy defect:** their edit form then selects the first option, so saving the bug untouched reassigns it (BUG-024; confirmed W1.S10) | Preserve (*decide in W5.S2*; DEV-015 proposed) | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-041 | Admin | The two forms submit different event names (`save` for components, `Save` for people) | Preserve in HTML waves; internal detail afterwards | ➖ | ✅ | ✅ | ➖ | ➖ |
+| BHV-042 | Admin | Any logged-in user can administer; there are no roles | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 
 ### Cross-cutting
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-043 | Errors | Errors render as a list at the top of the form and next to fields, with field labels from `StripesResources.properties` | Preserve | S6 | ⬜ | ✅ | ➖ | ⬜ |
-| BHV-044 | Layout | Every page shares the standard layout: header with nav ("<< Back To Examples Index" (dead, BUG-005), Bug List, Add Bug, Bulk Add, Administer), welcome line, footer | Preserve (minus BUG-005 link) | ➖ | ⬜ | ✅ | ➖ | ⬜ |
-| BHV-045 | Source viewer | Footer offers "View this JSP" and a source-file dropdown (the JSPs plus 33 classes); `/bugzooky/view…` shows the file (login required); `/WEB-INF` outside `/WEB-INF/src` is refused on Stripes' error report page with "Naughty, naughty. We mustnt hack the URL now." (apostrophe lost); a missing file → HTTP 500 (confirmed W1.S10) | Retire (DEV-003) | ➖ | ⬜ | ✅ | ➖ | ➖ |
+| BHV-043 | Errors | Errors render as a list at the top of the form and next to fields, with field labels from `StripesResources.properties` | Preserve | S6 | ✅ | ✅ | ➖ | ⬜ |
+| BHV-044 | Layout | Every page shares the standard layout: header with nav ("<< Back To Examples Index" (dead, BUG-005), Bug List, Add Bug, Bulk Add, Administer), welcome line, footer | Preserve (minus BUG-005 link) | ➖ | ✅ | ✅ | ➖ | ⬜ |
+| BHV-045 | Source viewer | Footer offers "View this JSP" and a source-file dropdown (the JSPs plus 33 classes); `/bugzooky/view…` shows the file (login required); `/WEB-INF` outside `/WEB-INF/src` is refused on Stripes' error report page with "Naughty, naughty. We mustnt hack the URL now." (apostrophe lost); a missing file → HTTP 500 (confirmed W1.S10) | Retire (DEV-003) | ➖ | ✅ | ✅ | ➖ | ➖ |
 | BHV-046 | Data | All data is in memory and resets on restart (the scenario needs a restart: it runs in differential runs against the baseline, and shows ⬜ in the embedded build) | DEV-006 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
 | BHV-047 | Security | Passwords stored and compared in plain text (RISK-001; not visible through the HTML pages) | DEV-005 | ➖ | ➖ | ➖ | ⬜ | ➖ |
-| BHV-048 | URLs | Pages live at `/examples/bugzooky/*.action`; attachments at `/examples/attachment/{bug}/{index}` | Preserve until DEV-011 | S1 | ⬜ | ✅ | ➖ | ➖ |
-| BHV-049 | Locale | Dates are formatted in the **server JVM's** default locale whenever the request sends any `Accept-Language`, whatever it asks for (BUG-019; corrected 2026-12-10 in W1.S7): an en-GB server prints `10 Dec 2026` (`Sept` for September) and declares `Content-Language: en-GB`; an en-US server prints `Dec 10, 2026`. With **no** `Accept-Language`, JSTL falls back to `Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`). Pinned by `DateFormatCharacterizationTest`; tests run the JVM in en-GB | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-048 | URLs | Pages live at `/examples/bugzooky/*.action`; attachments at `/examples/attachment/{bug}/{index}` | Preserve until DEV-011 | S1 | ✅ | ✅ | ➖ | ➖ |
+| BHV-049 | Locale | Dates are formatted in the **server JVM's** default locale whenever the request sends any `Accept-Language`, whatever it asks for (BUG-019; corrected 2026-12-10 in W1.S7): an en-GB server prints `10 Dec 2026` (`Sept` for September) and declares `Content-Language: en-GB`; an en-US server prints `Dec 10, 2026`. With **no** `Accept-Language`, JSTL falls back to `Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`). Pinned by `DateFormatCharacterizationTest`; tests run the JVM in en-GB | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 
 ## Deviation ledger
 

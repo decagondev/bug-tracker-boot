@@ -1,0 +1,24 @@
+{
+  "id" : "BHV-045-source-viewer-jsp",
+  "title" : "The source viewer showing BugList.jsp",
+  "behaviours" : [
+    "BHV-045"
+  ],
+  "recordedFrom" : "baseline/wave-0",
+  "request" : {
+    "as" : "scooby",
+    "method" : "GET",
+    "path" : "/examples/bugzooky/view/bugzooky/BugList.jsp"
+  },
+  "response" : {
+    "status" : 200,
+    "redirect" : null,
+    "headers" : {
+      "content-language" : "en-GB"
+    },
+    "body" : {
+      "length" : 2297,
+      "sha256" : "b37ba286d20fa192bedd498c85141e7f38eab502e1a8f6534c30a5e9e2c31bc4"
+    }
+  }
+}

@@ -156,6 +156,21 @@ parity matrix, and copy message texts exactly from the baseline. A new driver im
 `DriverContract` subclass (see `LegacyHtmlDriverContractTest`), and is added to `ActiveDrivers`; its `matrixColumn()` (HTML, API or SPA) lets the scorecard skip
 behaviours the matrix marks ➖ for it. The harness design is in quality-strategy §4.
 
+### Golden master
+
+`GoldenMasterTest` compares 44 HTTP exchanges with the files in `src/test/resources/golden/http/`,
+recorded from the baseline (quality-strategy G3). To compare the baseline itself with them, or to
+record new exchanges from it:
+
+```powershell
+.\scripts\baseline.ps1 start
+.\mvnw test "-Dtest=GoldenBaselineRecordingTest" "-Dgolden.baseline=http://localhost:18080/examples"
+```
+
+Add `"-Dgolden.update=true"` to rewrite the files that differ, then review the diff. A deliberate change
+to a golden file needs a `DEV-nnn` in the deviation ledger in the same commit; check with
+`java scripts/CheckGoldenApproval.java --staged` before committing.
+
 ### Smoke checks
 
 The ten smoke checks run inside `.\mvnw test`; `.\mvnw test -Dgroups=smoke` runs only them. To

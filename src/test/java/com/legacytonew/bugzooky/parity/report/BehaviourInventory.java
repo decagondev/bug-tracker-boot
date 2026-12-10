@@ -29,7 +29,7 @@ public record BehaviourInventory(List<Behaviour> behaviours, List<Deviation> dev
     /**
      * A row of the behaviour inventory.
      *
-     * @param coverage the driver columns as written in the matrix: HTML, API, SPA → "✅", "⬜", "➖"...
+     * @param coverage the coverage columns as written in the matrix: Golden, HTML, API, SPA → "✅", "⬜", "➖"...
      */
     public record Behaviour(String id, String area, String description, String policy, Map<String, String> coverage) {
 
@@ -78,7 +78,7 @@ public record BehaviourInventory(List<Behaviour> behaviours, List<Deviation> dev
             if (BHV_ROW.matcher(line).find()) {
                 List<String> c = cells(line);
                 Map<String, String> coverage = c.size() >= 9
-                        ? Map.of("HTML", c.get(6), "API", c.get(7), "SPA", c.get(8)) : Map.of();
+                        ? Map.of("Golden", c.get(5), "HTML", c.get(6), "API", c.get(7), "SPA", c.get(8)) : Map.of();
                 behaviours.add(new Behaviour(c.get(0), c.get(1), c.get(2), c.get(3), coverage));
             } else if (DEV_ROW.matcher(line).find()) {
                 List<String> c = cells(line);

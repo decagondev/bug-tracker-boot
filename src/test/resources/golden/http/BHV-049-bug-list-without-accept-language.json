@@ -1,0 +1,77 @@
+{
+  "id" : "BHV-049-bug-list-without-accept-language",
+  "title" : "The bug list for a client that sends no Accept-Language",
+  "behaviours" : [
+    "BHV-049"
+  ],
+  "recordedFrom" : "baseline/wave-0",
+  "request" : {
+    "as" : "scooby",
+    "method" : "GET",
+    "path" : "/examples/bugzooky/BugList.action"
+  },
+  "response" : {
+    "status" : 200,
+    "redirect" : null,
+    "headers" : {
+      "content-type" : "text/html;charset=UTF-8",
+      "content-language" : "en-GB"
+    },
+    "page" : {
+      "title" : "Bugzooky - Bug List",
+      "loginInfo" : "Welcome: Scooby Doo | Logout",
+      "errors" : [ ],
+      "fieldErrors" : [ ],
+      "flaggedFields" : [ ],
+      "messages" : [ ],
+      "forms" : [
+        {
+          "action" : "/examples/bugzooky/MultiBug.action",
+          "method" : "post",
+          "fields" : [
+            "bugs (checkbox) = 0",
+            "bugs (checkbox) = 1",
+            "bugs (checkbox) = 2",
+            "bugs (checkbox) = 3",
+            "bugs (checkbox) = 4",
+            "view (submit) = Bulk Edit",
+            "_sourcePage (hidden) = <ENC>",
+            "__fp (hidden) = <ENC>"
+          ]
+        }
+      ],
+      "controlsOutsideForms" : [
+        "() (select) = <none>; options: /examples/bugzooky/view/WEB-INF/src/AdministerComponentsActionBean.java=/WEB-INF/src/AdministerComponentsActionBean.java | /examples/bugzooky/view/WEB-INF/src/AdministerPeopleActionBean.java=/WEB-INF/src/AdministerPeopleActionBean.java | /examples/bugzooky/view/WEB-INF/src/Attachment.java=/WEB-INF/src/Attachment.java | /examples/bugzooky/view/WEB-INF/src/Bug.java=/WEB-INF/src/Bug.java | /examples/bugzooky/view/WEB-INF/src/BugFormatter.java=/WEB-INF/src/BugFormatter.java | /examples/bugzooky/view/WEB-INF/src/BugListActionBean.java=/WEB-INF/src/BugListActionBean.java | /examples/bugzooky/view/WEB-INF/src/BugManager.java=/WEB-INF/src/BugManager.java | /examples/bugzooky/view/WEB-INF/src/BugTypeConverter.java=/WEB-INF/src/BugTypeConverter.java | /examples/bugzooky/view/WEB-INF/src/BugzookyActionBean.java=/WEB-INF/src/BugzookyActionBean.java | /examples/bugzooky/view/WEB-INF/src/BugzookyActionBeanContext.java=/WEB-INF/src/BugzookyActionBeanContext.java | /examples/bugzooky/view/WEB-INF/src/BugzookyApplication.java=/WEB-INF/src/BugzookyApplication.java | /examples/bugzooky/view/WEB-INF/src/Component.java=/WEB-INF/src/Component.java | /examples/bugzooky/view/WEB-INF/src/ComponentFormatter.java=/WEB-INF/src/ComponentFormatter.java | /examples/bugzooky/view/WEB-INF/src/ComponentManager.java=/WEB-INF/src/ComponentManager.java | /examples/bugzooky/view/WEB-INF/src/ComponentTypeConverter.java=/WEB-INF/src/ComponentTypeConverter.java | /examples/bugzooky/view/WEB-INF/src/DownloadAttachmentActionBean.java=/WEB-INF/src/DownloadAttachmentActionBean.java | /examples/bugzooky/view/WEB-INF/src/LoginActionBean.java=/WEB-INF/src/LoginActionBean.java | /examples/bugzooky/view/WEB-INF/src/LogoutActionBean.java=/WEB-INF/src/LogoutActionBean.java | /examples/bugzooky/view/WEB-INF/src/MultiBugActionBean.java=/WEB-INF/src/MultiBugActionBean.java | /examples/bugzooky/view/WEB-INF/src/Person.java=/WEB-INF/src/Person.java | /examples/bugzooky/view/WEB-INF/src/PersonFormatter.java=/WEB-INF/src/PersonFormatter.java | /examples/bugzooky/view/WEB-INF/src/PersonManager.java=/WEB-INF/src/PersonManager.java | /examples/bugzooky/view/WEB-INF/src/PersonTypeConverter.java=/WEB-INF/src/PersonTypeConverter.java | /examples/bugzooky/view/WEB-INF/src/Priority.java=/WEB-INF/src/Priority.java | /examples/bugzooky/view/WEB-INF/src/Public.java=/WEB-INF/src/Public.java | /examples/bugzooky/view/WEB-INF/src/RegisterActionBean.java=/WEB-INF/src/RegisterActionBean.java | /examples/bugzooky/view/WEB-INF/src/SecurityInterceptor.java=/WEB-INF/src/SecurityInterceptor.java | /examples/bugzooky/view/WEB-INF/src/SingleBugActionBean.java=/WEB-INF/src/SingleBugActionBean.java | /examples/bugzooky/view/WEB-INF/src/SpringBootVFS.java=/WEB-INF/src/SpringBootVFS.java | /examples/bugzooky/view/WEB-INF/src/Status.java=/WEB-INF/src/Status.java | /examples/bugzooky/view/WEB-INF/src/StripesConfig.java=/WEB-INF/src/StripesConfig.java | /examples/bugzooky/view/WEB-INF/src/ViewResourceActionBean.java=/WEB-INF/src/ViewResourceActionBean.java | /examples/bugzooky/view/WEB-INF/src/WebConfig.java=/WEB-INF/src/WebConfig.java | /examples/bugzooky/view/bugzooky/AddEditBug.jsp=/bugzooky/AddEditBug.jsp | /examples/bugzooky/view/bugzooky/AdministerBugzooky.jsp=/bugzooky/AdministerBugzooky.jsp | /examples/bugzooky/view/bugzooky/BugList.jsp=/bugzooky/BugList.jsp | /examples/bugzooky/view/bugzooky/BulkAddEditBugs.jsp=/bugzooky/BulkAddEditBugs.jsp | /examples/bugzooky/view/bugzooky/Exit.jsp=/bugzooky/Exit.jsp | /examples/bugzooky/view/bugzooky/Login.jsp=/bugzooky/Login.jsp | /examples/bugzooky/view/bugzooky/Register.jsp=/bugzooky/Register.jsp | /examples/bugzooky/view/bugzooky/Register2.jsp=/bugzooky/Register2.jsp | /examples/bugzooky/view/bugzooky/index.jsp=/bugzooky/index.jsp | /examples/bugzooky/view/bugzooky/layout/header.jsp=/bugzooky/layout/header.jsp | /examples/bugzooky/view/bugzooky/layout/standard.jsp=/bugzooky/layout/standard.jsp | /examples/bugzooky/view/bugzooky/taglibs.jsp=/bugzooky/taglibs.jsp"
+      ],
+      "tables" : [
+        [
+          "bugzooky: stripes demo application | Welcome: Scooby Doo | Logout"
+        ],
+        [
+          "ID | Opened On | Description | Component | Priority | Status | Owner",
+          "0 | <DATE> | First ever bug in the system. | Component 0 | High | Resolved | daphne | Edit",
+          "1 | <DATE> | Another bug! Oh no!. | Component 2 | Blocker | Assigned | velma | Edit",
+          "2 | <DATE> | Three bugs? This is just getting out of hand. | Component 0 | High | New | shaggy | Edit",
+          "3 | <DATE> | Oh good lord - I found a fourth bug. | Component 3 | Critical | New | scooby | Edit",
+          "4 | <DATE> | Development team gone missing. | Component 2 | Blocker | New | fred | Edit"
+        ]
+      ],
+      "links" : [
+        "Logout -> /examples/bugzooky/Logout.action",
+        "<< Back To Examples Index -> ../index.html",
+        "Bug List -> /examples/bugzooky/BugList.action",
+        "Add Bug -> /examples/bugzooky/SingleBug.action",
+        "Bulk Add -> /examples/bugzooky/MultiBug.action",
+        "Administer -> /examples/bugzooky/AdministerComponents.action",
+        "Edit -> /examples/bugzooky/SingleBug.action?bug=0",
+        "Edit -> /examples/bugzooky/SingleBug.action?bug=1",
+        "Edit -> /examples/bugzooky/SingleBug.action?bug=2",
+        "Edit -> /examples/bugzooky/SingleBug.action?bug=3",
+        "Edit -> /examples/bugzooky/SingleBug.action?bug=4",
+        "View this JSP -> /examples/bugzooky/view/bugzooky/BugList.jsp",
+        "Stripes -> http://www.stripesframework.org"
+      ],
+      "text" : "Bug List ID Opened On Description Component Priority Status Owner 0 <DATE> First ever bug in the system. Component 0 High Resolved daphne Edit 1 <DATE> Another bug! Oh no!. Component 2 Blocker Assigned velma Edit 2 <DATE> Three bugs? This is just getting out of hand. Component 0 High New shaggy Edit 3 <DATE> Oh good lord - I found a fourth bug. Component 3 Critical New scooby Edit 4 <DATE> Development team gone missing. Component 2 Blocker New fred Edit"
+    }
+  }
+}
