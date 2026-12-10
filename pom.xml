@@ -34,6 +34,7 @@
         <!-- Set by jacoco:prepare-agent; empty when coverage is skipped (-Djacoco.skip). -->
         <argLine></argLine>
         <jacoco.skip>false</jacoco.skip>
+        <skipTests>false</skipTests>
     </properties>
 
     <dependencies>
@@ -206,6 +207,24 @@
                                 <argument>scripts/CoverageRatchet.java</argument>
                                 <argument>${project.build.directory}/site/jacoco/jacoco.xml</argument>
                                 <argument>quality/coverage-ratchet.properties</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- GR-03 ratchet: every driver at 100 %, and no driver passes fewer behaviours than
+                         quality/parity-ratchet.properties records. -->
+                    <execution>
+                        <id>parity-ratchet</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <executable>java</executable>
+                            <arguments>
+                                <argument>scripts/CheckParity.java</argument>
+                                <argument>${project.build.directory}/parity/scorecard.json</argument>
+                                <argument>quality/parity-ratchet.properties</argument>
                             </arguments>
                         </configuration>
                     </execution>

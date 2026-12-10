@@ -1,0 +1,9 @@
+# gitleaks (GR-09 in CI): the default rules, minus the fake secrets that test our own scanner.
+title = "bugzooky-boot"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake keys and tokens in the guardrail tests (they test scripts/ScanSecrets.java)"
+paths = ['''src/test/java/com/legacytonew/bugzooky/guardrails/.*''']

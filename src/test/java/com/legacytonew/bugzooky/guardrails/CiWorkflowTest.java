@@ -1,0 +1,109 @@
+package com.legacytonew.bugzooky.guardrails;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+import org.yaml.snakeyaml.Yaml;
+
+/**
+ * The CI pipeline (W1.S13, {@code .github/workflows/ci.yml}): stages run in the planned order, every
+ * guardrail meant for CI has a step, and every script, test class and Maven profile it names exists.
+ */
+class CiWorkflowTest {
+
+    private static final Path WORKFLOW = Path.of(".github", "workflows", "ci.yml");
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> jobs() throws Exception {
+        Map<String, Object> ci = new Yaml().load(Files.readString(WORKFLOW, StandardCharsets.UTF_8));
+        return (Map<String, Object>) ci.get("jobs");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object needs(String job) throws Exception {
+        return ((Map<String, Object>) jobs().get(job)).get("needs");
+    }
+
+    @Test
+    void stagesRunInOrderGuardrailsThenSmokeThenBuild() throws Exception {
+        assertThat(jobs()).containsKeys("guardrails", "smoke", "build", "security", "docs", "baseline");
+        assertThat(needs("guardrails")).isNull();
+        assertThat(needs("smoke")).isEqualTo("guardrails");
+        assertThat(needs("build")).isEqualTo("smoke");
+        assertThat(needs("security")).isEqualTo("guardrails");
+        assertThat(needs("baseline")).isEqualTo("build");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theBuildRunsOnTheSupportedJdks() throws Exception {
+        Map<String, Object> build = (Map<String, Object>) jobs().get("build");
+        Map<String, Object> matrix = (Map<String, Object>) ((Map<String, Object>) build.get("strategy")).get("matrix");
+        assertThat((List<Object>) matrix.get("java")).containsExactly("17", "21");
+    }
+
+    @Test
+    void everyGuardrailMeantForCiHasAStep() throws Exception {
+        String text = Files.readString(WORKFLOW, StandardCharsets.UTF_8);
+        Set<String> named = new TreeSet<>();
+        Matcher m = Pattern.compile("GR-\\d{2}").matcher(text);
+        while (m.find()) {
+            named.add(m.group());
+        }
+        assertThat(named).containsAll(List.of("GR-01", "GR-02", "GR-03", "GR-04", "GR-05", "GR-06", "GR-08",
+                "GR-09", "GR-10", "GR-11", "GR-12", "GR-17"));
+    }
+
+    @Test
+    void everyScriptTestAndProfileItNamesExists() throws Exception {
+        String text = Files.readString(WORKFLOW, StandardCharsets.UTF_8);
+        List<String> missing = new ArrayList<>();
+        Matcher scripts = Pattern.compile("scripts/[\\w.-]+").matcher(text);
+        while (scripts.find()) {
+            if (!Files.exists(Path.of(scripts.group()))) {
+                missing.add(scripts.group());
+            }
+        }
+        Matcher tests = Pattern.compile("-Dtest=(\\w+)").matcher(text);
+        while (tests.find()) {
+            try (var files = Files.walk(Path.of("src", "test", "java"))) {
+                String name = tests.group(1) + ".java";
+                if (files.noneMatch(p -> p.getFileName().toString().equals(name))) {
+                    missing.add(name);
+                }
+            }
+        }
+        Matcher profiles = Pattern.compile("-P(\\w+)").matcher(text);
+        String pom = Files.readString(Path.of("pom.xml"), StandardCharsets.UTF_8);
+        while (profiles.find()) {
+            if (!pom.contains("<id>" + profiles.group(1) + "</id>")) {
+                missing.add("profile " + profiles.group(1));
+            }
+        }
+        assertThat(missing).isEmpty();
+    }
+
+    @Test
+    void actionsArePinnedAndPermissionsAreReadOnly() throws Exception {
+        String text = Files.readString(WORKFLOW, StandardCharsets.UTF_8);
+        Matcher uses = Pattern.compile("uses: ([\\w./-]+)@(\\S+)").matcher(text);
+        int count = 0;
+        while (uses.find()) {
+            count++;
+            assertThat(uses.group(2)).as(uses.group(1)).matches("v\\d+|[0-9a-f]{40}");
+        }
+        assertThat(count).isGreaterThan(5);
+        assertThat(text).contains("permissions:\n  contents: read");
+    }
+}

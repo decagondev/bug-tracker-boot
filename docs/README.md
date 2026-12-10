@@ -172,6 +172,14 @@ devlog (GR-11); `commit-msg` checks the subject and attribution (GR-10). The scr
 and each takes `--staged` or a commit range. A false secret finding goes in `.secrets-allowlist` or
 gets `secrets:allow` on its line.
 
+### CI
+
+`.github/workflows/ci.yml` runs the guardrails on the pushed commits, then the smoke checks, then
+`./mvnw verify` on JDK 17 and 21, plus the dependency check and the docs site; weekly it also compares
+the goldens with the baseline (quality-strategy §7). Every step is a command from this guide, so a red
+CI step can be reproduced locally. The parity ratchet (GR-03) runs in `verify` like the coverage one:
+commit `quality/parity-ratchet.properties` when it rises.
+
 ### Golden master
 
 `GoldenMasterTest` compares 44 HTTP exchanges with the files in `src/test/resources/golden/http/`,

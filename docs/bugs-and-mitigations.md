@@ -303,7 +303,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   stdin/stdout/stderr (`</dev/null >log 2>&1`). Real fix. Trade-off: JVM-level startup errors before
   logging starts are no longer captured (the script still reports "exited during startup").
 - **Verified by:** The same piped matrix re-run under `timeout`: all eight steps exit 0 in seconds.
-- **Regression test:** Covered by the CI job that runs the differential harness through pipes (W1.S13).
+- **Regression test:** The CI baseline job runs `baseline.sh` on Linux (W1.S13); `baseline.ps1`'s
+  pipe fix is verified by hand, since CI has no Windows job.
 - **Parity:** none
 - **Follow-up:** none
 
@@ -528,12 +529,12 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   0 failing"; `DependencyCheckTest` against a stand-in OSV server.
 - **Regression test:** n/a (tooling)
 - **Parity:** none
-- **Follow-up:** W1.S13: CI can run dependency-check too, once the maintainer adds an `NVD_API_KEY`
-  secret.
+- **Follow-up:** Once the maintainer has an NVD API key, add it as the `NVD_API_KEY` CI secret, and
+  dependency-check can run beside the OSV check.
 
 ### ENV-002 — JDK 25 prints "restricted method" warnings on every Maven run
 
-- **Status:** Deferred
+- **Status:** Fixed
 - **Severity:** Low
 - **Found:** 2026-12-10 in W1.S1
 - **Symptom:** Every `mvnw` run starts with four `WARNING: A restricted method in java.lang.System has
@@ -541,13 +542,13 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   truncated pipe (`| Select-Object -First 2`) made a successful run look like exit code 255.
 - **Root cause:** Maven 3.9.9 bundles Jansi, which loads a native library. JDK 24+ warns about native
   access unless it's explicitly enabled.
-- **Mitigation:** None. Adding `--enable-native-access=ALL-UNNAMED` to `.mvn/jvm.config` would silence
-  it, but we haven't confirmed that the flag is accepted by every JDK the CI matrix will use (17/21).
-- **Verified by:** `.\mvnw.cmd -v` in PowerShell without the pipe → `exit=0`.
+- **Mitigation:** W1.S13: `.mvn/jvm.config` holds `--enable-native-access=ALL-UNNAMED`. The flag has
+  existed since JDK 16, so the CI matrix (17, 21) accepts it. A real fix.
+- **Verified by:** `./mvnw -v` on JDK 25 printed one restricted-method warning before and none after.
+  CI's build job runs `./mvnw -v` on 17 and 21 first.
 - **Regression test:** n/a (tooling)
 - **Parity:** none
-- **Follow-up:** W1.S13 (CI): choose the JDK matrix, then add `jvm.config` if every JDK in it accepts
-  the flag.
+- **Follow-up:** none
 
 ### ENV-001 — Maven not installed on the development machine
 

@@ -55,7 +55,7 @@ public class CoverageRatchet {
         if (newFloor > minimum) {
             String text = "# GR-06 coverage ratchet: raised automatically by scripts/CoverageRatchet.java on\n"
                     + "# ./mvnw verify, never lowered by hand. Commit it with the slice.\n"
-                    + String.format(Locale.ROOT, "line.coverage.percent=%.2f%n", newFloor);
+                    + String.format(Locale.ROOT, "line.coverage.percent=%.2f\n", newFloor);
             Files.createDirectories(ratchet.toAbsolutePath().getParent());
             Files.writeString(ratchet, text, StandardCharsets.UTF_8);
             System.out.printf(Locale.ROOT, "GR-06 floor raised to %.2f %%%n", newFloor);

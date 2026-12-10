@@ -46,6 +46,44 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — CI pipeline on GitHub Actions, and the parity ratchet
+
+- **Wave / slice:** W1.S13 — CI pipeline (GitHub Actions): guardrails → unit → smoke → golden + parity → publish reports and scorecard
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`.github/workflows/ci.yml`:** guardrails on the pushed commit range (GR-10, GR-11, GR-04,
+    the secrets scan, and gitleaks over the full history), then smoke (GR-02), then `./mvnw verify`
+    on JDK 17 and 21. The build runs every test, golden and parity scenario plus both ratchets. The
+    security (GR-08) and docs (GR-17 plus the deployable site) jobs run beside it. A weekly run
+    also compares the goldens with `baseline/wave-0`. Scorecard, reports and the docs site are
+    uploaded as artefacts.
+  - **GR-03:** `scripts/CheckParity.java` on `verify`. Every driver must score 100 %, and the
+    behaviours a driver passes may never drop below `quality/parity-ratchet.properties` (html: 47).
+  - **ENV-002 fixed:** `.mvn/jvm.config` enables native access, so Maven no longer warns on JDK 25.
+  - `.gitleaks.toml` keeps the default rules but skips the guardrail tests' fake keys. The coverage
+    ratchet now writes LF line endings.
+- **Why this way:**
+  - Every CI step is a command from the README, so a red step can be reproduced locally. No logic
+    lives only in YAML.
+  - The parity check is a ratchet in `verify`, like coverage, rather than a comparison with `main`'s
+    artefact. It works locally and in CI the same way, and needs no artefact download.
+  - The baseline comparison is weekly, not per push: it builds the tag and restarts the war 15 times.
+- **Learned:**
+  - There is no git remote yet, so the workflow can't run on GitHub; `CiWorkflowTest` and running
+    each job's commands locally stand in until it can.
+  - A step that fails CI when a ratchet floor rises would fail on coverage that differs by a hundredth
+    of a point between machines, so it was left out; the floors are committed with each slice.
+- **Bugs:** ENV-002 (fixed); BUG-013's regression note updated (CI runs `baseline.sh`, not the `.ps1`)
+- **Verified by:** `./mvnw clean verify`: 295 tests, 0 failures (3 skipped as before), GR-06 93.07 %,
+  GR-03 html 47. Locally, in workflow order: the guardrail commands over HEAD~1..HEAD,
+  smoke (11 tests), docs conventions and the site build, `./mvnw verify`, `-Psecurity verify`
+  (0 failing). `CiWorkflowTest` (5) and `ParityRatchetTest` (5).
+- **Docs site:** Home: 25/94 slices, Wave 1 13/14, 15 unresolved, this entry on top; Plan: W1.S13
+  Done; Bugs: ENV-002 Fixed; Quality: the CI flowchart renders; no console errors. dist rebuilt.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W1.S14 — fix the login error display (BUG-008, DEV-001), regression test first.
+
 ### 2026-12-10 — Build guardrails: coverage, architecture, dependencies, secrets, commits, docs
 
 - **Wave / slice:** W1.S12 — Build guardrails: JaCoCo ratchet, ArchUnit baseline, dependency vulnerability check, secrets scan, commit-msg hook (GR-10), devlog check (GR-11), `DocsConventionsTest` (GR-17)

@@ -400,7 +400,27 @@ Checked against HEAD and `baseline/wave-0`: 10/10 pass on both. Breaking S3 (rig
 
 ## 7. Guardrails
 
-**As built in W1.S12.** Everything runs locally; W1.S13 runs the same checks in CI.
+**As built in W1.S12 and W1.S13.** Everything runs locally, and CI (`.github/workflows/ci.yml`)
+runs the same commands:
+
+```mermaid
+flowchart LR
+    g["guardrails<br/>GR-04 · GR-09 · GR-10 · GR-11<br/>(commit range, gitleaks)"] --> s["smoke<br/>GR-02"]
+    s --> b["build on JDK 17 and 21<br/>./mvnw verify: tests, goldens, parity,<br/>GR-01 · 03 · 05 · 06 · 12 · 17"]
+    g --> sec["security<br/>GR-08 (OSV)"]
+    g --> d["docs<br/>GR-17 + dist/docs-site"]
+    b -. "weekly" .-> base["baseline<br/>goldens vs baseline/wave-0"]
+```
+
+- Pushes to `main`, pull requests, a weekly run (new advisories, and the golden comparison with
+  the baseline) and manual runs. Read-only permissions; actions pinned to major versions.
+- Artefacts: the scorecard and the test and coverage reports per JDK, the OSV report, and the
+  deployable docs site.
+- `CiWorkflowTest` checks the order of the stages, the JDK matrix, that each CI guardrail has a step,
+  and that every script, test class and profile the workflow names exists.
+- There is no remote yet, so the workflow hasn't run on GitHub; each job's commands were run locally.
+  gitleaks needs a `GITLEAKS_LICENSE` secret only for an organisation's repositories.
+
 
 - `./mvnw verify`: every test, including `ArchitectureTest` (GR-05 baseline, GR-12) and
   `DocsConventionsTest` (GR-17), then the JaCoCo report and the coverage ratchet (GR-06). Line
@@ -419,17 +439,17 @@ Checked against HEAD and `baseline/wave-0`: 10/10 pass on both. Breaking S3 (rig
 
 | ID | Guardrail | Enforced by | From |
 |---|---|---|---|
-| GR-01 | Build and all tests green before merge | CI required check | W1 |
-| GR-02 | Smoke suite green (first CI stage; fail fast) | CI | W1 |
-| GR-03 | Parity score 100 % for active drivers; scores never drop below `main` (ratchet) | Scorecard check in CI | W1 |
-| GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/CheckGoldenApproval.java` (since W1.S11; in CI from W1.S13) | W1 |
+| GR-01 | Build and all tests green before merge | CI `build` job (make it a required check when the repository is on GitHub) | W1 |
+| GR-02 | Smoke suite green (first CI stage; fail fast) | CI `smoke` job: `./mvnw test -Dgroups=smoke` | W1 |
+| GR-03 | Parity score 100 % for active drivers; scores never drop below `main` (ratchet) | `scripts/CheckParity.java` on `./mvnw verify` (floor in `quality/parity-ratchet.properties`), so in CI too | W1 |
+| GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/CheckGoldenApproval.java` (since W1.S11; CI `guardrails` job) | W1 |
 | GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (ArchUnit; baseline since W1.S12, module rules W2.S1) | W2 (baseline in W1) |
 | GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo + `scripts/CoverageRatchet.java` on `./mvnw verify`; floor in `quality/coverage-ratchet.properties` | W1 (ratchet), W2 (80 %) |
 | GR-07 | Mutation score ≥ 70 % on domain + application | PIT at wave gates | W2 |
 | GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | `scripts/CheckDependencies.java` (OSV.dev) in `./mvnw -Psecurity verify`; OWASP dependency-check once an NVD key exists (ENV-003) | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002) |
-| GR-09 | No secrets in the repository | `scripts/ScanSecrets.java` (pre-commit hook and tests); gitleaks in CI from W1.S13 | W1 |
-| GR-10 | Commit subject matches `W<n>.S<n>: …` (or `W<n>: …` for wave merges) and contains no AI/assistant attribution or co-author trailers | `scripts/CheckCommitMessage.java` via the `commit-msg` hook; CI from W1.S13 | W1 |
-| GR-11 | Any commit touching `src/` or `frontend/` also touches `docs/devlog.md` | `scripts/CheckDevlog.java` via the `pre-commit` hook; CI from W1.S13 | W1 |
+| GR-09 | No secrets in the repository | `scripts/ScanSecrets.java` (pre-commit hook and tests); gitleaks in the CI `guardrails` job, over the whole history | W1 |
+| GR-10 | Commit subject matches `W<n>.S<n>: …` (or `W<n>: …` for wave merges) and contains no AI/assistant attribution or co-author trailers | `scripts/CheckCommitMessage.java` via the `commit-msg` hook; CI `guardrails` job | W1 |
+| GR-11 | Any commit touching `src/` or `frontend/` also touches `docs/devlog.md` | `scripts/CheckDevlog.java` via the `pre-commit` hook and the CI `guardrails` job | W1 |
 | GR-12 | Test-only endpoints (`/__test/**`) return 404 outside the `test` profile | `ResetHookProfileGuardTest` (since W1.S3); `ArchitectureTest`: `testsupport` beans carry `@Profile("test")` and nothing else uses them (W1.S12) | W1 |
 | GR-13 | Frontend: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget | CI | W7 |
 | GR-14 | No breaking OpenAPI change without a version bump | openapi-diff | W6 |
