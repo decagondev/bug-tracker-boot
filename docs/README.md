@@ -94,6 +94,23 @@ Then open <http://localhost:8000/site/>. Any static host that serves the `docs/`
 Open <http://localhost:8080/examples/> and log in as `scooby` / `scooby` (seed data). Only a JDK is
 needed: `mvnw` downloads the pinned Maven 3.9.9 (SHA-256 verified) on first use.
 
+## Running the tests
+
+```powershell
+.\mvnw test
+```
+
+Tests that drive the app extend `BugzookyWebTest` (in `src/test/java/.../support/`). It starts the
+whole app on a random port in the `test` profile, gives each test a fresh session, and resets the
+seed data first. Use `web.get(...)`, then `page.formFor("Login.action").set(...).submit("login")`:
+the form helper carries Stripes' hidden `_sourcePage`/`__fp` fields, as a browser would. Run tests
+through Maven, not only from an IDE: the build step that copies sources to `/WEB-INF/src` must run
+first (BUG-015).
+
+After changing source files in place to check that a test can fail (mutation checks), run
+`.\mvnw clean` before the real build. Restoring a file can give it an older timestamp than its
+compiled class, so an incremental build keeps the broken class (see the W1.S3 devlog entry).
+
 ## Running the baseline (the parity oracle)
 
 The tag `baseline/wave-0` is the unchanged legacy app, which every build is compared against

@@ -51,6 +51,50 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-016 — Every 404 response is cut off mid-body (connection aborted)
+
+- **Status:** Fixed
+- **Severity:** Medium (browsers mostly cope; HTTP clients and tests get an I/O error)
+- **Found:** 2026-12-10 in W1.S3 (`ResetHookProfileGuardTest` failed with "chunked transfer encoding,
+  EOF reached" instead of seeing a 404). Present since W0 and in `baseline/wave-0`.
+- **Symptom:** Any unknown URL (`/examples/nope`, `/bugzooky/NoSuch.action`) answered 404 with a
+  truncated JSON body; curl reported exit 18 (partial transfer). The log showed `Cannot call
+  sendError() after the response has been committed` from `DynamicMappingFilter`.
+- **Root cause:** `StripesConfig` maps `DynamicMappingFilter` to the `ERROR` dispatcher, like the
+  original `web.xml`. Under Spring Boot every error is dispatched to Spring's `/error` page, which the
+  original Tomcat deployment never had. The filter traps the 404 status that `/error` itself sets,
+  lets the page write its body, then calls `sendError()` on the committed response, and Tomcat aborts
+  the connection.
+- **Mitigation:** Leave `ERROR` out of the filter's dispatcher types (comment in `StripesConfig`). The
+  legacy app defines no error pages, so it loses nothing. Real fix. A hosting fix, not a behaviour
+  change: on its original Tomcat the legacy app returned Tomcat's own complete 404 page.
+- **Verified by:** Clean-built war: `/nope`, `/nope.html`, `/bugzooky/NoSuch.action` → 404, curl
+  exit 0. Putting `ERROR` back makes the regression test fail.
+- **Regression test:** `ResetHookProfileGuardTest.notFoundResponsesArriveComplete`
+- **Parity:** none (differential runs against `baseline/wave-0` will see complete vs truncated 404
+  bodies; the normalizer should treat 404 bodies as status-only)
+- **Follow-up:** none
+
+### BUG-015 — Every page returns 500 when the app runs inside tests
+
+- **Status:** Fixed
+- **Severity:** High (blocked all HTTP-level tests)
+- **Found:** 2026-12-10 in W1.S3 (first `./mvnw test`)
+- **Symptom:** The login page and every other page using the standard layout returned 500:
+  `Error reading [availableResources] on type ViewResourceActionBean … NullPointerException`.
+- **Root cause:** BUG-002 again, in a new place. The layout lists `/WEB-INF/src` for the source viewer.
+  The build copies the sources into the war layout (`target/bugzooky-boot/WEB-INF/src`), but
+  `@SpringBootTest` serves the webapp from `src/main/webapp`, where that folder doesn't exist.
+  `./mvnw spring-boot:run` would hit the same thing.
+- **Mitigation:** Test-only `LegacySourceViewerResources` mounts the generated folder into Tomcat at
+  `/WEB-INF/src` (a `DirResourceSet` added at configure-start, as Spring Boot does for its static
+  folders). It fails fast with a clear message if the folder is missing (tests run outside Maven).
+  Workaround for tests only; `spring-boot:run` is not a supported way to run the app.
+- **Verified by:** All 16 tests pass from `./mvnw clean package`.
+- **Regression test:** Every `BugzookyWebTest` (any page would 500 without it).
+- **Parity:** none
+- **Follow-up:** Goes away when the Stripes layout is replaced (Wave 3/4).
+
 ### BUG-014 — Docs site runs a stale cached copy of its JavaScript after an update
 
 - **Status:** Fixed

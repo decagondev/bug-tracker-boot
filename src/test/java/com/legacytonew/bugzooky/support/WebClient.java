@@ -1,0 +1,80 @@
+package com.legacytonew.bugzooky.support;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.CookieManager;
+import java.net.CookiePolicy;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+
+/**
+ * A minimal browser for tests: keeps cookies (so the Stripes session survives between requests) and
+ * never follows redirects on its own, so tests can assert them. Use {@link #follow(Page)} to go on.
+ *
+ * <p>Paths are relative to the app's context root, for example {@code "/bugzooky/BugList.action"}.
+ * Absolute URLs (as found in pages and redirects) are used as they are.
+ */
+public final class WebClient {
+
+    private final URI contextRoot;
+    private final HttpClient http;
+
+    public WebClient(URI contextRoot) {
+        this.contextRoot = contextRoot;
+        this.http = HttpClient.newBuilder()
+                .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+    }
+
+    public URI resolve(String pathOrUrl) {
+        if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) {
+            return URI.create(pathOrUrl);
+        }
+        if (pathOrUrl.startsWith(contextRoot.getPath() + "/")) {
+            return contextRoot.resolve(pathOrUrl); // already includes the context path (/examples/...)
+        }
+        return URI.create(contextRoot + pathOrUrl);
+    }
+
+    public Page get(String pathOrUrl) {
+        return send(HttpRequest.newBuilder(resolve(pathOrUrl)).GET());
+    }
+
+    public Page post(String pathOrUrl) {
+        return send(HttpRequest.newBuilder(resolve(pathOrUrl)).POST(HttpRequest.BodyPublishers.noBody()));
+    }
+
+    Page post(URI uri, String contentType, byte[] body) {
+        return send(HttpRequest.newBuilder(uri)
+                .header("Content-Type", contentType)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body)));
+    }
+
+    /** Follows redirects from this page (at most 10), like a browser, and returns the final page. */
+    public Page follow(Page page) {
+        Page current = page;
+        for (int hops = 0; hops < 10 && current.location().isPresent()
+                && current.status() >= 300 && current.status() < 400; hops++) {
+            current = get(current.uri().resolve(current.location().get()).toString());
+        }
+        return current;
+    }
+
+    private Page send(HttpRequest.Builder request) {
+        HttpRequest built = request.timeout(Duration.ofSeconds(30)).build();
+        try {
+            HttpResponse<String> r = http.send(built, HttpResponse.BodyHandlers.ofString());
+            return new Page(this, built.uri(), r.statusCode(), r.headers().firstValue("Location").orElse(null), r.body());
+        } catch (IOException e) {
+            throw new UncheckedIOException("Request failed: " + built.method() + " " + built.uri(), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted: " + built.uri(), e);
+        }
+    }
+}

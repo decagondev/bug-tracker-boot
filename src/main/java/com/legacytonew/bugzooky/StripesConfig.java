@@ -44,8 +44,11 @@ public class StripesConfig {
         FilterRegistrationBean<DynamicMappingFilter> reg = new FilterRegistrationBean<>(new DynamicMappingFilter());
         reg.setName("DMF");
         reg.addUrlPatterns("/*");
-        reg.setDispatcherTypes(DispatcherType.REQUEST, DispatcherType.FORWARD,
-                DispatcherType.INCLUDE, DispatcherType.ERROR);
+        // web.xml also maps ERROR, but there the container wrote its own error pages. Under Spring Boot
+        // every error is dispatched to Spring's /error page; DMF then traps that page's 404 status and
+        // calls sendError() on the committed response, cutting the error body short (BUG-016). The legacy
+        // app defines no error pages, so nothing of its own is lost by leaving ERROR out.
+        reg.setDispatcherTypes(DispatcherType.REQUEST, DispatcherType.FORWARD, DispatcherType.INCLUDE);
         reg.setAsyncSupported(true);
         reg.setOrder(Ordered.LOWEST_PRECEDENCE);
         return reg;

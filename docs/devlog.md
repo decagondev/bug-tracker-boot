@@ -46,6 +46,50 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Test foundation and the seed-reset hook
+
+- **Wave / slice:** W1.S3 — Test foundation and test-only state reset hook (GR-12)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `POST /__test/reset` (`TestResetController`, `test` profile only) puts the legacy in-memory data
+    back to its seed. `LegacyStateSnapshot` deep-copies the managers' static fields at startup and
+    writes a fresh copy back on each reset. No legacy file changed.
+  - Test support in `src/test/java/.../support/`:
+    - `WebClient`: keeps cookies, never follows redirects on its own.
+    - `Page`: status, redirect and jsoup-parsed body.
+    - `StripesForm`: reads a real form, including `_sourcePage`/`__fp`, and posts it URL-encoded or
+      multipart like a browser.
+    - `BugzookyWebTest`: base class; whole app on a random port, fresh session and reset per test.
+  - 16 tests:
+    - foundation: anonymous redirect, hidden fields, login with the seed list, wrong password;
+    - reset hook: edits undone, new bugs removed, ID sequence rewound, shared references kept,
+      POST only;
+    - snapshot unit tests;
+    - GR-12 guard: no bean and a 404 outside the `test` profile, plus complete 404 bodies.
+  - jsoup 1.17.2 (test scope only).
+- **Why this way:** A static initialiser can't be re-run, and changing the legacy managers would break
+  the "legacy copied unchanged" rule. A reflective snapshot leaves them untouched and disappears with
+  them in Wave 2. Tests drive the real forms (with Stripes' encrypted fields) rather than hand-built
+  POSTs, because hand-built POSTs fail in ways users never see (RISK-005).
+- **Learned:**
+  - Two hosting bugs that had been there since W0 surfaced as soon as real tests ran: BUG-015
+    (`/WEB-INF/src` missing under tests) and BUG-016 (every 404 body truncated by
+    `DynamicMappingFilter` on Spring's `/error`).
+  - The packaged war briefly contained the *deliberately broken* classes from a mutation check:
+    restoring the sources with `mv` gave them older timestamps than the compiled classes, so
+    Maven's incremental build kept the broken ones. Checking the real war in its real profile caught
+    it. Rule added to `docs/README.md`: `mvnw clean` after in-place mutation checks.
+  - Mutation checks are worth it: removing `@Profile` and restoring the `ERROR` dispatcher each made
+    the guard tests fail (3 of 3).
+- **Bugs:** BUG-015, BUG-016 (both Fixed).
+- **Verified by:** `./mvnw clean package`: 16/16 tests pass. The clean-built war in the default
+  profile: `POST`/`GET /__test/reset` → 404, unknown URLs → complete 404s, login and bug list work.
+  jsoup and test helpers are not in the war.
+- **Docs site:** Home: 13/92 slices, Wave 1 at 3/14, this entry on top. Plan: W1.S3 Done. Bugs:
+  BUG-015 and BUG-016 Fixed. How we work: "Running the tests" renders. No console errors.
+- **Next:** W1.S4 — golden seed dataset, attachment fixtures and the normalizer.
+
 ### 2026-12-10 — Diagrams are Mermaid, and the docs site renders them
 
 - **Wave / slice:** W0.S10 — Diagrams as Mermaid

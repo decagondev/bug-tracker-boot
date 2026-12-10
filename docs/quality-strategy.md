@@ -50,8 +50,12 @@ The legacy seed data (5 components, 6 people, 5 bugs, with IDs starting at 0) is
 state for every scenario. To keep runs deterministic:
 
 - **State reset:** a test-profile-only hook (`POST /__test/reset`) restores the seed before each
-  scenario. While the legacy static managers exist, it re-runs their static initialisers; from W2 it
-  resets the repositories. Guardrail GR-12 proves the hook does not exist in any other profile.
+  scenario. While the legacy static managers exist, `LegacyStateSnapshot` deep-copies their static
+  fields once at startup (a static initialiser can't be re-run) and writes a fresh copy back on each
+  reset, with shared references kept (a bug's owner is the same `Person` as in the people map). The
+  legacy code is not changed. From W2 the hook resets the repositories instead. Guardrail GR-12 proves
+  the hook does not exist in any other profile. Since W1.S3, `BugzookyWebTest` calls it before every
+  test.
 - **Time:** dates the app generates (`openDate`) are masked as `<DATE>` by the normalizer, and from W2
   the services take a `Clock` bean, so tests can fix the time.
 - **Files:** attachment fixtures live in `src/test/resources/golden/files/` (text, PNG, empty file,
@@ -223,7 +227,7 @@ checks against any running instance. After cutover (W9) they run on a schedule a
 | GR-09 | No secrets in the repository | gitleaks (pre-commit + CI) | W1 |
 | GR-10 | Commit subject matches `W<n>.S<n>: …` (or `W<n>: …` for wave merges) and contains no AI/assistant attribution or co-author trailers | `commit-msg` hook + CI | W1 |
 | GR-11 | Any commit touching `src/` or `frontend/` also touches `docs/devlog.md` | CI script | W1 |
-| GR-12 | Test-only endpoints (`/__test/**`) return 404 outside the `test` profile | Test + ArchUnit | W1 |
+| GR-12 | Test-only endpoints (`/__test/**`) return 404 outside the `test` profile | `ResetHookProfileGuardTest` (since W1.S3); ArchUnit rule that `testsupport` beans carry `@Profile("test")` (W1.S12) | W1 |
 | GR-13 | Frontend: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget | CI | W7 |
 | GR-14 | No breaking OpenAPI change without a version bump | openapi-diff | W6 |
 | GR-15 | No serious axe violations; visual diffs approved | Playwright | W8 |
