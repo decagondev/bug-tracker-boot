@@ -40,8 +40,12 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
    `docs/site/assets/`? Bump `?v=N` in `docs/site/index.html`. From W1.S12, the
    `DocsConventionsTest` (GR-17) checks the markdown formats automatically, but still look at the
    pages.
-9. Commit everything together: `W<n>.S<n>: <imperative summary>`. No AI/assistant attribution or
-   co-author trailers (GR-10).
+9. **Rebuild the deployable site**: `java scripts/BuildDocsSite.java`, after the last doc edit. It
+   refreshes `dist/docs-site/` so it is always ready to deploy and shows this slice. The folder is
+   git-ignored, so a stale copy doesn't show up in `git status`. Record it in the devlog's
+   **Docs site** field ("dist rebuilt").
+10. Commit everything together: `W<n>.S<n>: <imperative summary>`. No AI/assistant attribution or
+    co-author trailers (GR-10).
 
 ## Commit message convention
 
@@ -66,7 +70,8 @@ Characterization tests unchanged and green.
 java scripts/BuildDocsSite.java
 ```
 
-That writes `dist/docs-site/` (git-ignored; rebuild before each deploy):
+That writes `dist/docs-site/` (git-ignored). Every slice rebuilds it (step 9 of the slice loop), so
+the folder always matches the latest slice; rebuild again if you edit docs between slices:
 - `index.html` and `assets/`;
 - `content.js`, with all the markdown baked in;
 - `gallery/` screenshots, once there are any.

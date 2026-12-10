@@ -21,7 +21,7 @@ Copy this template to the top of **Entries**:
 - **Bugs:** BUG-nnn, BUG-nnn (or "none")
 - **Verified by:** How we know it works (tests, smoke script, manual check).
 - **Docs site:** Pages checked and what they showed (for example, "Plan: W3.S4 Done; Home: 21/90;
-  Bugs: BUG-012 Fixed; no console errors").
+  Bugs: BUG-012 Fixed; no console errors"), and "dist rebuilt".
 - **Next:** The slice that should follow.
 ```
 
@@ -85,7 +85,7 @@ Copy this template to the top of **Entries**:
   fails both regression tests and BHV-014.
 - **Docs site:** Home: 20/94 slices, Wave 1 8/14, 15/49 behaviours under golden test, this entry
   on top; Plan: W1.S8 Done; Bugs: BUG-021 Fixed; Quality: HTML ✅ for BHV-001…015 and §4.2.1; no
-  console errors.
+  console errors. dist rebuilt; served on its own it shows the same numbers.
 - **Gallery:** no visible change (the app's pages are unchanged), so no new screenshots.
 - **Next:** W1.S9 — golden scenarios for the bug list, single bug and attachments (BHV-016…BHV-032).
 
