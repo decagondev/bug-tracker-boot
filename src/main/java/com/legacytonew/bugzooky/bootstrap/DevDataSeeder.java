@@ -1,0 +1,86 @@
+package com.legacytonew.bugzooky.bootstrap;
+
+import java.util.Date;
+import java.util.List;
+
+import com.legacytonew.bugzooky.bugs.application.port.BugRepository;
+import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.bugs.domain.Priority;
+import com.legacytonew.bugzooky.bugs.domain.Status;
+import com.legacytonew.bugzooky.components.application.port.ComponentRepository;
+import com.legacytonew.bugzooky.components.domain.Component;
+import com.legacytonew.bugzooky.people.application.port.PersonRepository;
+import com.legacytonew.bugzooky.people.domain.Person;
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.stereotype.Service;
+
+/**
+ * Loads the legacy app's starting data into the new repositories: the five components, six people and
+ * five bugs that {@code ComponentManager}, {@code PersonManager} and {@code BugManager} create in their
+ * static initialisers, with the same ids (pinned by {@code DevDataSeederTest} against the golden seed).
+ *
+ * <p>Runs while the context starts, before the web server accepts a request, and only into empty
+ * repositories. Until W2.S5 deletes the legacy managers, the legacy pages still read their own copy.
+ */
+@Service
+public class DevDataSeeder implements InitializingBean {
+
+    private final ComponentRepository components;
+    private final PersonRepository people;
+    private final BugRepository bugs;
+
+    public DevDataSeeder(ComponentRepository components, PersonRepository people, BugRepository bugs) {
+        this.components = components;
+        this.people = people;
+        this.bugs = bugs;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        if (components.findAll().isEmpty() && people.findAll().isEmpty() && bugs.findAll().isEmpty()) {
+            seed();
+        }
+    }
+
+    /** Adds the seed data; the repositories must be empty, so the ids come out as 0, 1, 2… */
+    public void seed() {
+        if (!components.findAll().isEmpty() || !people.findAll().isEmpty() || !bugs.findAll().isEmpty()) {
+            throw new IllegalStateException("The seed goes into empty repositories only");
+        }
+        for (int i = 0; i < 5; i++) {
+            components.save(new Component("Component " + i));
+        }
+        for (String[] p : List.of(
+                new String[] {"scooby", "Scooby", "Doo"},
+                new String[] {"shaggy", "Shaggy", "Rogers"},
+                new String[] {"scrappy", "Scrappy", "Doo"},
+                new String[] {"daphne", "Daphne", "Blake"},
+                new String[] {"velma", "Velma", "Dinkly"},
+                new String[] {"fred", "Fred", "Jones"})) {
+            people.save(new Person(p[0], p[0], p[1], p[2], p[0] + "@mystery.machine.tv"));
+        }
+        bug("First ever bug in the system.", "This is a test bug, and is the first one ever made.",
+                Status.Resolved, Priority.High, 0, 3);
+        bug("Another bug!  Oh no!.", "How terrible - I found another bug.",
+                Status.Assigned, Priority.Blocker, 2, 4);
+        bug("Three bugs?  This is just getting out of hand.", "What kind of system has three bugs?  Egads.",
+                Status.New, Priority.High, 0, 1);
+        bug("Oh good lord - I found a fourth bug.", "That's it, you're all fired.  I need some better developers.",
+                Status.New, Priority.Critical, 3, 0);
+        bug("Development team gone missing.", "No, wait! I didn't mean it!  Please come back and fix the bugs!!",
+                Status.New, Priority.Blocker, 2, 5);
+    }
+
+    private void bug(String shortDescription, String longDescription, Status status, Priority priority,
+                     int componentId, int ownerId) {
+        Bug bug = new Bug();
+        bug.setShortDescription(shortDescription);
+        bug.setLongDescription(longDescription);
+        bug.setOpenDate(new Date());
+        bug.setStatus(status);
+        bug.setPriority(priority);
+        bug.setComponent(components.findById(componentId).orElseThrow());
+        bug.setOwner(people.findById(ownerId).orElseThrow());
+        bugs.save(bug);
+    }
+}

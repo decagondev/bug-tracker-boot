@@ -55,8 +55,9 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
     java scripts/CheckDeployedSite.java https://bugzooky-modernization.vortixwave.com/
     ```
 
-    The check fetches every built file from the live site and compares the bytes; it fails on
-    anything stale or missing. Record the result in the next devlog entry if it needed a retry.
+    The check fetches every built file from the live site and compares the bytes. A new deploy takes
+    a few seconds to reach every edge, so files that differ are fetched again every 5 seconds for up
+    to a minute (`--wait=N` changes that) before it fails on anything stale or missing.
 
 ## Commit message convention
 

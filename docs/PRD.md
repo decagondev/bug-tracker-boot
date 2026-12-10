@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0 and 1 done (Wave 1 gate passed); Wave 2 (modular domain core) in progress: W2.S1 done |
+| **Status** | Waves 0 and 1 done (Wave 1 gate passed); Wave 2 (modular domain core) in progress: W2.S1–W2.S2 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -108,7 +108,8 @@ block-beta
 Inside each feature module (since W2.S1): `domain` (entities and values), `application` (service
 interfaces and implementations, the module's public face), `application.port` (repository ports) and
 `adapter` (their implementations). Ports and adapters are private to the module. The Stripes glue lives
-in `web.legacy`.
+in `web.legacy`. `bootstrap` (since W2.S2) is the composition root: the one place outside a module that
+may wire its ports, such as the `DevDataSeeder`; nothing depends on it.
 
 Module rules, enforced by ArchUnit tests (`ModuleRulesTest`) from W2.S1:
 
@@ -412,7 +413,7 @@ application code.
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W2.S1 | Package-by-feature skeleton (`bugs`, `components`, `people`, `identity`, `shared`, `web.*`) + ArchUnit rules | E2 / US-06 | ✅ Done |
-| W2.S2 | Domain model and repository ports; in-memory adapters; seed data moved to a `DevDataSeeder` | E3 / US-07 | ⬜ Planned |
+| W2.S2 | Domain model and repository ports; in-memory adapters; seed data moved to a `DevDataSeeder` | E3 / US-07 | ✅ Done |
 | W2.S3 | Application services (`BugService`, `ComponentService`, `PersonService`, `AuthService`) with rules pulled out of ActionBeans | E3 / US-07 | ⬜ Planned |
 | W2.S4 | Enable Stripes `SpringInterceptor`; ActionBeans get services via `@SpringBean` instead of `new XxxManager()` | E3 / US-07 | ⬜ Planned |
 | W2.S5 | Stripes type converters and formatters delegate to services; delete legacy managers | E3 / US-07 | ⬜ Planned |

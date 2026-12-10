@@ -17,16 +17,29 @@ import java.util.stream.Stream;
  * or partial deploy fails loudly instead of quietly showing an old slice.
  *
  * <pre>
- *   java scripts/CheckDeployedSite.java https://bugzooky-modernization.vortixwave.com/ [dist/docs-site]
+ *   java scripts/CheckDeployedSite.java [--wait=60] https://bugzooky-modernization.vortixwave.com/ [dist/docs-site]
  * </pre>
+ *
+ * A fresh deploy takes a few seconds to reach every edge, so files that differ are fetched again
+ * every 5 seconds for up to {@code --wait} seconds (default 60) before the check fails.
  *
  * Exit 0 when every file matches, 1 when any differs or is missing, 2 on bad arguments.
  */
 public class CheckDeployedSite {
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] argv) throws Exception {
+        long waitSeconds = 60;
+        List<String> rest = new ArrayList<>();
+        for (String a : argv) {
+            if (a.startsWith("--wait=")) {
+                waitSeconds = Long.parseLong(a.substring("--wait=".length()));
+            } else {
+                rest.add(a);
+            }
+        }
+        String[] args = rest.toArray(new String[0]);
         if (args.length < 1 || args.length > 2) {
-            System.err.println("Usage: java scripts/CheckDeployedSite.java <site URL> [built folder]");
+            System.err.println("Usage: java scripts/CheckDeployedSite.java [--wait=seconds] <site URL> [built folder]");
             System.exit(2);
         }
         URI site = URI.create(args[0].endsWith("/") ? args[0] : args[0] + "/");
@@ -41,26 +54,46 @@ public class CheckDeployedSite {
         try (Stream<Path> s = Files.walk(dist)) {
             files = s.filter(Files::isRegularFile).sorted().toList();
         }
-        List<String> problems = new ArrayList<>();
+        long deadline = System.nanoTime() + waitSeconds * 1_000_000_000L;
+        long started = System.nanoTime();
+        List<Path> pending = files;
+        List<String> problems;
+        while (true) {
+            problems = new ArrayList<>();
+            List<Path> stillDifferent = new ArrayList<>();
+            check(http, site, dist, pending, problems, stillDifferent);
+            if (problems.isEmpty() || System.nanoTime() > deadline) {
+                break;
+            }
+            pending = stillDifferent;
+            Thread.sleep(5000);
+        }
+        if (!problems.isEmpty()) {
+            problems.forEach(p -> System.err.println("DEPLOY CHECK: " + p));
+            System.exit(1);
+        }
+        long waited = (System.nanoTime() - started) / 1_000_000_000L;
+        System.out.println("Deploy check OK: " + files.size() + " files at " + site + " match " + dist
+                + (waited >= 5 ? " (after " + waited + " s)" : ""));
+    }
+
+    private static void check(HttpClient http, URI site, Path dist, List<Path> files, List<String> problems,
+                              List<Path> stillDifferent) throws Exception {
         for (Path file : files) {
             String rel = dist.relativize(file).toString().replace('\\', '/');
             URI url = site.resolve(rel.equals("index.html") ? "" : rel);
             // A cache-busting query so a CDN edge can't answer from an old copy.
             URI fresh = URI.create(url + (url.getQuery() == null ? "?" : "&") + "check=" + System.nanoTime());
             HttpResponse<byte[]> r = fetch(http, fresh);
-            if (r == null) {
-                problems.add(rel + ": no response from " + url);
-            } else if (r.statusCode() != 200) {
-                problems.add(rel + ": HTTP " + r.statusCode() + " from " + url);
-            } else if (!Arrays.equals(r.body(), Files.readAllBytes(file))) {
-                problems.add(rel + ": the live copy differs from " + file);
+            String problem = r == null ? rel + ": no response from " + url
+                    : r.statusCode() != 200 ? rel + ": HTTP " + r.statusCode() + " from " + url
+                    : !Arrays.equals(r.body(), Files.readAllBytes(file)) ? rel + ": the live copy differs from " + file
+                    : null;
+            if (problem != null) {
+                problems.add(problem);
+                stillDifferent.add(file);
             }
         }
-        if (!problems.isEmpty()) {
-            problems.forEach(p -> System.err.println("DEPLOY CHECK: " + p));
-            System.exit(1);
-        }
-        System.out.println("Deploy check OK: " + files.size() + " files at " + site + " match " + dist);
     }
 
     private static HttpResponse<byte[]> fetch(HttpClient http, URI url) throws InterruptedException {

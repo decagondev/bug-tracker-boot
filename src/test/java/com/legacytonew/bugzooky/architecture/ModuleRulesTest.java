@@ -30,17 +30,18 @@ class ModuleRulesTest {
     static final String BASE = "com.legacytonew.bugzooky.";
     static final List<String> FEATURES = List.of("bugs", "components", "people", "identity");
     static final List<String> MODULES = List.of("bugs", "components", "people", "identity", "shared",
-            "web.legacy", "web.mvc", "web.api");
+            "web.legacy", "web.mvc", "web.api", "bootstrap");
 
     private static final String[] CORE = {BASE + "*.domain..", BASE + "*.application..", BASE + "shared.."};
     private static final String[] PORTS_AND_ADAPTERS = {BASE + "*.application.port..", BASE + "*.adapter.."};
 
     @ArchTest
     static final ArchRule repositoriesArePrivateToTheirModule = FEATURES.stream()
-            .map(m -> noClasses().that().resideOutsideOfPackage(BASE + m + "..")
+            .map(m -> noClasses().that().resideOutsideOfPackages(BASE + m + "..", BASE + "bootstrap..")
                     .should().dependOnClassesThat().resideInAnyPackage(BASE + m + ".application.port..", BASE + m + ".adapter..")
                     .as("no class outside " + m + " uses its repository ports or adapters")
-                    .because("modules talk through service interfaces (PRD 4.1)").allowEmptyShould(true))
+                    .because("modules talk through service interfaces (PRD 4.1); only the composition root, "
+                            + "bootstrap, wires ports directly").allowEmptyShould(true))
             .map(ArchRule.class::cast)
             .reduce((a, b) -> CompositeArchRule.of(a).and(b)).orElseThrow();
 
@@ -83,6 +84,13 @@ class ModuleRulesTest {
             .matching(BASE + "(*)..")
             .should().beFreeOfCycles()
             .because("a cycle between modules (or layers) makes them one module")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule nothingDependsOnTheCompositionRoot = noClasses()
+            .that().resideOutsideOfPackage(BASE + "bootstrap..")
+            .should().dependOnClassesThat().resideInAPackage(BASE + "bootstrap..")
+            .because("bootstrap may see every module's ports, so nothing may reach them through it")
             .allowEmptyShould(true);
 
     @ArchTest

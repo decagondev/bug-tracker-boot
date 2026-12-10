@@ -46,6 +46,54 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Domain model, repository ports and the seed in the new code
+
+- **Wave / slice:** W2.S2 — Domain model and repository ports; in-memory adapters; seed data moved to a `DevDataSeeder`
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Domain types** in their modules: `Bug`, `Attachment`, `Status`, `Priority` (bugs), `Component`
+    (components) and `Person` (people). Same fields and enum order as the legacy classes. Equality is
+    by id once saved (the legacy `equals` compared boxed `Integer`s with `==`, which only works below
+    128), and `Person.toString` leaves the password out because it ends up in logs.
+  - **Repository ports** (`BugRepository`, `ComponentRepository`, `PersonRepository`) in each module's
+    `application.port`, and **in-memory adapters** built on a shared `SequencedStore`. That store copies
+    the legacy managers' rules: ids from 0, saving without an id takes the next one, listings sorted by
+    id, objects stored as given.
+  - **`DevDataSeeder`** in a new `bootstrap` package fills the new repositories at startup with the
+    legacy seed: 5 components, 6 people, 5 bugs, same ids.
+  - **`ModuleRulesTest`:** `bootstrap` may use any module's ports (it's the composition root), and a
+    new rule stops anything depending on `bootstrap`.
+  - **Deploy check retries:** `CheckDeployedSite` now fetches differing files again every 5 s for up
+    to a minute. At W2.S1 it checked within seconds of the upload, saw the old `content.js` and
+    `index.html`, and passed on a rerun moments later.
+- **Why this way:**
+  - Nothing reads the new repositories yet: the legacy pages still use the managers until W2.S4/S5
+    switch them over, so this slice can't change a page. The seeder is checked field by field against
+    the golden seed (G2), including the next ids, so that switch won't either.
+  - Behaviour is copied even where it's odd, because it's still visible: bugs hold their component and
+    owner as objects, so a deleted person still shows as owner (BHV-040, until DEV-015); `getPreview`
+    still throws without a content type, exactly as the legacy rule does (uploads always set one).
+  - `java.util.Date` stays for now; the legacy pages format it (BUG-019).
+- **Learned:** the first full verify passed every test but dropped coverage from 93.06 % to 90.26 %,
+  because the domain classes were exercised only through the seeder. GR-06 caught it; the gaps were
+  real (the preview rule, bug attachments, component deletion), and now have tests.
+- **Bugs:** none new. The legacy `equals` quirk above doesn't need an entry: nothing compares saved
+  objects with ids of 128 or more today, and the new types don't have it.
+- **Verified by:** `./mvnw clean verify`: 337 tests, 0 failures (3 skipped as before); GR-06 94.54 %
+  (floor raised to 94.53 %); GR-03 html 47. `DevDataSeederTest` checks every seed field and the next
+  ids, and `DevDataSeederWiringTest` checks the seeded beans in the running app. Mutations: a typo in
+  the seed fails `peopleMatchTheGoldenSeed`; an off-by-one in the id sequence fails three
+  `SequencedStoreTest` cases; a domain class referring to `bootstrap` fails
+  `nothingDependsOnTheCompositionRoot` (and the cycle rule). The deploy check has a test where a file
+  catches up after 2 s and passes.
+- **Docs site:** Home: 28/94 slices, this entry on top; Plan: W2.S2 Done, the status line updated and
+  the `bootstrap` composition-root note in PRD 4.1; How we work: step 11 explains the deploy check's
+  retry; no console errors. dist rebuilt; deployed and the live check passed.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W2.S3 — application services (`BugService`, `ComponentService`, `PersonService`,
+  `AuthService`), with the rules pulled out of the ActionBeans.
+
 ### 2026-12-10 — Package-by-feature skeleton and the module rules
 
 - **Wave / slice:** W2.S1 — Package-by-feature skeleton (`bugs`, `components`, `people`, `identity`, `shared`, `web.*`) + ArchUnit rules

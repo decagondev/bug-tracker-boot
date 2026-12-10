@@ -22,7 +22,7 @@ class DeployedSiteCheckTest {
     Path dist;
 
     private HttpServer host;
-    private final Map<String, byte[]> served = new HashMap<>();
+    private final Map<String, byte[]> served = new java.util.concurrent.ConcurrentHashMap<>();
 
     @BeforeEach
     void start() throws Exception {
@@ -60,6 +60,24 @@ class DeployedSiteCheckTest {
     }
 
     @Test
+    void aFileThatCatchesUpWithinTheWaitPasses() throws Exception {
+        byte[] fresh = served.get("content.js");
+        served.put("content.js", "old".getBytes(StandardCharsets.UTF_8));
+        Thread catchUp = new Thread(() -> {
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                return;
+            }
+            served.put("content.js", fresh);
+        });
+        catchUp.start();
+        String result = check("--wait=30");
+        catchUp.join();
+        assertThat(result).startsWith("0:").contains("3 files").contains("(after ");
+    }
+
+    @Test
     void aMissingFileFails() throws Exception {
         served.remove("assets/app.js");
         assertThat(check()).startsWith("1:").contains("assets/app.js: HTTP 404");
@@ -72,8 +90,12 @@ class DeployedSiteCheckTest {
     }
 
     private String check() throws Exception {
+        return check("--wait=0");
+    }
+
+    private String check(String wait) throws Exception {
         Process p = new ProcessBuilder(ProcessHandle.current().info().command().orElse("java"),
-                Path.of("scripts", "CheckDeployedSite.java").toAbsolutePath().toString(),
+                Path.of("scripts", "CheckDeployedSite.java").toAbsolutePath().toString(), wait,
                 "http://127.0.0.1:" + host.getAddress().getPort() + "/", dist.toString())
                 .redirectErrorStream(true).start();
         String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
