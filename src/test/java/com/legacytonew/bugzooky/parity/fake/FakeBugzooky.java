@@ -70,7 +70,7 @@ public final class FakeBugzooky implements DriverFactory {
         GoldenSeed seed = GoldenSeed.load();
         bugs.clear();
         for (GoldenSeed.Bug b : seed.bugs()) {
-            bugs.put(b.id(), new BugRow(b.id(), OPENED_ON, b.shortDescription(), seed.componentOf(b).name(),
+            bugs.put(b.id(), new BugRow(b.id(), java.util.Optional.of(OPENED_ON), b.shortDescription(), seed.componentOf(b).name(),
                     b.priority(), b.status(), seed.ownerOf(b).username()));
         }
         resets++;
@@ -127,6 +127,15 @@ public final class FakeBugzooky implements DriverFactory {
 
         @Override
         public BugForm openNew() { throw new NotCovered("the fake has no add form"); }
+
+        @Override
+        public Outcome bulkAdd() { throw new NotCovered("the fake has no bulk form"); }
+
+        @Override
+        public List<BugForm> bulkRowsShown() { throw new NotCovered("the fake has no bulk form"); }
+
+        @Override
+        public Outcome saveBulk(List<BugForm> rows) { throw new NotCovered("the fake has no bulk form"); }
 
         @Override
         public List<String> choices(com.legacytonew.bugzooky.parity.driver.Field field) { throw new NotCovered("the fake has no choices"); }

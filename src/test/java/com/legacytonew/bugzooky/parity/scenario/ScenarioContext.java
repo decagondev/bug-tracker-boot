@@ -5,7 +5,8 @@ import com.legacytonew.bugzooky.parity.driver.AttachmentDriver;
 import com.legacytonew.bugzooky.parity.driver.BugDriver;
 import com.legacytonew.bugzooky.parity.driver.DriverFactory;
 import com.legacytonew.bugzooky.parity.driver.IdentityDriver;
-import com.legacytonew.bugzooky.parity.driver.MalformedRequestDriver;
+import com.legacytonew.bugzooky.parity.driver.HtmlDetailsDriver;
+import com.legacytonew.bugzooky.parity.driver.LayoutDriver;
 import com.legacytonew.bugzooky.parity.driver.NotCovered;
 import com.legacytonew.bugzooky.parity.driver.ParityDriver;
 import com.legacytonew.bugzooky.parity.oracle.GoldenSeed;
@@ -32,9 +33,14 @@ public final class ScenarioContext {
 
     public AdminDriver admin() { return port(AdminDriver.class); }
 
-    public MalformedRequestDriver malformed() { return port(MalformedRequestDriver.class); }
+    public HtmlDetailsDriver html() { return port(HtmlDetailsDriver.class); }
+
+    public LayoutDriver layout() { return port(LayoutDriver.class); }
 
     public void resetToSeed() { factory.resetToSeed(); }
+
+    /** Restarts the application under test (NotCovered for most drivers). */
+    public void restart() { factory.restart(); }
 
     public GoldenSeed seed() { return GoldenSeed.load(); }
 

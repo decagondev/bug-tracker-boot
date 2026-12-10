@@ -46,6 +46,51 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Golden scenarios for bulk edit, administration and cross-cutting behaviours
+
+- **Wave / slice:** W1.S10 — Golden scenarios: bulk, administration, cross-cutting (BHV-033…BHV-050)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`BulkScenarios`** (7), **`AdminScenarios`** (13) and **`CrossCuttingScenarios`** (13), plus
+    BHV-050 in `AttachmentScenarios`. Every behaviour in the matrix is now covered or marked: 47/47
+    scorable pass on the HTML driver; BHV-018 and BHV-047 are ➖; BHV-046 (needs a restart) runs only
+    in differential runs.
+  - Scope grew to BHV-049 and BHV-050, which no slice owned.
+  - **Ports grew:** bulk add/read/save; one-submit admin saves (`ComponentEdits`, `PeopleEdits`);
+    `LayoutDriver`; `HtmlDetailsDriver` (replacing `MalformedRequestDriver`) for event names, URLs,
+    the source viewer and per-language dates; `DriverFactory.restart()`; `BugRow.openedOn` is now
+    optional.
+  - **BUG-024** found and asserted as-is, DEV-015 proposed (W3.S5).
+- **Why this way:**
+  - The driver names fields from what the page shows: column headers, and the names Stripes makes
+    up when a field has no label. No per-page list in the driver, so a renamed column shows as a
+    parity difference.
+  - BHV-046 can't be tested in the embedded build without restarting the test's own app, so it
+    reports not covered there instead of faking it with the reset hook.
+  - BHV-047 is ➖ for HTML: how passwords are stored can't be seen through the pages; W2 pins it in
+    a unit test.
+- **Learned:**
+  - **Bulk-added bugs have no open date and no status.** The list prints both cells empty, so the
+    driver's open date had to become optional.
+  - **Deleting an in-use component quietly corrupts the next edit** of its bugs (BUG-024): the list
+    keeps the old name, but the form preselects the first option.
+  - The source viewer's refusal loses its apostrophe ("mustnt") to message formatting.
+  - Two jsoup traps: escaped brackets in attribute selectors match nothing (quote the value), and
+    `eachText()` drops empty cells, which shifted the admin columns.
+- **Bugs:** BUG-024 (new, open, legacy)
+- **Verified by:** `./mvnw test`: 201 tests, 0 failures (2 skipped: `RemoteSmokeTest`, and BHV-046 not
+  covered in the embedded build). Scenarios 89/90 run on HEAD, all passing. The 34 new ones 29/34 on
+  `baseline/wave-0` restarted per scenario, BHV-046 included; the 5 differences are the people form
+  (BUG-021) and a missing source file dropping the connection. Mutations: component max length,
+  bulk minimum length and the people form's event name fail exactly the scenarios that pin them.
+- **Docs site:** Home: 22/94 slices, Wave 1 10/14, 47/48 behaviours under golden test (BHV-046 left;
+  ➖ rows not counted), 15 unresolved, this entry on top; Plan: W1.S10 Done; Bugs: BUG-024 Open;
+  Quality: HTML ✅ for BHV-033…050 except 046 (⬜) and 047 (➖), DEV-015, §4.2.3; no console errors.
+  dist rebuilt.
+- **Gallery:** no visible change, so no new screenshots.
+- **Next:** W1.S11 — golden-master HTTP snapshots recorded from the baseline, with the approval flow.
+
 ### 2026-12-10 — Golden scenarios for the bug list, bug form and attachments
 
 - **Wave / slice:** W1.S9 — Golden scenarios: bug list, single bug, attachments (BHV-016…BHV-032)

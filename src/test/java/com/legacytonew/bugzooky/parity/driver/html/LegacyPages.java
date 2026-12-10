@@ -71,6 +71,10 @@ final class LegacyPages {
             return Screen.ERROR;
         }
         String title = Optional.ofNullable(page.doc().selectFirst("title")).map(Element::text).orElse("");
+        if (title.startsWith("/") && page.doc().selectFirst("body > pre") != null) {
+            // The source viewer: the file's path as the title, its text in a <pre> (BHV-045).
+            return Screen.SOURCE;
+        }
         Screen screen = TITLES.get(title);
         if (screen == null) {
             throw new AssertionError("Unknown legacy page (title '" + title + "'): " + page);
@@ -85,7 +89,11 @@ final class LegacyPages {
      */
     static Outcome outcome(Page page) {
         Screen screen = screen(page);
-        if (screen == Screen.NOT_FOUND || screen == Screen.ERROR) {
+        if (screen == Screen.ERROR && page.status() < 500) {
+            // Stripes' validation error report lists the errors it couldn't send back to a form.
+            return new Outcome(screen, List.of(), page.doc().select("li").eachText());
+        }
+        if (screen == Screen.NOT_FOUND || screen == Screen.ERROR || screen == Screen.SOURCE) {
             return Outcome.on(screen);
         }
         Map<String, Field> labels = labels(page);
@@ -109,7 +117,8 @@ final class LegacyPages {
         for (Element li : page.doc().select("div:containsOwn(Please fix the following errors:) + ol > li")) {
             String message = li.text();
             Optional<Field> field = labels.entrySet().stream()
-                    .filter(e -> java.util.regex.Pattern.compile("\\b" + java.util.regex.Pattern.quote(e.getKey()) + "\\b")
+                    .filter(e -> java.util.regex.Pattern.compile("\\b" + java.util.regex.Pattern.quote(e.getKey()) + "\\b",
+                            java.util.regex.Pattern.CASE_INSENSITIVE)
                             .matcher(message).find())
                     .max(Comparator.comparingInt(e -> e.getKey().length())).map(Map.Entry::getValue)
                     .or(() -> flagged.size() == 1 ? Optional.of(flagged.get(0)) : Optional.empty());
@@ -152,18 +161,56 @@ final class LegacyPages {
                 .map(e -> e.attr("value")).filter(v -> v.matches("\\d+")).map(Integer::valueOf);
     }
 
-    /** Label text → field, from the page's own {@code <label for=...>} elements. */
+    /**
+     * Label text → field, from what the page itself calls each field: its {@code <label for=...>}
+     * elements; the header of the table column an input sits in (bulk and admin forms); and the name
+     * Stripes makes up from the input name when it has no label ({@code people[6].firstName} →
+     * "People First Name").
+     */
     private static Map<String, Field> labels(Page page) {
         Map<String, Field> labels = new LinkedHashMap<>();
         for (Element label : page.doc().select("label[for]")) {
             field(label.attr("for")).ifPresent(f -> labels.putIfAbsent(label.text().strip(), f));
         }
+        for (Element table : page.doc().select("form table")) {
+            // Every header cell, empty ones included (eachText() would skip them and shift the columns).
+            List<String> headers = table.select("tr:has(th) th").stream().map(Element::text).collect(java.util.stream.Collectors.toList());
+            Element firstRow = table.selectFirst("tr:has(input[name~=\\[\\d+\\]\\.], select[name~=\\[\\d+\\]\\.], textarea[name~=\\[\\d+\\]\\.])");
+            if (firstRow == null) {
+                continue;
+            }
+            List<Element> cells = firstRow.select("> td");
+            for (int i = 0; i < Math.min(headers.size(), cells.size()); i++) {
+                Element input = cells.get(i).selectFirst("input[name~=\\.], select[name], textarea[name]");
+                String header = headers.get(i).strip();
+                if (input != null && !header.isEmpty()) {
+                    field(input.attr("name")).ifPresent(f -> labels.putIfAbsent(header, f));
+                }
+            }
+        }
+        for (Element input : page.doc().select("form input[name], form select[name], form textarea[name]")) {
+            String name = input.attr("name");
+            field(name).ifPresent(f -> labels.putIfAbsent(stripesName(name), f));
+        }
         return labels;
+    }
+
+    /** Stripes' made-up field name: indexes dropped, camel case split, words capitalised. */
+    static String stripesName(String htmlName) {
+        StringBuilder out = new StringBuilder();
+        for (String part : htmlName.replaceAll("\\[\\d+\\]", "").split("\\.")) {
+            for (String word : part.split("(?=[A-Z])")) {
+                if (!word.isEmpty()) {
+                    out.append(out.length() == 0 ? "" : " ").append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+                }
+            }
+        }
+        return out.toString();
     }
 
     /** "bug.dueDate", "user.username", "people[3].email", "components[0].name" → the neutral field. */
     static Optional<Field> field(String htmlName) {
-        String base = htmlName.replaceFirst("^(bug|user|people\\[\\d+\\]|components\\[\\d+\\])\\.", "");
+        String base = htmlName.replaceFirst("^(bug|user|bugs\\[\\d+\\]|people\\[\\d+\\]|components\\[\\d+\\])\\.", "");
         return Optional.ofNullable(FIELDS.get(base));
     }
 

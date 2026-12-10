@@ -51,6 +51,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-024 — Editing a bug whose component or owner was deleted silently reassigns it
+
+- **Status:** Open
+- **Severity:** Medium (a silent data change)
+- **Found:** 2026-12-10 in W1.S10, probing BHV-040
+- **Symptom:** After Component 2 is deleted on the admin page, bug 1 still shows "Component 2" on the
+  list. Its edit form has nothing selected in the component dropdown, so the browser shows (and
+  submits) the first option. Saving bug 1 without touching anything moves it to "Component 0". The
+  same happens for a deleted owner.
+- **Root cause:** Deleting only removes the component or person from its manager; bugs keep the
+  object. The form's options come from the manager, so the bug's value has no option to select. The
+  original app has the same code, so this is a **legacy defect**.
+- **Mitigation:** None yet. Asserted as-is: `BHV-040 Saving a bug whose component was deleted moves it
+  to the first component` (`@KnownLegacyDefect("BUG-024")`).
+- **Verified by:** Probes on `baseline/wave-0` and HEAD, then the scenario.
+- **Regression test:** due with DEV-015 (`BUG024_…`, written first in W3.S5).
+- **Parity:** BHV-040; DEV-015 (proposed). Whether deleting an in-use component should be allowed at
+  all is decided in W5.S2.
+- **Follow-up:** W3.S5.
+
 ### BUG-023 — A save that fails validation still changes the bug
 
 - **Status:** Open

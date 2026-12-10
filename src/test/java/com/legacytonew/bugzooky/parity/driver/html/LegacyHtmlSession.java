@@ -17,7 +17,10 @@ import com.legacytonew.bugzooky.parity.driver.BugRow;
 import com.legacytonew.bugzooky.parity.driver.Download;
 import com.legacytonew.bugzooky.parity.driver.Field;
 import com.legacytonew.bugzooky.parity.driver.IdentityDriver;
-import com.legacytonew.bugzooky.parity.driver.MalformedRequestDriver;
+import com.legacytonew.bugzooky.parity.driver.ComponentEdits;
+import com.legacytonew.bugzooky.parity.driver.HtmlDetailsDriver;
+import com.legacytonew.bugzooky.parity.driver.LayoutDriver;
+import com.legacytonew.bugzooky.parity.driver.PeopleEdits;
 import com.legacytonew.bugzooky.parity.driver.Outcome;
 import com.legacytonew.bugzooky.parity.driver.PersonRow;
 import com.legacytonew.bugzooky.parity.driver.Registration;
@@ -30,7 +33,7 @@ import org.jsoup.nodes.Node;
 import org.jsoup.nodes.TextNode;
 
 /** One browser session against the legacy pages; implements every capability port. */
-final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver, MalformedRequestDriver {
+final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver, HtmlDetailsDriver, LayoutDriver {
 
     private static final Map<Screen, String> URLS = Map.of(
             Screen.LOGIN, "/bugzooky/Login.action",
@@ -107,7 +110,8 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
             // Text as stored: whole text, so the double spaces in the seed survive (a browser would
             // collapse them on screen; the REST and browser drivers report the stored text too).
             List<String> c = tr.select("td:not(:has(input))").stream().map(Element::wholeText).collect(Collectors.toList());
-            rows.add(new BugRow(Integer.parseInt(c.get(0)), LegacyPages.date(c.get(1), page), c.get(2), c.get(3),
+            Optional<java.time.LocalDate> opened = c.get(1).isBlank() ? Optional.empty() : Optional.of(LegacyPages.date(c.get(1), page));
+            rows.add(new BugRow(Integer.parseInt(c.get(0)), opened, c.get(2), c.get(3),
                     c.get(4), c.get(5), c.get(6)));
         }
         return rows;
@@ -154,6 +158,64 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
         return land(form.submit("view"));
     }
 
+    @Override
+    public Outcome bulkAdd() {
+        Page list = on(Screen.BUG_LIST, web.get(URLS.get(Screen.BUG_LIST)));
+        Element link = list.doc().selectFirst("#navLinks a:containsOwn(Bulk Add)");
+        if (link == null) {
+            throw new AssertionError("No Bulk Add link in the navigation");
+        }
+        return land(web.get(link.attr("href")));
+    }
+
+    private static final List<Field> BULK_FIELDS = List.of(Field.COMPONENT, Field.OWNER, Field.PRIORITY,
+            Field.SHORT_DESCRIPTION, Field.LONG_DESCRIPTION);
+
+    @Override
+    public List<BugForm> bulkRowsShown() {
+        Page page = on(Screen.BULK_FORM, current);
+        List<BugForm> rows = new ArrayList<>();
+        for (Element tr : page.doc().select("form[action*=MultiBug.action] tr:has(input[type=hidden][name~=^bugs\\[\\d+\\]$])")) {
+            String id = tr.selectFirst("td").ownText().strip();
+            BugForm row = id.isEmpty() ? BugForm.create() : BugForm.edit(Integer.parseInt(id));
+            String prefix = tr.selectFirst("input[type=hidden][name~=^bugs\\[\\d+\\]$]").attr("name") + ".";
+            for (Field field : BULK_FIELDS) {
+                row = row.with(field, bulkValue(tr, prefix + bulkName(field)));
+            }
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    @Override
+    public Outcome saveBulk(List<BugForm> rows) {
+        Page page = on(Screen.BULK_FORM, current);
+        Element html = page.doc().selectFirst("form[action*=MultiBug.action]");
+        StripesForm form = page.formFor("MultiBug.action");
+        for (int i = 0; i < rows.size(); i++) {
+            for (Map.Entry<Field, String> e : rows.get(i).values().entrySet()) {
+                String name = "bugs[" + i + "]." + bulkName(e.getKey());
+                form.set(name, e.getValue().isEmpty() ? "" : submittedValue(html, name, e.getValue()));
+            }
+        }
+        return land(form.submit("save"));
+    }
+
+    private static String bulkName(Field field) {
+        return LegacyPages.bugFormName(field).substring("bug.".length());
+    }
+
+    /** A bulk cell as the user sees it: "Select One" (value "") reads as "". */
+    private static String bulkValue(Element row, String name) {
+        Element select = row.selectFirst("select[name=\"" + name + "\"]");
+        if (select != null) {
+            Element option = select.selectFirst("option[selected]");
+            return option == null || option.attr("value").isEmpty() ? "" : option.text();
+        }
+        Element textarea = row.selectFirst("textarea[name=\"" + name + "\"]");
+        return textarea == null ? "" : StripesForm.textareaValue(textarea);
+    }
+
     /** The bug form on a page, every field as the user sees it; the bug id from its hidden field. */
     private BugForm readForm(Page page) {
         Element form = page.doc().selectFirst("form[action*=SingleBug.action]");
@@ -188,7 +250,56 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
         return submit;
     }
 
-    // --- MalformedRequestDriver ---
+    // --- HtmlDetailsDriver ---
+
+    @Override
+    public List<String> submitNames(Screen screen) {
+        open(screen);
+        return current.doc().select("form input[type=submit]").eachAttr("name");
+    }
+
+    @Override
+    public String pathOf(Screen screen) {
+        open(screen);
+        return current.uri().getPath();
+    }
+
+    @Override
+    public List<String> attachmentLinks(int bugId) {
+        Element cell = bugForm(Optional.of(bugId)).doc().selectFirst("th:containsOwn(Attachments:) + td");
+        return cell == null ? List.of() : cell.select("a").eachAttr("href");
+    }
+
+    @Override
+    public Footer footer(Screen screen) {
+        open(screen);
+        Optional<String> view = Optional.ofNullable(current.doc().selectFirst("#footer a:containsOwn(View this JSP)"))
+                .map(a -> a.attr("href").replaceFirst("^.*?/bugzooky/view", ""));
+        return new Footer(view, current.doc().select("#footer select option").eachText());
+    }
+
+    @Override
+    public Outcome openSource(String resource) {
+        return land(web.get("/bugzooky/view" + resource));
+    }
+
+    @Override
+    public String sourceShown() {
+        Element pre = on(Screen.SOURCE, current).doc().selectFirst("body > pre");
+        return pre.wholeText();
+    }
+
+    @Override
+    public DateShown bugListDate(Optional<String> acceptLanguage) {
+        web.acceptLanguage(acceptLanguage.orElse(null));
+        try {
+            Page page = on(Screen.BUG_LIST, web.get(URLS.get(Screen.BUG_LIST)));
+            Element cell = page.doc().select("table.display tr.even td, table.display tr.odd td").get(2);
+            return new DateShown(cell.text(), page.header("Content-Language"));
+        } finally {
+            web.acceptLanguage(WebClient.DEFAULT_ACCEPT_LANGUAGE);
+        }
+    }
 
     @Override
     public Outcome saveBugWithoutSourcePage(BugForm form) {
@@ -276,11 +387,78 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome addPerson(PersonRow person) {
+        return savePeople(PeopleEdits.none().adding(person));
+    }
+
+    @Override
+    public Outcome saveComponents(ComponentEdits edits) {
         Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
-        String row = "people[" + page.doc().select("input[type=hidden][name~=^people\\[\\d+\\]$]").size() + "]";
-        return land(page.formFor("AdministerPeople.action").set(row + ".username", person.username())
-                .set(row + ".firstName", person.firstName()).set(row + ".lastName", person.lastName())
-                .set(row + ".email", person.email()).submit("Save"));
+        StripesForm form = page.formFor("AdministerComponents.action");
+        Map<String, String> rows = adminRows(page, "components", "name");
+        edits.rename().forEach((from, to) -> form.set(row(rows, from) + ".name", to));
+        edits.delete().forEach(name -> form.add("deleteIds", deleteId(page, row(rows, name))));
+        String blank = "components[" + rows.size() + "]";
+        onlyOneNew(edits.add().size());
+        edits.add().forEach(name -> form.set(blank + ".name", name));
+        return land(form.submit("save"));
+    }
+
+    @Override
+    public Outcome savePeople(PeopleEdits edits) {
+        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
+        StripesForm form = page.formFor("AdministerPeople.action");
+        Map<String, String> rows = adminRows(page, "people", "username");
+        edits.change().forEach((username, p) -> setPerson(form, row(rows, username), p));
+        edits.delete().forEach(username -> form.add("deleteIds", deleteId(page, row(rows, username))));
+        onlyOneNew(edits.add().size());
+        edits.add().forEach(p -> setPerson(form, "people[" + rows.size() + "]", p));
+        return land(form.submit("Save"));
+    }
+
+    private static void setPerson(StripesForm form, String row, PersonRow p) {
+        form.set(row + ".username", p.username()).set(row + ".firstName", p.firstName())
+                .set(row + ".lastName", p.lastName()).set(row + ".email", p.email());
+    }
+
+    /** Existing rows of an admin form: the key field's value → the row prefix ("people[2]"). */
+    private static Map<String, String> adminRows(Page page, String list, String key) {
+        Map<String, String> rows = new java.util.LinkedHashMap<>();
+        for (Element id : page.doc().select("input[type=hidden][name~=^" + list + "\\[\\d+\\]$]")) {
+            rows.put(value(page, id.attr("name") + "." + key), id.attr("name"));
+        }
+        return rows;
+    }
+
+    private static String row(Map<String, String> rows, String key) {
+        String row = rows.get(key);
+        if (row == null) {
+            throw new AssertionError("No row '" + key + "' on the admin page; rows: " + rows.keySet());
+        }
+        return row;
+    }
+
+    /** The value of the delete checkbox in the same table row as the row's hidden id. */
+    private static String deleteId(Page page, String row) {
+        Element hidden = page.doc().selectFirst("input[type=hidden][name=\"" + row + "\"]");
+        Element box = hidden.closest("tr").selectFirst("input[type=checkbox][name=deleteIds]");
+        if (box == null) {
+            throw new AssertionError("No delete checkbox for " + row);
+        }
+        return box.attr("value");
+    }
+
+    private static void onlyOneNew(int added) {
+        if (added > 1) {
+            throw new AssertionError("The legacy admin form has one blank row: add one at a time");
+        }
+    }
+
+    // --- LayoutDriver ---
+
+    @Override
+    public List<String> navigation(Screen screen) {
+        open(screen);
+        return current.doc().select("#navLinks a").eachText();
     }
 
     // --- helpers ---

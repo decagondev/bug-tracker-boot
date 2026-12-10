@@ -74,40 +74,40 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 |---|---|---|---|---|---|---|---|---|
 | BHV-030 | Download | `GET /attachment/{bug}/{index}` streams the exact bytes (empty and 300 KB files included) with the original content type plus `;charset=UTF-8` (even for `image/png`), and `Content-Disposition: attachment;filename="<name>"` with the name raw (accented names as ISO-8859-1 bytes, no `filename*=`). The edit page lists `<name> (<size> bytes) - <first 30 bytes as text>...`, or `[Binary File]...` for non-text. Pinned by `AttachmentFixtureTest` (W1.S4) | Preserve | S8 | ⬜ | ✅ | ⬜ | ⬜ |
 | BHV-031 | Download | Bad index, or a bug with no attachments → HTTP 500 (`NullPointerException`/`IndexOutOfBounds`; confirmed 2026-12-10). On `baseline/wave-0` the server drops the connection mid-response instead (W1.S9) | DEV-002 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
-| BHV-050 | Download | A file name outside ISO-8859-1 (`check ✓ 日本.txt`) is stored and shown correctly, but its download has **no** `Content-Disposition` header, so browsers can't name the file (BUG-017; same on `baseline/wave-0`, confirmed 2026-12-10) | DEV-012 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-050 | Download | A file name outside ISO-8859-1 (`check ✓ 日本.txt`) is stored and shown correctly, but its download has **no** `Content-Disposition` header, so browsers can't name the file (BUG-017; same on `baseline/wave-0`, confirmed 2026-12-10) | DEV-012 | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
 | BHV-032 | Download | Downloads require login | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
 
 ### Bulk add / edit
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-033 | Bulk | Arriving with selected bugs shows one editable row per bug; arriving via the "Bulk Add" link shows 5 blank rows | Preserve | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
-| BHV-034 | Bulk | Validation is **stricter than single edit**: short description required ≤ 75, long description required ≥ 25, component, owner and priority required | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-035 | Bulk | Completely blank rows are ignored (Stripes skips empty indexed rows) (*to characterize*) | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-036 | Bulk | Save persists every row (new rows get IDs; open date is **not** set for bulk-added bugs, *to characterize*) and redirects to the list | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-033 | Bulk | Arriving with selected bugs shows one editable row per bug; arriving via the "Bulk Add" link shows 5 blank rows | Preserve | ➖ | ⬜ | ✅ | ➖ | ⬜ |
+| BHV-034 | Bulk | Validation is **stricter than single edit**: short description required ≤ 75, long description required ≥ 25, component, owner ("Assigned To") and priority required. Errors name no row (confirmed W1.S10) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-035 | Bulk | Completely blank rows are ignored (Stripes skips empty indexed rows; confirmed W1.S10) | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-036 | Bulk | Save persists every row (new rows get IDs; bulk-added bugs have **no open date and no status**, the list shows both cells empty; confirmed W1.S10) and redirects to the list | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
 
 ### Administration
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-037 | Admin | One page shows a people form and a components form, each listing existing rows plus one blank "new" row and a delete checkbox per row | Preserve | S9 | ⬜ | ⬜ | ➖ | ⬜ |
-| BHV-038 | Admin | Component name required, 3–25 characters; save updates, creates (blank row filled) and deletes (checked) in one submit, then redirects back | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-039 | Admin | People: username required 3–15, first/last name required ≤ 25, email validated ("…is not a valid email address"), password optional 6–20 (no password field on the page) | Preserve (DEV-009 adds password on create) | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-040 | Admin | Deleting a component or person that bugs still reference is allowed; those bugs keep showing the old value (*to characterize*) | Preserve (*decide in W5.S2*) | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| BHV-041 | Admin | The two forms submit different event names (`save` for components, `Save` for people) | Preserve in HTML waves; internal detail afterwards | ➖ | ⬜ | ⬜ | ➖ | ➖ |
-| BHV-042 | Admin | Any logged-in user can administer; there are no roles | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-037 | Admin | One page shows a people form and a components form, each listing existing rows plus one blank "new" row and a delete checkbox per row | Preserve | S9 | ⬜ | ✅ | ➖ | ⬜ |
+| BHV-038 | Admin | Component name required, 3–25 characters; save updates, creates (blank row filled) and deletes (checked) in one submit, then redirects back | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-039 | Admin | People: username required 3–15, first/last name required ≤ 25, email validated ("…is not a valid email address"), password optional 6–20 (no password field on the page) | Preserve (DEV-009 adds password on create) | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-040 | Admin | Deleting a component or person that bugs still reference is allowed; those bugs keep showing the old value on the list. **Legacy defect:** their edit form then selects the first option, so saving the bug untouched reassigns it (BUG-024; confirmed W1.S10) | Preserve (*decide in W5.S2*; DEV-015 proposed) | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
+| BHV-041 | Admin | The two forms submit different event names (`save` for components, `Save` for people) | Preserve in HTML waves; internal detail afterwards | ➖ | ⬜ | ✅ | ➖ | ➖ |
+| BHV-042 | Admin | Any logged-in user can administer; there are no roles | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
 
 ### Cross-cutting
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
-| BHV-043 | Errors | Errors render as a list at the top of the form and next to fields, with field labels from `StripesResources.properties` | Preserve | S6 | ⬜ | ⬜ | ➖ | ⬜ |
-| BHV-044 | Layout | Every page shares the standard layout: header with nav (Bug List, Add Bug, Bulk Add, Administer), welcome line, footer | Preserve (minus BUG-005 link) | ➖ | ⬜ | ⬜ | ➖ | ⬜ |
-| BHV-045 | Source viewer | Footer offers "View this JSP" and a source-file dropdown; `/bugzooky/view…` shows the file; `/WEB-INF` outside `/WEB-INF/src` is refused | Retire (DEV-003) | ➖ | ⬜ | ⬜ | ➖ | ➖ |
-| BHV-046 | Data | All data is in memory and resets on restart | DEV-006 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
-| BHV-047 | Security | Passwords stored and compared in plain text (RISK-001) | DEV-005 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
-| BHV-048 | URLs | Pages live at `/examples/bugzooky/*.action`; attachments at `/examples/attachment/{bug}/{index}` | Preserve until DEV-011 | S1 | ⬜ | ⬜ | ➖ | ➖ |
-| BHV-049 | Locale | Dates are formatted in the **server JVM's** default locale whenever the request sends any `Accept-Language`, whatever it asks for (BUG-019; corrected 2026-12-10 in W1.S7): an en-GB server prints `10 Dec 2026` (`Sept` for September) and declares `Content-Language: en-GB`; an en-US server prints `Dec 10, 2026`. With **no** `Accept-Language`, JSTL falls back to `Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`). Pinned by `DateFormatCharacterizationTest`; tests run the JVM in en-GB | Preserve | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| BHV-043 | Errors | Errors render as a list at the top of the form and next to fields, with field labels from `StripesResources.properties` | Preserve | S6 | ⬜ | ✅ | ➖ | ⬜ |
+| BHV-044 | Layout | Every page shares the standard layout: header with nav ("<< Back To Examples Index" (dead, BUG-005), Bug List, Add Bug, Bulk Add, Administer), welcome line, footer | Preserve (minus BUG-005 link) | ➖ | ⬜ | ✅ | ➖ | ⬜ |
+| BHV-045 | Source viewer | Footer offers "View this JSP" and a source-file dropdown (the JSPs plus 33 classes); `/bugzooky/view…` shows the file (login required); `/WEB-INF` outside `/WEB-INF/src` is refused on Stripes' error report page with "Naughty, naughty. We mustnt hack the URL now." (apostrophe lost); a missing file → HTTP 500 (confirmed W1.S10) | Retire (DEV-003) | ➖ | ⬜ | ✅ | ➖ | ➖ |
+| BHV-046 | Data | All data is in memory and resets on restart (the scenario needs a restart: it runs in differential runs against the baseline, and shows ⬜ in the embedded build) | DEV-006 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
+| BHV-047 | Security | Passwords stored and compared in plain text (RISK-001; not visible through the HTML pages) | DEV-005 | ➖ | ➖ | ➖ | ⬜ | ➖ |
+| BHV-048 | URLs | Pages live at `/examples/bugzooky/*.action`; attachments at `/examples/attachment/{bug}/{index}` | Preserve until DEV-011 | S1 | ⬜ | ✅ | ➖ | ➖ |
+| BHV-049 | Locale | Dates are formatted in the **server JVM's** default locale whenever the request sends any `Accept-Language`, whatever it asks for (BUG-019; corrected 2026-12-10 in W1.S7): an en-GB server prints `10 Dec 2026` (`Sept` for September) and declares `Content-Language: en-GB`; an en-US server prints `Dec 10, 2026`. With **no** `Accept-Language`, JSTL falls back to `Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`). Pinned by `DateFormatCharacterizationTest`; tests run the JVM in en-GB | Preserve | ➖ | ⬜ | ✅ | ⬜ | ⬜ |
 
 ## Deviation ledger
 
@@ -130,6 +130,7 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-012 | BHV-050 | Send download names per RFC 6266 (`filename=` ASCII fallback plus `filename*=UTF-8''…`), so every name survives | Non-English file names are common; today the browser gets no name at all | W3.S7 | Proposed |
 | DEV-013 | BHV-029 | A rejected save changes nothing | Legacy defect BUG-023: rejected input is saved anyway | W3.S6 | Proposed |
 | DEV-014 | BHV-020 | The add form selects status New | Legacy defect BUG-022: new bugs are saved with no status | W3.S5 | Proposed |
+| DEV-015 | BHV-040 | A bug's edit form keeps its component and owner even after they are deleted, so saving never reassigns it | Legacy defect BUG-024: silent data change | W3.S5 | Proposed |
 
 ## Coverage summary
 

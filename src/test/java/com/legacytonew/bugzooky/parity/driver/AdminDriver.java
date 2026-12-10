@@ -11,4 +11,10 @@ public interface AdminDriver extends ParityDriver {
 
     /** Adds a person with the administration page's "new person" row and saves. */
     Outcome addPerson(PersonRow person);
+
+    /** Submits the components form once with these changes. */
+    Outcome saveComponents(ComponentEdits edits);
+
+    /** Submits the people form once with these changes. */
+    Outcome savePeople(PeopleEdits edits);
 }

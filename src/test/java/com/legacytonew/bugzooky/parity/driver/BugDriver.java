@@ -23,6 +23,18 @@ public interface BugDriver extends ParityDriver {
     /** Selects these bugs on the list (none is allowed) and starts a bulk edit. */
     Outcome bulkEdit(List<Integer> bugIds);
 
+    /** Follows the navigation's "Bulk Add" link. */
+    Outcome bulkAdd();
+
+    /**
+     * The rows of the bulk form shown now, top to bottom: bug id (empty for a new row), component,
+     * owner, priority, short and long description. An unselected choice reads as "".
+     */
+    List<BugForm> bulkRowsShown();
+
+    /** Fills the bulk form shown now, row by row (fields a row doesn't set stay as shown), and saves. */
+    Outcome saveBulk(List<BugForm> rows);
+
     /** The edit form for a bug, with every field as the user sees it. */
     BugForm open(int bugId);
 

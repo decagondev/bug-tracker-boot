@@ -118,6 +118,7 @@ public final class IdentityScenarios implements ScenarioCatalog {
                         .and(stillAnonymous()),
 
                 scenario("BHV-009", "Registration step one requires every field")
+                        .alsoCovers("BHV-043")
                         .given(goldenSeed())
                         .when(c -> c.identity().register(Registration.of("", "", "", "")))
                         .then(landedOn(Screen.REGISTER))
@@ -192,7 +193,7 @@ public final class IdentityScenarios implements ScenarioCatalog {
 
                 scenario("BHV-015", "A bug form posted without _sourcePage and with errors gets Stripes' error report")
                         .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.malformed().saveBugWithoutSourcePage(BugForm.edit(1).shortDescription("")))
+                        .when(c -> c.html().saveBugWithoutSourcePage(BugForm.edit(1).shortDescription("")))
                         .then(landedOn(Screen.ERROR))
                         .and(bugUnchanged(1)));
     }

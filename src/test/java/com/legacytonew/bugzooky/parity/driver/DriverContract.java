@@ -72,7 +72,7 @@ public abstract class DriverContract {
                         .returns(bug.status(), BugRow::status)
                         .returns(seed.ownerOf(bug).username(), BugRow::owner);
                 // Seed bugs are opened when the app starts.
-                assertThat(row.openedOn()).isBetween(LocalDate.now().minusDays(1), LocalDate.now());
+                assertThat(row.openedOn()).hasValueSatisfying(opened -> assertThat(opened).isBetween(LocalDate.now().minusDays(1), LocalDate.now()));
             }
         }
     }

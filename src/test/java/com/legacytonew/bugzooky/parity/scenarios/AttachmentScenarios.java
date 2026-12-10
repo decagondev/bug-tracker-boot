@@ -19,8 +19,7 @@ import com.legacytonew.bugzooky.parity.scenario.Scenario;
 import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
 
 /**
- * Attachments, BHV-028 and BHV-030…BHV-032 (W1.S9), with the W1.S4 fixtures. The non-Latin-1 name
- * (BHV-050, BUG-017) belongs to W1.S10.
+ * Attachments, BHV-028, BHV-030…BHV-032 (W1.S9) and BHV-050 (W1.S10), with the W1.S4 fixtures.
  */
 public final class AttachmentScenarios implements ScenarioCatalog {
 
@@ -55,6 +54,21 @@ public final class AttachmentScenarios implements ScenarioCatalog {
                 })
                 .then(new Expectation<Download>("index 1 is the PNG", (d, c) ->
                         assertThat(d.fileName()).hasValue("pixel.png"))));
+        scenarios.add(scenario("BHV-050", "A non-Latin-1 file name round-trips, but the download carries no name")
+                .knownLegacyDefect("BUG-017")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> {
+                    AttachmentFixture f = AttachmentFixture.NON_LATIN1_NAME;
+                    c.attachments().attach(1, f.fileName(), f.contentType(), f.bytes());
+                    return new Uploaded(c.attachments().attachments(1), c.attachments().download(1, 0));
+                })
+                .then(new Expectation<Uploaded>("listed under its own name", (u, c) -> assertThat(u.listed())
+                        .extracting(AttachmentInfo::name, AttachmentInfo::size)
+                        .containsExactly(org.assertj.core.groups.Tuple.tuple("check \u2713 \u65e5\u672c.txt", 25L))))
+                .and(new Expectation<Uploaded>("same bytes, no file name", (u, c) -> {
+                    assertThat(u.download().bytes()).isEqualTo(AttachmentFixture.NON_LATIN1_NAME.bytes());
+                    assertThat(u.download().fileName()).isEmpty();
+                })));
         scenarios.add(scenario("BHV-031", "Downloading from a bug with no attachments is a server error")
                 .given(goldenSeed(), loggedInAs("scooby"))
                 .when(c -> c.attachments().download(0, 0))

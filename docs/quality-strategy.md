@@ -258,7 +258,7 @@ the legacy app's exact text, captured from `baseline/wave-0`. Things it settled:
   that same login page, so `targetUrl` survives as it does in a browser.
 - **Registration is one port call** (`register(Registration)`): the HTML driver does both wizard
   steps and stops where a user would be stopped. The REST and SPA drivers may do it in one step.
-- **Malformed requests** have their own port (`MalformedRequestDriver`), implemented only by the
+- **Malformed requests** have their own port (`MalformedRequestDriver`, part of `HtmlDetailsDriver` since W1.S10), implemented only by the
   HTML driver: BHV-015 is ➖ for API and SPA.
 - **Known legacy defects asserted as-is:** BUG-008 (BHV-003/004/005, four scenarios) and BUG-009
   (BHV-014).
@@ -283,6 +283,26 @@ login errors or changing one message fails exactly the five scenarios that pin t
   rejected save still changes the bug).
 - The add form's focus on the short description (BHV-020) isn't asserted; the browser driver
   (Wave 8) will.
+
+#### 4.2.3 Bulk, administration and cross-cutting catalogues (W1.S10)
+
+`BulkScenarios` (BHV-033…036), `AdminScenarios` (BHV-037…042) and `CrossCuttingScenarios`
+(BHV-044…049), plus BHV-050 in `AttachmentScenarios`: 34 scenarios. With them every behaviour in the
+matrix is covered or marked: 47 pass on the HTML driver, BHV-018 and BHV-047 are ➖, and BHV-046 is
+⬜ in the embedded build.
+
+- **Errors without labels.** The bulk and admin forms have no `<label for>`. The driver also reads
+  each table column's header, and the name Stripes makes up from the input name (`people[6].firstName`
+  → "People First Name"); matching is whole-word and case-insensitive, so "email address" belongs to
+  Email.
+- **New ports:** `bulkAdd`, `bulkRowsShown`, `saveBulk`; `saveComponents` and `savePeople` (one
+  submit with renames, one addition and deletions); `LayoutDriver.navigation`; and
+  `HtmlDetailsDriver` (it replaces `MalformedRequestDriver`) for what only the HTML pages have: event
+  names, URLs, the source viewer and the date printed for a given Accept-Language.
+- **BHV-046 needs a restart.** `DriverFactory.restart()` is not covered by default; the differential
+  run's baseline factory restarts the war, so the scenario runs there. BHV-043 is covered by the
+  field-error scenarios (`alsoCovers`), not a scenario of its own.
+- **Known legacy defects asserted as-is:** BUG-017 (BHV-050) and BUG-024 (BHV-040).
 
 ### 4.3 Modes
 

@@ -110,6 +110,7 @@ public final class BugScenarios implements ScenarioCatalog {
                         .and(that("shows no bug", (Outcome o) -> o.bugId().isEmpty())),
 
                 scenario("BHV-023", "Short and long description are required")
+                        .alsoCovers("BHV-043")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.bugs().save(BugForm.edit(1).shortDescription("").longDescription("")))
                         .then(landedOn(Screen.BUG_FORM))
@@ -137,7 +138,7 @@ public final class BugScenarios implements ScenarioCatalog {
                         .then(landedOn(Screen.BUG_LIST))
                         .and(listRow(5, "is the new bug, opened today", row -> assertThat(row)
                                 .returns("Brand new", BugRow::shortDescription)
-                                .returns(LocalDate.now(), BugRow::openedOn))),
+                                .returns(java.util.Optional.of(LocalDate.now()), BugRow::openedOn))),
 
                 scenario("BHV-027", "Save and Add Another on an edit reopens the same bug")
                         .given(goldenSeed(), loggedInAs("scooby"))
@@ -209,7 +210,7 @@ public final class BugScenarios implements ScenarioCatalog {
         return new Expectation<>("the seed's 5 bugs in id order", (rows, c) -> {
             GoldenSeed seed = c.seed();
             List<BugRow> expected = seed.bugs().stream()
-                    .map(b -> new BugRow(b.id(), LocalDate.now(), b.shortDescription(), seed.componentOf(b).name(),
+                    .map(b -> new BugRow(b.id(), java.util.Optional.of(LocalDate.now()), b.shortDescription(), seed.componentOf(b).name(),
                             b.priority(), b.status(), seed.ownerOf(b).username()))
                     .collect(Collectors.toList());
             assertThat(rows).as("bug list rows").containsExactlyElementsOf(expected);

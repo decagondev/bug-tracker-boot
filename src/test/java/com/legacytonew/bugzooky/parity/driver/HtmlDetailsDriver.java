@@ -1,0 +1,42 @@
+package com.legacytonew.bugzooky.parity.driver;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Things only the legacy HTML pages have: requests a browser never sends (BHV-015), form event
+ * names (BHV-041), URLs (BHV-048), the source viewer (BHV-045) and how dates are printed for a given
+ * Accept-Language (BHV-049). The REST and SPA drivers don't implement this; the matrix marks those
+ * behaviours ➖ for them, or covers them through their own ports.
+ */
+public interface HtmlDetailsDriver extends ParityDriver {
+
+    /** Submits the bug form without Stripes' {@code _sourcePage} field. */
+    Outcome saveBugWithoutSourcePage(BugForm form);
+
+    /** The names of the submit buttons on a screen, form by form in page order. */
+    List<String> submitNames(Screen screen);
+
+    /** The URL path a screen lives at, as the browser shows it after opening it like a user. */
+    String pathOf(Screen screen);
+
+    /** The download links listed on a bug's form, as paths. */
+    List<String> attachmentLinks(int bugId);
+
+    /** The footer of a screen: the "View this JSP" target and the source files on offer. */
+    Footer footer(Screen screen);
+
+    /** Opens a source-viewer path (e.g. {@code /bugzooky/BugList.jsp}) like a user typing the URL. */
+    Outcome openSource(String resource);
+
+    /** The source text the viewer is showing now. */
+    String sourceShown();
+
+    /** The bug list's "Opened On" text for bug 0, and the page's Content-Language, for a request
+     *  with this Accept-Language (empty: none sent). */
+    DateShown bugListDate(Optional<String> acceptLanguage);
+
+    record Footer(Optional<String> viewThisPage, List<String> sourceFiles) { }
+
+    record DateShown(String text, Optional<String> contentLanguage) { }
+}

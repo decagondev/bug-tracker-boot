@@ -14,6 +14,14 @@ public interface DriverFactory {
         return null;
     }
 
+    /**
+     * Restarts the application under test, losing whatever it keeps in memory (BHV-046). Most
+     * drivers can't; the differential run's baseline factory can.
+     */
+    default void restart() {
+        throw new NotCovered(name() + " can't restart the application");
+    }
+
     /** What it drives and where, e.g. "Stripes forms over HTTP at http://localhost:8080/examples". */
     String description();
 
