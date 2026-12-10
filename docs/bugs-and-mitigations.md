@@ -51,6 +51,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-014 — Docs site runs a stale cached copy of its JavaScript after an update
+
+- **Status:** Fixed
+- **Severity:** Medium (the site silently shows old behaviour; a viewer can't tell)
+- **Found:** 2026-12-10 in W0.S10 (Mermaid diagrams didn't render after reloading the page)
+- **Symptom:** After `markdown.js` changed, reloading the site still ran the old renderer. The server
+  had the new file (a `no-cache` fetch of it contained the change), but the page did not.
+- **Root cause:** `jwebserver` (like most static hosts) sends `Last-Modified` with no `Cache-Control`,
+  so browsers cache the assets heuristically and a normal reload doesn't recheck them. The markdown is
+  fetched with `cache: 'no-cache'`, which is why the content was fresh but the code was not.
+- **Mitigation:** Asset URLs in `docs/site/index.html` carry `?v=N`, bumped whenever anything in
+  `docs/site/assets/` changes. The rule is in the Definition of Done and the slice loop. Real fix
+  for any host. GR-17's `DocsConventionsTest` (W1.S12) can check that the version changed whenever
+  assets did.
+- **Verified by:** After the bump, a normal reload ran the new renderer and all three diagrams
+  rendered.
+- **Regression test:** GR-17 (from W1.S12).
+- **Parity:** none
+- **Follow-up:** none
+
 ### BUG-013 — `baseline.ps1 start` hangs any caller that pipes its output
 
 - **Status:** Fixed

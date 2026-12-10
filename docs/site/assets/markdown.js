@@ -160,7 +160,14 @@
         i++;
         while (i < lines.length && !RE.fence.test(lines[i])) code.push(lines[i++]);
         i++;
-        out.push('<pre><code' + (f[1] ? ' class="lang-' + f[1] + '"' : '') + '>' + esc(code.join('\n')) + '</code></pre>');
+        if (f[1] === 'mermaid') {
+          // Rendered to SVG by app.js (renderDiagrams). The source stays in data-src so the diagram
+          // can be redrawn when the theme changes, and is shown as-is if Mermaid can't load.
+          var src = esc(code.join('\n'));
+          out.push('<pre class="mermaid" data-src="' + src + '">' + src + '</pre>');
+        } else {
+          out.push('<pre><code' + (f[1] ? ' class="lang-' + f[1] + '"' : '') + '>' + esc(code.join('\n')) + '</code></pre>');
+        }
         continue;
       }
 

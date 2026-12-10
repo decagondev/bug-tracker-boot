@@ -6,7 +6,8 @@
   <title>Bugzooky Modernization: Devlog and Docs</title>
   <meta name="description" content="Living devlog and documentation for migrating Bugzooky from Stripes to Spring Boot and React.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐞</text></svg>">
-  <link rel="stylesheet" href="assets/style.css">
+  <!-- Asset URLs carry ?v=N. Bump N whenever anything in assets/ changes, so browsers do not run a stale cached copy (BUG-014). -->
+  <link rel="stylesheet" href="assets/style.css?v=2">
   <script>
     // Apply the saved theme before first paint to avoid a flash.
     (function () {
@@ -48,7 +49,7 @@
     </div>
   </footer>
 
-  <script src="assets/markdown.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="assets/markdown.js?v=2"></script>
+  <script src="assets/app.js?v=2"></script>
 </body>
 </html>

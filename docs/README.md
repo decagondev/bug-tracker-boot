@@ -31,8 +31,10 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
    - **Devlog / Bugs:** the new entry renders with all its fields; IDs link correctly.
    - **Quality:** coverage cells and deviations match the parity matrix.
    - **Console:** no errors in the browser console.
+   - **Diagrams:** any new or changed diagram is a Mermaid block and renders, in both themes.
 
-   Added a new kind of document or ID? Extend the site in the same commit. From W1.S12, the
+   Added a new kind of document or ID? Extend the site in the same commit. Changed anything in
+   `docs/site/assets/`? Bump `?v=N` in `docs/site/index.html`. From W1.S12, the
    `DocsConventionsTest` (GR-17) checks the markdown formats automatically, but still look at the
    pages.
 9. Commit everything together: `W<n>.S<n>: <imperative summary>`. No AI/assistant attribution or
@@ -51,6 +53,25 @@ Characterization tests unchanged and green.
 - The subject starts with the slice ID; use the imperative mood; keep it under 72 characters.
 - Use the body for what changed and why, plus any BUG IDs fixed.
 - One slice per commit. If a slice turns out too big, split it in the PRD first.
+
+## Diagrams: always Mermaid
+
+Draw every diagram (architecture, layers, flows, sequences, state, dependencies) as a fenced
+`mermaid` code block. Never use ASCII or box-drawing art (`┌─┐`, `│`, `├──`, `-->` arrows in a
+`text` code block). Mermaid diffs cleanly, renders on GitHub and on the docs site, and stays editable.
+Plain file listings may stay as text. A quick start:
+
+```mermaid
+flowchart LR
+    slice["Slice W1.S2"] --> devlog["devlog.md"]
+    slice --> bugs["bugs-and-mitigations.md"]
+    slice --> site["docs site check"]
+```
+
+Pick the type that fits: `flowchart` for components and flows, `sequenceDiagram` for request
+paths, `stateDiagram-v2` for life cycles (for example, bug status), `block-beta` for layer
+stacks. Check that it renders on the site, in both light and dark themes. The site loads Mermaid
+from a pinned CDN version; offline, it shows the diagram's source text instead.
 
 ## Viewing the docs site
 

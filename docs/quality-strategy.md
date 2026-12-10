@@ -103,17 +103,34 @@ oracle, because the React UI is meant to look different from the JSPs.
 
 ### 4.1 Design
 
-```text
-src/test/java/com/legacytonew/bugzooky/parity/
-├── scenario/   Scenario, Step, Expectation, ScenarioCatalog      (what to check: tagged BHV-nnn)
-├── driver/     IdentityDriver · BugDriver · AttachmentDriver · AdminDriver   (ports)
-│   ├── html/      LegacyHtmlDriver   W1: HTTP forms (Stripes, then Thymeleaf: same URLs and fields)
-│   ├── rest/      RestApiDriver      W6: /api/v1 JSON
-│   └── browser/   PlaywrightDriver   W8: the React SPA in a real browser
-├── oracle/     GoldenStore · Normalizer · Differ                   (what "correct" means)
-├── report/     Scorecard → target/parity/scorecard.json + .md       (how we report)
-└── ParityTest  JUnit 5 @TestFactory: scenarios × active drivers
+```mermaid
+flowchart LR
+    subgraph scenario["scenario/ — what to check"]
+        cat["ScenarioCatalog<br/>Scenario · Step · Expectation<br/>(tagged BHV-nnn)"]
+    end
+    subgraph driver["driver/ — ports"]
+        ports["IdentityDriver · BugDriver<br/>AttachmentDriver · AdminDriver"]
+        html["html/ LegacyHtmlDriver<br/>W1: HTTP forms (Stripes, then<br/>Thymeleaf: same URLs and fields)"]
+        rest["rest/ RestApiDriver<br/>W6: /api/v1 JSON"]
+        pw["browser/ PlaywrightDriver<br/>W8: the React SPA in a real browser"]
+        html -.->|implements| ports
+        rest -.->|implements| ports
+        pw -.->|implements| ports
+    end
+    subgraph oracle["oracle/ — what correct means"]
+        orc["GoldenStore · Normalizer · Differ"]
+    end
+    subgraph report["report/ — how we report"]
+        sc["Scorecard<br/>target/parity/scorecard.json + .md"]
+    end
+    test["ParityTest<br/>JUnit 5 @TestFactory:<br/>scenarios × active drivers"]
+    test --> cat
+    test --> ports
+    test --> orc
+    test --> sc
 ```
+
+All of this lives under `src/test/java/com/legacytonew/bugzooky/parity/`, one package per box.
 
 | SOLID | In the harness |
 |---|---|
@@ -211,7 +228,7 @@ checks against any running instance. After cutover (W9) they run on a schedule a
 | GR-14 | No breaking OpenAPI change without a version bump | openapi-diff | W6 |
 | GR-15 | No serious axe violations; visual diffs approved | Playwright | W8 |
 | GR-16 | Wave gate: every slice Done, all drivers run, differential run clean or explained, scorecard committed | Wave checklist in PRD | W1 |
-| GR-17 | Living docs stay renderable and consistent: every slice row, devlog entry, bug entry, `BHV` and `DEV` row matches the format the docs site parses; every referenced ID (`W<n>.S<n>`, `BUG/ENV/RISK`, `BHV`, `DEV`) exists; links between docs resolve; the latest devlog entry names the slice being committed. Later, the site's pages load in a headless browser with no console errors | `DocsConventionsTest` (JUnit, part of `./mvnw verify`); Playwright site check | W1.S12 (conventions), W7.S6 (headless site check) |
+| GR-17 | Living docs stay renderable and consistent: every slice row, devlog entry, bug entry, `BHV` and `DEV` row matches the format the docs site parses; every referenced ID (`W<n>.S<n>`, `BUG/ENV/RISK`, `BHV`, `DEV`) exists; links between docs resolve; the latest devlog entry names the slice being committed. Diagrams are `mermaid` code blocks: no fenced block outside `mermaid` contains box-drawing characters or arrow art. Later, the site's pages load in a headless browser with no console errors | `DocsConventionsTest` (JUnit, part of `./mvnw verify`); Playwright site check | W1.S12 (conventions), W7.S6 (headless site check) |
 
 ## 8. Ownership of living documents
 

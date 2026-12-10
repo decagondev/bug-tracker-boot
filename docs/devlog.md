@@ -46,6 +46,38 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — Diagrams are Mermaid, and the docs site renders them
+
+- **Wave / slice:** W0.S10 — Diagrams as Mermaid
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Replaced the three ASCII/box-drawing diagrams with Mermaid: target architecture (PRD §4,
+    `flowchart`), modules (PRD §4.1, `block-beta` layer stack) and the parity harness design
+    (quality-strategy §4.1, `flowchart`).
+  - The docs site renders `mermaid` code blocks. It loads Mermaid 11.4.1 from a CDN, only on pages
+    that have a diagram, follows the light/dark theme (redraws on toggle), and shows the source text
+    if the library can't load.
+  - Rule added to the Definition of Done, the slice loop, a new "Diagrams: always Mermaid" section in
+    `docs/README.md`, and GR-17.
+- **Why this way:** You flagged the box-drawing architecture diagram. ASCII art breaks at other
+  widths and fonts, diffs badly and can't be restyled. Mermaid is text too, so it diffs and reviews
+  like code, and it renders on GitHub as well as on our site. A CDN instead of a vendored copy keeps
+  ~3 MB of minified code out of the repo; the trade-off is that diagrams need a network connection
+  (offline, the readable source is shown).
+- **Learned:**
+  - A Mermaid subgraph's `direction` is ignored as soon as an edge links the subgraph itself. For
+    layer stacks, `block-beta` is the right tool, not a `flowchart` with subgraphs.
+  - Testing the change exposed BUG-014: browsers kept the old site JavaScript.
+- **Bugs:** BUG-014 (Fixed).
+- **Verified by:** All three diagrams render as SVG with no parse errors, in both themes; toggling the
+  theme redraws them; no horizontal overflow; no console errors. No box-drawing characters remain in
+  any fenced block in `docs/*.md`.
+- **Docs site:** Home: 12/92 slices, Wave 0 at 10/10, this entry on top. Plan: W0.S10 Done, §4 and
+  §4.1 diagrams render. Quality: harness diagram renders. Bugs: BUG-014 Fixed. How we work: the
+  Diagrams section and its example render. No console errors.
+- **Next:** W1.S3 — test foundation and the test-profile reset hook.
+
 ### 2026-12-10 — Baseline tag and runner: the oracle can run next to the new app
 
 - **Wave / slice:** W1.S2 — Tag `baseline/wave-0`; `scripts/baseline` builds and runs it on port 18080

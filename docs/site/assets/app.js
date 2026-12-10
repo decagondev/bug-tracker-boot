@@ -536,6 +536,42 @@
     node.classList.add('flash');
   }
 
+  // ---------- diagrams (Mermaid) ----------
+
+  // Diagrams in the docs are always Mermaid (docs/README.md, GR-17). The library is loaded only when
+  // a page has a diagram, from a pinned version. If it can't load, the diagram's source text stays visible.
+  var MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js';
+  var mermaidReady = null;
+
+  function loadMermaid() {
+    if (!mermaidReady) {
+      mermaidReady = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = MERMAID_URL;
+        s.crossOrigin = 'anonymous';
+        s.onload = function () { window.mermaid ? resolve(window.mermaid) : reject(new Error('mermaid global missing')); };
+        s.onerror = function () { mermaidReady = null; reject(new Error('Could not load ' + MERMAID_URL)); };
+        document.head.appendChild(s);
+      });
+    }
+    return mermaidReady;
+  }
+
+  function renderDiagrams(redraw) {
+    var nodes = [].slice.call(main.querySelectorAll('pre.mermaid'));
+    if (redraw) nodes.forEach(function (n) { n.removeAttribute('data-processed'); n.textContent = n.getAttribute('data-src'); });
+    nodes = nodes.filter(function (n) { return !n.hasAttribute('data-processed'); });
+    if (!nodes.length) return Promise.resolve();
+    return loadMermaid().then(function (mermaid) {
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default', fontFamily: 'inherit' });
+      return mermaid.run({ nodes: nodes });
+    }).catch(function (err) {
+      nodes.forEach(function (n) { n.classList.add('mermaid-fallback'); n.title = 'Diagram not rendered: ' + err.message; });
+      console.warn('Mermaid:', err.message);
+    });
+  }
+
   // ---------- router ----------
 
   function route() {
@@ -554,6 +590,7 @@
     else if (page === 'bugs') viewBugs(target);
     else if (page === 'guide') viewGuide();
     else viewHome();
+    renderDiagrams(false);
   }
 
   // ---------- boot ----------
@@ -564,6 +601,7 @@
       var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', next);
       localStorage.setItem('bz-theme', next);
+      renderDiagrams(true);
     });
     var toggle = document.querySelector('.nav-toggle');
     toggle.addEventListener('click', function () {

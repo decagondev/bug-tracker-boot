@@ -62,40 +62,48 @@ Since **Wave 0**, all of this runs unchanged inside Spring Boot 2.7 (see devlog 
 
 ## 4. Target architecture
 
-```text
-                ┌──────────────────────── Browser ────────────────────────┐
-                │  React + TypeScript (Vite) SPA                          │
-                │  React Router · TanStack Query · react-hook-form + zod  │
-                └───────────────▲──────────────────────────────────────────┘
-                                │ JSON over HTTPS (session cookie + CSRF)
-┌───────────────────────────────┴─────────────────────────────────────────┐
-│ Spring Boot 3 (Java 21)                                                 │
-│  web.api      REST controllers /api/v1/**, DTO records, ProblemDetail   │
-│  ───────────────────────────── depends on ↓ ───────────────────────────│
-│  application  BugService · PersonService · ComponentService · Auth      │
-│  ───────────────────────────── depends on ↓ ───────────────────────────│
-│  domain       Bug · Attachment · Person · Component · Status · Priority │
-│               ports: BugRepository · PersonRepository · …              │
-│  ─────────────────────────── implemented by ↓ ─────────────────────────│
-│  infrastructure  JPA adapters · Flyway · attachment storage            │
-│  Spring Security · Actuator · springdoc-openapi                         │
-└─────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph browser["Browser"]
+        spa["React + TypeScript SPA (Vite)<br/>React Router · TanStack Query · react-hook-form + zod"]
+    end
+    subgraph boot["Spring Boot 3 (Java 21)"]
+        direction TB
+        api["web.api<br/>REST controllers /api/v1/**, DTO records, ProblemDetail"]
+        app["application<br/>BugService · PersonService · ComponentService · Auth"]
+        domain["domain<br/>Bug · Attachment · Person · Component · Status · Priority<br/>ports: BugRepository · PersonRepository · …"]
+        infra["infrastructure<br/>JPA adapters · Flyway · attachment storage"]
+        cross["Spring Security · Actuator · springdoc-openapi"]
+        api -->|depends on| app
+        app -->|depends on| domain
+        infra -.->|implements ports| domain
+    end
+    spa -->|"JSON over HTTPS (session cookie + CSRF)"| api
 ```
 
 ### 4.1 Modules (package-by-feature)
 
-```text
-com.legacytonew.bugzooky
-├── bugs          Bug, Attachment, Status, Priority; BugService; BugRepository port
-├── components    Component; ComponentService; ComponentRepository port
-├── people        Person; PersonService; PersonRepository port
-├── identity      login, registration, password hashing, current user
-├── shared        ids, errors, time, validation helpers
-└── web
-    ├── legacy    Stripes glue (StripesConfig, SpringBootVFS); deleted in Wave 4
-    ├── mvc       Spring MVC + Thymeleaf pages; deleted in Wave 9
-    └── api       REST controllers + DTOs (the long-term web layer)
+```mermaid
+block-beta
+    columns 1
+    block:web
+        columns 3
+        legacy["web.legacy<br/>Stripes glue: StripesConfig, SpringBootVFS<br/><i>deleted in Wave 4</i>"]
+        mvc["web.mvc<br/>Spring MVC + Thymeleaf pages<br/><i>deleted in Wave 9</i>"]
+        api["web.api<br/>REST controllers + DTOs<br/>(the long-term web layer)"]
+    end
+    down1<["calls service interfaces only"]>(down)
+    block:features
+        columns 4
+        bugs["bugs<br/>Bug, Attachment, Status, Priority<br/>BugService · BugRepository port"]
+        components["components<br/>Component · ComponentService<br/>ComponentRepository port"]
+        people["people<br/>Person · PersonService<br/>PersonRepository port"]
+        identity["identity<br/>login, registration,<br/>password hashing, current user"]
+    end
+    down2<["depends on"]>(down)
+    shared["shared: ids, errors, time, validation helpers"]
 ```
+
 
 Module rules, enforced by ArchUnit tests from W2.S1:
 
@@ -160,6 +168,10 @@ Module rules, enforced by ArchUnit tests from W2.S1:
       until then, checked by hand.
 - [ ] If the slice adds a new kind of document or a new ID convention, the docs site is extended to
       render it in the same commit.
+- [ ] Every diagram is a `mermaid` code block and renders on the docs site. No ASCII or box-drawing
+      art (GR-17). Plain file listings are not diagrams; architecture, flows and dependencies are.
+- [ ] If anything in `docs/site/assets/` changed, the `?v=N` in `docs/site/index.html` is bumped
+      (BUG-014).
 - [ ] Commit message: `W<n>.S<n>: <imperative summary>`, with no AI/assistant attribution or co-author
       trailers (GR-10). Example: `W1.S1: Add Maven wrapper pinned to 3.9.9`.
 
@@ -352,6 +364,7 @@ the repository and living docs exist.
 | W0.S7 | Git repository, devlog, bugs and mitigations, PRD, docs site | E10 / US-23 | ✅ Done |
 | W0.S8 | Quality plan: behaviour inventory, quality strategy, parity matrix, deviation ledger, guardrails | E2 / US-26 | ✅ Done |
 | W0.S9 | Process: docs-site check in the Definition of Done and slice loop; guardrail GR-17 planned | E10 / US-23 | ✅ Done |
+| W0.S10 | Diagrams as Mermaid: convert the ASCII diagrams, render Mermaid on the docs site, add the rule to the DoD and GR-17 | E10 / US-23 | ✅ Done |
 
 ### Wave 1 — Safety net, parity harness and guardrails
 
