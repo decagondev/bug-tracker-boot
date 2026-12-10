@@ -144,6 +144,12 @@ Then open <http://localhost:8000/site/>. Any static host that serves the `docs/`
 Open <http://localhost:8080/examples/> and log in as `scooby` / `scooby` (seed data). Only a JDK is
 needed: `mvnw` downloads the pinned Maven 3.9.9 (SHA-256 verified) on first use.
 
+**Where the pages live (Wave 3).** The legacy JSPs are in `src/main/webapp/bugzooky/`. Pages moved to
+Spring MVC are Thymeleaf templates in `src/main/resources/templates/`, with controllers in
+`web.mvc`; they all use `templates/layout/standard.html`, the twin of the JSP layout, and start with
+the same XHTML DOCTYPE (`LayoutTest` checks both). A Spring mapping on a legacy URL takes over from
+Stripes automatically.
+
 ## Running the tests
 
 ```powershell

@@ -51,6 +51,33 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-031 — Names, components and bug descriptions were printed into pages as HTML
+
+- **Status:** Mitigated (the welcome line is fixed; the bug list is fixed in W3.S4)
+- **Severity:** High (stored script injection: any logged-in user can edit these values)
+- **Found:** 2026-12-10 in W3.S1, while writing the new layout's escaping test and asking whether the
+  old layout escaped too
+- **Symptom:** A person whose first name is `<b>First</b>` is welcomed in bold on every page, and a bug
+  whose short description is `<em>short</em>` is shown in italics on the bug list; the same holds for a
+  component name and an owner's username in the list. A `<script>` would run the same way. Any
+  logged-in user can change these: the admin page edits every person and component, and anyone can
+  edit any bug. The forms, the bulk page and the admin page escape correctly.
+- **Root cause:** `header.jsp` prints `<stripes:format>` output, and `BugList.jsp` prints `${…}`
+  expressions straight into the page. Neither escapes HTML; the form tags do.
+- **Mitigation:** The welcome line prints the name with `<c:out>` in the JSP header, and with `th:text`
+  in the new Thymeleaf layout (DEV-018, real fix). The bug list's cells are fixed when the page moves to
+  Thymeleaf, which escapes by default (DEV-019, W3.S4); until then a characterization test pins the
+  current output.
+- **Verified by:** A probe that stored markup in a name, a username, a component and a bug, and read
+  all four logged-in pages: the welcome line on every page and three bug list cells printed tags, and
+  nothing else did. The new BHV-007 scenario fails when the `<c:out>` is removed.
+- **Regression test:** `StoredMarkupRegressionTest.BUG031_theWelcomeLineShowsTheNameAsText`,
+  `BUG031_theFormsAlreadyShowStoredTextAsText`, `BUG031_theBugListStillPrintsStoredTextAsMarkupUntilDev019`
+  (pins the legacy output; flips in W3.S4); `LayoutTest.theNameIsTextNotMarkup`
+- **Parity:** BHV-007 (DEV-018, scenario "A name with markup in it is shown as typed"), BHV-017
+  (DEV-019, proposed)
+- **Follow-up:** W3.S4 (DEV-019). Upstream candidate for the stretch list.
+
 ### BUG-030 — No test noticed a service that forgot to save an edit
 
 - **Status:** Fixed
@@ -568,15 +595,22 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-005 — "Back To Examples Index" link returns 404
 
-- **Status:** Won't fix
+- **Status:** Fixed
 - **Severity:** Low
 - **Found:** 2026-12-10 in W0.S2
 - **Symptom:** The header link `../index.html` → `/examples/index.html` returns 404.
 - **Root cause:** Only Bugzooky was ported. The Stripes examples index page and the other examples
   were left behind on purpose.
-- **Mitigation:** None. The link is removed when the header layout moves to Thymeleaf.
-- **Verified by:** n/a
-- **Follow-up:** W3.S1 (shared Thymeleaf layout drops the link).
+- **Mitigation:** Real fix in W3.S1 (DEV-017): removed from `header.jsp`, so every page loses it at
+  once, and left out of the new Thymeleaf layout. The 31 golden files that listed it lost that one
+  line; the baseline comparison removes it from the original's pages before comparing
+  (`SiteWideDeviations`), so everything else on those pages is still checked against the original.
+- **Verified by:** The golden comparison with the baseline (40 compared, all match) and the BHV-044
+  scenario (a DEV-017 deviation in the differential run).
+- **Regression test:** `DeadExamplesLinkRegressionTest.BUG005_noPageLinksToTheMissingExamplesIndex`,
+  `BUG005_theLinkReallyWentNowhere`
+- **Parity:** BHV-044 (DEV-017)
+- **Follow-up:** none.
 
 ### BUG-004 — Login form posts to `/examples/bugzooky/Login.action` (404)
 

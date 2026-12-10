@@ -22,9 +22,11 @@ import com.legacytonew.bugzooky.parity.driver.BugForm;
 import com.legacytonew.bugzooky.parity.driver.Field;
 import com.legacytonew.bugzooky.parity.driver.FieldError;
 import com.legacytonew.bugzooky.parity.driver.Outcome;
+import com.legacytonew.bugzooky.parity.driver.PeopleEdits;
 import com.legacytonew.bugzooky.parity.driver.PersonRow;
 import com.legacytonew.bugzooky.parity.driver.Registration;
 import com.legacytonew.bugzooky.parity.driver.Screen;
+import com.legacytonew.bugzooky.parity.oracle.GoldenSeed;
 import com.legacytonew.bugzooky.parity.scenario.Scenario;
 import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
 
@@ -114,6 +116,19 @@ public final class IdentityScenarios implements ScenarioCatalog {
                         .given(goldenSeed())
                         .when(c -> c.identity().login("scooby", "scooby"))
                         .then(signedInAs("Scooby Doo")),
+
+                // DEV-018 (W3.S1): the original printed the name as markup (BUG-031).
+                scenario("BHV-007", "A name with markup in it is shown as typed")
+                        .implementsDeviation("DEV-018")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            GoldenSeed.Person scooby = c.seed().person("scooby");
+                            c.admin().savePeople(PeopleEdits.none().changing("scooby",
+                                    new PersonRow("scooby", "<b>Scooby</b>", scooby.lastName(), scooby.email())));
+                            c.identity().logout();
+                            return c.identity().login("scooby", "scooby");
+                        })
+                        .then(signedInAs("<b>Scooby</b> Doo")),
 
                 scenario("BHV-008", "Logout shows the exit screen and ends the session")
                         .given(goldenSeed(), loggedInAs("scooby"))

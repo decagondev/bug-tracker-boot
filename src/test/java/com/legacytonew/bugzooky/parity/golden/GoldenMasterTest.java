@@ -69,6 +69,17 @@ class GoldenMasterTest {
     }
 
     @Test
+    void everySiteWideChangeIsAnImplementedDeviation() {
+        var ledger = BehaviourInventory.load().deviations();
+        for (SiteWideDeviations.Change change : SiteWideDeviations.ALL) {
+            assertThat(ledger).as(change.deviation()).anySatisfy(d -> {
+                assertThat(d.id()).isEqualTo(change.deviation());
+                assertThat(d.status()).isEqualTo("Implemented");
+            });
+        }
+    }
+
+    @Test
     void exchangeIdsAreUnique() {
         assertThat(GoldenExchanges.all()).extracting(GoldenExchange::id).doesNotHaveDuplicates();
     }

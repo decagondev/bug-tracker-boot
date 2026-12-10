@@ -1,0 +1,60 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!--
+  The shared layout, the Thymeleaf twin of bugzooky/layout/standard.jsp and header.jsp (BHV-044).
+  A page uses it with th:replace="~{layout/standard :: page(title='Bug List', contents=~{::contents},
+  sourcePage='/bugzooky/BugList.jsp')}". Same ids, classes and links as the JSP layout, so the parity
+  harness reads both alike; without the dead examples link (DEV-017, BUG-005).
+  th:replace swaps in the <html> element only, so each page template starts with the same DOCTYPE
+  as the one above (LayoutTest checks every page template).
+  Model attributes it reads: messages (confirmations, like <stripes:messages/>), and session.user.
+-->
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, contents, sourcePage)">
+    <head>
+        <title th:text="|Bugzooky - ${title}|">Bugzooky</title>
+        <link rel="stylesheet" type="text/css" th:href="@{/bugzooky/bugzooky.css}"/>
+        <script type="text/javascript" th:src="@{/bugzooky/bugzooky.js}"></script>
+    </head>
+    <body>
+        <div id="contentPanel">
+            <div id="imageHeader">
+                <table style="padding: 5px; margin: 0px; width: 100%;">
+                    <tr>
+                        <td id="pageHeader">bugzooky: stripes demo application</td>
+                        <td id="loginInfo"><th:block th:if="${session.user != null}">
+                            Welcome: <th:block th:text="|${session.user.firstName} ${session.user.lastName}|">First Last</th:block>
+                            |
+                            <a th:href="@{/bugzooky/Logout.action}">Logout</a></th:block>
+                        </td>
+                    </tr>
+                </table>
+                <div id="navLinks">
+                    <a th:href="@{/bugzooky/BugList.action}">Bug List</a>
+                    <a th:href="@{/bugzooky/SingleBug.action}">Add Bug</a>
+                    <a th:href="@{/bugzooky/MultiBug.action}">Bulk Add</a>
+                    <a th:href="@{/bugzooky/AdministerComponents.action}">Administer</a>
+                </div>
+            </div>
+
+            <div id="pageContent">
+                <div class="sectionTitle" th:text="${title}">Title</div>
+                <ul class="messages" th:if="${messages != null and !#lists.isEmpty(messages)}">
+                    <li th:each="message : ${messages}" th:text="${message}">Message</li>
+                </ul>
+                <th:block th:replace="${contents}"/>
+            </div>
+
+            <div id="footer">
+                <a th:if="${sourcePage != null}" th:href="@{${'/bugzooky/view' + sourcePage}}">
+                    View this JSP
+                </a>
+
+                | View other source files:
+                <select style="width: 350px;" onchange="document.location = this.value;">
+                    <option th:each="file : ${@sourceFiles.list()}" th:value="@{${'/bugzooky/view' + file}}"
+                            th:text="${file}">file</option>
+                </select>
+                | Built on <a href="http://www.stripesframework.org">Stripes</a>
+            </div>
+        </div>
+    </body>
+</html>

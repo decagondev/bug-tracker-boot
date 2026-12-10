@@ -60,7 +60,6 @@
         ]
       ],
       "links" : [
-        "<< Back To Examples Index -> ../index.html",
         "Bug List -> /examples/bugzooky/BugList.action",
         "Add Bug -> /examples/bugzooky/SingleBug.action",
         "Bulk Add -> /examples/bugzooky/MultiBug.action",

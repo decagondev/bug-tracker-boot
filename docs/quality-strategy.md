@@ -269,6 +269,11 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
   expected to fail on `baseline/wave-0`. A scenario carries one marker or the other, never both.
   Golden exchanges have the same marker (`.deviation("DEV-nnn")`): they are recorded from HEAD and the
   baseline comparison skips them.
+- A deviation that changes a small part of almost every page (the header, for instance) is a
+  *site-wide* change instead (`SiteWideDeviations`, from W3.S1): the baseline's snapshot gets exactly
+  that change before it is compared, so the rest of each page is still checked against the original.
+  Files recorded that way say `baseline/wave-0 (with DEV-017 applied)`. Each change must name an
+  *Implemented* deviation (`GoldenMasterTest`).
 - `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, if two
   scenarios share a name, if a scenario implements a deviation that isn't *Implemented* in the
   ledger or doesn't list its behaviour, or if an *Implemented* deviation has no scenario.

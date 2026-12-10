@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Optional;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -36,6 +37,8 @@ public final class GoldenRun {
     private final Target target;
     private final GoldenStore store;
     private boolean dirty = true;
+    /** The site-wide deviations applied to the last snapshot of the baseline. */
+    private List<String> applied = List.of();
 
     public GoldenRun(Target target, GoldenStore store) {
         this.target = target;
@@ -53,6 +56,7 @@ public final class GoldenRun {
         Page page = exchange.perform(web);
         ObjectNode snapshot = HttpSnapshot.of(exchange, page, Normalizer.standard());
         dirty = exchange.isMutating();
+        applied = isBaseline() ? SiteWideDeviations.applyToBaseline(snapshot) : List.of();
         return snapshot;
     }
 
@@ -65,12 +69,12 @@ public final class GoldenRun {
             return;
         }
         if (UPDATE) {
-            boolean head = !target.name().startsWith("baseline");
+            boolean head = !isBaseline();
             String from = exchange.deviation().filter(dev -> head)
                     .map(dev -> target.name() + " (deviates from baseline/wave-0: " + dev + ")")
                     .or(() -> exchange.baselineGap().filter(gap -> head)
                             .map(gap -> target.name() + " (baseline/wave-0 can't serve it: " + gap + ")"))
-                    .orElse(target.name());
+                    .orElse(target.name() + (applied.isEmpty() ? "" : " (with " + String.join(", ", applied) + " applied)"));
             store.write(exchange, actual, from);
             System.out.println("GOLDEN UPDATED " + store.file(exchange) + " from " + from);
             return;
@@ -80,6 +84,10 @@ public final class GoldenRun {
         }
         assertThat(GoldenStore.pretty(actual)).as("%s (%s)", exchange, store.file(exchange))
                 .isEqualTo(GoldenStore.pretty(GoldenStore.comparable(expected.get())));
+    }
+
+    private boolean isBaseline() {
+        return target.name().startsWith("baseline");
     }
 
     /** Logs a seed user in through the login form. */

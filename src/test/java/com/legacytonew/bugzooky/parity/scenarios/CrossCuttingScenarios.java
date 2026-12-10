@@ -37,7 +37,8 @@ import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
  */
 public final class CrossCuttingScenarios implements ScenarioCatalog {
 
-    private static final List<String> NAVIGATION = List.of("<< Back To Examples Index", "Bug List", "Add Bug", "Bulk Add", "Administer");
+    /** Without the dead "<< Back To Examples Index" link (DEV-017, BUG-005). */
+    private static final List<String> NAVIGATION = List.of("Bug List", "Add Bug", "Bulk Add", "Administer");
 
     private static final Map<Screen, String> PATHS = new LinkedHashMap<>();
 
@@ -53,7 +54,9 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
     @Override
     public List<Scenario<?>> scenarios() {
         return List.of(
+                // DEV-017 (W3.S1): the original also linked to an examples index that was never ported (BUG-005).
                 scenario("BHV-044", "Every screen shares the same navigation")
+                        .implementsDeviation("DEV-017")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> List.of(Screen.BUG_LIST, Screen.BUG_FORM, Screen.BULK_FORM, Screen.ADMIN).stream()
                                 .collect(Collectors.toMap(s -> s, s -> c.layout().navigation(s), (a, b) -> a, LinkedHashMap::new)))

@@ -4,7 +4,7 @@
   "behaviours" : [
     "BHV-002"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017 applied)",
   "request" : {
     "as" : null,
     "method" : "GET",
@@ -57,7 +57,6 @@
         ]
       ],
       "links" : [
-        "<< Back To Examples Index -> ../index.html",
         "Bug List -> /examples/bugzooky/BugList.action;jsessionid=<SESSION>",
         "Add Bug -> /examples/bugzooky/SingleBug.action;jsessionid=<SESSION>",
         "Bulk Add -> /examples/bugzooky/MultiBug.action;jsessionid=<SESSION>",

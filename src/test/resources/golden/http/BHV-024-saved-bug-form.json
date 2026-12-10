@@ -5,7 +5,7 @@
     "BHV-024",
     "BHV-021"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "GET",
@@ -74,7 +74,6 @@
       ],
       "links" : [
         "Logout -> /examples/bugzooky/Logout.action",
-        "<< Back To Examples Index -> ../index.html",
         "Bug List -> /examples/bugzooky/BugList.action",
         "Add Bug -> /examples/bugzooky/SingleBug.action",
         "Bulk Add -> /examples/bugzooky/MultiBug.action",

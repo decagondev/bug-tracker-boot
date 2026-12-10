@@ -46,6 +46,65 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — W3.S1: a Thymeleaf layout, a dead link gone and a name that ran as HTML
+
+- **Wave / slice:** W3.S1 — Thymeleaf + shared layout matching `standard.jsp`
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Thymeleaf** (`spring-boot-starter-thymeleaf`) and `templates/layout/standard.html`, the twin of
+    `standard.jsp` + `header.jsp`: the same DOCTYPE, ids, classes, header, navigation, messages list
+    and footer. The footer's source menu comes from `SourceFiles`, the same list as the legacy
+    `ViewResourceActionBean`, until the source viewer goes (DEV-003, W3.S12). No real page uses the
+    layout yet; W3.S4 moves the bug list onto it.
+  - **DEV-017 (BUG-005):** the dead "<< Back To Examples Index" link is gone from every page, removed
+    from the JSP header too so the navigation never differs between old and new pages.
+  - **BUG-031, found here:** the original printed the logged-in person's name into every page as
+    HTML, and the bug list does the same with descriptions, component names and usernames. Anyone
+    logged in can set those, so it's stored script injection. **DEV-018** fixes the welcome line in
+    both layouts now; **DEV-019** (proposed) fixes the bug list when it moves to Thymeleaf in W3.S4,
+    and a test pins the list's current output until then.
+  - **Site-wide deviations in the golden comparison.** Marking the 31 exchanges that showed the link
+    as deviations would have dropped them from the baseline comparison. Instead the baseline's snapshot
+    gets exactly that change before comparing (`SiteWideDeviations`), and the 31 files lost that one
+    line, nothing else.
+  - Parity: BHV-044 now implements DEV-017, and a new BHV-007 scenario implements DEV-018.
+- **Why this way:**
+  - The layout is checked against the real JSP layout in the same app, logged in and anonymous, not
+    against a hand-written copy, so any drift shows up.
+  - I fixed the header in the JSP as well because it's on every page: fixing it only in the new
+    layout would make the header differ page by page through Wave 3.
+  - The bug list escaping waits for W3.S4: that slice replaces the JSP, and Thymeleaf escapes by
+    default.
+- **Learned:**
+  - `th:replace` on `<html>` drops the layout's DOCTYPE: each page template must declare it.
+    `LayoutTest` now checks every template.
+  - A nested `@Controller` in a test configuration is picked up by component scanning and leaks into
+    every test's app; a type-level `@RequestMapping` registered as a bean doesn't.
+  - The legacy footer puts the session id in the middle of source URLs (`/view;jsessionid=…/WEB-INF/…`).
+  - Asking "does the old one do this too?" of a new test found BUG-031.
+- **Bugs:** BUG-005 fixed; BUG-031 found and mitigated.
+- **Verified by:**
+  - `LayoutTest` (8): the layout matches the legacy page's layout logged in and anonymous; contents,
+    messages, no "View this JSP" without a source page, the name as text, the DOCTYPE in every
+    template. Five layout mutations (unescaped name, dead link back, wrong footer path, wrong
+    messages class, wrong logout URL) each failed it. `SourceFilesTest` (2), `SiteWideDeviationsTest` (3).
+  - `DeadExamplesLinkRegressionTest` and `StoredMarkupRegressionTest`: the fixes' tests failed before
+    the fixes. The BHV-007 scenario fails with the `<c:out>` removed.
+  - Against `baseline/wave-0`: the golden comparison, 40 compared and all match with DEV-017 applied,
+    8 skipped by design (2 minutes 31 seconds); the differential run of BHV-007, BHV-044 and BHV-045,
+    with 5 matches, 2 deviations (DEV-017, DEV-018) and 1 known gap.
+  - `./mvnw clean verify -Pmutation`: 463 tests, 0 failures (5 skipped: the opt-in baseline
+    tests); GR-06 96.11 % (floor raised to 96.10 %), domain + application 100 %; GR-03 html 48; PIT 106
+    of 106. 3 minutes 16 seconds.
+- **Docs site:** Home: 34/94 slices, 3/10 waves, 16 unresolved (BUG-031 added, BUG-005 closed),
+  this entry on top. Plan: Wave 3 at 1 / 14; the filters show Done 34, Planned 60, All 94. Bugs:
+  BUG-031 listed, BUG-005 Fixed. Quality: DEV-017, DEV-018 and DEV-019 in the ledger; the strategy
+  explains site-wide deviations. No console errors. dist rebuilt; deployed and the live check passed.
+- **Gallery:** no new screenshots. The only visible change is the missing dead link in the header.
+- **Next:** W3.S2 — a Spring `HandlerInterceptor` and `@PublicEndpoint` sharing the `user` session
+  attribute with Stripes; malformed posts give 400 (DEV-010).
+
 ### 2026-12-10 — Wave 2 gate: the domain core is in Spring
 
 - **Wave / slice:** W2 gate — Modular domain core in Spring (W2.S1–W2.S7)

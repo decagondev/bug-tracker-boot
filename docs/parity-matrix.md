@@ -34,7 +34,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-004 | Login | Unknown username fails with "The Username '…' does not exist…". Not displayed by the legacy app (BUG-008, fixed by DEV-001) | DEV-001 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-005 | Login | Wrong password fails with "…does not match the Password on file". Not displayed by the legacy app (BUG-008, fixed by DEV-001) | DEV-001 | S3 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-006 | Login | Success stores the user in the session and redirects to `targetUrl` if present, else to the bug list. `targetUrl` is context-relative: an absolute URL produces a broken local redirect, not an off-site one | Preserve (validation added by DEV-004) | S4 | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link | Preserve | ➖ | ✅ | ✅ | ➖ | ⬜ |
+| BHV-007 | Layout | When logged in, the header shows "Welcome: First Last" and a Logout link. The original printed the name as markup (BUG-031); it is text since DEV-018 | Preserve (the name as text, DEV-018) | ➖ | ✅ | ✅ | ➖ | ⬜ |
 | BHV-008 | Logout | Logout invalidates the session and shows the Exit page (forward, not redirect); the next protected request goes to login | Preserve | S10 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-009 | Register | Step 1: username (required, 5–20), first and last name (required, ≤ 50); "Next" | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-010 | Register | Taken username fails on step 1 with "The Username '…' is already taken.", shown next to the username field (confirmed W1.S8) | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
@@ -49,7 +49,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
 | BHV-016 | Seed | Fresh start contains 5 components (IDs 0–4), 6 people (scooby, shaggy, scrappy, daphne, velma, fred; IDs 0–5) and 5 bugs (IDs 0–4) with fixed fields; next IDs bug 5, person 6, component 5. Exact data: `src/test/resources/golden/seed.json`, pinned by `GoldenSeedTest` (W1.S4) | Preserve (dev/test seed) | S4 | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link | Preserve | S4 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link. The description, component and owner are printed as markup (BUG-031) until DEV-019 | Preserve (text as text from DEV-019) | S4 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-018 | List | Shift-click on a checkbox selects the range between it and the last clicked box (`bugzooky.js`) | Preserve | ➖ | ➖ | ➖ | ➖ | ⬜ |
 | BHV-019 | List | "Bulk Edit" with no bug selected → global error "You must select at least one bug to edit." on the list page | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 
@@ -104,7 +104,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
 | BHV-043 | Errors | Errors render as a list at the top of the form and next to fields, with field labels from `StripesResources.properties` | Preserve | S6 | ✅ | ✅ | ➖ | ⬜ |
-| BHV-044 | Layout | Every page shares the standard layout: header with nav ("<< Back To Examples Index" (dead, BUG-005), Bug List, Add Bug, Bulk Add, Administer), welcome line, footer | Preserve (minus BUG-005 link) | ➖ | ✅ | ✅ | ➖ | ⬜ |
+| BHV-044 | Layout | Every page shares the standard layout: header with nav (Bug List, Add Bug, Bulk Add, Administer; the original also had a dead "<< Back To Examples Index", BUG-005, removed by DEV-017), welcome line, footer | Preserve (minus the BUG-005 link, DEV-017) | ➖ | ✅ | ✅ | ➖ | ⬜ |
 | BHV-045 | Source viewer | Footer offers "View this JSP" and a source-file dropdown (the JSPs plus 33 classes); `/bugzooky/view…` shows the file (login required); `/WEB-INF` outside `/WEB-INF/src` is refused on Stripes' error report page with "Naughty, naughty. We mustnt hack the URL now." (apostrophe lost); a missing file → HTTP 500 (confirmed W1.S10) | Retire (DEV-003) | ➖ | ✅ | ✅ | ➖ | ➖ |
 | BHV-046 | Data | All data is in memory and resets on restart (the scenario needs a restart: it runs in differential runs against the baseline, and shows ⬜ in the embedded build) | DEV-006 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
 | BHV-047 | Security | Passwords stored and compared in plain text (RISK-001; not visible through the HTML pages) | DEV-005 | ➖ | ➖ | ➖ | ⬜ | ➖ |
@@ -134,6 +134,9 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-014 | BHV-020 | The add form selects status New | Legacy defect BUG-022: new bugs are saved with no status | W3.S5 | Proposed |
 | DEV-015 | BHV-040 | A bug's edit form keeps its component and owner even after they are deleted, so saving never reassigns it | Legacy defect BUG-024: silent data change | W3.S5 | Proposed |
 | DEV-016 | BHV-051 | A bad id in a form names the value that was typed, not the field | Legacy defect BUG-027: the message reads "The number Bug is not a valid Bug ID" | W3.S5 | Proposed |
+| DEV-017 | BHV-044 | The header's "<< Back To Examples Index" link is removed from every page | Legacy defect BUG-005: it points at the Stripes examples index, which was never ported (404) | W3.S1 | Implemented |
+| DEV-018 | BHV-007 | The welcome line prints the name as text on every page | Legacy defect BUG-031: a name with markup in it ran in the page (stored script injection) | W3.S1 | Implemented |
+| DEV-019 | BHV-017 | The bug list prints descriptions, component names and usernames as text | Legacy defect BUG-031, as above, in the list's cells | W3.S4 | Proposed |
 
 ## Coverage summary
 
