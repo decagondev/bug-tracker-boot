@@ -1,15 +1,14 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <!--
   The shared layout, the Thymeleaf twin of bugzooky/layout/standard.jsp and header.jsp (BHV-044).
-  A page uses it with th:replace="~{layout/standard :: page(title='Bug List', contents=~{::contents},
-  sourcePage='/bugzooky/BugList.jsp')}". Same ids, classes and links as the JSP layout, so the parity
-  harness reads both alike; without the dead examples link (DEV-017, BUG-005). The source links append the
-  file to the encoded viewer address, as stripes:url did, so a new session's id sits after "/view" (W3.S11).
+  A page uses it with th:replace="~{layout/standard :: page(title='Bug List', contents=~{::contents})}".
+  Same ids, classes and links as the JSP layout, so the parity harness reads both alike; without the dead
+  examples link (DEV-017, BUG-005) and the retired source viewer (DEV-003, W3.S12).
   th:replace swaps in the <html> element only, so each page template starts with the same DOCTYPE
   as the one above (LayoutTest checks every page template).
   Model attributes it reads: messages (confirmations, like <stripes:messages/>), and session.user.
 -->
-<html xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, contents, sourcePage)">
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, contents)">
     <head>
         <title th:text="|Bugzooky - ${title}|">Bugzooky</title>
         <link rel="stylesheet" type="text/css" th:href="@{/bugzooky/bugzooky.css}"/>
@@ -45,16 +44,8 @@
             </div>
 
             <div id="footer">
-                <a th:if="${sourcePage != null}" th:href="@{/bugzooky/view} + ${sourcePage}">
-                    View this JSP
-                </a>
-
-                | View other source files:
-                <select style="width: 350px;" onchange="document.location = this.value;">
-                    <option th:each="file : ${@sourceFiles.list()}" th:value="@{/bugzooky/view} + ${file}"
-                            th:text="${file}">file</option>
-                </select>
-                | Built on <a href="http://www.stripesframework.org">Stripes</a>
+                <!--/* W3.S12: the source viewer ("View this JSP", the source menu) is retired (DEV-003). */-->
+                Built on <a href="http://www.stripesframework.org">Stripes</a>
             </div>
         </div>
     </body>

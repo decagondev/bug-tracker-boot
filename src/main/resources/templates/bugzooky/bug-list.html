@@ -6,7 +6,7 @@
   No "View this JSP" link: there is no JSP (DEV-021).
 */-->
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/standard :: page(title='Bug List', contents=~{::contents}, sourcePage=null)}">
+      th:replace="~{layout/standard :: page(title='Bug List', contents=~{::contents})}">
 <body>
 <form th:fragment="contents" method="post" th:action="@{/bugzooky/MultiBug.action}">
     <th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>

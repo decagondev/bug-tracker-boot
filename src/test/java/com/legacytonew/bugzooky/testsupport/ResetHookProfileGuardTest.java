@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
 
-import com.legacytonew.bugzooky.support.LegacySourceViewerResources;
 import com.legacytonew.bugzooky.support.WebClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,14 +11,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
-import org.springframework.context.annotation.Import;
 
 /**
  * Guardrail GR-12: test-only endpoints must not exist outside the {@code test} profile. The app here
  * starts with its normal (default) profile, as in production.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(LegacySourceViewerResources.class)
 class ResetHookProfileGuardTest {
 
     @LocalServerPort

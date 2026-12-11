@@ -73,13 +73,11 @@ class LoginPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void onAFirstVisitTheSourceLinksCarryTheSessionAfterTheViewerAsStripesWroteThem() {
+    void onAFirstVisitTheAddressesCarryTheNewSession() {
         Page first = web.get(LOGIN);
 
-        assertThat(first.doc().select("#footer option").eachAttr("value"))
-                .allMatch(v -> v.matches("/examples/bugzooky/view;jsessionid=[0-9A-F]+/.*"))
-                .contains(first.doc().select("#footer option").eachAttr("value").get(0));
         assertThat(first.doc().selectFirst("form").attr("action")).matches("/examples/bugzooky/Login.action;jsessionid=[0-9A-F]+");
+        assertThat(first.doc().select("a:contains(register)").attr("href")).matches("/examples/bugzooky/Register.action;jsessionid=[0-9A-F]+");
     }
 
     @Test

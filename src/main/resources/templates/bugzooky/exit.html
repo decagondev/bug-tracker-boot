@@ -3,7 +3,7 @@
   The page after logging out (BHV-008), the Thymeleaf twin of Exit.jsp, which W3.S11 deleted.
 */-->
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/standard :: page(title='Thank You For Using Bugzooky', contents=~{::contents}, sourcePage=null)}">
+      th:replace="~{layout/standard :: page(title='Thank You For Using Bugzooky', contents=~{::contents})}">
 <body>
 <th:block th:fragment="contents">
         <p>Thank you for taking the time to check out Bugzooky, a Stripes demo application. If

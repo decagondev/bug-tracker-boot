@@ -27,10 +27,13 @@ public final class SiteWideDeviations {
     /** DEV-017 (BUG-005): the header's dead link to the examples index is gone. */
     static final String DEAD_EXAMPLES_LINK = "<< Back To Examples Index -> ../index.html";
 
-    /** DEV-021: JSPs replaced by Spring pages, gone from the source viewer's list and "View this JSP". */
-    static final List<String> MOVED_JSPS = List.of("/bugzooky/BugList.jsp", "/bugzooky/AddEditBug.jsp",
-            "/bugzooky/BulkAddEditBugs.jsp", "/bugzooky/AdministerBugzooky.jsp", "/bugzooky/Login.jsp", "/bugzooky/Exit.jsp");
-    private static final String OPTIONS = "options: ";
+    /**
+     * DEV-003 (W3.S12): the footer's "View this JSP" link and its source-file menu, whose options all open
+     * the viewer. Until then DEV-021 removed only the JSPs replaced by Spring pages from both.
+     */
+    static final String VIEW_THIS_JSP = "View this JSP -> ";
+    static final String SOURCE_MENU = "() (select) = <none>; options: ";
+    static final String VIEWER = "/bugzooky/view";
     /** DEV-009: the people form's header row, and its text, before the Password column. */
     static final String PEOPLE_HEADER = "ID | Username | First Name | Last Name | Email";
     private static final String PEOPLE_HEADER_TEXT = "ID Username First Name Last Name Email";
@@ -39,10 +42,8 @@ public final class SiteWideDeviations {
     public static final List<Change> ALL = List.of(
             new Change("DEV-017", "the header link \"" + DEAD_EXAMPLES_LINK + "\" is removed",
                     snapshot -> removeLink(snapshot, DEAD_EXAMPLES_LINK)),
-            new Change("DEV-021", "the JSPs replaced by Spring pages (" + String.join(", ", MOVED_JSPS)
-                    + ") leave the source viewer's list, and their pages have no \"View this JSP\" link",
-                    snapshot -> MOVED_JSPS.stream().map(jsp -> removeMovedJsp(snapshot, jsp))
-                            .reduce(false, Boolean::logicalOr)),
+            new Change("DEV-003", "the footer's \"View this JSP\" link and source-file menu are removed",
+                    SiteWideDeviations::removeSourceViewer),
             new Change("DEV-009", "the people form has a Password column, with a password box on each new row",
                     SiteWideDeviations::addPasswordColumn));
 
@@ -58,25 +59,23 @@ public final class SiteWideDeviations {
         return ALL.stream().filter(c -> c.applyTo().test(snapshot)).map(Change::deviation).toList();
     }
 
-    /** Removes a moved JSP's "View this JSP" link and its source viewer option; true if either was there. */
-    static boolean removeMovedJsp(ObjectNode snapshot, String jsp) {
+    /** Removes the footer's "View this JSP" link and its source-file menu; true if either was there. */
+    static boolean removeSourceViewer(ObjectNode snapshot) {
         boolean changed = false;
-        JsonNode links = snapshot.path("response").path("page").path("links");
-        if (links instanceof ArrayNode array) {
-            for (int i = array.size() - 1; i >= 0; i--) {
-                String link = array.get(i).asText();
-                if (link.startsWith("View this JSP -> ") && link.endsWith(jsp)) {
-                    array.remove(i);
+        JsonNode page = snapshot.path("response").path("page");
+        if (page.path("links") instanceof ArrayNode links) {
+            for (int i = links.size() - 1; i >= 0; i--) {
+                String link = links.get(i).asText();
+                if (link.startsWith(VIEW_THIS_JSP) && link.contains(VIEWER)) {
+                    links.remove(i);
                     changed = true;
                 }
             }
         }
-        JsonNode controls = snapshot.path("response").path("page").path("controlsOutsideForms");
-        if (controls instanceof ArrayNode array) {
-            for (int i = 0; i < array.size(); i++) {
-                String without = withoutOption(array.get(i).asText(), jsp);
-                if (!without.equals(array.get(i).asText())) {
-                    array.set(i, TextNode.valueOf(without));
+        if (page.path("controlsOutsideForms") instanceof ArrayNode controls) {
+            for (int i = controls.size() - 1; i >= 0; i--) {
+                if (isSourceMenu(controls.get(i).asText())) {
+                    controls.remove(i);
                     changed = true;
                 }
             }
@@ -84,16 +83,13 @@ public final class SiteWideDeviations {
         return changed;
     }
 
-    /** A recorded select ("... options: url=text | url=text") without the option for that JSP. */
-    static String withoutOption(String control, String jsp) {
-        int start = control.indexOf(OPTIONS);
-        if (start < 0) {
-            return control;
+    /** The recorded footer menu: an unnamed select whose every option opens the source viewer. */
+    static boolean isSourceMenu(String control) {
+        if (!control.startsWith(SOURCE_MENU)) {
+            return false;
         }
-        String head = control.substring(0, start + OPTIONS.length());
-        List<String> kept = Arrays.stream(control.substring(head.length()).split(" \\| "))
-                .filter(option -> !option.endsWith("=" + jsp)).toList();
-        return head + String.join(" | ", kept);
+        String[] options = control.substring(SOURCE_MENU.length()).split(" \\| ");
+        return Arrays.stream(options).allMatch(option -> option.contains(VIEWER));
     }
 
     /**

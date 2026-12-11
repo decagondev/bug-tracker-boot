@@ -46,6 +46,64 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-11 — W3.S12: the source viewer is retired
+
+- **Wave / slice:** W3.S12 — retire the source viewer
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **DEV-003 implemented:** every page's footer is just "Built on Stripes", on the Spring layout and the
+    registration JSP's alike. The viewer's addresses (`/bugzooky/view…`) are not found, logged in or not.
+  - **Gone from the build:** `ViewResourceActionBean`, the `WEB-INF/src` copy step in `pom.xml`, the
+    viewer-only sources (`src/main/viewer-only`, the beans and classes kept only to be shown), `SourceFiles`,
+    the layout's `sourcePage` parameter, and the direct-JSP filter's exception for the viewer.
+  - **Stripes' login check went too** (`SecurityInterceptor`, `@Public`): the viewer was the last page it
+    guarded, and registration, the only Stripes page left, is public. Spring's `LoginRequiredInterceptor`
+    is the only login check now (BHV-001).
+  - **RISK-003 fixed** (a missing file was a 500). BUG-015 and BUG-018's workarounds are gone with what
+    they worked around: `LegacySourceViewerResources`, `SourceViewerMenuTest`, the golden class list.
+- **Why this way:**
+  - The original's pages are still compared with ours: `SiteWideDeviations` now removes the viewer's link
+    and menu from them (DEV-003), as it removed only the moved JSPs' entries before (DEV-021). It is narrow:
+    only a "View this JSP" link to the viewer, and only an unnamed menu whose every option opens it.
+  - The addresses are simply not found rather than redirected or explained: there was never anything a
+    user needed there, and a 404 tells nobody what used to be.
+  - DEV-021 keeps a scenario of its own (the replaced JSPs can't be shown), so the scorecard still sees
+    every implemented deviation asserted.
+- **Learned:** An HTML comment in a Thymeleaf template is sent to the browser; one naming what was removed
+  failed a test that the page doesn't mention it. Comments that are notes for us use `<!--/* */-->`.
+- **Bugs:** RISK-003 fixed; BUG-015 and BUG-018 closed with the viewer.
+- **Verified by:**
+  - `SourceViewerRegressionTest.RISK003_aMissingSourceFileIsNotFoundInsteadOfFailing`: failed on the viewer
+    first (500).
+  - `RetiredSourceViewerTest` (3): eight viewer addresses not found without a login (and sending nobody to
+    the login page) and logged in (showing no source); no page, the registration JSP included, offers it.
+  - `LayoutTest`: the footer is "Built on Stripes" only, and the Spring layout still matches the JSP one.
+    `SiteWideDeviationsTest` (3 new): the link and menu removed and nothing else, the menu alone, and look-alike
+    links and menus kept.
+  - Scenarios: three for DEV-003 (no screen offers the viewer; its addresses not found, logged in or not)
+    and one for DEV-021, replacing the ten that used the viewer. The four page tests that checked their own
+    footer are replaced by `RetiredSourceViewerTest`.
+  - Goldens: all re-recorded from `baseline/wave-0`, now with DEV-003 applied, then from HEAD; they changed
+    only in the footer, and the three viewer exchanges are now 404s that deviate by DEV-003.
+  - Seventeen deliberate breakages (the footer link, menu and text on both layouts, the comment sent, the
+    direct-JSP filter, and `SiteWideDeviations`' removal): fifteen caught at once. One survivor, a link removed
+    without being reported, now fails `theLinkAloneIsRemovedAndReported`. The other, opening the direct-JSP
+    filter to `/bugzooky/view/` again, changes nothing: no file is there, so the answer is a 404 either way.
+    11 minutes 40 seconds.
+  - `./mvnw clean verify -Pmutation`: 860 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 99.47 % (floor raised from 99.42 % to 99.46 %); GR-03 html 51; PIT 113 of 113. 5 minutes 49 seconds.
+    The first run passed at 99.40 %, within the tolerance: the Stripes context's `getUser`, used only by the
+    removed login check, is gone too. The war has no `WEB-INF/src`; on the running app the footer is "Built
+    on Stripes" and `/bugzooky/view/WEB-INF/src/Bug.java` is a 404.
+  - Against `baseline/wave-0` (BHV-044, 045, 053 and DEV-003, 021, 022): 6 deviations (DEV-003 three
+    times, DEV-017, DEV-021, DEV-022), nothing unexplained. 1 minute 24 seconds.
+- **Docs site:** Plan: W3.S12 Done, Wave 3 at 12 / 14; the filters show Done 45, Planned 49, All 94. Bugs:
+  56 entries, RISK-003 Fixed (W3.S12). Quality: DEV-003 Implemented. Gallery: the new shot loads (800 px wide).
+  No diagram errors. dist rebuilt.
+- **Gallery:** `w3-footer-no-viewer.jpg`: the bug list with the footer reduced to "Built on Stripes".
+- **Next:** W3.S13 — two-step registration with a session-scoped form, the last Stripes page.
+
 ### 2026-12-11 — W3.S11: login and logout on Spring; the login page no longer needs `/examples`
 
 - **Wave / slice:** W3.S11 — login and logout

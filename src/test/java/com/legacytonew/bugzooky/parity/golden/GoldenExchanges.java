@@ -85,7 +85,7 @@ public final class GoldenExchanges {
                 // Bug list and bug form
                 exchange("BHV-017", "bug-list", "The bug list")
                         .as("scooby")
-                        .alsoCovers("BHV-016", "BHV-007", "BHV-044", "BHV-045", "BHV-048")
+                        .alsoCovers("BHV-016", "BHV-007", "BHV-044", "BHV-048")
                         .does(web -> web.get(BUG_LIST)),
                 exchange("BHV-019", "bulk-edit-without-selection", "Bulk Edit with no bug selected")
                         .as("scooby")
@@ -283,17 +283,19 @@ public final class GoldenExchanges {
                         }),
 
                 // Cross-cutting
-                // BugList.jsp until W3.S4, AddEditBug.jsp until W3.S5 and BulkAddEditBugs.jsp until W3.S8, each
-                // replaced by a Spring page (DEV-021); taglibs.jsp stays as long as any JSP does.
-                exchange("BHV-045", "source-viewer-jsp", "The source viewer showing taglibs.jsp")
+                // The source viewer's addresses, not found since it was retired (W3.S12, DEV-003): it showed the
+                // file, refused WEB-INF outside WEB-INF/src, and failed on a missing file (RISK-003).
+                exchange("BHV-045", "source-viewer-jsp", "The retired source viewer's address for taglibs.jsp")
                         .as("scooby")
+                        .deviation("DEV-003")
                         .does(web -> web.get("/bugzooky/view/bugzooky/taglibs.jsp")),
-                exchange("BHV-045", "source-viewer-refuses-web-inf", "The source viewer refusing WEB-INF/web.xml")
+                exchange("BHV-045", "source-viewer-refuses-web-inf", "The retired source viewer's address for WEB-INF/web.xml")
                         .as("scooby")
+                        .deviation("DEV-003")
                         .does(web -> web.get("/bugzooky/view/WEB-INF/web.xml")),
-                exchange("BHV-045", "source-viewer-missing-file", "The source viewer asked for a missing file")
+                exchange("BHV-045", "source-viewer-missing-file", "The retired source viewer's address for a missing file")
                         .as("scooby")
-                        .baselineGap("RISK-005")
+                        .deviation("DEV-003")
                         .does(web -> web.get("/bugzooky/view/bugzooky/Nope.jsp")),
                 exchange("BHV-048", "unknown-action", "An action that doesn't exist")
                         .as("scooby")

@@ -112,7 +112,7 @@ class LegacyConversionParityTest {
 
     @Test
     void idsPrintTheSame() {
-        // Compared with BugFormatter until W3.S8, which moved it to the viewer-only sources; ComponentFormatter
+        // Compared with BugFormatter until W3.S8, which retired it; ComponentFormatter
         // is the same code, and every entity id prints through the same EntityIdConverter.print.
         Component component = new Component("Core");
         EntityIdConverter<Component> spring = new EntityIdConverter<>("Component", id -> Optional.empty(), Component::getId);

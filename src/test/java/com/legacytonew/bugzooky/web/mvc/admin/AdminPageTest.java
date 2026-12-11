@@ -129,15 +129,6 @@ class AdminPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void theFooterHasNoJspToShow() {
-        Document doc = web.get(ADMIN).doc();
-
-        assertThat(doc.select("#footer a").eachText()).doesNotContain("View this JSP");
-        assertThat(doc.select("#footer option").eachText()).doesNotContain("/bugzooky/AdministerBugzooky.jsp")
-                .contains("/bugzooky/Register.jsp");
-    }
-
-    @Test
     void storedTextIsPrintedAsText() {
         Component c = components.find(1).orElseThrow();
         c.setName("<b>Bold</b> & co");

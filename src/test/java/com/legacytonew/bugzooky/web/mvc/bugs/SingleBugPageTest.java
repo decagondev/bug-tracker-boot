@@ -361,15 +361,6 @@ class SingleBugPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void theFooterHasNoJspToShow() {
-        Document doc = web.get(FORM).doc();
-
-        assertThat(doc.select("#footer a").eachText()).doesNotContain("View this JSP");
-        assertThat(doc.select("#footer option").eachText()).doesNotContain("/bugzooky/AddEditBug.jsp")
-                .doesNotContain("/bugzooky/AdministerBugzooky.jsp").contains("/bugzooky/Register.jsp");
-    }
-
-    @Test
     void anotherMethodIsNotAllowed() throws Exception {
         HttpResponse<String> put = HttpClient.newHttpClient().send(HttpRequest.newBuilder(web.resolve(FORM))
                 .PUT(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());

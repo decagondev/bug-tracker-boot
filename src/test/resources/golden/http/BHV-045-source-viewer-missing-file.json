@@ -1,16 +1,16 @@
 {
   "id" : "BHV-045-source-viewer-missing-file",
-  "title" : "The source viewer asked for a missing file",
+  "title" : "The retired source viewer's address for a missing file",
   "behaviours" : [
     "BHV-045"
   ],
-  "recordedFrom" : "HEAD (baseline/wave-0 can't serve it: RISK-005)",
+  "recordedFrom" : "HEAD (deviates from baseline/wave-0: DEV-003)",
   "request" : {
     "as" : "scooby",
     "method" : "GET",
     "path" : "/examples/bugzooky/view/bugzooky/Nope.jsp"
   },
   "response" : {
-    "status" : 500
+    "status" : 404
   }
 }

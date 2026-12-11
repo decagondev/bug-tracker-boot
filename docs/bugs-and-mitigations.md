@@ -715,9 +715,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   baseline) and `SourceViewerMenuTest` hold it there. Real fix.
 - **Verified by:** Clean build: 33 copied files, equal to the golden list. Differential run: 18/18
   pages equal after normalizing.
-- **Regression test:** `SourceViewerMenuTest`
+- **Regression test:** `SourceViewerMenuTest`, until W3.S12
 - **Parity:** none (restores baseline behaviour)
-- **Follow-up:** none; the menu disappears with the Stripes layout (Wave 3/4).
+- **Follow-up:** Done in W3.S12: the menu, the copy step and the test went with the source viewer (DEV-003).
 
 ### BUG-017 — Downloading an attachment whose name isn't ISO-8859-1 gives the browser no file name
 
@@ -782,9 +782,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   folders). It fails fast with a clear message if the folder is missing (tests run outside Maven).
   Workaround for tests only; `spring-boot:run` is not a supported way to run the app.
 - **Verified by:** All 16 tests pass from `./mvnw clean package`.
-- **Regression test:** Every `BugzookyWebTest` (any page would 500 without it).
+- **Regression test:** Every `BugzookyWebTest` (any page would 500 without it), until W3.S12.
 - **Parity:** none
-- **Follow-up:** Goes away when the Stripes layout is replaced (Wave 3/4).
+- **Follow-up:** Done in W3.S12: no page lists `/WEB-INF/src` any more, so `LegacySourceViewerResources` is
+  gone (DEV-003).
 
 ### BUG-014 — Docs site runs a stale cached copy of its JavaScript after an update
 
@@ -1204,15 +1205,17 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### RISK-003 — Legacy code assumes resources exist (null handling)
 
-- **Status:** Open
+- **Status:** Fixed (W3.S12)
 - **Severity:** Low
 - **Found:** 2026-12-10 in W0.S5
 - **Symptom:** `ViewResourceActionBean` passes possibly-null results straight to `addAll` and
   `InputStreamReader`. Any missing resource becomes a 500.
 - **Root cause:** Demo-quality legacy code.
-- **Mitigation:** The build guarantees `WEB-INF/src` exists (BUG-002).
-- **Verified by:** n/a
-- **Follow-up:** W3.S12 (source viewer retired).
+- **Mitigation:** The build guaranteed `WEB-INF/src` existed (BUG-002). W3.S12 retired the source viewer
+  (DEV-003): the bean, its footer and the copy step are gone, and its addresses are not found.
+- **Verified by:** `SourceViewerRegressionTest.RISK003_aMissingSourceFileIsNotFoundInsteadOfFailing` (a 500
+  on the viewer first, now 404); `RetiredSourceViewerTest`.
+- **Follow-up:** none.
 
 ### RISK-004 — Stripes encryption key was hard-coded in `web.xml`
 

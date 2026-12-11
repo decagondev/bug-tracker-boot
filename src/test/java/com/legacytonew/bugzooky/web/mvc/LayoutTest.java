@@ -18,7 +18,7 @@ import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.people.domain.Person;
 
 /**
- * The Thymeleaf layout (W3.S1) against the JSP layout it replaces (BHV-044, BHV-045): a page on the
+ * The Thymeleaf layout (W3.S1) against the JSP layout it replaces (BHV-044): a page on the
  * new layout must look to a browser, and to the parity harness, like a legacy page.
  */
 @Import(LayoutPreviewConfig.class)
@@ -27,7 +27,7 @@ class LayoutTest extends BugzookyWebTest {
     @Autowired
     PersonService people;
 
-    private static final String PREVIEW = LayoutPreviewConfig.PATH + "?sourcePage=/bugzooky/BugList.jsp";
+    private static final String PREVIEW = LayoutPreviewConfig.PATH + "?title=Bug%20List";
 
     @Test
     void aLoggedInPageMatchesTheLegacyLayout() {
@@ -35,7 +35,7 @@ class LayoutTest extends BugzookyWebTest {
         // The bug list until W3.S4, the bug form until W3.S5, the bulk page until W3.S8, the admin page until W3.S10,
         // the login page until W3.S11; since then the registration page, which a logged-in user can still open.
         Page legacy = web.get("/bugzooky/Register.action");
-        Page preview = web.get(LayoutPreviewConfig.PATH + "?sourcePage=/bugzooky/Register.jsp&title="
+        Page preview = web.get(LayoutPreviewConfig.PATH + "?title="
                 + legacy.doc().selectFirst(".sectionTitle").text().replace(" ", "%20"));
 
         assertThat(preview.status()).as(preview.toString()).isEqualTo(200);
@@ -46,7 +46,7 @@ class LayoutTest extends BugzookyWebTest {
     @Test
     void anAnonymousPageMatchesTheLegacyLayout() {
         Page legacy = web.get("/bugzooky/Register.action");
-        Page preview = web.get(PREVIEW.replace("BugList.jsp", "Register.jsp") + "&title="
+        Page preview = web.get(LayoutPreviewConfig.PATH + "?title="
                 + legacy.doc().selectFirst(".sectionTitle").text().replace(" ", "%20"));
 
         Map<String, Object> expected = layout(legacy.doc());
@@ -71,11 +71,13 @@ class LayoutTest extends BugzookyWebTest {
     }
 
     @Test
-    void withoutASourcePageThereIsNoViewThisJspLink() {
-        Document doc = web.get(LayoutPreviewConfig.PATH).doc();
+    void theFooterOffersNoSourceViewer() {
+        // DEV-003 (W3.S12): the footer kept only "Built on Stripes", on the JSP layout too.
+        Element footer = web.get(LayoutPreviewConfig.PATH).doc().getElementById("footer");
 
-        assertThat(doc.select("#footer a")).extracting(Element::text).containsExactly("Stripes");
-        assertThat(doc.select("#footer select option")).isNotEmpty();
+        assertThat(footer.select("a")).extracting(Element::text).containsExactly("Stripes");
+        assertThat(footer.select("select")).isEmpty();
+        assertThat(footer.text()).isEqualTo("Built on Stripes");
     }
 
     @Test

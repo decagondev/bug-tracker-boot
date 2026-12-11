@@ -26,6 +26,14 @@ hand in a browser at about 1280×800.
 
 ## Shots
 
+### Bug list with the source viewer retired
+
+- **Slice:** W3.S12
+- **Date:** 2026-12-11
+- **Image:** gallery/w3-footer-no-viewer.jpg
+- **App version:** HEAD (W3.S12), freshly seeded, logged in as scooby
+- **Shows:** The footer is just "Built on Stripes": no "View this JSP" link and no source-file menu on any page, the registration JSP included (DEV-003). The viewer's addresses are not found.
+
 ### Admin page with a password for new people
 
 - **Slice:** W3.S10

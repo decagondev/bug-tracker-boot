@@ -17,7 +17,6 @@ import com.legacytonew.bugzooky.parity.report.ScorecardWriter;
 import com.legacytonew.bugzooky.parity.runner.ParityRunner;
 import com.legacytonew.bugzooky.parity.runner.ScenarioResult;
 import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalogs;
-import com.legacytonew.bugzooky.support.LegacySourceViewerResources;
 import com.legacytonew.bugzooky.testsupport.TestResetController;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DynamicNode;
@@ -26,7 +25,6 @@ import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -35,7 +33,6 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles(TestResetController.PROFILE)
-@Import(LegacySourceViewerResources.class)
 class ParityTest {
 
     private static final List<ScenarioResult> RESULTS = Collections.synchronizedList(new ArrayList<>());

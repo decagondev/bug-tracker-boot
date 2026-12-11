@@ -12,7 +12,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
 /**
- * The Spring MVC twin of the legacy {@code SecurityInterceptor} (BHV-001): a request for one of the
+ * The Spring MVC twin of the legacy {@code SecurityInterceptor}, which went with the last Stripes page it
+ * guarded, the source viewer (W3.S12), so this is the only login check (BHV-001): a request for one of the
  * application's handlers, without a logged-in user, is redirected to the login page with
  * {@code targetUrl} set to the path and query asked for. Handlers marked {@link PublicEndpoint} are
  * open. Handlers from outside the application, such as Spring Boot's error page, are left alone. That

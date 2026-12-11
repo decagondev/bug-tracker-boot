@@ -131,8 +131,6 @@
     <build>
         <finalName>bugzooky-boot</finalName>
         <plugins>
-            <!-- Carried over from the original examples build: Bugzooky's "view source" footer
-                 (ViewResourceActionBean) lists and shows .java files from /WEB-INF/src. -->
             <plugin>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
@@ -140,41 +138,6 @@
                          tests pin it to the locale the baseline was characterized in (en-GB). -->
                     <argLine>@{argLine} -Duser.language=en -Duser.country=GB</argLine>
                 </configuration>
-            </plugin>
-            <plugin>
-                <artifactId>maven-antrun-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <id>copy-sources-for-viewer</id>
-                        <phase>generate-resources</phase>
-                        <configuration>
-                            <target>
-                                <copy todir="${project.build.directory}/${project.build.finalName}/WEB-INF/src"
-                                      flatten="true" overwrite="true">
-                                    <!-- Exactly what baseline/wave-0 lists in the legacy "view source" menu: the
-                                         legacy Bugzooky sources plus the four W0 hosting classes. New classes
-                                         must not appear on legacy pages (BUG-018, SourceViewerMenuTest). -->
-                                    <fileset dir="${project.build.sourceDirectory}">
-                                        <include name="net/sourceforge/stripes/examples/bugzooky/**/*.java"/>
-                                        <include name="com/legacytonew/bugzooky/BugzookyApplication.java"/>
-                                        <include name="com/legacytonew/bugzooky/web/legacy/StripesConfig.java"/>
-                                        <include name="com/legacytonew/bugzooky/web/legacy/SpringBootVFS.java"/>
-                                        <include name="com/legacytonew/bugzooky/web/legacy/WebConfig.java"/>
-                                    </fileset>
-                                    <!-- W2.S4: the legacy model classes (Bug, Person, Component, Attachment) are no
-                                         longer compiled; the new domain types replaced them. Their original source
-                                         stays on show here until the viewer goes (W3.S12, DEV-003). -->
-                                    <fileset dir="${project.basedir}/src/main/viewer-only">
-                                        <include name="**/*.java"/>
-                                    </fileset>
-                                </copy>
-                            </target>
-                        </configuration>
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                    </execution>
-                </executions>
             </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

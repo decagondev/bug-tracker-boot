@@ -14,7 +14,6 @@ import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.identity.application.AuthService;
 import com.legacytonew.bugzooky.identity.application.AuthService.RegistrationProblem;
 import net.sourceforge.stripes.integration.spring.SpringBean;
-import net.sourceforge.stripes.examples.bugzooky.ext.Public;
 import net.sourceforge.stripes.validation.LocalizableError;
 import net.sourceforge.stripes.validation.Validate;
 import net.sourceforge.stripes.validation.ValidateNestedProperties;
@@ -26,7 +25,6 @@ import net.sourceforge.stripes.validation.ValidationMethod;
  *
  * @author Tim Fennell
  */
-@Public
 @Wizard(startEvents = "start")
 @UrlBinding( "/bugzooky/Register.action" )
 public class RegisterActionBean extends BugzookyActionBean {

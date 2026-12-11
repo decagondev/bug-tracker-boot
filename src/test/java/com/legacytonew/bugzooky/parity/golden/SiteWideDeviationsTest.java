@@ -30,24 +30,46 @@ class SiteWideDeviationsTest {
     }
 
     @Test
-    void aMovedJspLeavesTheSourceListAndItsPageLosesViewThisJsp() {
-        String select = "() (select) = <none>; options: /v/bugzooky/AddEditBug.jsp=/bugzooky/AddEditBug.jsp"
-                + " | /v/bugzooky/BulkAddEditBugs.jsp=/bugzooky/BulkAddEditBugs.jsp | /v/bugzooky/Exit.jsp=/bugzooky/Exit.jsp | /v;jsessionid=<SESSION>/bugzooky/BugList.jsp=/bugzooky/BugList.jsp | /v/bugzooky/Register.jsp=/bugzooky/Register.jsp";
-        ObjectNode baseline = snapshot("View this JSP -> /v;jsessionid=<SESSION>/bugzooky/BugList.jsp", "Edit -> /e");
-        ((ObjectNode) baseline.path("response").path("page")).putArray("controlsOutsideForms").add(select);
+    void theFootersSourceViewerLinkAndMenuAreRemovedAndNothingElse() {
+        String menu = "() (select) = <none>; options: /examples/bugzooky/view/WEB-INF/src/Bug.java=/WEB-INF/src/Bug.java"
+                + " | /examples/bugzooky/view;jsessionid=<SESSION>/bugzooky/Register.jsp=/bugzooky/Register.jsp";
+        ObjectNode baseline = snapshot("View this JSP -> /examples/bugzooky/view;jsessionid=<SESSION>/bugzooky/Register.jsp",
+                "Edit -> /e", "Stripes -> http://www.stripesframework.org");
+        ((ObjectNode) baseline.path("response").path("page")).putArray("controlsOutsideForms")
+                .add("status (select) = New; options: New=New | Open=Open").add(menu);
 
-        assertThat(SiteWideDeviations.applyToBaseline(baseline)).containsExactly("DEV-021");
-        assertThat(baseline.path("response").path("page").path("links").toString()).isEqualTo("[\"Edit -> /e\"]");
-        assertThat(baseline.path("response").path("page").path("controlsOutsideForms").get(0).asText()).isEqualTo(
-                "() (select) = <none>; options: /v/bugzooky/Register.jsp=/bugzooky/Register.jsp");
+        assertThat(SiteWideDeviations.applyToBaseline(baseline)).containsExactly("DEV-003");
+        assertThat(baseline.path("response").path("page").path("links").toString())
+                .isEqualTo("[\"Edit -> /e\",\"Stripes -> http://www.stripesframework.org\"]");
+        assertThat(baseline.path("response").path("page").path("controlsOutsideForms").toString())
+                .isEqualTo("[\"status (select) = New; options: New=New | Open=Open\"]");
     }
 
     @Test
-    void anotherPagesViewThisJspAndAnOptionOnlyEndingLikeItStay() {
-        ObjectNode page = snapshot("View this JSP -> /v/bugzooky/Register.jsp");
+    void theLinkAloneIsRemovedAndReported() {
+        ObjectNode baseline = snapshot("View this JSP -> /examples/bugzooky/view/bugzooky/Register.jsp", "Edit -> /e");
+
+        assertThat(SiteWideDeviations.applyToBaseline(baseline)).containsExactly("DEV-003");
+        assertThat(baseline).isEqualTo(snapshot("Edit -> /e"));
+    }
+
+    @Test
+    void theMenuAloneIsRemovedToo() {
+        ObjectNode baseline = snapshot("Edit -> /e");
+        ((ObjectNode) baseline.path("response").path("page")).putArray("controlsOutsideForms")
+                .add("() (select) = <none>; options: /examples/bugzooky/view/WEB-INF/src/Bug.java=/WEB-INF/src/Bug.java");
+
+        assertThat(SiteWideDeviations.applyToBaseline(baseline)).containsExactly("DEV-003");
+        assertThat(baseline.path("response").path("page").path("controlsOutsideForms")).isEmpty();
+    }
+
+    @Test
+    void linksAndMenusThatOnlyLookLikeTheViewerStay() {
+        ObjectNode page = snapshot("View this JSP -> /elsewhere/Register.jsp", "Viewer -> /examples/bugzooky/view/x");
         ((ObjectNode) page.path("response").path("page")).putArray("controlsOutsideForms")
-                .add("x (select) = <none>; options: /v/OldBugList.jsp=/OldBugList.jsp")
-                .add("y (text) = BugList.jsp");
+                .add("() (select) = <none>; options: /examples/bugzooky/view/a.java=a | /other=b")
+                .add("x (select) = <none>; options: /examples/bugzooky/view/a.java=a")
+                .add("() (select) = <none>; options: /other=b");
         ObjectNode before = page.deepCopy();
 
         assertThat(SiteWideDeviations.applyToBaseline(page)).isEmpty();

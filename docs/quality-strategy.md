@@ -123,9 +123,10 @@ seed and is saved as `src/test/resources/golden/http/<BHV>-<slug>.json`. An abri
 - Proof it works: the six main pages of `baseline/wave-0` and HEAD, in en-US, en-GB and with no
   `Accept-Language`, are 0/18 identical raw and 18/18 identical normalized (W1.S4). (Both headers in
   fact got the server's en-GB format, BUG-019, found in W1.S7.)
-- The legacy "view source" menu on every page must list exactly the baseline's files
+- Until W3.S12 the legacy "view source" menu on every page had to list exactly the baseline's files
   (`golden/source-viewer-files.txt`, `SourceViewerMenuTest`), so classes added during the migration
-  don't change legacy pages (BUG-018).
+  didn't change legacy pages (BUG-018). The menu went with the viewer (DEV-003); the original's pages get
+  it removed before they are compared (`SiteWideDeviations`).
 - **Baseline gaps.** Five exchanges can't be served by `baseline/wave-0`: it drops the connection on
   404s (BUG-016) and on 500s (RISK-005), and it can't save the people form (BUG-021). They are recorded
   from HEAD, and their files say so in `recordedFrom`; the other 39 come from the baseline.
@@ -308,6 +309,8 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
   in, and one with a wrong password was a 500 (W3.S11, BUG-046).
 - Compare a page opened in a brand-new session too, with no cookie yet: the session id is then written
   into every link, and the Spring layout wrote it in a different place from the JSP's until W3.S11.
+- Write notes in templates as Thymeleaf comments (`<!--/* */-->`), which aren't sent: an HTML comment is,
+  and one naming what a slice removed failed a test that the page doesn't mention it (W3.S12).
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
   (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
   `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).

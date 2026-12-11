@@ -1,24 +1,16 @@
 {
   "id" : "BHV-045-source-viewer-jsp",
-  "title" : "The source viewer showing taglibs.jsp",
+  "title" : "The retired source viewer's address for taglibs.jsp",
   "behaviours" : [
     "BHV-045"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "HEAD (deviates from baseline/wave-0: DEV-003)",
   "request" : {
     "as" : "scooby",
     "method" : "GET",
     "path" : "/examples/bugzooky/view/bugzooky/taglibs.jsp"
   },
   "response" : {
-    "status" : 200,
-    "redirect" : null,
-    "headers" : {
-      "content-language" : "en-GB"
-    },
-    "body" : {
-      "length" : 610,
-      "sha256" : "3db197222589635b67c7357c7c94dac94fad7a4b4cd7c530557b9549a1835b60"
-    }
+    "status" : 404
   }
 }

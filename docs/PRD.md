@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) in progress: W3.S1–W3.S11 done |
+| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) in progress: W3.S1–W3.S12 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -439,7 +439,7 @@ snapshots differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so.
 | W3.S9 | Administer components; the admin page on Spring at both addresses, the people save still on Stripes; with no components one can be added again (BUG-041, DEV-027); each form shows only its own ticks and errors (BUG-042, DEV-028); a link changes nothing (BUG-043, BUG-035, DEV-023); the bulk page's fixes extended to it: a rejected save renames nothing (BUG-023), only names can be set (BUG-038), errors in a fixed order (DEV-026) | E5 / US-13 | ✅ Done |
 | W3.S10 | Administer people; password required for new people (BUG-009, DEV-009); `AdministerBugzooky.jsp` deleted and both admin beans retired; a failed people save renames no component (BUG-043) and ticks none (BUG-042), renames no one (BUG-023, DEV-013) and sets only the page's fields (BUG-038, DEV-024); a kept new row can be saved once corrected (BUG-045, DEV-029) | E5 / US-14 | ✅ Done |
 | W3.S11 | Login and logout (removes hard-coded context path, BUG-004/BUG-006); `Login.jsp`, `Exit.jsp` and both beans retired; a login link no longer fails with a 500 (RISK-005) | E6 / US-15 | ✅ Done |
-| W3.S12 | Retire the source viewer (`ViewResourceActionBean`, `WEB-INF/src` copy, RISK-003, DEV-003) | E7 / US-18 | ⬜ Planned |
+| W3.S12 | Retire the source viewer (`ViewResourceActionBean`, `WEB-INF/src` copy, RISK-003, DEV-003); Stripes' own login check goes with the last page it guarded | E7 / US-18 | ✅ Done |
 | W3.S13 | Two-step registration with a session-scoped form | E6 / US-16 | ⬜ Planned |
 | W3.S14 | Wave gate: full harness + differential run vs baseline; scorecard committed; ledger reviewed | E2 / US-26 | ⬜ Planned |
 

@@ -30,10 +30,8 @@ class LayoutPreviewConfig {
 
         @GetMapping(PATH)
         String preview(@RequestParam(defaultValue = "Bug List") String title,
-                       @RequestParam(required = false) String sourcePage,
                        @RequestParam(required = false) List<String> message, Model model) {
             model.addAttribute("title", title);
-            model.addAttribute("sourcePage", sourcePage);
             model.addAttribute("messages", message);
             return "test/layout-preview";
         }

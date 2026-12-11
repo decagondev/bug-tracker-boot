@@ -42,8 +42,7 @@ class ParityDifferentialTest {
             "BHV-039 A valid new person is added", PEOPLE_FORM,
             "BHV-040 Deleting a person who owns bugs keeps them as owner", PEOPLE_FORM,
             "BHV-031 Downloading from a bug with no attachments is a server error", CUT_CONNECTION,
-            "BHV-031 Downloading past the last attachment is a server error", CUT_CONNECTION,
-            "BHV-045 The source viewer fails on a missing file", CUT_CONNECTION);
+            "BHV-031 Downloading past the last attachment is a server error", CUT_CONNECTION);
 
     private static boolean selected(com.legacytonew.bugzooky.parity.scenario.Scenario<?> scenario) {
         String only = System.getProperty("parity.only");

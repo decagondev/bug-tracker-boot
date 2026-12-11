@@ -8,7 +8,7 @@
   nothing between them, as the JSP wrote them.
 */-->
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/standard :: page(title='Bulk Add/Edit Bugs', contents=~{::contents}, sourcePage=null)}">
+      th:replace="~{layout/standard :: page(title='Bulk Add/Edit Bugs', contents=~{::contents})}">
 <body>
 <form th:fragment="contents" method="post" th:action="@{/bugzooky/MultiBug.action}">
 			<th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>

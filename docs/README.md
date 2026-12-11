@@ -156,9 +156,9 @@ did (`web.mvc.convert`; `LegacyConversionParityTest` runs both side by side).
 The first moved page is the bug list (`web.mvc.bugs.BugListController`, `templates/bugzooky/bug-list.html`).
 Its form still posts to a Stripes action, so it carries Stripes' hidden fields, and Stripes' errors and
 messages reach it through `LegacyForms` (implemented in `web.legacy`, the only module that may use
-Stripes). When you move a page: delete its JSP and action bean, add the JSP to
-`SiteWideDeviations.MOVED_JSPS` (DEV-021), and leave the action bean's source in `src/main/viewer-only`
-for the source viewer until W3.S12. JSPs are never served directly (`JspViewsOnlyFilter`, DEV-022).
+Stripes). When you move a page: delete its JSP and action bean (until W3.S12 the bean's source stayed in
+`src/main/viewer-only` for the source viewer, and the JSP went into `SiteWideDeviations.MOVED_JSPS`,
+DEV-021). JSPs are never served directly (`JspViewsOnlyFilter`, DEV-022).
 
 The bug form (`SingleBugController`, `templates/bugzooky/bug-form.html`) is the first page Spring
 both shows (W3.S5) and saves (W3.S6). `BugSave` reads a post the way Stripes did (first value, trimmed,
@@ -202,7 +202,12 @@ the build; the beans stay in the viewer-only sources.
 Login and logout (`web.mvc.login.LoginController`, `login.html`, `exit.html`, W3.S11) are Spring's too, at
 the same addresses; `Login.jsp`, `Exit.jsp` and both beans are gone from the build. The pages build every
 address from the context path, so the app no longer needs to run at `/examples` (BUG-004); it still does,
-to keep every legacy URL. What is left on Stripes is registration and the source viewer.
+to keep every legacy URL. What is left on Stripes is registration.
+
+The source viewer is retired (W3.S12, DEV-003): no footer offers "View this JSP" or the source menu, its
+`/bugzooky/view…` addresses are not found, and the build no longer copies sources into `WEB-INF/src`. With
+it went Stripes' own login check (`SecurityInterceptor`, `@Public`), which guarded nothing else; Spring's
+`LoginRequiredInterceptor` is the only one.
 
 ## Running the tests
 

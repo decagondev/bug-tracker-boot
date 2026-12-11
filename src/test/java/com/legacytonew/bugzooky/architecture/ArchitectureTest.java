@@ -64,8 +64,8 @@ class ArchitectureTest {
     static final ArchRule theLegacyDomainIsNoLongerBuilt = noClasses()
             .should().resideInAPackage(LEGACY_DOMAIN)
             .because("GR-05: the new code has its own domain (W2.S4); the managers were left only for the JSPs' "
-                    + "<jsp:useBean>, and the last JSP that used them went with the bulk page (W3.S8). Their "
-                    + "source stays in the source viewer (src/main/viewer-only) until W3.S12");
+                    + "<jsp:useBean>, and the last JSP that used them went with the bulk page (W3.S8); their "
+                    + "source left the source viewer with the viewer (W3.S12)");
 
     @ArchTest
     static final ArchRule newCodeNeverUsesTheLegacyDomain = noClasses()

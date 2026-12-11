@@ -8,7 +8,7 @@
   between them, as Stripes did: each th:each sits in a th:block, so no line break is repeated between them.
 */-->
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/standard :: page(title='Add/Edit Bug', contents=~{::contents}, sourcePage=null)}">
+      th:replace="~{layout/standard :: page(title='Add/Edit Bug', contents=~{::contents})}">
 <body>
 <th:block th:fragment="contents">
 		<th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>

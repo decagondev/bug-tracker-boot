@@ -93,15 +93,6 @@ class BugListPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void theFooterHasNoLinkToAJspAndListsNoBugListJsp() {
-        Document doc = list().doc();
-
-        assertThat(doc.select("#footer a").eachText()).doesNotContain("View this JSP");
-        assertThat(doc.select("#footer option").eachText()).doesNotContain("/bugzooky/BugList.jsp")
-                .doesNotContain("/bugzooky/AdministerBugzooky.jsp").contains("/bugzooky/Register.jsp");
-    }
-
-    @Test
     void theEditLinksOpenEachBug() {
         assertThat(list().doc().select("table.display a").eachAttr("href")).containsExactly(
                 "/examples/bugzooky/SingleBug.action?bug=0", "/examples/bugzooky/SingleBug.action?bug=1",

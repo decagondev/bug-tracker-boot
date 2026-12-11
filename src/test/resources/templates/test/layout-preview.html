@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <!--/* Test-only page that uses the shared layout (LayoutTest). */-->
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/standard :: page(title=${title}, contents=~{::contents}, sourcePage=${sourcePage})}">
+      th:replace="~{layout/standard :: page(title=${title}, contents=~{::contents})}">
 <body>
 <div th:fragment="contents"><p id="previewContents">The page's own contents.</p></div>
 </body>

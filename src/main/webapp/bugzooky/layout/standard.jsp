@@ -22,19 +22,8 @@
                 </div>
 
                 <div id="footer">
-                    <stripes:url var="view" beanclass="net.sourceforge.stripes.examples.bugzooky.ViewResourceActionBean" />
-                    <stripes:link href="${view}${pageContext.request.servletPath}">
-                        View this JSP
-                    </stripes:link>
-
-                    | View other source files:
-                    <stripes:useActionBean beanclass="net.sourceforge.stripes.examples.bugzooky.ViewResourceActionBean" var="bean"/>
-                    <select style="width: 350px;" onchange="document.location = this.value;">
-                        <c:forEach items="${bean.availableResources}" var="file">
-                            <option value="${view}${file}">${file}</option>
-                        </c:forEach>
-                    </select>
-                    | Built on <a href="http://www.stripesframework.org">Stripes</a>
+                    <%-- W3.S12: the source viewer ("View this JSP", the source menu) is retired (DEV-003). --%>
+                    Built on <a href="http://www.stripesframework.org">Stripes</a>
                 </div>
             </div>
         </body>

@@ -9,7 +9,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.legacytonew.bugzooky.parity.report.BehaviourInventory;
-import com.legacytonew.bugzooky.support.LegacySourceViewerResources;
 import com.legacytonew.bugzooky.support.Page;
 import com.legacytonew.bugzooky.support.WebClient;
 import com.legacytonew.bugzooky.testsupport.TestResetController;
@@ -19,7 +18,6 @@ import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -30,7 +28,6 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles(TestResetController.PROFILE)
-@Import(LegacySourceViewerResources.class)
 class GoldenMasterTest {
 
     @LocalServerPort

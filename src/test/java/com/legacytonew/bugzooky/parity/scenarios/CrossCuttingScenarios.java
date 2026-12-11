@@ -8,10 +8,6 @@ import static com.legacytonew.bugzooky.parity.scenario.Givens.loggedInAs;
 import static com.legacytonew.bugzooky.parity.scenario.Scenario.scenario;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -40,6 +36,10 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
     /** Without the dead "<< Back To Examples Index" link (DEV-017, BUG-005). */
     private static final List<String> NAVIGATION = List.of("Bug List", "Add Bug", "Bulk Add", "Administer");
 
+    /** What the source viewer showed, refused and failed on (DEV-003). */
+    private static final List<String> VIEWER_PATHS = List.of("/WEB-INF/src/Bug.java", "/WEB-INF/src/RegisterActionBean.java",
+            "/bugzooky/taglibs.jsp", "/bugzooky/Register.jsp", "/WEB-INF/web.xml", "/bugzooky/Nope.jsp");
+
     private static final Map<Screen, String> PATHS = new LinkedHashMap<>();
 
     static {
@@ -63,94 +63,45 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .then(new Expectation<Map<Screen, List<String>>>("navigation " + NAVIGATION + " on each", (nav, c) ->
                                 nav.forEach((screen, links) -> assertThat(links).as(screen.name()).isEqualTo(NAVIGATION)))),
 
-                // The bug list until W3.S4, the bug form until W3.S5, the bulk page until W3.S8, the admin page until
-                // W3.S10, the login page until W3.S11; the registration page, still a JSP, since.
-                scenario("BHV-045", "The footer offers the page's own JSP and every source file")
-                        .given(goldenSeed())
-                        .when(c -> c.html().footer(Screen.REGISTER))
-                        .then(new Expectation<HtmlDetailsDriver.Footer>("Register.jsp, plus the golden class list", (f, c) -> {
-                            assertThat(f.viewThisPage()).hasValue("/bugzooky/Register.jsp");
-                            assertThat(f.sourceFiles().stream().filter(s -> s.startsWith("/WEB-INF/src/"))
-                                    .map(s -> s.substring("/WEB-INF/src/".length())).collect(Collectors.toList()))
-                                    .containsExactlyElementsOf(goldenSourceFiles());
-                        })),
-
-                // DEV-021 (W3.S4): the original linked the list to BugList.jsp, which a Spring page replaced.
-                scenario("BHV-045", "A page moved to Spring has no JSP to show")
-                        .implementsDeviation("DEV-021")
+                // DEV-003 (W3.S12): every legacy page's footer offered "View this JSP" and a menu of the JSPs and
+                // the Java sources, opening the source viewer (the menu had to list exactly the original's classes,
+                // BUG-018). The footer keeps only "Built on Stripes".
+                scenario("BHV-045", "No screen offers the source viewer")
+                        .implementsDeviation("DEV-003")
                         .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.html().footer(Screen.BUG_LIST))
-                        .then(new Expectation<HtmlDetailsDriver.Footer>("no \"View this JSP\"; BugList.jsp not listed", (f, c) -> {
-                            assertThat(f.viewThisPage()).isEmpty();
-                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/BugList.jsp").contains("/bugzooky/Register.jsp");
-                        })),
-
-                // DEV-021 (W3.S11): the original linked the login page to Login.jsp, and the exit page to Exit.jsp.
-                scenario("BHV-045", "The login and exit pages, moved to Spring, have no JSP to show")
-                        .implementsDeviation("DEV-021")
-                        .given(goldenSeed())
-                        .when(c -> List.of(c.html().footer(Screen.LOGIN), c.html().footer(Screen.EXIT)))
-                        .then(new Expectation<List<HtmlDetailsDriver.Footer>>("no \"View this JSP\"; Login.jsp and Exit.jsp not listed", (fs, c) ->
+                        .when(c -> List.of(Screen.BUG_LIST, Screen.BUG_FORM, Screen.BULK_FORM, Screen.ADMIN, Screen.REGISTER,
+                                Screen.LOGIN, Screen.EXIT).stream().map(s -> c.html().footer(s)).collect(Collectors.toList()))
+                        .then(new Expectation<List<HtmlDetailsDriver.Footer>>("no \"View this JSP\" and no source files, on each", (fs, c) ->
                                 fs.forEach(f -> {
                                     assertThat(f.viewThisPage()).isEmpty();
-                                    assertThat(f.sourceFiles()).doesNotContain("/bugzooky/Login.jsp", "/bugzooky/Exit.jsp");
+                                    assertThat(f.sourceFiles()).isEmpty();
                                 }))),
 
-                // DEV-021 (W3.S10): the original linked the admin page to AdministerBugzooky.jsp.
-                scenario("BHV-045", "The admin page, moved to Spring, has no JSP to show")
-                        .implementsDeviation("DEV-021")
+                // DEV-003 (W3.S12): the viewer showed a class's or a JSP's text, refused WEB-INF outside WEB-INF/src
+                // on Stripes' error page, and failed on a missing file (RISK-003).
+                scenario("BHV-045", "The source viewer's addresses are not found")
+                        .implementsDeviation("DEV-003")
                         .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.html().footer(Screen.ADMIN))
-                        .then(new Expectation<HtmlDetailsDriver.Footer>("no \"View this JSP\"; AdministerBugzooky.jsp not listed", (f, c) -> {
-                            assertThat(f.viewThisPage()).isEmpty();
-                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/AdministerBugzooky.jsp");
-                        })),
+                        .when(c -> VIEWER_PATHS.stream().map(p -> c.html().openSource(p).screen()).collect(Collectors.toList()))
+                        .then(new Expectation<List<Screen>>("NOT_FOUND for each", (screens, c) ->
+                                assertThat(screens).containsOnly(Screen.NOT_FOUND).hasSize(VIEWER_PATHS.size()))),
 
-                // DEV-021 (W3.S5): the original linked the bug form to AddEditBug.jsp.
-                scenario("BHV-045", "The bug form, moved to Spring, has no JSP to show")
-                        .implementsDeviation("DEV-021")
-                        .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.html().footer(Screen.BUG_FORM))
-                        .then(new Expectation<HtmlDetailsDriver.Footer>("no \"View this JSP\"; AddEditBug.jsp not listed", (f, c) -> {
-                            assertThat(f.viewThisPage()).isEmpty();
-                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/AddEditBug.jsp", "/bugzooky/BugList.jsp");
-                        })),
-
-                // DEV-021 (W3.S8): the original linked the bulk page to BulkAddEditBugs.jsp.
-                scenario("BHV-045", "The bulk page, moved to Spring, has no JSP to show")
-                        .implementsDeviation("DEV-021")
-                        .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.html().footer(Screen.BULK_FORM))
-                        .then(new Expectation<HtmlDetailsDriver.Footer>("no \"View this JSP\"; BulkAddEditBugs.jsp not listed", (f, c) -> {
-                            assertThat(f.viewThisPage()).isEmpty();
-                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/BulkAddEditBugs.jsp", "/bugzooky/AddEditBug.jsp");
-                        })),
-
-                scenario("BHV-045", "The source viewer shows a class's source")
-                        .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> {
-                            assertThat(c.html().openSource("/WEB-INF/src/Bug.java").screen()).as("screen").isEqualTo(Screen.SOURCE);
-                            return c.html().sourceShown();
-                        })
-                        .then(new Expectation<String>("Bug.java's text", (text, c) -> assertThat(text)
-                                .startsWith("package net.sourceforge.stripes.examples.bugzooky.biz;").contains("public class Bug"))),
-
-                scenario("BHV-045", "The source viewer refuses WEB-INF outside src")
-                        .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.html().openSource("/WEB-INF/web.xml"))
-                        .then(landedOn(Screen.ERROR))
-                        .and(message("Naughty, naughty. We mustnt hack the URL now.")),
-
-                scenario("BHV-045", "The source viewer fails on a missing file")
-                        .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.html().openSource("/bugzooky/Nope.jsp"))
-                        .then(landedOn(Screen.ERROR)),
-
-                scenario("BHV-045", "The source viewer needs a login")
-                        .alsoCovers("BHV-001")
+                // DEV-003 (W3.S12): the viewer needed a login (BHV-001); what isn't there needs none.
+                scenario("BHV-045", "The source viewer's addresses are not found without a login either")
+                        .implementsDeviation("DEV-003")
                         .given(goldenSeed())
                         .when(c -> c.html().openSource("/bugzooky/taglibs.jsp"))
-                        .then(landedOn(Screen.LOGIN)),
+                        .then(landedOn(Screen.NOT_FOUND)),
+
+                // DEV-021 (W3.S4 to W3.S11): the JSPs replaced by Spring pages left the source viewer before it went.
+                scenario("BHV-045", "The JSPs replaced by Spring pages can't be shown")
+                        .implementsDeviation("DEV-021")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> List.of("/bugzooky/BugList.jsp", "/bugzooky/AddEditBug.jsp", "/bugzooky/BulkAddEditBugs.jsp",
+                                "/bugzooky/AdministerBugzooky.jsp", "/bugzooky/Login.jsp", "/bugzooky/Exit.jsp").stream()
+                                .map(p -> c.html().openSource(p).screen()).collect(Collectors.toList()))
+                        .then(new Expectation<List<Screen>>("NOT_FOUND for each", (screens, c) ->
+                                assertThat(screens).containsOnly(Screen.NOT_FOUND).hasSize(6))),
 
                 // DEV-022 (W3.S4): the original showed every user's email address here, with no login (BUG-033).
                 scenario("BHV-053", "A JSP asked for directly is not found")
@@ -208,14 +159,5 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                             .withLocale(Locale.UK).format(LocalDate.now()));
                     assertThat(d.contentLanguage()).hasValue("en-GB");
                 }));
-    }
-
-    private static List<String> goldenSourceFiles() {
-        try (InputStream in = CrossCuttingScenarios.class.getResourceAsStream("/golden/source-viewer-files.txt")) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().map(String::strip)
-                    .filter(l -> !l.isEmpty() && !l.startsWith("#")).collect(Collectors.toList());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }
