@@ -1,0 +1,47 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!--/*
+  Bulk add/edit (BHV-033…BHV-036), the Thymeleaf twin of BulkAddEditBugs.jsp. Rows, values, selections,
+  error flags and the cursor come from BulkPage. Stored text is printed as text. The column labels never
+  carry class="error": Stripes looked for errors on "bugs.component", and they were on "bugs[0].component".
+  It carries Stripes' hidden fields so a post is known to come from a page (DEV-010). No "View this JSP"
+  link: there is no JSP (DEV-021). "Select One" is on a line of its own and the other options have
+  nothing between them, as the JSP wrote them.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/standard :: page(title='Bulk Add/Edit Bugs', contents=~{::contents}, sourcePage=null)}">
+<body>
+<form th:fragment="contents" method="post" th:action="@{/bugzooky/MultiBug.action}">
+			<th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>
+
+			<table class="display">
+				<tr>
+					<th>ID</th>
+					<th><label>Component</label></th>
+					<th><label>Assigned To</label></th>
+					<th><label>Priority</label></th>
+					<th><label>Short Description</label></th>
+					<th><label>Long Description</label></th>
+				</tr>
+					<tr th:each="line : ${page.lines}">
+						<td><th:block th:text="${line.idText}">1</th:block> <input th:name="${line.name('')}" th:id="${line.focusId('')}" type="hidden" th:class="${line.error('')} ? 'error'" th:value="${line.idValue}" /><script type="text/javascript" th:if="${line.focusScript('') != null}" th:utext="${line.focusScript('')}"></script></td>
+						<td><select th:name="${line.name('component')}" th:id="${line.focusId('component')}" th:class="${line.error('component')} ? 'error'">
+							<option value="" th:selected="${line.noneSelected('component')}">Select One</option>
+							<th:block><option th:each="o : ${line.components}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.label}">Component</option></th:block>
+						</select><script type="text/javascript" th:if="${line.focusScript('component') != null}" th:utext="${line.focusScript('component')}"></script></td>
+						<td><select th:name="${line.name('owner')}" th:id="${line.focusId('owner')}" th:class="${line.error('owner')} ? 'error'">
+							<option value="" th:selected="${line.noneSelected('owner')}">Select One</option>
+							<th:block><option th:each="o : ${line.owners}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.label}">owner</option></th:block>
+						</select><script type="text/javascript" th:if="${line.focusScript('owner') != null}" th:utext="${line.focusScript('owner')}"></script></td>
+						<td><select th:name="${line.name('priority')}" th:id="${line.focusId('priority')}" th:class="${line.error('priority')} ? 'error'">
+							<option value="" th:selected="${line.noneSelected('priority')}">Select One</option>
+							<th:block><option th:each="o : ${line.priorities}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.label}">Medium</option></th:block>
+						</select><script type="text/javascript" th:if="${line.focusScript('priority') != null}" th:utext="${line.focusScript('priority')}"></script></td>
+						<td><textarea th:name="${line.name('shortDescription')}" th:id="${line.focusId('shortDescription')}" th:class="${line.error('shortDescription')} ? 'error'" th:text="${line.body('shortDescription')}"></textarea><script type="text/javascript" th:if="${line.focusScript('shortDescription') != null}" th:utext="${line.focusScript('shortDescription')}"></script></td>
+						<td><textarea th:name="${line.name('longDescription')}" th:id="${line.focusId('longDescription')}" th:class="${line.error('longDescription')} ? 'error'" th:text="${line.body('longDescription')}"></textarea><script type="text/javascript" th:if="${line.focusScript('longDescription') != null}" th:utext="${line.focusScript('longDescription')}"></script></td>
+					</tr>
+			</table>
+
+			<div class="buttons"><input name="save" type="submit" value="Save" /></div>
+		<div style="display: none;"><input type="hidden" name="_sourcePage" th:value="${sourcePageField}" /><input type="hidden" name="__fp" th:value="${fieldsPresentField}" /></div></form>
+</body>
+</html>

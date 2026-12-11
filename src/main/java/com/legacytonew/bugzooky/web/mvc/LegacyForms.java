@@ -7,8 +7,7 @@ import javax.servlet.http.HttpServletRequest;
 
 /**
  * What a Spring page needs from Stripes while Stripes is still in the app (until Wave 4): the hidden
- * fields a Stripes form must carry, the confirmations and errors Stripes leaves in the request for the
- * page it redirects or forwards to, and, for a form Spring saves, Stripes' check of its hidden field and
+ * fields a Stripes form must carry, the confirmations Stripes saves for the page it redirects to, and, for a form Spring saves, Stripes' check of its hidden field and
  * the file Stripes' filter already read from it. Implemented in {@code web.legacy}, the only module that
  * may use Stripes; this module sees only plain values.
  */
@@ -25,17 +24,6 @@ public interface LegacyForms {
      * before a redirect (the {@code __fsk} flash scope) or added in it. Plain text.
      */
     List<String> messages(HttpServletRequest request);
-
-    /**
-     * The validation errors of the Stripes form that forwarded here, in the order {@code <stripes:errors/>}
-     * lists them. HTML, as {@code <stripes:errors/>} wrote it: Stripes escapes the typed value it puts in
-     * a message ("The value (&amp;lt;i&amp;gt;) entered…"), and a message may hold markup of its own, so
-     * print them as they are.
-     */
-    List<String> errors(HttpServletRequest request);
-
-    /** Whether that form's field has an error, so its inputs carry {@code class="error"}. */
-    boolean hasErrors(HttpServletRequest request, String fieldName);
 
     /**
      * Whether a form post carries a {@code _sourcePage} that Stripes wrote: missing, blank or forged

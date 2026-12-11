@@ -1,5 +1,6 @@
 package com.legacytonew.bugzooky.parity.scenarios;
 
+import static com.legacytonew.bugzooky.parity.scenario.Expectations.bugUnchanged;
 import static com.legacytonew.bugzooky.parity.scenario.Expectations.fieldErrorsExactly;
 import static com.legacytonew.bugzooky.parity.scenario.Expectations.landedOn;
 import static com.legacytonew.bugzooky.parity.scenario.Expectations.listRow;
@@ -14,14 +15,20 @@ import java.util.Optional;
 
 import com.legacytonew.bugzooky.parity.driver.BugForm;
 import com.legacytonew.bugzooky.parity.driver.BugRow;
+import com.legacytonew.bugzooky.parity.driver.ComponentEdits;
 import com.legacytonew.bugzooky.parity.driver.Field;
 import com.legacytonew.bugzooky.parity.driver.FieldError;
+import com.legacytonew.bugzooky.parity.driver.Outcome;
+import com.legacytonew.bugzooky.parity.driver.PeopleEdits;
 import com.legacytonew.bugzooky.parity.driver.Screen;
 import com.legacytonew.bugzooky.parity.scenario.Expectation;
 import com.legacytonew.bugzooky.parity.scenario.Scenario;
 import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
 
-/** Bulk add and edit, BHV-033…BHV-036 (W1.S10). Messages captured from {@code baseline/wave-0}. */
+/**
+ * Bulk add and edit, BHV-033…BHV-036 (W1.S10). Messages captured from {@code baseline/wave-0}. The page moved to
+ * Spring MVC in W3.S8; the scenarios that implement a deviation fail on the baseline, as they should.
+ */
 public final class BulkScenarios implements ScenarioCatalog {
 
     private static final BugForm BLANK = blank(BugForm.create());
@@ -106,7 +113,79 @@ public final class BulkScenarios implements ScenarioCatalog {
                         })
                         .then(landedOn(Screen.BUG_LIST))
                         .and(listRow(1, "has the new description", r -> assertThat(r.shortDescription()).isEqualTo("Bulk edited 1")))
-                        .and(listRow(3, "has the new priority", r -> assertThat(r.priority()).isEqualTo("Trivial"))));
+                        .and(listRow(3, "has the new priority", r -> assertThat(r.priority()).isEqualTo("Trivial"))),
+
+                // DEV-025 (W3.S8): the original failed with a 500 when a blank row came before a filled one (BUG-040).
+                scenario("BHV-035", "A blank row above a filled one is skipped too")
+                        .implementsDeviation("DEV-025")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.bugs().bulkAdd();
+                            return c.bugs().saveBulk(List.of(BugForm.create(), BugForm.create(), BULK_ONE));
+                        })
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(listRow(5, "is the third row", r -> assertThat(r.shortDescription()).isEqualTo("Bulk one"))),
+
+                // DEV-026 (W3.S8): within a column the original's order came from a hash table; here it flipped.
+                scenario("BHV-034", "In one column, \"is a required field\" comes first, then the rest by row")
+                        .implementsDeviation("DEV-026")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.bugs().bulkAdd();
+                            BugForm noLong = BULK_ONE.longDescription("");
+                            return c.bugs().saveBulk(List.of(noLong, BULK_ONE.longDescription("too short")));
+                        })
+                        .then(landedOn(Screen.BULK_FORM))
+                        .and(new Expectation<Outcome>("required, then too short", (o, c) -> assertThat(o.fieldErrors()).containsExactly(
+                                new FieldError(Field.LONG_DESCRIPTION, "Long Description is a required field"),
+                                new FieldError(Field.LONG_DESCRIPTION, "Long Description must be at least 25 characters long")))),
+
+                // DEV-013 (W3.S8 for bulk): the original bound every row onto the stored bugs before refusing them (BUG-023).
+                scenario("BHV-034", "A rejected bulk save changes no bug")
+                        .implementsDeviation("DEV-013")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.bugs().bulkEdit(List.of(1, 3));
+                            return c.bugs().saveBulk(List.of(BugForm.edit(1).shortDescription("Rejected bulk change").priority("Trivial"),
+                                    BugForm.edit(3).longDescription("too short")));
+                        })
+                        .then(landedOn(Screen.BULK_FORM))
+                        .and(bugUnchanged(1))
+                        .and(bugUnchanged(3)),
+
+                // DEV-023 (W3.S8 for bulk): the original bound the address onto the stored bug (BUG-035).
+                scenario("BHV-054", "Fields in the bulk page's address don't change a bug")
+                        .implementsDeviation("DEV-023")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().openAddress("/bugzooky/MultiBug.action?bugs%5B0%5D=2&bugs%5B0%5D.shortDescription=Changed%20by%20a%20link"))
+                        .then(landedOn(Screen.BULK_FORM))
+                        .and(bugUnchanged(2)),
+
+                // DEV-023 (W3.S8): a link naming "save" saved the bug for whoever followed it (BUG-035).
+                scenario("BHV-054", "A link to the bulk page can't save a bug")
+                        .implementsDeviation("DEV-023")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().openAddress("/bugzooky/MultiBug.action?save=&bugs%5B0%5D=2"
+                                + "&bugs%5B0%5D.shortDescription=Saved%20by%20a%20link&bugs%5B0%5D.component=1&bugs%5B0%5D.owner=1"
+                                + "&bugs%5B0%5D.priority=Low&bugs%5B0%5D.longDescription=A%20long%20description%20of%2025%2B%20characters"))
+                        .then(landedOn(Screen.BULK_FORM))
+                        .and(bugUnchanged(2)),
+
+                // DEV-015 (W3.S8 for bulk): the original selected "Select One", so the untouched row failed as required.
+                scenario("BHV-040", "Bulk Edit keeps a deleted component and owner")
+                        .implementsDeviation("DEV-015")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.admin().saveComponents(ComponentEdits.none().deleting("Component 2"));
+                            c.admin().savePeople(PeopleEdits.none().deleting("velma"));
+                            c.bugs().bulkEdit(List.of(1));
+                            assertThat(c.bugs().bulkRowsShown().get(0).values()).as("row shows")
+                                    .containsEntry(Field.COMPONENT, "Component 2").containsEntry(Field.OWNER, "velma");
+                            return c.bugs().saveBulk(List.of(BugForm.edit(1).shortDescription("Edited in bulk")));
+                        })
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(listRow(1, "keeps Component 2 and velma", r -> assertThat(r).returns("Component 2", BugRow::component)
+                                .returns("velma", BugRow::owner).returns("Edited in bulk", BugRow::shortDescription))));
     }
 
     private static BugForm row(int id, String component, String owner, String priority, String shortDescription,

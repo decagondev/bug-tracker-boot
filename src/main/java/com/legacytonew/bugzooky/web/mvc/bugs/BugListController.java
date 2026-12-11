@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import javax.servlet.DispatcherType;
 import javax.servlet.http.HttpServletRequest;
 
 import com.legacytonew.bugzooky.bugs.application.BugService;
@@ -19,8 +18,9 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 
 /**
  * The bug list (BHV-017), replacing {@code BugListActionBean} and {@code BugList.jsp} (W3.S4). Its form
- * still posts to Stripes' {@code MultiBug.action}, which forwards back here with its errors when Bulk
- * Edit fails (BHV-019, BHV-051); confirmations after a redirect (BHV-012) come the same way.
+ * posts to {@code MultiBug.action} ({@link MultiBugController} since W3.S8), which shows the list again
+ * with its errors when Bulk Edit fails (BHV-019, BHV-051). Confirmations Stripes saved before a redirect
+ * (BHV-012) are read from Stripes.
  */
 @Controller
 public class BugListController {
@@ -42,6 +42,14 @@ public class BugListController {
 
     @GetMapping(PATH)
     public String list(HttpServletRequest request, Model model) {
+        return show(request, model, List.of(), false);
+    }
+
+    /**
+     * The list with Bulk Edit's errors (HTML, escaped where they quote what was typed); its boxes are
+     * flagged when an id was wrong, and the ones the request named stay ticked, as Stripes showed them.
+     */
+    String show(HttpServletRequest request, Model model, List<String> errors, boolean flagBoxes) {
         String[] named = request.getParameterValues(BULK_EDIT_FIELD);
         Set<String> selected = named == null ? Set.of() : Arrays.stream(named).collect(Collectors.toSet());
         List<Row> rows = bugs.findAll().stream()
@@ -49,23 +57,19 @@ public class BugListController {
                 .collect(Collectors.toList());
         model.addAttribute("rows", rows);
         model.addAttribute("messages", forms.messages(request));
-        model.addAttribute("errors", forms.errors(request));
-        model.addAttribute("bulkEditHasErrors", forms.hasErrors(request, BULK_EDIT_FIELD));
+        model.addAttribute("errors", errors);
+        model.addAttribute("bulkEditHasErrors", flagBoxes);
         model.addAttribute("sourcePageField", forms.sourcePage(PATH));
         model.addAttribute("fieldsPresentField", forms.fieldsPresent(List.of(BULK_EDIT_FIELD)));
         return "bugzooky/bug-list";
     }
 
     /**
-     * Stripes sends a failed Bulk Edit back here by forwarding its POST. Any other POST is refused with
-     * 405, as no page posts here (DEV-021). Not the BadRequestPage: Stripes' DynamicMappingFilter turns
-     * any error status from Spring into an error page.
+     * No page posts here (DEV-021): 405. Not the BadRequestPage: Stripes' DynamicMappingFilter turns any
+     * error status from Spring into an error page.
      */
     @PostMapping(PATH)
-    public String forwarded(HttpServletRequest request, Model model) throws HttpRequestMethodNotSupportedException {
-        if (request.getDispatcherType() != DispatcherType.FORWARD) {
-            throw new HttpRequestMethodNotSupportedException("POST", new String[] {"GET", "HEAD"});
-        }
-        return list(request, model);
+    public String post() throws HttpRequestMethodNotSupportedException {
+        throw new HttpRequestMethodNotSupportedException("POST", new String[] {"GET", "HEAD"});
     }
 }

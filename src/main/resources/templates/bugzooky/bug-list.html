@@ -1,7 +1,8 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <!--/*
   The bug list (BHV-017), the Thymeleaf twin of BugList.jsp. Everything stored is printed as text
-  (DEV-019, BUG-031). The form posts to Stripes' MultiBug.action, so it carries Stripes' hidden fields.
+  (DEV-019, BUG-031). The form posts to MultiBug.action (Spring MVC since W3.S8) with Stripes' hidden fields,
+  so a post is known to come from a page (DEV-010).
   No "View this JSP" link: there is no JSP (DEV-021).
 */-->
 <html xmlns:th="http://www.thymeleaf.org"

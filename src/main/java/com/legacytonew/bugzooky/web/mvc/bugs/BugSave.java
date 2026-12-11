@@ -32,7 +32,7 @@ import org.springframework.web.util.HtmlUtils;
  */
 final class BugSave {
 
-    private static final Map<String, String> LABELS = Map.of("component", "Component", "owner", "Assigned To", "priority",
+    static final Map<String, String> LABELS = Map.of("component", "Component", "owner", "Assigned To", "priority",
             "Priority", "status", "Status", "dueDate", "Due Date", "percentComplete", "Percent Complete", "shortDescription",
             "Short Description", "longDescription", "Long Description");
     private static final Set<String> REQUIRED = Set.of("shortDescription", "longDescription");
@@ -84,7 +84,7 @@ final class BugSave {
         MutablePropertyValues posted = new MutablePropertyValues();
         for (String property : BugForm.PROPERTIES) {
             String value = first(params, PREFIX + property);
-            if (value != null && !keepsDeletedValue(bug, property, value.trim())) {
+            if (value != null && !keepsDeletedValue(bug, property, value.trim(), components, people)) {
                 posted.add(property, value.trim());
             }
         }
@@ -116,7 +116,7 @@ final class BugSave {
      * DEV-015 (BUG-024): the edit form offers a component or owner that has since been deleted, still
      * selected; posted back unchanged, the bug keeps it. The original found no such id and dropped it.
      */
-    private boolean keepsDeletedValue(Bug bug, String property, String value) {
+    static boolean keepsDeletedValue(Bug bug, String property, String value, ComponentService components, PersonService people) {
         if (bug == null) {
             return false;
         }
@@ -133,7 +133,8 @@ final class BugSave {
         return current != null && value.equals(String.valueOf(current)) && find.apply(current).isEmpty();
     }
 
-    private static String conversionMessage(String property, Object rejected) {
+    /** Stripes' message for a value that didn't convert, with the value escaped (DEV-016). */
+    static String conversionMessage(String property, Object rejected) {
         String value = HtmlUtils.htmlEscape(String.valueOf(rejected));
         switch (property) {
             case "component":

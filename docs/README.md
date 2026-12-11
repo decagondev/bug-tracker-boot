@@ -181,6 +181,15 @@ language as Content-Language). A 404 goes through `response.sendError`, so Strip
 The file name is built by `AttachmentController.contentDisposition`; `ContentDispositionTest` lists
 what each kind of name becomes.
 
+Bulk Add and Bulk Edit (`MultiBugController`, `templates/bugzooky/bulk-bugs.html`, W3.S8) take indexed
+rows (`bugs[0]`, `bugs[0].component`, …). `BulkSave` reads them by row number, skips blank rows, and
+lists errors as Stripes did, with one fixed order inside a column (DEV-026); `BulkPage` picks what each
+row shows. The list's "Bulk Edit" button posts here, and with no bug the list is shown again through
+`BugListController.show`, so no Stripes form forwards to a Spring page any more. With the last JSP that
+used them gone, the legacy managers, `Priority`, `BugTypeConverter` and `BugFormatter` moved to the
+viewer-only sources, and
+`ArchitectureTest` now checks that nothing in the legacy domain package is built at all.
+
 ## Running the tests
 
 ```powershell

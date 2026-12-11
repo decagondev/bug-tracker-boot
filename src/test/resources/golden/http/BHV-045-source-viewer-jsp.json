@@ -1,6 +1,6 @@
 {
   "id" : "BHV-045-source-viewer-jsp",
-  "title" : "The source viewer showing BulkAddEditBugs.jsp",
+  "title" : "The source viewer showing taglibs.jsp",
   "behaviours" : [
     "BHV-045"
   ],
@@ -8,7 +8,7 @@
   "request" : {
     "as" : "scooby",
     "method" : "GET",
-    "path" : "/examples/bugzooky/view/bugzooky/BulkAddEditBugs.jsp"
+    "path" : "/examples/bugzooky/view/bugzooky/taglibs.jsp"
   },
   "response" : {
     "status" : 200,
@@ -17,8 +17,8 @@
       "content-language" : "en-GB"
     },
     "body" : {
-      "length" : 3438,
-      "sha256" : "084077096df21d6627a84d534463afd659a95c000a2e5e083021c6371c561c17"
+      "length" : 610,
+      "sha256" : "3db197222589635b67c7357c7c94dac94fad7a4b4cd7c530557b9549a1835b60"
     }
   }
 }

@@ -135,6 +135,20 @@ class SingleBugSaveTest extends BugzookyWebTest {
     }
 
     @Test
+    void anIdThatIsNotANumberIsAnErrorAndSavesNothing() {
+        // DEV-016: the original named the field instead ("The number Bug is not a valid Bug ID", BUG-027).
+        int before = bugs.findAll().size();
+
+        Page back = form("?bug=2").set("bug", "<i>2").set("bug.shortDescription", "From a bad id").submit("save");
+
+        assertThat(back.status()).isEqualTo(200);
+        assertThat(errors(back)).isEqualTo("The number <i>2 is not a valid Bug ID");
+        assertThat(back.doc().select("#pageContent ol i")).isEmpty();
+        assertThat(bugs.findAll()).hasSize(before);
+        assertThat(bugs.find(2).orElseThrow().getShortDescription()).isNotEqualTo("From a bad id");
+    }
+
+    @Test
     void anUnknownOrBlankIdSavesANewBug() {
         int last = lastId();
 

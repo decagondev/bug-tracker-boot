@@ -61,20 +61,11 @@ class ArchitectureTest {
                     + "domain types, never ports, adapters, the composition root or the hosting code");
 
     @ArchTest
-    static final ArchRule onlyTheJspsUseTheManagers = noClasses()
-            .that().haveSimpleNameNotEndingWith("Manager")
-            .should().dependOnClassesThat().haveSimpleNameEndingWith("Manager")
-            .because("ActionBeans (W2.S4) and type converters (W2.S5) get services through @SpringBean; the "
-                    + "managers are left only for the JSPs' <jsp:useBean>, until Wave 3 replaces the JSPs");
-
-    @ArchTest
-    static final ArchRule legacyDomainHasNoWebDependencies = noClasses()
-            .that().resideInAPackage(LEGACY_DOMAIN).and().haveSimpleNameNotEndingWith("Manager")
-            .should().dependOnClassesThat().resideInAnyPackage("javax.servlet..", "net.sourceforge.stripes.action..",
-                    "net.sourceforge.stripes.controller..", "net.sourceforge.stripes.validation..",
-                    "net.sourceforge.stripes.examples.bugzooky", "net.sourceforge.stripes.examples.bugzooky.ext..")
-            .because("GR-05: the domain must not depend on the web layer. Exception since W2.S4: the managers, "
-                    + "now read-only windows onto the services that look them up through the Stripes request");
+    static final ArchRule theLegacyDomainIsNoLongerBuilt = noClasses()
+            .should().resideInAPackage(LEGACY_DOMAIN)
+            .because("GR-05: the new code has its own domain (W2.S4); the managers were left only for the JSPs' "
+                    + "<jsp:useBean>, and the last JSP that used them went with the bulk page (W3.S8). Their "
+                    + "source stays in the source viewer (src/main/viewer-only) until W3.S12");
 
     @ArchTest
     static final ArchRule newCodeNeverUsesTheLegacyDomain = noClasses()

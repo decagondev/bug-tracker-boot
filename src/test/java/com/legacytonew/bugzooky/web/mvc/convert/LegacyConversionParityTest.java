@@ -11,13 +11,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import com.legacytonew.bugzooky.bugs.application.BugService;
-import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.components.application.ComponentService;
 import com.legacytonew.bugzooky.components.domain.Component;
 import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.people.domain.Person;
-import net.sourceforge.stripes.examples.bugzooky.ext.BugTypeConverter;
 import net.sourceforge.stripes.examples.bugzooky.ext.ComponentTypeConverter;
 import net.sourceforge.stripes.examples.bugzooky.ext.PersonFormatter;
 import net.sourceforge.stripes.examples.bugzooky.ext.PersonTypeConverter;
@@ -88,20 +85,6 @@ class LegacyConversionParityTest {
     }
 
     @Test
-    void bugIdsReadTheSame() {
-        BugService service = mock(BugService.class);
-        Bug bug = new Bug();
-        bug.setId(1);
-        when(service.find(anyInt())).thenReturn(Optional.empty());
-        when(service.find(1)).thenReturn(Optional.of(bug));
-        when(service.find(0)).thenReturn(Optional.of(bug));
-        BugTypeConverter legacy = new BugTypeConverter();
-        ReflectionTestUtils.setField(legacy, "bugService", service);
-
-        sameIdConversion(legacy, new EntityIdConverter<>("Bug", service::find, Bug::getId), Bug.class);
-    }
-
-    @Test
     void componentIdsReadTheSame() {
         ComponentService service = mock(ComponentService.class);
         Component component = new Component("Core");
@@ -127,13 +110,15 @@ class LegacyConversionParityTest {
 
     @Test
     void idsPrintTheSame() {
-        Bug bug = new Bug();
-        EntityIdConverter<Bug> spring = new EntityIdConverter<>("Bug", id -> Optional.empty(), Bug::getId);
-        var legacy = new net.sourceforge.stripes.examples.bugzooky.ext.BugFormatter();
+        // Compared with BugFormatter until W3.S8, which moved it to the viewer-only sources; ComponentFormatter
+        // is the same code, and every entity id prints through the same EntityIdConverter.print.
+        Component component = new Component("Core");
+        EntityIdConverter<Component> spring = new EntityIdConverter<>("Component", id -> Optional.empty(), Component::getId);
+        var legacy = new net.sourceforge.stripes.examples.bugzooky.ext.ComponentFormatter();
 
-        assertThat(spring.print(bug)).isEqualTo(legacy.format(bug)).isEmpty();
-        bug.setId(3);
-        assertThat(spring.print(bug)).isEqualTo(legacy.format(bug)).isEqualTo("3");
+        assertThat(spring.print(component)).isEqualTo(legacy.format(component)).isEmpty();
+        component.setId(3);
+        assertThat(spring.print(component)).isEqualTo(legacy.format(component)).isEqualTo("3");
         assertThat(spring.print(null)).isEqualTo(legacy.format(null)).isEmpty();
     }
 

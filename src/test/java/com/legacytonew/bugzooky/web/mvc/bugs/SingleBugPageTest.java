@@ -366,7 +366,7 @@ class SingleBugPageTest extends BugzookyWebTest {
 
         assertThat(doc.select("#footer a").eachText()).doesNotContain("View this JSP");
         assertThat(doc.select("#footer option").eachText()).doesNotContain("/bugzooky/AddEditBug.jsp")
-                .contains("/bugzooky/BulkAddEditBugs.jsp");
+                .contains("/bugzooky/AdministerBugzooky.jsp");
     }
 
     @Test

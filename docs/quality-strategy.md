@@ -291,6 +291,11 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - When a known defect is about what a browser receives (a missing header, a content type), check in a
   real browser what the browser then does with it. W3.S7 found that way that BUG-017's missing file
   name also let an uploaded HTML file run as a page of the app (BUG-039).
+- Probe a form with posts shaped like a browser's: every field of every row, blank ones as empty
+  strings. Stripes checked "required" only on fields the post names, so a hand-made post that leaves
+  fields out hides errors a user would see, and shows failures a user wouldn't (W3.S8: the 500 for a
+  blank row above a filled one, BUG-040, first looked like a crafted-post quirk). Then try the rows in
+  other orders: where the legacy order depends on a hash table, it changes with them (DEV-026).
 - `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, if two
   scenarios share a name, if a scenario implements a deviation that isn't *Implemented* in the
   ledger or doesn't list its behaviour, or if an *Implemented* deviation has no scenario.
@@ -472,7 +477,7 @@ flowchart LR
 | GR-02 | Smoke suite green (first CI stage; fail fast) | CI `smoke` job: `./mvnw test -Dgroups=smoke` | W1 |
 | GR-03 | Parity score 100 % for active drivers; scores never drop below `main` (ratchet) | `scripts/CheckParity.java` on `./mvnw verify` (floor in `quality/parity-ratchet.properties`), so in CI too | W1 |
 | GR-04 | Golden files or characterization tests changed ⇒ deviation ledger changed in the same commit | `scripts/CheckGoldenApproval.java` (since W1.S11; CI `guardrails` job) | W1 |
-| GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (baseline since W1.S12; since W2.S4 the legacy code may use only services and domain types) and `ModuleRulesTest` (module rules since W2.S1; ArchUnit) | W2 (baseline in W1) |
+| GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (baseline since W1.S12; since W2.S4 the legacy code may use only services and domain types; since W3.S8 the legacy domain package is not built at all) and `ModuleRulesTest` (module rules since W2.S1; ArchUnit) | W2 (baseline in W1) |
 | GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo + `scripts/CoverageRatchet.java` on `./mvnw verify`; floor in `quality/coverage-ratchet.properties` | W1 (ratchet), W2 (80 %) |
 | GR-07 | Mutation score ≥ 70 % on domain + application | PIT 1.30 with the `STRONGER` mutators in `./mvnw -Pmutation verify` (threshold `pit.threshold` in `pom.xml`), the CI `mutation` job on every push, and at wave gates. 100 % (106 of 106) at W2.S7 | W2 (since W2.S7) |
 | GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | `scripts/CheckDependencies.java` (OSV.dev) in `./mvnw -Psecurity verify`; OWASP dependency-check once an NVD key exists (ENV-003) | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002) |

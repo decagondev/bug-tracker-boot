@@ -46,6 +46,80 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-11 — W3.S8: Bulk Add and Bulk Edit on Spring; a blank row no longer breaks Bulk Add
+
+- **Wave / slice:** W3.S8 — bulk add/edit (`MultiBug.action`) with indexed list binding
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`MultiBugController` serves `MultiBug.action`** with `BulkSave` (reads and checks the rows),
+    `BulkPage` (what each row shows) and `bulk-bugs.html`. `MultiBugActionBean` moved to the viewer-only
+    sources and `BulkAddEditBugs.jsp` is gone (DEV-021). For every request a browser sends, the page and
+    its messages are the original's: the goldens recorded from `baseline/wave-0` for Bulk Add, Bulk Edit,
+    a failed save, a good save and Bulk Edit with nothing ticked all still match.
+  - **BUG-040, found here** (Medium): on Bulk Add, a blank row above a filled one gave HTTP 500 and saved
+    nothing, so the page worked only when the filled rows came first. Any blank row is now skipped
+    (DEV-025).
+  - **The single form's fixes now cover the bulk page too:** a rejected save changes no bug (BUG-023,
+    DEV-013); a link changes nothing and can't save (BUG-035, DEV-023; the original ran any event a
+    GET named, so a link with `save` in it saved bugs); a post sets only the page's five fields
+    (BUG-038, DEV-024; `bugs[0].id=77` had listed the bug twice, as 4 and as 77); a deleted component
+    or owner stays selected and saved (BUG-024, DEV-015; the original showed "Select One", so the
+    untouched row failed as required).
+  - **Errors within one column come in a fixed order** (DEV-026): "is a required field" first, then the
+    others by row. The original's order there came from a hash table and flipped when the rows did.
+  - A post naming both buttons is 400, not 500 (DEV-010); a gap in the row numbers is saved, not a 500.
+  - With its last JSP gone, the legacy `ComponentManager`, `PersonManager` and `Priority` moved to the
+    viewer-only sources, and so did `BugTypeConverter` and `BugFormatter`, which no Stripes page uses now; nothing in the legacy domain package is built any more, and `ArchitectureTest`
+    now checks that. `LegacyForms.errors` went too: no Stripes form forwards to a Spring page now.
+- **Why this way:**
+  - The rows are read by their number into a sorted map, not bound by Spring's `DataBinder` into a list.
+    A list would need the same blank-row skipping Stripes got wrong, and Spring grows lists up to the
+    highest index named.
+  - Stripes' error list merges equal errors, and equal included the value: three rows missing a
+    component give one line, two different over-long descriptions give two. Probing that with many row
+    orders showed the order within a column depends on hash codes, so it is fixed now rather than copied.
+  - Stripes checked "required" only on fields the post names. Browsers send them all, so the Spring page
+    treats a missing field as blank; only a hand-made post can tell the difference.
+- **Learned:** The first probes left out the blank fields and looked like crafted-post quirks. Sending
+  every field, as a browser does, is what turned up BUG-040; `quality-strategy.md` now says so.
+- **Bugs:** BUG-040 found and fixed; BUG-023, BUG-024, BUG-035 and BUG-038 fixed on the bulk page too;
+  RISK-005's two bulk 500s fixed. BUG-037's helper retired.
+- **Verified by:**
+  - `BulkSaveRegressionTest` (10): BUG-040 (2), BUG-023, BUG-038, BUG-035 (3), BUG-024 and RISK-005 (2);
+    all failed on the Stripes page first. An eleventh, a blank row above a row with errors, passed on the
+    Stripes page too, so it moved to `MultiBugSaveTest` without a prefix.
+  - `MultiBugPageTest` (16) and `MultiBugSaveTest` (22): the markup, options and hidden fields; the rows
+    for ticked bugs, unknown ids and bad ids; what a failed save shows, flags and focuses; trimming,
+    first values, lengths, merging and order of errors; new bugs with no status or open date; the
+    fields a bulk edit leaves alone; the events and refused posts. Each expectation was probed on the
+    W3.S7 build and `baseline/wave-0` first.
+  - Scenarios: seven new ones implement DEV-013, DEV-015, DEV-023 (2), DEV-025 and DEV-026 on the bulk
+    page, and the footer scenario now uses a page still on a JSP. Goldens: every page's source list
+    loses `BulkAddEditBugs.jsp` (DEV-021, re-recorded from the baseline); two new goldens from HEAD,
+    `BHV-035-bulk-save-blank-row-first` (DEV-025) and `BHV-055-bulk-save-crafted-id` (DEV-024).
+  - `SingleBugSaveTest` gains a bad id on the single form's save (DEV-016): the full build showed no test
+    reached that branch. `LegacyConversionParityTest` compares printing with `ComponentFormatter`, the
+    same code as the moved `BugFormatter`.
+  - Thirty-five deliberate breakages: thirty-one caught at once. Two survived and now fail tests: putting
+    "required" first only by accident of row order (the DEV-026 test had the required row first; it now
+    comes second), and an unescaped bad id on save. Two change nothing: trimming the list's ids again
+    (the id converter trims), and a null hidden id (every row stores one). 25 minutes 27 seconds.
+  - `./mvnw clean verify -Pmutation`: 709 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 99.01 % (floor raised from 98.76 %); GR-03 html 51; PIT 111 of 111. 3 minutes 50 seconds.
+    The first run failed on `BehaviourInventoryTest`'s deviation count (now 26), the second on
+    coverage, 98.46 %: hence the two changes above.
+  - Against `baseline/wave-0` (BHV-015, 019, 033–036, 040, 045, 054, 055): 13 matches, 15 deviations
+    (DEV-010 twice, DEV-013, DEV-015 three times, DEV-021 three times, DEV-023 three times, DEV-024,
+    DEV-025, DEV-026), 2 known gaps (BUG-021, RISK-005), nothing unexplained. 5 minutes 52 seconds.
+    A probe of the original afterwards: it trims ids (" 1 " opens bug 1), and names the field for any
+    bad id ("The number Bugs …", BUG-027); `MultiBugPageTest` and `MultiBugSaveTest` pin both.
+- **Docs site:** Plan: W3.S8 Done, Wave 3 at 8 / 14; the filters show Done 41, Planned 53, All 94. Bugs:
+  BUG-040 (Medium) Fixed, at the top. Quality: DEV-025 and DEV-026 Implemented; the "Bulk add / edit"
+  filter shows BHV-033 to BHV-036 of 55. No diagram errors. dist rebuilt.
+- **Gallery:** No new shot: the bulk page looks as it did; what changed is what it saves and when it fails.
+- **Next:** W3.S9 — Administer components on Spring MVC.
+
 ### 2026-12-11 — W3.S7: Spring serves downloads; every file name arrives, bad addresses are 404
 
 - **Wave / slice:** W3.S7 — attachment download on Spring MVC

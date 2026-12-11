@@ -51,6 +51,30 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-040 — Bulk Add failed with HTTP 500 unless the filled rows came first
+
+- **Status:** Fixed
+- **Severity:** Medium (an ordinary use of the page fails with a server error and saves nothing; the
+  user can retry with the rows moved up)
+- **Found:** 2026-12-11 in W3.S8, probing the bulk page before replacing it
+- **Symptom:** On Bulk Add, fill in only the third row (or leave the first row with just spaces) and
+  press Save: HTTP 500, and no bug is added. Filling rows from the top works. Confirmed on
+  `baseline/wave-0` and on HEAD.
+- **Root cause:** Stripes skips blank rows when it binds `bugs[0]`, `bugs[1]`, … into the bean's list,
+  but leaves an empty slot (`null`) for each one below the highest row it fills. `MultiBugActionBean.save`
+  passes the whole list to the save, which fails on the first `null` (`BugManager.saveOrUpdate`). The
+  original app has the same code: a **legacy defect**. A post with a gap in its row numbers
+  (`bugs[7]` alone) failed the same way.
+- **Mitigation:** Real fix (DEV-025): the Spring save reads the rows by number and skips every blank
+  one, wherever it is.
+- **Verified by:** Probes with `curl` on both builds, then the regression tests: they failed on the
+  Stripes page (500) and pass on the Spring page.
+- **Regression test:** `BulkSaveRegressionTest` (`BUG040_…`, two tests, and
+  `RISK005_aGapInTheRowNumbersIsNotAServerError`)
+- **Parity:** BHV-035 (DEV-025; scenario "A blank row above a filled one is skipped too", golden
+  `BHV-035-bulk-save-blank-row-first`)
+- **Follow-up:** Upstream candidate for the stretch list.
+
 ### BUG-039 — An uploaded HTML file with a non-Latin-1 name runs as a page of the app
 
 - **Status:** Fixed
@@ -94,7 +118,11 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Regression test:** `BugSaveRegressionTest.BUG038_aSaveCannotChangeTheBugsIdOrOpenDate`
 - **Parity:** BHV-055 (DEV-024, scenario "A save can't change the bug's id", golden
   `BHV-055-save-bug-crafted-id-and-open-date`)
-- **Follow-up:** Upstream candidate for the stretch list (`@StrictBinding` on the bean would fix it there).
+- **Follow-up:** The bulk save had the same defect (`bugs[0].id=77`; this time the bug was listed twice,
+  as 4 and as 77): fixed in W3.S8, where it saves only its five fields
+  (`BulkSaveRegressionTest.BUG038_aBulkSaveCanChangeOnlyThePagesFields`, golden
+  `BHV-055-bulk-save-crafted-id`). Upstream candidate for the stretch list (`@StrictBinding` on the
+  beans would fix it there).
 
 ### BUG-037 — Errors Stripes sent back to a Spring page were listed in the wrong order
 
@@ -111,7 +139,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Verified by:** The regression test, and the bad-ids test, failed before the sort and pass after it.
 - **Regression test:** `BugFormRegressionTest.BUG037_errorsForwardedFromStripesAreListedByFieldNameAsStripesDid`
 - **Parity:** BHV-029, BHV-051 (golden `BHV-051-save-bug-bad-ids` keeps the original's order)
-- **Follow-up:** none.
+- **Follow-up:** Since W3.S8 no Stripes form forwards to a Spring page any more (Bulk Edit was the last),
+  so `LegacyForms.errors` and its sort were removed. The regression test still holds the Spring form to
+  the same order.
 
 ### BUG-036 — An attachment's name and first bytes were printed into the bug form as HTML
 
@@ -152,7 +182,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Parity:** BHV-054 (DEV-023, scenario "Fields in the form's address don't change the bug")
 - **Follow-up:** A post naming no button did the same through the bean's default handler: found in
   W3.S6, fixed there (`BUG035_aPostNamingNoEventChangesNothing`). A failed save changed the bug too
-  (BUG-023, fixed in W3.S6). Upstream candidate for the stretch list.
+  (BUG-023, fixed in W3.S6). The bulk page had all of it (`MultiBug.action?bugs[0]=2&bugs[0].shortDescription=…`),
+  and worse: Stripes runs any event a GET names, so a link with `save` in it saved bugs. Fixed in W3.S8:
+  the page reads only the bugs' ids and a GET never saves (`BulkSaveRegressionTest`, `BUG035_…`, three
+  tests). Upstream candidate for the stretch list.
 
 ### BUG-034 — The golden normalizer erased everything after a session id in a URL
 
@@ -394,7 +427,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Parity:** BHV-040; DEV-015 (Implemented; golden `BHV-040-deleted-component-on-bug-form` re-recorded
   from HEAD).
 - **Follow-up:** Whether deleting an in-use component should be allowed at all: W5.S2. (Moved from W3.S5
-  to W3.S6 so the form and the save changed together.)
+  to W3.S6 so the form and the save changed together.) Bulk Edit selected "Select One" for a deleted
+  value instead, so saving the row untouched failed as required: since W3.S8 it keeps them too
+  (`BulkSaveRegressionTest.BUG024_bulkEditKeepsADeletedComponentAndOwner`, scenario "Bulk Edit keeps a
+  deleted component and owner").
 
 ### BUG-023 — A save that fails validation still changes the bug
 
@@ -417,8 +453,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   session too), then the scenario on both.
 - **Regression test:** `BugSaveRegressionTest` (`BUG023_…`, two tests; both failed on the Stripes save first)
 - **Parity:** BHV-029; DEV-013 (Implemented)
-- **Follow-up:** none. Opening the form did the same until W3.S5 (BUG-035). Upstream candidate for the
-  stretch list.
+- **Follow-up:** Opening the form did the same until W3.S5 (BUG-035). The bulk save did too: fixed in
+  W3.S8 (`BulkSaveRegressionTest.BUG023_aRejectedBulkSaveChangesNoBug`, scenario "A rejected bulk save
+  changes no bug"). Upstream candidate for the stretch list.
 
 ### BUG-022 — The add form selects no status, so new bugs are saved without one
 
@@ -938,7 +975,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### RISK-005 — Malformed or partial form posts return HTTP 500 with stack traces
 
-- **Status:** Mitigated (crafted and undecodable posts fixed in W3.S2, bad attachment addresses in W3.S7; `targetUrl` still open)
+- **Status:** Mitigated (crafted and undecodable posts fixed in W3.S2, bad attachment addresses in W3.S7, the bulk page's in W3.S8; `targetUrl` still open)
 - **Severity:** Medium
 - **Found:** 2026-12-10 in W0.S8 (curl probes without Stripes' hidden fields)
 - **Symptom:** A POST that fails validation but lacks `_sourcePage` throws
@@ -969,7 +1006,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Regression test:** `MalformedPostRegressionTest` (`RISK005_…`, 5 tests; each failed before W3.S2:
   a partial save, a crafted save, the developer report, a 500; and
   `RISK005_aSourcePageStripesDidntWriteIsRefusedToo`, 3 cases, added in W3.S4)
-- **Follow-up:** DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
+- **Follow-up:** W3.S8: two crafted bulk posts that were 500s now aren't: both buttons at once (400,
+  DEV-010) and a gap in the row numbers (saved, DEV-025, BUG-040); `BulkSaveRegressionTest`, `RISK005_…`,
+  two tests. DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
   attachment is 404 (`DownloadRegressionTest`, `RISK005_…`, 7 cases, each a 500 before). DEV-004 in
   W4.S5 (validate `targetUrl`).
 

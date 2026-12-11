@@ -221,6 +221,29 @@ public final class GoldenExchanges {
                                 .set("bugs[0].component", "1").set("bugs[0].owner", "2").set("bugs[0].priority", "Low")
                                 .set("bugs[0].shortDescription", "Bulk one")
                                 .set("bugs[0].longDescription", "A long description of 25+ characters").submit("save")),
+                // W3.S8: the original failed with a 500 when a blank row came before a filled one (BUG-040).
+                exchange("BHV-035", "bulk-save-blank-row-first", "Saving only the third bulk row, then the list")
+                        .as("scooby")
+                        .mutates()
+                        .deviation("DEV-025")
+                        .does(web -> {
+                            web.get(navLink(web, "Bulk Add")).formFor("MultiBug.action")
+                                    .set("bugs[2].component", "1").set("bugs[2].owner", "2").set("bugs[2].priority", "Low")
+                                    .set("bugs[2].shortDescription", "Third row only")
+                                    .set("bugs[2].longDescription", "A long description of 25+ characters").submit("save");
+                            return web.get(BUG_LIST);
+                        }),
+                // W3.S8: the original bound any property of the bug a bulk post named, so bug 3 became bug 77 (BUG-038).
+                exchange("BHV-055", "bulk-save-crafted-id", "A bulk save naming the bug's id and open date, then the list")
+                        .as("scooby")
+                        .mutates()
+                        .deviation("DEV-024")
+                        .does(web -> {
+                            web.get(BUG_LIST).formFor("MultiBug.action").add("bugs", "3").submit("view").formFor("MultiBug.action")
+                                    .add("bugs[0].id", "77").add("bugs[0].openDate", "01/01/1999")
+                                    .set("bugs[0].shortDescription", "Crafted bulk save").submit("save");
+                            return web.get(BUG_LIST);
+                        }),
 
                 // Administration
                 exchange("BHV-037", "admin-page", "The admin page, opened by fred")
@@ -253,10 +276,11 @@ public final class GoldenExchanges {
                         }),
 
                 // Cross-cutting
-                // BugList.jsp until W3.S4 and AddEditBug.jsp until W3.S5, each replaced by a Spring page (DEV-021).
-                exchange("BHV-045", "source-viewer-jsp", "The source viewer showing BulkAddEditBugs.jsp")
+                // BugList.jsp until W3.S4, AddEditBug.jsp until W3.S5 and BulkAddEditBugs.jsp until W3.S8, each
+                // replaced by a Spring page (DEV-021); taglibs.jsp stays as long as any JSP does.
+                exchange("BHV-045", "source-viewer-jsp", "The source viewer showing taglibs.jsp")
                         .as("scooby")
-                        .does(web -> web.get("/bugzooky/view/bugzooky/BulkAddEditBugs.jsp")),
+                        .does(web -> web.get("/bugzooky/view/bugzooky/taglibs.jsp")),
                 exchange("BHV-045", "source-viewer-refuses-web-inf", "The source viewer refusing WEB-INF/web.xml")
                         .as("scooby")
                         .does(web -> web.get("/bugzooky/view/WEB-INF/web.xml")),
