@@ -41,6 +41,18 @@ class LoginRequiredTest extends BugzookyWebTest {
     }
 
     @Test
+    void stripesOwnLoginCheckSendsToTheSpringLoginWithTheQuery() {
+        // The source viewer is the last page Stripes guards (W3.S11); its check names the address, not the bean.
+        Page sent = web.get("/bugzooky/view/bugzooky/Register.jsp?x=1");
+
+        assertThat(sent.status()).isEqualTo(302);
+        assertThat(sent.location()).hasValueSatisfying(l -> assertThat(l)
+                .contains("/bugzooky/Login.action").endsWith("targetUrl=%2Fbugzooky%2Fview%2Fbugzooky%2FRegister.jsp%3Fx%3D1"));
+        Page login = web.follow(sent);
+        assertThat(login.doc().select("input[name=targetUrl]").val()).isEqualTo("/bugzooky/view/bugzooky/Register.jsp?x=1");
+    }
+
+    @Test
     void aPostIsSentToLoginToo() {
         Page spring = web.post(SecurityPreviewConfig.PROTECTED);
 

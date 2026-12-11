@@ -41,7 +41,8 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
             Screen.BUG_LIST, "/bugzooky/BugList.action",
             Screen.BUG_FORM, "/bugzooky/SingleBug.action",
             Screen.BULK_FORM, "/bugzooky/MultiBug.action",
-            Screen.ADMIN, "/bugzooky/AdministerComponents.action");
+            Screen.ADMIN, "/bugzooky/AdministerComponents.action",
+            Screen.EXIT, "/bugzooky/Logout.action"); // opening it logs out
 
     private static final Pattern ATTACHMENT = Pattern.compile("(.*) \\((\\d+) bytes\\) -\\s*$", Pattern.DOTALL);
     private static final Pattern FILENAME = Pattern.compile("filename=\"([^\"]*)\"");

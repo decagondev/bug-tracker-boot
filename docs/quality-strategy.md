@@ -304,6 +304,10 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - When the baseline can't reach a behaviour (the people save, BUG-021), probe the build before the slice
   instead, and say so in the tests and scenarios. On the people form "required" covered every field of a
   row the post sent, whether the field was sent or not (W3.S10).
+- Probe every address with GET as well as POST: Stripes runs an event a link names, so a link could log
+  in, and one with a wrong password was a 500 (W3.S11, BUG-046).
+- Compare a page opened in a brand-new session too, with no cookie yet: the session id is then written
+  into every link, and the Spring layout wrote it in a different place from the JSP's until W3.S11.
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
   (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
   `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).

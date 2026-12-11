@@ -1,0 +1,68 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!--/*
+  The login page (BHV-001…BHV-007), the Thymeleaf twin of Login.jsp, which W3.S11 deleted. Its addresses come
+  from the context path (BUG-004). The username shows as typed, or the logged-in user's; a field nobody sent
+  and no user means no value attribute, as Stripes wrote it. The password never shows. The focus script and
+  its generated id are Stripes' (focus="username").
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/standard :: page(title='Login', contents=~{::contents}, sourcePage=null)}">
+<body>
+<th:block th:fragment="contents">
+
+		<table style="vertical-align: top;">
+			<tr>
+				<td style="width: 25%; vertical-align: top;">
+				<th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>
+				<form method="post" th:action="@{/bugzooky/Login.action}">
+					<table>
+						<tr>
+							<td style="font-weight: bold;"><label for="username">Username</label>:</td>
+						</tr>
+						<tr>
+							<td><input th:if="${username == null}" name="username" th:id="${focusId}" type="text" /><input th:unless="${username == null}" name="username" th:id="${focusId}" type="text" th:value="${username}" /><script type="text/javascript" th:utext="${focusScript}"></script></td>
+						</tr>
+						<tr>
+							<td style="font-weight: bold;"><label for="password">Password</label>:</td>
+						</tr>
+						<tr>
+							<td><input name="password" type="password" /></td>
+						</tr>
+						<tr>
+							<td style="text-align: center;">
+							<input name="targetUrl" type="hidden" th:value="${targetUrl}" />
+							<input name="login" type="submit" value="Login" />
+							</td>
+						</tr>
+					</table>
+				<div style="display: none;"><input type="hidden" name="_sourcePage" th:value="${sourcePageField}" /><input type="hidden" name="__fp" th:value="${fieldsPresentField}" /></div></form></td>
+				<td style="vertical-align: top;">
+					<th:block th:if="${session.user == null}">
+						<div class="sectionTitle">Welcome</div>
+
+						<p>Welcome to Bugzooky, a Stripes demo application. If you haven't already created an account, you will need
+						to <a th:href="@{/bugzooky/Register.action}">register</a>
+						in order to log in.</p>
+
+						<div class="sectionTitle">Intuitive development</div>
+
+						<p><a href="http://stripesframework.org">Stripes</a> is a mature framework for developing web
+						applications in Java. It uses an action-oriented model that will be familiar to anyone who has previously used
+						Struts, SpringMVC or anything similar. Stripes is designed to be extremely easy to develop with - to be intuitive to
+						developers, and to require the minimum amount of code and configuration.</p>
+
+						<p>As you try out the demo application you can use the links in the footer to view the source of the current
+						JSP, and of other files that are part of the application.</p>
+					</th:block>
+
+					<th:block th:unless="${session.user == null}">
+						<p>You are already logged in as '<th:block th:text="${session.user.username}">user</th:block>'. Logging in again will cause you to be logged out, and then
+						re-logged in with the username and password supplied.</p>
+					</th:block>
+				</td>
+			</tr>
+		</table>
+
+</th:block>
+</body>
+</html>

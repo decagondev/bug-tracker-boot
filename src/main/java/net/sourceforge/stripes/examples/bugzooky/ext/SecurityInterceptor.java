@@ -23,7 +23,6 @@ import net.sourceforge.stripes.controller.ExecutionContext;
 import net.sourceforge.stripes.controller.Interceptor;
 import net.sourceforge.stripes.controller.Intercepts;
 import net.sourceforge.stripes.controller.LifecycleStage;
-import net.sourceforge.stripes.examples.bugzooky.LoginActionBean;
 import net.sourceforge.stripes.util.HttpUtil;
 import net.sourceforge.stripes.util.Log;
 
@@ -53,7 +52,7 @@ public class SecurityInterceptor implements Interceptor {
             ActionBean bean = context.getActionBean();
             if (bean != null && !bean.getClass().isAnnotationPresent(Public.class)) {
                 log.warn("Thwarted attempted to access ", bean.getClass().getSimpleName());
-                return new RedirectResolution(LoginActionBean.class).addParameter("targetUrl", url);
+                return new RedirectResolution("/bugzooky/Login.action") /* W3.S11: login is Spring's */.addParameter("targetUrl", url);
             }
         }
 

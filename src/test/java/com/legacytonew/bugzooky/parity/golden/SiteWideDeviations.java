@@ -29,7 +29,7 @@ public final class SiteWideDeviations {
 
     /** DEV-021: JSPs replaced by Spring pages, gone from the source viewer's list and "View this JSP". */
     static final List<String> MOVED_JSPS = List.of("/bugzooky/BugList.jsp", "/bugzooky/AddEditBug.jsp",
-            "/bugzooky/BulkAddEditBugs.jsp", "/bugzooky/AdministerBugzooky.jsp");
+            "/bugzooky/BulkAddEditBugs.jsp", "/bugzooky/AdministerBugzooky.jsp", "/bugzooky/Login.jsp", "/bugzooky/Exit.jsp");
     private static final String OPTIONS = "options: ";
     /** DEV-009: the people form's header row, and its text, before the Password column. */
     static final String PEOPLE_HEADER = "ID | Username | First Name | Last Name | Email";

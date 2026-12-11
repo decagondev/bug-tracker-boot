@@ -150,6 +150,38 @@ public final class IdentityScenarios implements ScenarioCatalog {
                         .and(notSignedIn())
                         .and(stillAnonymous()),
 
+                scenario("BHV-008", "Logging out when not logged in shows the exit screen too")
+                        .given(goldenSeed())
+                        .when(c -> c.html().openAddress("/bugzooky/Logout.action"))
+                        .then(landedOn(Screen.EXIT))
+                        .and(notSignedIn()),
+
+                // As the original: a link logs in (BUG-047), until W4.S5.
+                scenario("BHV-006", "A login link logs in")
+                        .given(goldenSeed())
+                        .when(c -> c.html().openAddress("/bugzooky/Login.action?login=&username=scooby&password=scooby"))
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(signedInAs("Scooby Doo")),
+
+                // DEV-001 (W3.S11): the original failed with a 500 when a login link's username or password was
+                // wrong (RISK-005).
+                scenario("BHV-004", "A login link naming an unknown username shows the reason")
+                        .implementsDeviation("DEV-001")
+                        .given(goldenSeed())
+                        .when(c -> c.html().openAddress("/bugzooky/Login.action?login=&username=nobody&password=x"))
+                        .then(landedOn(Screen.LOGIN))
+                        .and(fieldErrorsExactly(new FieldError(Field.USERNAME,
+                                "The Username 'nobody' does not exist. Please check your Username and try again.")))
+                        .and(stillAnonymous()),
+
+                // DEV-010 (W3.S11): the original failed with a 500 (RISK-005).
+                scenario("BHV-015", "A login naming both its buttons is refused")
+                        .implementsDeviation("DEV-010")
+                        .given(goldenSeed())
+                        .when(c -> c.html().openAddress("/bugzooky/Login.action?login=&view=&username=scooby&password=scooby"))
+                        .then(landedOn(Screen.BAD_REQUEST))
+                        .and(stillAnonymous()),
+
                 scenario("BHV-009", "Registration step one requires every field")
                         .alsoCovers("BHV-043")
                         .given(goldenSeed())

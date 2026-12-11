@@ -149,7 +149,7 @@ Spring MVC are Thymeleaf templates in `src/main/resources/templates/`, with cont
 `web.mvc`; they all use `templates/layout/standard.html`, the twin of the JSP layout, and start with
 the same XHTML DOCTYPE (`LayoutTest` checks both). A Spring mapping on a legacy URL takes over from
 Stripes automatically. Every Spring handler needs a login unless it is marked `@PublicEndpoint`; the
-login is the legacy one (the `user` session attribute, `SessionUser`). Form fields bind bugs,
+login keeps the legacy session attribute (`user`, `SessionUser`). Form fields bind bugs,
 components and people by id, and `@Percent` fields as percentages, exactly as the Stripes converters
 did (`web.mvc.convert`; `LegacyConversionParityTest` runs both side by side).
 
@@ -198,6 +198,11 @@ them with Stripes' rules, `LegacyIntegers` reads the delete boxes as Stripes rea
 shows. A new person needs a password (DEV-009). `AdministerBugzooky.jsp` and both admin beans are gone from
 the build; the beans stay in the viewer-only sources.
 `LegacyEvents` picks the event a post names, for every Spring form that took over a Stripes one.
+
+Login and logout (`web.mvc.login.LoginController`, `login.html`, `exit.html`, W3.S11) are Spring's too, at
+the same addresses; `Login.jsp`, `Exit.jsp` and both beans are gone from the build. The pages build every
+address from the context path, so the app no longer needs to run at `/examples` (BUG-004); it still does,
+to keep every legacy URL. What is left on Stripes is registration and the source viewer.
 
 ## Running the tests
 

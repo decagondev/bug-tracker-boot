@@ -51,6 +51,38 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-047 — Logging in keeps the session id
+
+- **Status:** Open (kept as it is until W4.S5)
+- **Severity:** Medium (session fixation: someone who planted a session id in a victim's browser, for
+  example through a link carrying `;jsessionid=`, is logged in as the victim once the victim logs in)
+- **Found:** 2026-12-11 in W3.S11, reading what the login sets on the session
+- **Symptom:** The session cookie is the same before and after logging in; the login response sets no new
+  one. The app writes session ids into its links (`;jsessionid=…`) for browsers that refuse cookies, so an id
+  is easy to hand to someone.
+- **Root cause:** `LoginActionBean.login` puts the user in the existing session. The JSP's own text says
+  "Logging in again will cause you to be logged out", but nothing ends the old session. A **legacy defect**.
+- **Mitigation:** None yet: the Spring login keeps the behaviour, so this slice changes nothing a user sees.
+- **Verified by:** `LoginPageTest.theSessionIsKeptOnLoginUntilBug047IsFixed` (asserted as it is).
+- **Follow-up:** W4.S5: Spring Security's form login changes the session id on login. Upstream candidate.
+
+### BUG-046 — A link can log in, with the password in the address
+
+- **Status:** Open (kept as it is until W4.S5, DEV-005)
+- **Severity:** Medium (a password in an address ends up in browser history and server logs, and a page on
+  another site can log a visitor in to an account of its choosing)
+- **Found:** 2026-12-11 in W3.S11, probing the login address with GET
+- **Symptom:** `GET /examples/bugzooky/Login.action?login=&username=scooby&password=scooby` logs in and
+  goes to the bug list. A link with a wrong password was a 500 (RISK-005).
+- **Root cause:** Stripes runs an event named in any request, GET included, and `LoginActionBean` doesn't
+  ask for a post. A **legacy defect**.
+- **Mitigation:** The 500 is gone: a wrong username or password on a link shows the reason (DEV-001), and
+  a link naming both buttons is refused (DEV-010). Logging in from a link still works, as on the original.
+- **Verified by:** `LoginPageTest.aLinkCanLogInUntilBug046IsFixed` (asserted as it is);
+  `LoginRegressionTest.RISK005_…` (two tests, both 500s first).
+- **Parity:** BHV-006 (scenario "A login link logs in", matching the original)
+- **Follow-up:** W4.S5: login by POST only, with a CSRF token (DEV-005). Upstream candidate.
+
 ### BUG-045 — After a failed people save, the kept new row could never be saved
 
 - **Status:** Fixed
@@ -917,7 +949,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-006 — Login page logs "Could not locate an ActionBean" errors
 
-- **Status:** Open
+- **Status:** Fixed (W3.S11)
 - **Severity:** Medium (was Low: **reassessed 2026-12-10 in W0.S8**)
 - **Found:** 2026-12-10 in W0.S6
 - **Symptom:** Every render of `Login.jsp` logs two `ERROR` lines from `net.sourceforge.stripes.tag.FormTag`:
@@ -931,8 +963,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   "harmless" until a test proves what it affects.
 - **Verified by:** Login works on the happy path. Negative paths were broken by the same lookup until
   W1.S14 (BUG-008, fixed by naming the bean class in the errors tag).
-- **Follow-up:** W3.S11: the form tag's log lines disappear with login on Spring MVC. W1.S14 left
-  `<stripes:form action=…>` alone, since the form works and changing it would change the page.
+- **Regression test:** `LoginRegressionTest.BUG006_showingTheLoginPageLogsNoError` (the login page and a
+  failed login log nothing from Stripes' form tag; it failed on the JSP first)
+- **Follow-up:** Done in W3.S11: login is on Spring MVC and `Login.jsp` is gone. W1.S14 had left
+  `<stripes:form action=…>` alone, since the form worked and changing it would have changed the page.
 
 ### BUG-005 — "Back To Examples Index" link returns 404
 
@@ -955,7 +989,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-004 — Login form posts to `/examples/bugzooky/Login.action` (404)
 
-- **Status:** Mitigated
+- **Status:** Fixed (W3.S11)
 - **Severity:** Blocker
 - **Found:** 2026-12-10 in W0.S6
 - **Symptom:** With the app at context path `/`, the login form's action was
@@ -965,9 +999,12 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Mitigation:** `server.servlet.context-path=/examples` in `application.properties`. This is a
   workaround that keeps the JSP unchanged and every URL identical to the original deployment.
 - **Verified by:** The rendered form posts to `/examples/bugzooky/Login.action` and logging in through
-  the browser lands on the bug list.
-- **Follow-up:** W3.S11 rewrites login without hard-coded paths. Wave 9 decides the final context
-  path (ADR-005).
+  the browser lands on the bug list. W3.S11: the Spring login page builds every address from the context
+  path; with the app at `/elsewhere` its form posts to `/elsewhere/bugzooky/Login.action` and logging in
+  works. Both tests failed on the JSP first.
+- **Regression test:** `LoginContextPathRegressionTest.BUG004_…` (two tests)
+- **Follow-up:** The context path stays `/examples` so every legacy URL is unchanged; nothing depends on it
+  now. Wave 9 decides the final context path (ADR-005).
 
 ### BUG-003 — Root URL returns 404 instead of the Bugzooky entry page
 
@@ -1133,7 +1170,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   DEV-010) and a gap in the row numbers (saved, DEV-025, BUG-040); `BulkSaveRegressionTest`, `RISK005_…`,
   two tests. W3.S9: the same two on the components form (`AdminComponentsRegressionTest`, `RISK005_…`,
   two tests). W3.S10: a gap in the people form's rows, a 500 too, now saves
-  (`AdminPeopleRegressionTest.RISK005_aGapInThePeopleRowsIsNotAServerError`). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
+  (`AdminPeopleRegressionTest.RISK005_aGapInThePeopleRowsIsNotAServerError`). W3.S11: a login link with
+  a wrong username or password, and one naming both buttons, were 500s; they show the reason (DEV-001)
+  and are refused (DEV-010) (`LoginRegressionTest.RISK005_…`, two tests). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
   attachment is 404 (`DownloadRegressionTest`, `RISK005_…`, 7 cases, each a 500 before). DEV-004 in
   W4.S5 (validate `targetUrl`).
 

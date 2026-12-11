@@ -10,7 +10,8 @@
                     <c:set var="welcomeName"><stripes:format value="${user}" formatType="full" formatPattern="%F %L" /></c:set>
                     Welcome: <c:out value="${welcomeName}"/>
                     |
-                    <stripes:link beanclass="net.sourceforge.stripes.examples.bugzooky.LogoutActionBean">Logout</stripes:link>
+                    <%-- W3.S11: logout is Spring's; the bean is gone. --%>
+                    <stripes:link href="/bugzooky/Logout.action">Logout</stripes:link>
                 </c:if>
             </td>
         </tr>

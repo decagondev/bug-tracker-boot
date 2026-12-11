@@ -46,6 +46,76 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-11 — W3.S11: login and logout on Spring; the login page no longer needs `/examples`
+
+- **Wave / slice:** W3.S11 — login and logout
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`LoginController` shows and handles the login page and logout** at the same addresses, with
+    `login.html` and `exit.html`. `Login.jsp`, `Exit.jsp`, `LoginActionBean` and `LogoutActionBean` are gone
+    from the build (DEV-021); the beans stay in the viewer-only sources. The JSP header, `index.jsp` and
+    Stripes' own login check point at the addresses instead of the beans.
+  - **BUG-004 fixed:** the page builds every address from the context path, so the app can be logged in to
+    at any one; it stays at `/examples` to keep every legacy URL. **BUG-006 fixed:** nothing logs the
+    Stripes form tag's "Could not locate an ActionBean" errors any more.
+  - **RISK-005 on login:** a login link with a wrong username or password was a 500; it shows the reason
+    (DEV-001). One naming both buttons was a 500; it is refused (DEV-010).
+  - **BUG-046 and BUG-047, found here** (Medium, open until W4.S5): a plain link logs in, with the password
+    in the address; and logging in keeps the session id (session fixation). Both asserted as they are.
+  - **The layout now writes the source links as the JSP did**: on a first visit, with no cookie yet, the
+    session id goes after `/view`, not at the end. The login page's golden showed it, the only page opened
+    in a brand-new session.
+- **Why this way:**
+  - Login keeps every legacy behaviour a user could rely on: GET and POST, trimming, any case, the name as
+    typed in the message, the target appended to the context path (so a target that isn't a path stays on
+    this site, RISK-005 notes it isn't an open redirect), the focus script. Changing how login works is
+    W4.S5's job (Spring Security), where the session id and the POST-only rule belong.
+  - The redirect is written by hand, not with Spring's `redirect:`, which would send an absolute target
+    off-site: an open redirect the original never had.
+- **Learned:** Probe every address with GET too: Stripes runs an event a link names. And open each page in
+  a brand-new session: the id rewritten into links showed a layout difference no logged-in test could.
+  Both are in `quality-strategy.md` now.
+- **Bugs:** BUG-004 and BUG-006 fixed; BUG-046 and BUG-047 found (open, W4.S5); RISK-005 fixed on login.
+- **Verified by:**
+  - `LoginRegressionTest` (3) and `LoginContextPathRegressionTest` (2): BUG-006, RISK-005 (2), BUG-004 (2);
+    all failed on the Stripes pages first.
+  - `LoginPageTest` (22): the page's markup and focus script, a new focus id each time, the logged-in page,
+    required fields and their order, the unknown-user message as typed and escaped, a wrong password keeping
+    the name and target, the password never shown, the bug list or the target (trimmed, as written), targets
+    that aren't paths staying on this site, the whole trip from a protected page, first values, a post with
+    no button, image and named events, refused posts, a link logging in (BUG-046) and the session kept
+    (BUG-047) as they are, switching user, logout (session ended, a new one started, logged out too, a post no
+    page sent refused), the entry page, and the source links on a first visit.
+  - `LayoutTest`, `DirectJspRequestRegressionTest` and the footer tests now use the registration page, the
+    last JSP page.
+  - Scenarios: four new ones (logout when not logged in, a login link, DEV-001 on a link, DEV-010 for both
+    buttons) and one for DEV-021 on the login and exit pages; the HTML driver can open the exit page.
+  - Goldens: all re-recorded from `baseline/wave-0` with the moved JSPs applied; the login page's matches the
+    original exactly. The HEAD-only ones changed only in the source list and the "View this JSP" link.
+  - Thirty-six deliberate breakages: thirty-two caught at once. Four survived. Two now fail new tests: the
+    logged-in name printed as markup, and the register link written with a fixed path (checked at another
+    context path). The third, writing no value for a missing target, changed nothing because Thymeleaf writes
+    `value=""` for none anyway, so that code is gone. The fourth, a redirect without the session id for a
+    browser with no cookie, can't be seen by the test server, which writes no session id into any redirect,
+    Spring's existing login redirect included; it was checked on the running app instead, where the login
+    redirect carries `;jsessionid=` as the original's did. 32 minutes.
+  - `./mvnw clean verify -Pmutation`: 868 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 99.43 % (floor raised from 99.28 % to 99.42 %); GR-03 html 51; PIT 113 of 113. 5 minutes 25 seconds.
+    The first runs failed on `BehaviourInventoryTest` (DEV-001's slices now include W3.S11), then passed
+    within the tolerance at 99.24 %: the Stripes context's `logout`, which nothing calls now, is gone, and
+    `LoginRequiredTest` covers Stripes' own login check, still guarding the source viewer, with a query.
+  - Against `baseline/wave-0` (BHV-001 to 008, 015, 045 and DEV-001, 010, 021): 12 matches, 15 deviations
+    (DEV-001 five times, DEV-010 three, DEV-018, DEV-020, DEV-021 five), 1 known gap (RISK-005: the source
+    viewer on a missing file), nothing unexplained. 6 minutes 9 seconds.
+- **Docs site:** Plan: W3.S11 Done, Wave 3 at 11 / 14; the filters show Done 44, Planned 50, All 94. Bugs:
+  56 entries, BUG-047 and BUG-046 (Medium, Open) at the top, BUG-004 Fixed (W3.S11). Quality: 30 deviations,
+  DEV-001, DEV-010 and DEV-021 extended. No diagram errors. dist rebuilt.
+- **Gallery:** No new shot: the login and exit pages look as they did; what changed is who serves them, their
+  addresses' context path, and the 500s.
+- **Next:** W3.S12 — Retire the source viewer (`ViewResourceActionBean`, the `WEB-INF/src` copy, RISK-003,
+  DEV-003).
+
 ### 2026-12-11 — W3.S10: the people form on Spring; new people need a password, and the admin JSP is gone
 
 - **Wave / slice:** W3.S10 — administer people

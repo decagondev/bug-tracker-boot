@@ -21,7 +21,7 @@ class BehaviourInventoryTest {
         assertThat(inventory.deviations().get(0)).satisfies(d -> {
             assertThat(d.id()).isEqualTo("DEV-001");
             assertThat(d.behaviours()).containsExactly("BHV-003", "BHV-004", "BHV-005", "BHV-014");
-            assertThat(d.slice()).isEqualTo("W1.S14");
+            assertThat(d.slice()).isEqualTo("W1.S14, W3.S11");
             assertThat(d.status()).isEqualTo("Implemented");
         });
         assertThat(inventory.deviations()).extracting(BehaviourInventory.Deviation::status)
