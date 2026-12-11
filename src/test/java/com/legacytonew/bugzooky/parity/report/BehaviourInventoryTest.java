@@ -10,14 +10,14 @@ class BehaviourInventoryTest {
     void readsTheRealParityMatrix() {
         BehaviourInventory inventory = BehaviourInventory.load();
 
-        assertThat(inventory.behaviours()).hasSize(53);
+        assertThat(inventory.behaviours()).hasSize(54);
         assertThat(inventory.behaviours()).extracting(BehaviourInventory.Behaviour::id).doesNotHaveDuplicates()
-                .startsWith("BHV-001").contains("BHV-049", "BHV-050", "BHV-051", "BHV-052", "BHV-053");
+                .startsWith("BHV-001").contains("BHV-049", "BHV-050", "BHV-051", "BHV-052", "BHV-053", "BHV-054");
         assertThat(inventory.behaviour("BHV-001")).hasValueSatisfying(b -> {
             assertThat(b.area()).isEqualTo("Auth");
             assertThat(b.policy()).isEqualTo("Preserve");
         });
-        assertThat(inventory.deviations()).hasSize(22);
+        assertThat(inventory.deviations()).hasSize(23);
         assertThat(inventory.deviations().get(0)).satisfies(d -> {
             assertThat(d.id()).isEqualTo("DEV-001");
             assertThat(d.behaviours()).containsExactly("BHV-003", "BHV-004", "BHV-005", "BHV-014");

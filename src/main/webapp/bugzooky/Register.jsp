@@ -1,4 +1,3 @@
-<%@ page import="net.sourceforge.stripes.examples.bugzooky.biz.Status"%>
 <%@ page import="net.sourceforge.stripes.examples.bugzooky.RegisterActionBean" %>
 <%@ include file="/bugzooky/taglibs.jsp"%>
 

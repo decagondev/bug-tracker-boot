@@ -46,6 +46,94 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-11 — W3.S5: the bug form is a Spring page
+
+- **Wave / slice:** W3.S5 — the single bug view/add form on Spring MVC and Thymeleaf
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`SingleBugController`, `BugFormPage` and `bug-form.html`** replace `AddEditBug.jsp`, which is
+    deleted. Saving stays with Stripes until W3.S6: Spring answers GET at `SingleBug.action`, a POST from
+    the browser gets a 404 from Spring so Stripes' `DynamicMappingFilter` runs the Stripes save, and a
+    failed save comes back as a forwarded POST, shown with the values Stripes bound.
+  - **New is checked on the add form** (DEV-014, BUG-022 fixed), so a bug saved as offered has a status.
+  - **A bad id names the value typed** (DEV-016, BUG-027 fixed), on the form, after a failed save or Bulk
+    Edit, and on the download error page: "The number abc is not a valid Bug ID".
+  - **BUG-035, found here** (High): opening the form with field names in its address
+    (`?bug=3&bug.shortDescription=HACKED`) rewrote bug 3 in the store, with no save and no validation.
+    The Spring form reads only `bug` from its address (DEV-023).
+  - **BUG-036, found here** (High): an attachment's name and first 30 bytes were printed as markup, so an
+    uploaded HTML file ran in everyone's browser. Text now (DEV-019, extended).
+  - **BUG-037, my own from W3.S4:** errors forwarded from Stripes were listed in hash order, not by field
+    name as `<stripes:errors/>` sorts them.
+  - **DEV-015 moves to W3.S6.** The Stripes save turns an id it can't find into no component at all, so
+    keeping a deleted component selected on the form alone would clear it on save instead of moving it.
+    The form and the save change together there.
+  - The legacy `biz.Status` enum lost its last real user with the JSP (the two Register JSPs only
+    imported it), so it joins the other retired sources in `src/main/viewer-only`.
+- **Why this way:**
+  - Every detail of the form was read from the JSP output first (add, edit, unknown id, bad id, failed
+    save of a new and an existing bug, attachments, markup in values), and where the output couldn't
+    say why, from Stripes 1.6's bytecode: which value a field shows (`BeanFirstPopulationStrategy`: a
+    field in error shows what was typed, any other the bug's value, then the default, then what was
+    typed), which fields `__fp` names (selects and checkboxes), where the cursor starts (the first field
+    in error, else the short description; `select()` only for text inputs), how errors are ordered, and
+    how owners are sorted (a locale `Collator`, so `Yan` comes after `velma`).
+  - Stripes' error messages are HTML: it escapes the typed value it puts in them, and its own bundle has
+    markup. Escaping them again would show `&lt;`. So both Spring pages print them as they are, from one
+    fragment, and the Spring form escapes its own message.
+  - The converters use `{2}` (the value they were given, escaped by hand), not `{1}`: `{1}` is a value
+    Stripes picks for the field, and Bulk Edit's `bugs=1, <b>x, 3` named "3".
+  - Other request methods get 405 (DEV-021, as the list); a POST naming no event still shows the form,
+    as before, through the Stripes bean's default handler.
+- **Learned:**
+  - Thymeleaf writes `value=""` for a null `th:value`, while `th:attr` drops an empty one; Stripes drops
+    only a missing value. A small fragment writes text inputs both ways.
+  - `th:each` repeats the line break before the element, so the options came out spaced; wrapping the
+    loop in a `th:block` keeps them run together as Stripes wrote them (the goldens' page text showed it).
+  - A test runner that starts Maven from Python must use Git Bash's own `bash.exe`: plain `bash` on
+    Windows is WSL's. And `mvn -q` prints nothing when every test passes, so "no output" meant a
+    breakage survived, not that the tests didn't run.
+  - Stripes keeps its errors in a `HashMap`, whose order happened to match the page for every pair of
+    fields the page tests tried. Code that depends on it can only be pinned by a unit test that hands
+    the fields over in another order.
+  - Before commit, that unit test found a 500 in the new form: a field in error with nothing typed (a
+    save post that leaves a required field out) hit `requireNonNullElse(null, null)`. Fixed, with a page
+    test that failed with the 500 first; it never shipped, so it has no bug number.
+- **Bugs:** BUG-035, BUG-036 and BUG-037 found and fixed (and a 500 of this slice's own, caught before commit); BUG-022 and BUG-027 fixed; BUG-024 moved to
+  W3.S6.
+- **Verified by:**
+  - `BugFormRegressionTest` (8): the seven for BUG-022, BUG-027, BUG-035 and BUG-036 all failed on the JSP
+    form first, for the reason named; BUG-037's failed before the sort.
+  - `SingleBugPageTest` (25), each expectation from the JSP captures: hidden fields, add and edit forms,
+    options and their order, the cursor, dates and percent in the server's formats whatever the browser
+    asks, a leading line break kept, unknown and bad ids, failed saves (typed values, flags, labels,
+    order, converted values, escaping), a bad priority and a bad status, saves still through Stripes,
+    Save and Add Another, a POST naming no event, a deleted component (still the legacy way), the
+    footer, 405, the login, the cursor with several fields in error, a required field left out.
+  - `StripesLegacyFormsTest`: the error order and the bridge's empty cases. `BugFormPageTest`: the
+    cursor when the fields in error come in reverse order.
+  - Goldens re-recorded from `baseline/wave-0` (2 minutes 24 seconds): only DEV-021 changes; seven
+    re-recorded from HEAD as DEV-014 or DEV-016. HEAD matches all 55.
+  - Twelve deliberate breakages: ten caught at once (typed values ignored, `select()` on every field, no
+    404 for the browser's POST, no New default, plain string sort of owners, the unknown id echoed, no
+    leading line break, errors escaped twice, Stripes' order without duplicates kept, `__fp` without
+    priority). Two survived and got tests: the component converter unescaped (no test typed markup
+    there; now one does) and the cursor on the first error in Stripes' order instead of the page's
+    (the unit test above).
+  - `./mvnw clean verify -Pmutation`: 565 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 98.51 % (floor raised to 98.50 %); GR-03 html 50 (raised); PIT 106 of 106. 3 minutes 53 seconds.
+  - Against `baseline/wave-0` (BHV-017, 020–029, 040, 045, 051, 054): 31 matches, 8 deviations (DEV-014
+    twice, DEV-016, DEV-019 twice, DEV-021 twice, DEV-023), the 2 known gaps (BUG-021, RISK-005), nothing
+    unexplained. 8 minutes 10 seconds.
+- **Docs site:** Home: 38/94 slices, 13 unresolved, this entry on top. Plan: W3.S5 Done, Wave 3 at 5 / 14;
+  the filters show Done 38, Planned 56, All 94. Bugs: BUG-022, BUG-027, BUG-035, BUG-036 and BUG-037
+  Fixed. Deviation ledger: DEV-014 (four behaviours), DEV-016 Implemented, DEV-015 at W3.S6. Gallery:
+  the new shot first, served and decoding (800 px). No console errors. dist rebuilt.
+- **Gallery:** `w3-bug-form-spring.jpg`, the Spring add form with New checked, next to `w2-add-bug.jpg`.
+- **Next:** W3.S6 — the single bug save on Spring MVC: a rejected save changes nothing (DEV-013), and a
+  deleted component or owner stays selected and saved (DEV-015).
+
 ### 2026-12-10 — W3.S4: the bug list is a Spring page
 
 - **Wave / slice:** W3.S4 — the bug list on Spring MVC and Thymeleaf

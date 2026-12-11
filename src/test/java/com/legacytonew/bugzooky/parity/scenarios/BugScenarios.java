@@ -81,19 +81,21 @@ public final class BugScenarios implements ScenarioCatalog {
                                         Field.PRIORITY, List.of("Blocker", "Critical", "High", "Medium", "Low", "Trivial"),
                                         Field.STATUS, List.of("New", "Assigned", "Resolved", "Closed"))))),
 
-                scenario("BHV-020", "The add form defaults priority to Medium and selects no status")
-                        .knownLegacyDefect("BUG-022")
+                // DEV-014 (W3.S5): the original selected no status, though its JSP asked for New (BUG-022).
+                scenario("BHV-020", "The add form defaults priority to Medium and status to New")
+                        .implementsDeviation("DEV-014")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.bugs().openNew())
                         .then(formShows(Map.of(Field.SHORT_DESCRIPTION, "", Field.LONG_DESCRIPTION, "",
-                                Field.PRIORITY, "Medium", Field.STATUS, "", Field.DUE_DATE, "", Field.PERCENT_COMPLETE, ""))),
+                                Field.PRIORITY, "Medium", Field.STATUS, "New", Field.DUE_DATE, "", Field.PERCENT_COMPLETE, ""))),
 
-                scenario("BHV-020", "A bug saved from the add form as it comes has no status")
-                        .knownLegacyDefect("BUG-022")
+                // DEV-014 (W3.S5): the original saved it with no status (BUG-022).
+                scenario("BHV-020", "A bug saved from the add form as it comes is New")
+                        .implementsDeviation("DEV-014")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.bugs().save(BugForm.create().shortDescription("Status check").longDescription("Left as offered")))
                         .then(landedOn(Screen.BUG_LIST))
-                        .and(listRow(5, "has no status", row -> assertThat(row.status()).isEmpty())),
+                        .and(listRow(5, "is New", row -> assertThat(row.status()).isEqualTo("New"))),
 
                 scenario("BHV-021", "The edit form shows every field of the bug")
                         .given(goldenSeed(), loggedInAs("scooby"))
@@ -119,15 +121,26 @@ public final class BugScenarios implements ScenarioCatalog {
                         .and(noFieldErrors())
                         .and(that("shows no bug", (Outcome o) -> o.bugId().isEmpty())),
 
-                scenario("BHV-051", "A typed bug id that isn't a number is an error naming the field, not the value")
-                        .knownLegacyDefect("BUG-027")
+                // DEV-016 (W3.S5): the original said "The number Bug is not a valid Bug ID" (BUG-027).
+                scenario("BHV-051", "A typed bug id that isn't a number is an error naming the value")
+                        .implementsDeviation("DEV-016")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.bugs().visit("abc"))
                         .then(landedOn(Screen.BUG_FORM))
                         .and(that("shows no bug", (Outcome o) -> o.bugId().isEmpty()))
-                        .and(that("says \"The number Bug is not a valid Bug ID\"", (Outcome o) ->
-                                o.messages().contains("The number Bug is not a valid Bug ID")
-                                        || o.fieldErrors().stream().anyMatch(e -> e.message().equals("The number Bug is not a valid Bug ID")))),
+                        .and(that("says \"The number abc is not a valid Bug ID\"", (Outcome o) ->
+                                o.messages().contains("The number abc is not a valid Bug ID")
+                                        || o.fieldErrors().stream().anyMatch(e -> e.message().equals("The number abc is not a valid Bug ID")))),
+
+                // DEV-023 (W3.S5): the original bound every field the address named to the stored bug (BUG-035).
+                scenario("BHV-054", "Fields in the form's address don't change the bug")
+                        .implementsDeviation("DEV-023")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.html().openAddress("/bugzooky/SingleBug.action?bug=3&bug.shortDescription=Changed%20by%20a%20link");
+                            return c.bugs().list();
+                        })
+                        .then(listRow(3, "keeps its description", r -> assertThat(r.shortDescription()).isNotEqualTo("Changed by a link"))),
 
                 scenario("BHV-023", "Short and long description are required")
                         .alsoCovers("BHV-043")

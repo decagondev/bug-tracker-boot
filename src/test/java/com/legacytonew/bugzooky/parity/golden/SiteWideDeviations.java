@@ -28,7 +28,7 @@ public final class SiteWideDeviations {
     static final String DEAD_EXAMPLES_LINK = "<< Back To Examples Index -> ../index.html";
 
     /** DEV-021: JSPs replaced by Spring pages, gone from the source viewer's list and "View this JSP". */
-    static final List<String> MOVED_JSPS = List.of("/bugzooky/BugList.jsp");
+    static final List<String> MOVED_JSPS = List.of("/bugzooky/BugList.jsp", "/bugzooky/AddEditBug.jsp");
     private static final String OPTIONS = "options: ";
 
     public static final List<Change> ALL = List.of(

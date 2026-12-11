@@ -160,6 +160,14 @@ Stripes). When you move a page: delete its JSP and action bean, add the JSP to
 `SiteWideDeviations.MOVED_JSPS` (DEV-021), and leave the action bean's source in `src/main/viewer-only`
 for the source viewer until W3.S12. JSPs are never served directly (`JspViewsOnlyFilter`, DEV-022).
 
+The bug form (W3.S5, `SingleBugController`, `templates/bugzooky/bug-form.html`) shows the other half:
+a page whose own address still saves through Stripes. Spring answers GET; a POST from the browser gets
+a 404 from Spring, which tells Stripes' `DynamicMappingFilter` to run the Stripes save; a failed save
+comes back as a POST forwarded from Stripes, which the page shows with the values Stripes bound
+(`LegacyForms.boundValue`). `BugFormPage` picks each field's value as Stripes' tags did; read
+`SingleBugPageTest` before changing it. Stripes' error messages are HTML (it escapes the typed value
+inside them), so pages print them with `layout/errors.html`, unescaped.
+
 ## Running the tests
 
 ```powershell

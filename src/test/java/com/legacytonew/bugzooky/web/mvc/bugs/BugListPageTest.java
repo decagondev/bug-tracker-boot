@@ -61,7 +61,9 @@ class BugListPageTest extends BugzookyWebTest {
     void aBadIdComesBackWithBothErrorsTheGoodBoxesTickedAndEveryBoxFlagged() {
         Page back = list().formFor("MultiBug.action").add("bugs", "1").add("bugs", "<b>x").add("bugs", "3").submit("view");
 
-        assertThat(errors(back)).isEqualTo("You must select at least one bug to edit. / The number Bugs is not a valid Bug ID");
+        // DEV-016 (W3.S5): the original named the field ("The number Bugs is not a valid Bug ID").
+        assertThat(errors(back)).isEqualTo("You must select at least one bug to edit. / The number <b>x is not a valid Bug ID");
+        assertThat(back.doc().select("form > ol b")).as("the typed value is text").isEmpty();
         assertThat(boxes(back)).isEqualTo("0! 1x! 2! 3x! 4!");
     }
 
@@ -96,7 +98,7 @@ class BugListPageTest extends BugzookyWebTest {
 
         assertThat(doc.select("#footer a").eachText()).doesNotContain("View this JSP");
         assertThat(doc.select("#footer option").eachText()).doesNotContain("/bugzooky/BugList.jsp")
-                .contains("/bugzooky/AddEditBug.jsp");
+                .contains("/bugzooky/BulkAddEditBugs.jsp");
     }
 
     @Test

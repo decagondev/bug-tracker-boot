@@ -1,6 +1,6 @@
 {
   "id" : "BHV-045-source-viewer-jsp",
-  "title" : "The source viewer showing AddEditBug.jsp",
+  "title" : "The source viewer showing BulkAddEditBugs.jsp",
   "behaviours" : [
     "BHV-045"
   ],
@@ -8,7 +8,7 @@
   "request" : {
     "as" : "scooby",
     "method" : "GET",
-    "path" : "/examples/bugzooky/view/bugzooky/AddEditBug.jsp"
+    "path" : "/examples/bugzooky/view/bugzooky/BulkAddEditBugs.jsp"
   },
   "response" : {
     "status" : 200,
@@ -17,8 +17,8 @@
       "content-language" : "en-GB"
     },
     "body" : {
-      "length" : 5129,
-      "sha256" : "508d9c2b66464f09970e75097992c5061433d3ac3cea3e8de7b0d77cc1bfa3be"
+      "length" : 3438,
+      "sha256" : "084077096df21d6627a84d534463afd659a95c000a2e5e083021c6371c561c17"
     }
   }
 }

@@ -1,6 +1,8 @@
 package com.legacytonew.bugzooky.web.mvc;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import javax.servlet.http.HttpServletRequest;
 
@@ -26,11 +28,22 @@ public interface LegacyForms {
 
     /**
      * The validation errors of the Stripes form that forwarded here, in the order {@code <stripes:errors/>}
-     * lists them. Plain text: print them escaped. (The bug list's two errors hold no typed value; a page
-     * whose errors do must check whether Stripes has already escaped it.)
+     * lists them. HTML, as {@code <stripes:errors/>} wrote it: Stripes escapes the typed value it puts in
+     * a message ("The value (&amp;lt;i&amp;gt;) entered…"), and a message may hold markup of its own, so
+     * print them as they are.
      */
     List<String> errors(HttpServletRequest request);
 
     /** Whether that form's field has an error, so its inputs carry {@code class="error"}. */
     boolean hasErrors(HttpServletRequest request, String fieldName);
+
+    /** The fields of that form with errors; not its form-wide (global) errors. */
+    Set<String> fieldsInError(HttpServletRequest request);
+
+    /**
+     * A property of the Stripes ActionBean that forwarded here, after Stripes bound the request to it:
+     * the bug a failed save was editing, say. Empty when nothing forwarded, or the value isn't a
+     * {@code type}.
+     */
+    <T> Optional<T> boundValue(HttpServletRequest request, String property, Class<T> type);
 }

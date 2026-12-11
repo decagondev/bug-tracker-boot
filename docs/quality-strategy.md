@@ -276,7 +276,13 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
   Files recorded that way say `baseline/wave-0 (with DEV-017, DEV-021 applied)`. Each change must
   name an *Implemented* deviation (`GoldenMasterTest`). DEV-021 (W3.S4) takes each JSP that a Spring
   page replaced out of the footer's source list and drops that page's "View this JSP" link; each
-  moved page adds its JSP to `SiteWideDeviations.MOVED_JSPS`.
+  moved page adds its JSP to `SiteWideDeviations.MOVED_JSPS` (`BugList.jsp` in W3.S4, `AddEditBug.jsp`
+  in W3.S5).
+- When a moved page needs Stripes' behaviour that no output shows directly (which value a field shows,
+  the order of errors, which fields `__fp` names, where the cursor starts), read it from the Stripes 1.6
+  bytecode (`javap -c`) and pin it in the page test, as W3.S5 did for `BeanFirstPopulationStrategy`,
+  `ErrorsTag.ErrorComparator` and `FormTag.getFieldsPresentValue`. A wrong guess here (BUG-037) only
+  shows up with two fields in error.
 - `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, if two
   scenarios share a name, if a scenario implements a deviation that isn't *Implemented* in the
   ledger or doesn't list its behaviour, or if an *Implemented* deviation has no scenario.

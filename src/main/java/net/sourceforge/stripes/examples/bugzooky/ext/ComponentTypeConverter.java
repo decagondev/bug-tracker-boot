@@ -20,6 +20,7 @@ import java.util.Locale;
 import com.legacytonew.bugzooky.components.domain.Component;
 import com.legacytonew.bugzooky.components.application.ComponentService;
 import net.sourceforge.stripes.integration.spring.SpringBean;
+import net.sourceforge.stripes.util.HtmlUtil;
 import net.sourceforge.stripes.validation.SimpleError;
 import net.sourceforge.stripes.validation.TypeConverter;
 import net.sourceforge.stripes.validation.ValidationError;
@@ -56,7 +57,10 @@ public class ComponentTypeConverter implements TypeConverter<Component> {
             component = componentService.find(id).orElse(null);
         }
         catch (NumberFormatException e) {
-            errors.add(new SimpleError("The number {0} is not a valid Component ID", input));
+            // DEV-016 (W3.S5): name the value typed. {0} is the field's name, {1} the value Stripes picks
+            // for the field (the wrong one when a field has several), {2} the first parameter here.
+            // Stripes escapes {1}, not {2}, so the value is escaped here.
+            errors.add(new SimpleError("The number {2} is not a valid Component ID", HtmlUtil.encode(input)));
         }
 
         return component;

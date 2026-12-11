@@ -132,6 +132,12 @@ public final class StripesForm {
         return multipart ? postMultipart(all) : postUrlEncoded(all);
     }
 
+    /** Submits without naming any button, so Stripes runs the bean's default handler. */
+    public Page submitWithoutButton() {
+        List<Map.Entry<String, String>> all = new ArrayList<>(fields);
+        return multipart ? postMultipart(all) : postUrlEncoded(all);
+    }
+
     /**
      * Submits URL-encoded with one field's value sent exactly as given, not encoded: what a broken or
      * hand-made client sends (a raw {@code %}, for instance). Browsers never do this.

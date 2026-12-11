@@ -51,6 +51,63 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-037 — Errors Stripes sent back to a Spring page were listed in the wrong order
+
+- **Status:** Fixed
+- **Severity:** Low (every error was shown, in a different order from the original)
+- **Found:** 2026-12-11 in W3.S5, when a test for a save with two bad ids got them owner-first
+- **Symptom:** A failed save with errors on several fields listed them in the order of a hash map. The
+  original lists them by field name: `<stripes:errors/>` sorts them (form-wide errors first).
+- **Root cause:** Introduced in W3.S4: `StripesLegacyForms.errors` put the form-wide errors first and
+  then walked Stripes' `ValidationErrors`, a `HashMap`, assuming that was the tag's order. The bug list
+  only ever has one field with errors, so its tests couldn't see it.
+- **Mitigation:** Real fix: `errors` sorts as Stripes 1.6's `ErrorsTag.ErrorComparator` does (read from
+  its bytecode): form-wide first, then by field name, a field's own in the order added, duplicates dropped.
+- **Verified by:** The regression test, and the bad-ids test, failed before the sort and pass after it.
+- **Regression test:** `BugFormRegressionTest.BUG037_errorsForwardedFromStripesAreListedByFieldNameAsStripesDid`
+- **Parity:** BHV-029, BHV-051 (golden `BHV-051-save-bug-bad-ids` keeps the original's order)
+- **Follow-up:** none.
+
+### BUG-036 — An attachment's name and first bytes were printed into the bug form as HTML
+
+- **Status:** Fixed
+- **Severity:** High (stored script injection: an uploaded text file ran in everyone's browser)
+- **Found:** 2026-12-11 in W3.S5, capturing the JSP form with an attachment before replacing it
+- **Symptom:** The edit form lists each attachment as "name (size bytes) - preview...", the preview being
+  the file's first 30 bytes. Uploading a `text/html` file starting `<b>bold</b>` showed "bold" in bold
+  on the form; a `<script>` in those 30 bytes, or in the file name, would run for anyone who opened the
+  bug.
+- **Root cause:** `AddEditBug.jsp` writes `${attachment.name}` and `${attachment.preview}` as plain EL
+  in the page, which JSP doesn't escape. The original app has the same JSP: a **legacy defect**, of the
+  same kind as BUG-031.
+- **Mitigation:** Real fix (DEV-019, extended): the Spring form prints both as text.
+- **Verified by:** The regression test failed on the JSP form (the `<i>` in the name became an element)
+  and passes on the Spring form. Seen on the 8080 app with `curl` first.
+- **Regression test:** `BugFormRegressionTest.BUG036_anAttachmentsNameAndPreviewAreShownAsText`
+- **Parity:** BHV-028 (DEV-019, scenario "A file's name and preview are listed as typed")
+- **Follow-up:** Upstream candidate for the stretch list.
+
+### BUG-035 — A link could change a bug, with no save and no validation
+
+- **Status:** Fixed
+- **Severity:** High (any link, in an email or another page, rewrote a bug for whoever was logged in
+  and followed it)
+- **Found:** 2026-12-11 in W3.S5, checking which request values the JSP form showed
+- **Symptom:** `GET /examples/bugzooky/SingleBug.action?bug=3&bug.shortDescription=HACKED` showed the form
+  with "HACKED" in it, and the bug list then showed bug 3 as "HACKED": the stored bug had changed. Any
+  field could be set this way (due date, priority, owner...), skipping the required-field checks.
+- **Root cause:** Stripes binds every request parameter to the action bean before calling the handler,
+  and `@DontValidate` on `view()` only turns validation off. The `bug` converter returns the stored
+  instance (as in BUG-023), so binding `bug.shortDescription` writes straight into the store. The
+  original app has the same code: a **legacy defect**.
+- **Mitigation:** Real fix (DEV-023): the Spring form reads only `bug` from its address and binds nothing.
+- **Verified by:** The regression test failed on the JSP form (the description came back "HACKED") and
+  passes on the Spring form; the scenario passes on HEAD and fails on the baseline, as a deviation should.
+- **Regression test:** `BugFormRegressionTest.BUG035_fieldsInTheAddressDoNotChangeTheBug`
+- **Parity:** BHV-054 (DEV-023, scenario "Fields in the form's address don't change the bug")
+- **Follow-up:** A failed save still changes the bug the same way (BUG-023, W3.S6). Upstream candidate
+  for the stretch list.
+
 ### BUG-034 — The golden normalizer erased everything after a session id in a URL
 
 - **Status:** Fixed
@@ -207,7 +264,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-027 — A bad id in a form says "The number Bug is not a valid Bug ID"
 
-- **Status:** Open
+- **Status:** Fixed
 - **Severity:** Low (the user still learns which field is wrong, but not what was wrong with it)
 - **Found:** 2026-12-10 in W2.S5, characterising the type converters before moving them onto the services
 - **Symptom:** `SingleBug.action?bug=abc` shows "The number Bug is not a valid Bug ID"; a save with
@@ -216,13 +273,16 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Root cause:** The three type converters build `new SimpleError("The number {0} is not a valid … ID",
   input)`, expecting `{0}` to be the input. Stripes reserves `{0}` for the field's label and `{1}` for
   the value, so the label is printed. The original app has the same code: a **legacy defect**.
-- **Mitigation:** None yet; kept as-is (Wave 2 changes no behaviour). Pinned by the BHV-051 golden
-  exchanges recorded from `baseline/wave-0`.
+- **Mitigation:** Real fix (DEV-016, W3.S5). The Spring form names the value itself; the three Stripes
+  converters now use `{2}`, the value they were given, escaped with `HtmlUtil.encode`. Not `{1}`: that is
+  a value Stripes picks for the field, the wrong one when a field has several (Bulk Edit's `bugs` named
+  "3" for a bad "<b>x"), and Stripes escapes `{1}` but not `{2}`.
 - **Verified by:** Probes on HEAD at W2.S4 (2026-12-10), then the golden exchanges recorded from the
   baseline and passing on HEAD.
-- **Regression test:** due with DEV-016 (`BUG027_…`, written first in W3.S5).
-- **Parity:** BHV-051; DEV-016 (proposed)
-- **Follow-up:** W3.S5 (the Spring MVC bug form reports conversion errors itself).
+- **Regression test:** `BugFormRegressionTest` (`BUG027_…`, three tests; all failed first), and
+  `BugListPageTest.aBadIdComesBackWithBothErrors…` for Bulk Edit
+- **Parity:** BHV-051; DEV-016 (Implemented; the three BHV-051 goldens re-recorded from HEAD)
+- **Follow-up:** Upstream candidate for the stretch list.
 
 ### BUG-026 — The deploy check's retry test failed now and then
 
@@ -282,10 +342,12 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Mitigation:** None yet. Asserted as-is: `BHV-040 Saving a bug whose component was deleted moves it
   to the first component` (`@KnownLegacyDefect("BUG-024")`).
 - **Verified by:** Probes on `baseline/wave-0` and HEAD, then the scenario.
-- **Regression test:** due with DEV-015 (`BUG024_…`, written first in W3.S5).
+- **Regression test:** due with DEV-015 (`BUG024_…`, written first in W3.S6).
 - **Parity:** BHV-040; DEV-015 (proposed). Whether deleting an in-use component should be allowed at
   all is decided in W5.S2.
-- **Follow-up:** W3.S5.
+- **Follow-up:** W3.S6. Moved from W3.S5: the save is still Stripes until then, and it turns an id
+  it can't find into no component at all, so keeping the deleted component selected on the form alone
+  would clear it on save instead of moving it. The form and the save change together.
 
 ### BUG-023 — A save that fails validation still changes the bug
 
@@ -307,11 +369,12 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   session too), then the scenario on both.
 - **Regression test:** due with DEV-013 (`BUG023_…`, written first in W3.S6).
 - **Parity:** BHV-029; DEV-013 (proposed)
-- **Follow-up:** W3.S6 (Spring MVC save binds to a form object, not the stored bug).
+- **Follow-up:** W3.S6 (Spring MVC save binds to a form object, not the stored bug). Opening the form
+  did the same until W3.S5 (BUG-035).
 
 ### BUG-022 — The add form selects no status, so new bugs are saved without one
 
-- **Status:** Open
+- **Status:** Fixed
 - **Severity:** Medium
 - **Found:** 2026-12-10 in W1.S9, probing BHV-020
 - **Symptom:** The add form shows priority Medium selected but none of the four status radio buttons
@@ -322,13 +385,15 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   value. The priority `<stripes:select value="Medium">` default does work. The JSP and Stripes 1.6.0
   are the originals, so this is treated as a **legacy defect** until traced; the radio tag's body
   handling under Tomcat 9's Jasper is the first suspect.
-- **Mitigation:** None yet. Asserted as-is by two `BHV-020` scenarios
-  (`@KnownLegacyDefect("BUG-022")`).
+- **Mitigation:** Real fix (DEV-014, W3.S5): the Spring form checks New when the bug has no status.
+  The JSP and its two `@KnownLegacyDefect("BUG-022")` scenarios are gone; the scenarios now implement
+  DEV-014.
 - **Verified by:** The rendered HTML on `baseline/wave-0` and HEAD (no `checked` on any status radio),
   and the saved bug's empty status.
-- **Regression test:** due with DEV-014 (`BUG022_…`, written first in W3.S5).
-- **Parity:** BHV-020; DEV-014 (proposed)
-- **Follow-up:** W3.S5 (the Thymeleaf form selects New).
+- **Regression test:** `BugFormRegressionTest` (`BUG022_…`; both failed on the JSP form first)
+- **Parity:** BHV-020; DEV-014 (Implemented)
+- **Follow-up:** none. The root cause in Stripes' radio tag was never traced; with the JSP gone it no
+  longer matters here, but it is worth a look before proposing it upstream.
 
 ### BUG-021 — Saving the admin people form always failed with HTTP 500
 

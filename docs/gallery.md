@@ -26,6 +26,14 @@ hand in a browser at about 1280×800.
 
 ## Shots
 
+### Add bug form on Spring MVC
+
+- **Slice:** W3.S5
+- **Date:** 2026-12-11
+- **Image:** gallery/w3-bug-form-spring.jpg
+- **App version:** HEAD (W3.S5), freshly seeded
+- **Shows:** The add form served by Spring MVC and Thymeleaf. Compare it with `w2-add-bug.jpg`: status New is now checked (DEV-014, BUG-022), and the footer has no "View this JSP" link (DEV-021). Saving still goes to Stripes until W3.S6.
+
 ### Bug list on Spring MVC
 
 - **Slice:** W3.S4

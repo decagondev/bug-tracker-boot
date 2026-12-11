@@ -32,9 +32,9 @@ class LayoutTest extends BugzookyWebTest {
     @Test
     void aLoggedInPageMatchesTheLegacyLayout() {
         loginAsScooby();
-        // The bug list until W3.S4 moved it to Spring; a page still on a JSP since.
-        Page legacy = web.get("/bugzooky/SingleBug.action");
-        Page preview = web.get(LayoutPreviewConfig.PATH + "?sourcePage=/bugzooky/AddEditBug.jsp&title="
+        // The bug list until W3.S4, the bug form until W3.S5; a page still on a JSP since.
+        Page legacy = web.get("/bugzooky/MultiBug.action");
+        Page preview = web.get(LayoutPreviewConfig.PATH + "?sourcePage=/bugzooky/BulkAddEditBugs.jsp&title="
                 + legacy.doc().selectFirst(".sectionTitle").text().replace(" ", "%20"));
 
         assertThat(preview.status()).as(preview.toString()).isEqualTo(200);

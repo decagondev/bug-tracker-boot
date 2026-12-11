@@ -43,6 +43,16 @@ public final class AttachmentScenarios implements ScenarioCatalog {
         for (AttachmentFixture f : ROUND_TRIP) {
             scenarios.add(roundTrip(f));
         }
+        // DEV-019 (W3.S5): the original printed the name and the file's first 30 bytes as markup (BUG-036).
+        scenarios.add(scenario("BHV-028", "A file's name and preview are listed as typed")
+                .implementsDeviation("DEV-019")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> {
+                    c.attachments().attach(1, "<b>notes.html", "text/html", "<b>bold</b> text".getBytes(StandardCharsets.UTF_8));
+                    return c.attachments().attachments(1);
+                })
+                .then(new Expectation<List<AttachmentInfo>>("the tags as text", (list, c) ->
+                        assertThat(list).containsExactly(new AttachmentInfo("<b>notes.html", 16, "<b>bold</b> text")))));
         scenarios.add(scenario("BHV-030", "A second file is added after the first, not instead of it")
                 .alsoCovers("BHV-028")
                 .given(goldenSeed(), loggedInAs("scooby"))

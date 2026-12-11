@@ -8,7 +8,7 @@
       th:replace="~{layout/standard :: page(title='Bug List', contents=~{::contents}, sourcePage=null)}">
 <body>
 <form th:fragment="contents" method="post" th:action="@{/bugzooky/MultiBug.action}">
-    <th:block th:unless="${errors.isEmpty()}"><div style="color:#b72222; font-weight: bold">Please fix the following errors:</div><ol><li style="color: #b72222;" th:each="error : ${errors}" th:text="${error}">Error</li></ol></th:block>
+    <th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>
 
     <table class="display">
         <tr>

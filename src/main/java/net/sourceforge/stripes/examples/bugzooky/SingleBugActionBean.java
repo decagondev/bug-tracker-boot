@@ -46,11 +46,14 @@ public class SingleBugActionBean extends BugzookyActionBean {
     public FileBean getNewAttachment() { return newAttachment; }
     public void setNewAttachment(FileBean newAttachment) { this.newAttachment = newAttachment; }
 
-    /** Loads a bug on to the form ready for editing. */
+    /**
+     * Loads a bug on to the form ready for editing. W3.S5: the form is a Spring MVC page at this same
+     * address, so only a POST naming no event gets here; it is shown that page, as before.
+     */
     @DefaultHandler
     @DontValidate
     public Resolution view() {
-        return new ForwardResolution("/bugzooky/AddEditBug.jsp");
+        return new ForwardResolution("/bugzooky/SingleBug.action");
     }
 
     /** Saves (or updates) a bug, and then returns the user to the bug list. */

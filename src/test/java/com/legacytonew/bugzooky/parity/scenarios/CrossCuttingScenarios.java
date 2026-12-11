@@ -63,12 +63,12 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .then(new Expectation<Map<Screen, List<String>>>("navigation " + NAVIGATION + " on each", (nav, c) ->
                                 nav.forEach((screen, links) -> assertThat(links).as(screen.name()).isEqualTo(NAVIGATION)))),
 
-                // The bug list until W3.S4; a page still on a JSP since.
+                // The bug list until W3.S4, the bug form until W3.S5; a page still on a JSP since.
                 scenario("BHV-045", "The footer offers the page's own JSP and every source file")
                         .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.html().footer(Screen.BUG_FORM))
-                        .then(new Expectation<HtmlDetailsDriver.Footer>("AddEditBug.jsp, plus the golden class list", (f, c) -> {
-                            assertThat(f.viewThisPage()).hasValue("/bugzooky/AddEditBug.jsp");
+                        .when(c -> c.html().footer(Screen.BULK_FORM))
+                        .then(new Expectation<HtmlDetailsDriver.Footer>("BulkAddEditBugs.jsp, plus the golden class list", (f, c) -> {
+                            assertThat(f.viewThisPage()).hasValue("/bugzooky/BulkAddEditBugs.jsp");
                             assertThat(f.sourceFiles().stream().filter(s -> s.startsWith("/WEB-INF/src/"))
                                     .map(s -> s.substring("/WEB-INF/src/".length())).collect(Collectors.toList()))
                                     .containsExactlyElementsOf(goldenSourceFiles());
@@ -81,7 +81,17 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .when(c -> c.html().footer(Screen.BUG_LIST))
                         .then(new Expectation<HtmlDetailsDriver.Footer>("no \"View this JSP\"; BugList.jsp not listed", (f, c) -> {
                             assertThat(f.viewThisPage()).isEmpty();
-                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/BugList.jsp").contains("/bugzooky/AddEditBug.jsp");
+                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/BugList.jsp").contains("/bugzooky/BulkAddEditBugs.jsp");
+                        })),
+
+                // DEV-021 (W3.S5): the original linked the bug form to AddEditBug.jsp.
+                scenario("BHV-045", "The bug form, moved to Spring, has no JSP to show")
+                        .implementsDeviation("DEV-021")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().footer(Screen.BUG_FORM))
+                        .then(new Expectation<HtmlDetailsDriver.Footer>("no \"View this JSP\"; AddEditBug.jsp not listed", (f, c) -> {
+                            assertThat(f.viewThisPage()).isEmpty();
+                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/AddEditBug.jsp", "/bugzooky/BugList.jsp");
                         })),
 
                 scenario("BHV-045", "The source viewer shows a class's source")
@@ -107,7 +117,7 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                 scenario("BHV-045", "The source viewer needs a login")
                         .alsoCovers("BHV-001")
                         .given(goldenSeed())
-                        .when(c -> c.html().openSource("/bugzooky/AddEditBug.jsp"))
+                        .when(c -> c.html().openSource("/bugzooky/BulkAddEditBugs.jsp"))
                         .then(landedOn(Screen.LOGIN)),
 
                 // DEV-022 (W3.S4): the original showed every user's email address here, with no login (BUG-033).

@@ -91,19 +91,27 @@ public final class GoldenExchanges {
                         .does(web -> web.get(BUG_LIST).formFor("MultiBug.action").submit("view")),
                 exchange("BHV-020", "add-bug-form", "The add bug form")
                         .as("scooby")
+                        // W3.S5: status New is checked (BUG-022).
+                        .deviation("DEV-014")
                         .does(web -> web.get(BUG_FORM)),
                 exchange("BHV-021", "edit-bug-form", "The edit form for bug 1")
                         .as("scooby")
                         .does(web -> web.get(BUG_FORM + "?bug=1")),
                 exchange("BHV-022", "unknown-bug", "The form for a bug that doesn't exist")
                         .as("scooby")
+                        // W3.S5: the add form it shows checks status New (BUG-022).
+                        .deviation("DEV-014")
                         .does(web -> web.get(BUG_FORM + "?bug=99")),
                 exchange("BHV-023", "save-bug-required", "Saving a new bug with no descriptions")
                         .as("scooby")
+                        // W3.S5: the add form offers status New, so it is posted and shown back checked (BUG-022).
+                        .deviation("DEV-014")
                         .alsoCovers("BHV-029", "BHV-043")
                         .does(web -> bugForm(web, null).set("bug.dueDate", "2031-01-15").submit("save")),
                 exchange("BHV-025", "save-bug-bad-number-and-date", "Saving a bug with a bad percentage and due date")
                         .as("scooby")
+                        // W3.S5: the add form offers status New, so it is posted and shown back checked (BUG-022).
+                        .deviation("DEV-014")
                         .alsoCovers("BHV-024")
                         .does(web -> bugForm(web, null).set("bug.shortDescription", "Bad input")
                                 .set("bug.longDescription", "Long enough").set("bug.percentComplete", "garbage")
@@ -158,13 +166,19 @@ public final class GoldenExchanges {
                 // Type converters (W2.S5 characterises them before moving them onto the services)
                 exchange("BHV-051", "bad-bug-id", "The bug form for a bug id that isn't a number")
                         .as("scooby")
+                        // W3.S5: the error names "abc", not the field (BUG-027); the add form also checks New (DEV-014).
+                        .deviation("DEV-016")
                         .does(web -> web.get(BUG_FORM + "?bug=abc")),
                 exchange("BHV-051", "save-bug-bad-ids", "Saving a bug with a component and owner that aren't numbers")
                         .as("scooby")
+                        // W3.S5: the errors name "abc", not the fields (BUG-027).
+                        .deviation("DEV-016")
                         .mutates()
                         .does(web -> bugForm(web, 2).set("bug.component", "abc").set("bug.owner", "abc").submit("save")),
                 exchange("BHV-051", "download-bad-bug-id", "Downloading from a bug id that isn't a number")
                         .as("scooby")
+                        // W3.S5: the error report names "abc", not the field (BUG-027).
+                        .deviation("DEV-016")
                         .does(web -> web.get("/attachment/abc/0")),
                 exchange("BHV-052", "save-bug-unknown-owner", "Saving a bug with an owner id nobody has, then reopening it")
                         .as("scooby")
@@ -225,10 +239,10 @@ public final class GoldenExchanges {
                         }),
 
                 // Cross-cutting
-                // BugList.jsp until W3.S4, which replaced it with a Spring page (DEV-021).
-                exchange("BHV-045", "source-viewer-jsp", "The source viewer showing AddEditBug.jsp")
+                // BugList.jsp until W3.S4 and AddEditBug.jsp until W3.S5, each replaced by a Spring page (DEV-021).
+                exchange("BHV-045", "source-viewer-jsp", "The source viewer showing BulkAddEditBugs.jsp")
                         .as("scooby")
-                        .does(web -> web.get("/bugzooky/view/bugzooky/AddEditBug.jsp")),
+                        .does(web -> web.get("/bugzooky/view/bugzooky/BulkAddEditBugs.jsp")),
                 exchange("BHV-045", "source-viewer-refuses-web-inf", "The source viewer refusing WEB-INF/web.xml")
                         .as("scooby")
                         .does(web -> web.get("/bugzooky/view/WEB-INF/web.xml")),
