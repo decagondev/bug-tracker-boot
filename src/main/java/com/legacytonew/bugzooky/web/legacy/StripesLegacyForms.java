@@ -1,11 +1,10 @@
 package com.legacytonew.bugzooky.web.legacy;
 
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -14,11 +13,12 @@ import javax.servlet.http.HttpServletRequest;
 
 import com.legacytonew.bugzooky.web.mvc.LegacyForms;
 import net.sourceforge.stripes.action.ActionBean;
+import net.sourceforge.stripes.action.FileBean;
 import net.sourceforge.stripes.action.Message;
 import net.sourceforge.stripes.controller.StripesConstants;
+import net.sourceforge.stripes.controller.StripesRequestWrapper;
 import net.sourceforge.stripes.util.CryptoUtil;
 import net.sourceforge.stripes.util.HtmlUtil;
-import net.sourceforge.stripes.util.bean.BeanUtil;
 import net.sourceforge.stripes.validation.ValidationError;
 import net.sourceforge.stripes.validation.ValidationErrors;
 import org.springframework.stereotype.Component;
@@ -91,28 +91,30 @@ public class StripesLegacyForms implements LegacyForms {
         return errors != null && errors.get(fieldName) != null;
     }
 
+    /** As {@code ActionBeanContext.getSourcePage()} decides it, which the Stripes pages' check uses too. */
     @Override
-    public Set<String> fieldsInError(HttpServletRequest request) {
-        ValidationErrors errors = validationErrors(request);
-        Set<String> fields = new LinkedHashSet<>();
-        if (errors != null) {
-            errors.forEach((field, list) -> {
-                if (!ValidationErrors.GLOBAL_ERROR.equals(field) && !list.isEmpty()) {
-                    fields.add(field);
-                }
-            });
-        }
-        return fields;
+    public boolean sentFromAPage(HttpServletRequest request) {
+        String sourcePage = request.getParameter(StripesConstants.URL_KEY_SOURCE_PAGE);
+        String decrypted = sourcePage == null ? null : CryptoUtil.decrypt(sourcePage);
+        return decrypted != null && !decrypted.isBlank();
     }
 
+    /**
+     * Stripes leaves out a file field whose file name is empty (no file chosen). Its temporary file is
+     * deleted once read; the legacy save left that to the container.
+     */
     @Override
-    public <T> Optional<T> boundValue(HttpServletRequest request, String property, Class<T> type) {
-        Object bean = request.getAttribute(StripesConstants.REQ_ATTR_ACTION_BEAN);
-        if (!(bean instanceof ActionBean)) {
+    public Optional<Upload> upload(HttpServletRequest request, String fieldName) throws IOException {
+        StripesRequestWrapper wrapper = StripesRequestWrapper.findStripesWrapper(request);
+        FileBean file = wrapper.isMultipart() ? wrapper.getFileParameterValue(fieldName) : null;
+        if (file == null) {
             return Optional.empty();
         }
-        Object value = BeanUtil.getPropertyValue(property, bean);
-        return type.isInstance(value) ? Optional.of(type.cast(value)) : Optional.empty();
+        try (InputStream in = file.getInputStream()) {
+            return Optional.of(new Upload(file.getFileName(), file.getContentType(), in.readAllBytes()));
+        } finally {
+            file.delete();
+        }
     }
 
     private static ValidationErrors validationErrors(HttpServletRequest request) {

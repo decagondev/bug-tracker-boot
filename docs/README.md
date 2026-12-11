@@ -160,13 +160,17 @@ Stripes). When you move a page: delete its JSP and action bean, add the JSP to
 `SiteWideDeviations.MOVED_JSPS` (DEV-021), and leave the action bean's source in `src/main/viewer-only`
 for the source viewer until W3.S12. JSPs are never served directly (`JspViewsOnlyFilter`, DEV-022).
 
-The bug form (W3.S5, `SingleBugController`, `templates/bugzooky/bug-form.html`) shows the other half:
-a page whose own address still saves through Stripes. Spring answers GET; a POST from the browser gets
-a 404 from Spring, which tells Stripes' `DynamicMappingFilter` to run the Stripes save; a failed save
-comes back as a POST forwarded from Stripes, which the page shows with the values Stripes bound
-(`LegacyForms.boundValue`). `BugFormPage` picks each field's value as Stripes' tags did; read
-`SingleBugPageTest` before changing it. Stripes' error messages are HTML (it escapes the typed value
-inside them), so pages print them with `layout/errors.html`, unescaped.
+The bug form (`SingleBugController`, `templates/bugzooky/bug-form.html`) is the first page Spring
+both shows (W3.S5) and saves (W3.S6). `BugSave` reads a post the way Stripes did (first value, trimmed,
+Stripes' messages and order) into `BugForm`, which holds only the form's fields, and the bug changes
+only when there are no errors. Uploads are still parsed by Stripes' filter, which wraps every
+`.action` request first; Spring reads the file through `LegacyForms.upload`. `BugFormPage` picks each
+field's value as Stripes' tags did; read `SingleBugPageTest` and `SingleBugSaveTest` before changing
+either. Stripes' error messages are HTML (it escapes the typed value inside them), so pages print them
+with `layout/errors.html`, unescaped, and Spring's own messages escape the value the same way. A Spring
+handler can't set an error status of its own: Stripes' `DynamicMappingFilter` turns it into the
+container's error page, so the 400 page is written beneath its wrapper
+(`BadRequestPage.writeBeneathWrappers`).
 
 ## Running the tests
 

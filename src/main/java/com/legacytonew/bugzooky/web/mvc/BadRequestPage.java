@@ -3,6 +3,8 @@ package com.legacytonew.bugzooky.web.mvc;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+import javax.servlet.ServletResponse;
+import javax.servlet.ServletResponseWrapper;
 import javax.servlet.http.HttpServletResponse;
 
 import org.springframework.web.util.HtmlUtils;
@@ -19,6 +21,19 @@ public final class BadRequestPage {
     public static final String NOT_FROM_A_PAGE = "This form was not sent from a Bugzooky page, so it can't be processed.";
 
     private BadRequestPage() {
+    }
+
+    /**
+     * The same page from a Spring handler, written to the response beneath any wrappers: Stripes'
+     * DynamicMappingFilter wraps the response and turns any status a handler sets into the container's
+     * error page, dropping the body. Goes with Stripes (Wave 4).
+     */
+    public static void writeBeneathWrappers(HttpServletResponse response, String message) throws IOException {
+        ServletResponse inner = response;
+        while (inner instanceof ServletResponseWrapper) {
+            inner = ((ServletResponseWrapper) inner).getResponse();
+        }
+        write((HttpServletResponse) inner, message);
     }
 
     public static void write(HttpServletResponse response, String message) throws IOException {

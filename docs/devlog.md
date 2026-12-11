@@ -46,6 +46,82 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-11 — W3.S6: Spring saves the bug form, and a rejected save changes nothing
+
+- **Wave / slice:** W3.S6 — the single bug save on Spring MVC
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`SingleBugController` now saves too**, and `SingleBugActionBean` is retired to the viewer-only
+    sources: the bug form is the first page Spring both shows and saves. `BugSave` reads the post as
+    Stripes did into `BugForm`, which holds only the form's eight fields; the bug is changed only when
+    there are no errors. "Save and Add Another" still reopens the same bug (BHV-027).
+  - **A rejected save changes nothing** (DEV-013, BUG-023 fixed): before, every field that converted was
+    already in the store, for every user, when the errors were shown.
+  - **A deleted component or owner stays** (DEV-015, BUG-024 fixed): the edit form offers it, selected,
+    and saving keeps it. Before, the form selected nothing, so the browser sent the first option.
+  - **BUG-038, found here** (High): a crafted save could set any property of the bug. `bug.id=77`
+    renumbered bug 3, and `bug.openDate` changed when it was opened. Only the form's fields now
+    (DEV-024, new BHV-055).
+  - **A post naming no button** went through the bean's default handler, which bound every field to the
+    stored bug unvalidated (a percent of 900 % stayed): BUG-035 again, by POST. It now shows the bug and
+    changes nothing (DEV-023, extended).
+  - **Two buttons at once, or an event the form doesn't have,** gave a 500; now the 400 page of DEV-010.
+  - **Dates read exactly as Stripes read them:** `LegacyDateFormatter` is a port of Stripes 1.6's
+    `DateTypeConverter`, taken from its bytecode (separators to spaces, the current year added to
+    "1/2", the locale's three patterns and four fixed ones, a pattern only reading the start).
+- **Why this way:**
+  - Stripes' filter still parses every upload to a `.action` address before Spring sees the request
+    (the wrapper does it in its constructor), so Spring reads the file through `LegacyForms.upload` and
+    Spring's own multipart stays off until Stripes goes in Wave 4.
+  - Bean Validation, as the PRD planned, isn't in the local Maven cache and the build runs offline. More
+    to the point, it moves from `javax` to `jakarta` in Wave 4; adding the `javax` one now means adding
+    it twice. So the save uses a Spring `DataBinder` with the W3.S3 converters and checks Stripes' rules
+    itself; W4.S3 now carries the switch to Bean Validation.
+  - Stripes' "required" looks at the post, not the bug: a field left out of the post is an error even
+    if the bug has a value. So `BugSave` checks the post for it, and checks the percent range only for a
+    percent that was posted and converted.
+  - A Spring handler can't answer 400 with its own page: Stripes' `DynamicMappingFilter` traps any
+    status a handler sets (`setStatus` too, read from its bytecode) and sends the container's error page
+    instead. The 400 page is written beneath its wrapper.
+- **Learned:**
+  - The probes found more than the plan listed: the first value of a repeated field counts, values are
+    trimmed (and so is the value in an error message), `_eventName` and an image button's `save.x` name
+    the event, an unknown or blank id saves a new bug, and two events at once is a 500.
+  - Spring trims enum, number, date and id values by itself, so removing my own trim changed nothing
+    any test saw, except the value quoted in an error message. A breakage run found that.
+- **Bugs:** BUG-038 found and fixed; BUG-023 and BUG-024 fixed; BUG-035 extended to posts.
+- **Verified by:**
+  - `BugSaveRegressionTest` (7): the six for BUG-023, BUG-024, BUG-035 and BUG-038 failed on the Stripes
+    save first, each for the reason named; the seventh checks a deleted component isn't offered to other
+    bugs. `MalformedPostRegressionTest` gained the two-buttons case (a 500 before).
+  - `SingleBugSaveTest` (17), each expectation probed on the W3.S5 build first: redirects, new bugs,
+    Save and Add Another, event names, trimming and first values, fields left out or blank, dates and
+    percentages, unknown ids, Stripes' messages with the value escaped, a percent that isn't a number,
+    a stored percent out of range, attachments stored, none chosen, none kept on a rejected save, and
+    listed again on a failed one.
+  - `LegacyDateParityTest`: Stripes' converter and the port side by side, 35 inputs in 11 locales.
+  - The save goldens recorded from the original all still match; BHV-040's form re-recorded from HEAD
+    (DEV-015), and a new one for BHV-055 (DEV-024).
+  - Eighteen deliberate breakages: seventeen caught at once (blank not required, last value, no
+    DEV-015, the range checked unposted or after a conversion error, errors unsorted, no attachment,
+    no `_eventName`, no image button, two events allowed, no `_sourcePage` check, the failed form
+    without files, no deleted option, long description not saved, a post without a button binding,
+    Save and Add Another to the list, values unescaped). The eighteenth, no trim, got a test.
+  - `./mvnw clean verify -Pmutation`: 593 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 98.62 % (floor raised to 98.61 %); GR-03 html 51 (raised); PIT 106 of 106. 4 minutes 6 seconds.
+  - Against `baseline/wave-0` (BHV-015, 020–029, 040, 050–055): 25 matches, 12 deviations (DEV-010
+    twice, DEV-013, DEV-014 twice, DEV-015 twice, DEV-016, DEV-019, DEV-022, DEV-023, DEV-024), the known
+    BUG-021 gap, nothing unexplained. 7 minutes 20 seconds.
+- **Docs site:** Home: 39/94 slices, 11 unresolved, 51/52 behaviours under golden test, this entry on
+  top. Plan: W3.S6 Done, Wave 3 at 6 / 14; the filters show Done 39, Planned 55, All 94. Bugs: BUG-023,
+  BUG-024 and BUG-038 Fixed. Deviation ledger: DEV-013, DEV-015 and DEV-024 Implemented (the Wave 2
+  scorecard snapshot keeps its "DEV-013 proposed", as it was then). Gallery: the new shot first, served
+  and decoding (800 px). No console errors. dist rebuilt.
+- **Gallery:** `w3-deleted-component-kept.jpg`, bug 1's form with Component 2 deleted and still selected.
+- **Next:** W3.S7 — attachment download on Spring MVC: a bad index gives 404 (DEV-002), and file names
+  per RFC 6266 (DEV-012).
+
 ### 2026-12-11 — W3.S5: the bug form is a Spring page
 
 - **Wave / slice:** W3.S5 — the single bug view/add form on Spring MVC and Thymeleaf

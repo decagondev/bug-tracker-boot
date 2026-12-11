@@ -195,16 +195,25 @@ public final class BugScenarios implements ScenarioCatalog {
                         .then(formShows(Map.of(Field.SHORT_DESCRIPTION, "Typed but rejected",
                                 Field.PERCENT_COMPLETE, "abc", Field.DUE_DATE, "garbage", Field.PRIORITY, "Blocker"))),
 
-                scenario("BHV-029", "A rejected save still changes the bug")
-                        .knownLegacyDefect("BUG-023")
+                // DEV-024 (W3.S6): the original bound any property of the bug a post named (BUG-038).
+                scenario("BHV-055", "A save can't change the bug's id")
+                        .implementsDeviation("DEV-024")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().saveBugWithExtraFields(BugForm.edit(3).shortDescription("Crafted save"),
+                                Map.of("bug.id", "77")))
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(listRow(3, "is still bug 3", row -> assertThat(row.shortDescription()).isEqualTo("Crafted save"))),
+
+                scenario("BHV-029", "A rejected save changes nothing")
+                        .implementsDeviation("DEV-013")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.bugs().save(BugForm.edit(1).shortDescription("Changed by a rejected save")
                                 .priority("Low").percentComplete("150%")))
                         .then(landedOn(Screen.BUG_FORM))
                         .and(fieldErrorsExactly(new FieldError(Field.PERCENT_COMPLETE, PERCENT_RANGE)))
-                        .and(listRow(1, "has the rejected values", row -> assertThat(row)
-                                .returns("Changed by a rejected save", BugRow::shortDescription)
-                                .returns("Low", BugRow::priority))));
+                        .and(listRow(1, "keeps its values", row -> assertThat(row)
+                                .returns("Another bug!  Oh no!.", BugRow::shortDescription)
+                                .returns("Blocker", BugRow::priority))));
     }
 
     /** BHV-024: a percent that is accepted, and how the form shows it afterwards. */

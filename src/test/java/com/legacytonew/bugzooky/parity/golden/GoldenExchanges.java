@@ -188,6 +188,15 @@ public final class GoldenExchanges {
                             return web.get(BUG_FORM + "?bug=2");
                         }),
 
+                exchange("BHV-055", "save-bug-crafted-id-and-open-date", "A save naming the bug's id and open date, then the list")
+                        .deviation("DEV-024")
+                        .as("scooby")
+                        .mutates()
+                        .does(web -> {
+                            bugForm(web, 3).add("bug.id", "77").add("bug.openDate", "01/01/1999").submit("save");
+                            return web.get("/bugzooky/BugList.action");
+                        }),
+
                 // Bulk add and edit
                 exchange("BHV-033", "bulk-edit-form", "Bulk Edit of bugs 1 and 3")
                         .as("scooby")
@@ -231,6 +240,7 @@ public final class GoldenExchanges {
                                 .set("people[6].username", "ab").set("people[6].firstName", "")
                                 .set("people[6].lastName", "z".repeat(26)).set("people[6].email", "bad").submit("Save")),
                 exchange("BHV-040", "deleted-component-on-bug-form", "A bug's form after its component was deleted")
+                        .deviation("DEV-015")
                         .as("scooby")
                         .mutates()
                         .does(web -> {

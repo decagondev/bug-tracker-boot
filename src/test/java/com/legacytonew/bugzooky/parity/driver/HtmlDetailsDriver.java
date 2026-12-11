@@ -14,6 +14,9 @@ public interface HtmlDetailsDriver extends ParityDriver {
     /** Submits the bug form without Stripes' {@code _sourcePage} field. */
     Outcome saveBugWithoutSourcePage(BugForm form);
 
+    /** Saves the bug form with extra request fields the page doesn't have, such as {@code bug.id}. */
+    Outcome saveBugWithExtraFields(BugForm form, java.util.Map<String, String> extra);
+
     /** The names of the submit buttons on a screen, form by form in page order. */
     List<String> submitNames(Screen screen);
 

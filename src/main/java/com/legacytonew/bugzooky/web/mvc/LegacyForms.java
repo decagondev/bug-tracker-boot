@@ -2,15 +2,15 @@ package com.legacytonew.bugzooky.web.mvc;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 import javax.servlet.http.HttpServletRequest;
 
 /**
- * What a Spring page needs from Stripes while Stripes still handles its forms (until Wave 4): the
- * hidden fields a Stripes form must carry, and the confirmations and errors Stripes leaves in the
- * request for the page it redirects or forwards to. Implemented in {@code web.legacy}, the only module
- * that may use Stripes; this module sees only plain strings.
+ * What a Spring page needs from Stripes while Stripes is still in the app (until Wave 4): the hidden
+ * fields a Stripes form must carry, the confirmations and errors Stripes leaves in the request for the
+ * page it redirects or forwards to, and, for a form Spring saves, Stripes' check of its hidden field and
+ * the file Stripes' filter already read from it. Implemented in {@code web.legacy}, the only module that
+ * may use Stripes; this module sees only plain values.
  */
 public interface LegacyForms {
 
@@ -37,13 +37,19 @@ public interface LegacyForms {
     /** Whether that form's field has an error, so its inputs carry {@code class="error"}. */
     boolean hasErrors(HttpServletRequest request, String fieldName);
 
-    /** The fields of that form with errors; not its form-wide (global) errors. */
-    Set<String> fieldsInError(HttpServletRequest request);
+    /**
+     * Whether a form post carries a {@code _sourcePage} that Stripes wrote: missing, blank or forged
+     * means a page could never have sent it (DEV-010).
+     */
+    boolean sentFromAPage(HttpServletRequest request);
 
     /**
-     * A property of the Stripes ActionBean that forwarded here, after Stripes bound the request to it:
-     * the bug a failed save was editing, say. Empty when nothing forwarded, or the value isn't a
-     * {@code type}.
+     * The file sent in a form's file field, if one was chosen. Stripes' filter reads every upload to a
+     * {@code .action} address before Spring sees the request, so Spring reads it from there.
      */
-    <T> Optional<T> boundValue(HttpServletRequest request, String property, Class<T> type);
+    Optional<Upload> upload(HttpServletRequest request, String fieldName) throws java.io.IOException;
+
+    /** A file sent with a form: its name and content type as the browser gave them, and its bytes. */
+    record Upload(String fileName, String contentType, byte[] data) {
+    }
 }

@@ -79,6 +79,17 @@ class MalformedPostRegressionTest extends BugzookyWebTest {
     }
 
     @Test
+    void RISK005_aBugFormNamingTwoEventsIsABadRequestNotAServerError() {
+        loginAsScooby();
+        String description = bugs.find(1).orElseThrow().getShortDescription();
+
+        Page page = bugForm(1).set("bug.shortDescription", "Two events").add("saveAndAgain", "x").submit("save");
+
+        assertBadRequest(page, "This form was not sent from a Bugzooky page, so it can't be processed.");
+        assertThat(bugs.find(1).orElseThrow().getShortDescription()).isEqualTo(description);
+    }
+
+    @Test
     void RISK005_aLoginWithoutItsSourcePageIsABadRequestNotAServerError() {
         Page page = web.get("/bugzooky/Login.action").formFor("Login.action")
                 .set("username", "nobody").set("password", "x").remove("_sourcePage").submit("login");

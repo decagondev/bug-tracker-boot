@@ -283,6 +283,10 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
   bytecode (`javap -c`) and pin it in the page test, as W3.S5 did for `BeanFirstPopulationStrategy`,
   `ErrorsTag.ErrorComparator` and `FormTag.getFieldsPresentValue`. A wrong guess here (BUG-037) only
   shows up with two fields in error.
+- When a moved converter has no Spring twin yet, port it and run both side by side on the same inputs
+  in many locales, as `LegacyConversionParityTest` (W3.S3) and `LegacyDateParityTest` (W3.S6, Stripes'
+  `DateTypeConverter`) do. A probe of the legacy app with `curl` comes first for anything the
+  scenarios don't pin (W3.S6: trimming, first values, messages, event names, crafted fields).
 - `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, if two
   scenarios share a name, if a scenario implements a deviation that isn't *Implemented* in the
   ledger or doesn't list its behaviour, or if an *Implemented* deviation has no scenario.

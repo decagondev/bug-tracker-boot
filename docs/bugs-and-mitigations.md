@@ -51,6 +51,28 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-038 — A save could renumber a bug or change when it was opened
+
+- **Status:** Fixed
+- **Severity:** High (a crafted post could rewrite fields no page offers; renumbering a bug broke its
+  links and attachments' addresses)
+- **Found:** 2026-12-11 in W3.S6, probing what the Stripes save would bind before replacing it
+- **Symptom:** Posting the bug form for bug 3 with two extra fields, `bug.id=77` and
+  `bug.openDate=01/01/1999`, saved it as bug **77**, opened on 1 January 1999. Bug 3 was gone from the
+  list. Any property of the bug with a setter could be set the same way.
+- **Root cause:** Stripes binds every request parameter whose name is a property path of the action bean.
+  `SingleBugActionBean` validates a few of the bug's fields (`@ValidateNestedProperties`), but that
+  restricts nothing: Stripes binds unlisted properties too unless the bean asks for `@StrictBinding`.
+  The original app has the same code: a **legacy defect** (mass assignment).
+- **Mitigation:** Real fix (DEV-024): the Spring save binds the post to `BugForm`, which has only the
+  form's eight fields, and only those are copied to the bug.
+- **Verified by:** The regression test failed on the Stripes save (bug 77 existed afterwards) and passes
+  on the Spring save; probed with `curl` on the W3.S5 build first.
+- **Regression test:** `BugSaveRegressionTest.BUG038_aSaveCannotChangeTheBugsIdOrOpenDate`
+- **Parity:** BHV-055 (DEV-024, scenario "A save can't change the bug's id", golden
+  `BHV-055-save-bug-crafted-id-and-open-date`)
+- **Follow-up:** Upstream candidate for the stretch list (`@StrictBinding` on the bean would fix it there).
+
 ### BUG-037 — Errors Stripes sent back to a Spring page were listed in the wrong order
 
 - **Status:** Fixed
@@ -105,8 +127,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   passes on the Spring form; the scenario passes on HEAD and fails on the baseline, as a deviation should.
 - **Regression test:** `BugFormRegressionTest.BUG035_fieldsInTheAddressDoNotChangeTheBug`
 - **Parity:** BHV-054 (DEV-023, scenario "Fields in the form's address don't change the bug")
-- **Follow-up:** A failed save still changes the bug the same way (BUG-023, W3.S6). Upstream candidate
-  for the stretch list.
+- **Follow-up:** A post naming no button did the same through the bean's default handler: found in
+  W3.S6, fixed there (`BUG035_aPostNamingNoEventChangesNothing`). A failed save changed the bug too
+  (BUG-023, fixed in W3.S6). Upstream candidate for the stretch list.
 
 ### BUG-034 — The golden normalizer erased everything after a session id in a URL
 
@@ -329,7 +352,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-024 — Editing a bug whose component or owner was deleted silently reassigns it
 
-- **Status:** Open
+- **Status:** Fixed
 - **Severity:** Medium (a silent data change)
 - **Found:** 2026-12-10 in W1.S10, probing BHV-040
 - **Symptom:** After Component 2 is deleted on the admin page, bug 1 still shows "Component 2" on the
@@ -339,19 +362,20 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Root cause:** Deleting only removes the component or person from its manager; bugs keep the
   object. The form's options come from the manager, so the bug's value has no option to select. The
   original app has the same code, so this is a **legacy defect**.
-- **Mitigation:** None yet. Asserted as-is: `BHV-040 Saving a bug whose component was deleted moves it
-  to the first component` (`@KnownLegacyDefect("BUG-024")`).
+- **Mitigation:** Real fix (DEV-015, W3.S6): the edit form adds the bug's own component or owner to
+  the options when it has been deleted, selected; a save that posts that id back keeps it (the id finds
+  nothing any more, so the save checks it against the bug's own). The add form and other bugs' forms
+  don't offer it. Two scenarios (component, owner) implement DEV-015.
 - **Verified by:** Probes on `baseline/wave-0` and HEAD, then the scenario.
-- **Regression test:** due with DEV-015 (`BUG024_…`, written first in W3.S6).
-- **Parity:** BHV-040; DEV-015 (proposed). Whether deleting an in-use component should be allowed at
-  all is decided in W5.S2.
-- **Follow-up:** W3.S6. Moved from W3.S5: the save is still Stripes until then, and it turns an id
-  it can't find into no component at all, so keeping the deleted component selected on the form alone
-  would clear it on save instead of moving it. The form and the save change together.
+- **Regression test:** `BugSaveRegressionTest` (`BUG024_…`, two tests; both failed on the Stripes save first)
+- **Parity:** BHV-040; DEV-015 (Implemented; golden `BHV-040-deleted-component-on-bug-form` re-recorded
+  from HEAD).
+- **Follow-up:** Whether deleting an in-use component should be allowed at all: W5.S2. (Moved from W3.S5
+  to W3.S6 so the form and the save changed together.)
 
 ### BUG-023 — A save that fails validation still changes the bug
 
-- **Status:** Open
+- **Status:** Fixed
 - **Severity:** High (rejected input is kept, and everyone sees it)
 - **Found:** 2026-12-10 in W1.S9, probing BHV-029 on the baseline
 - **Symptom:** Saving bug 0 with a new short description, priority Low and percent `150%` shows "Percent
@@ -363,14 +387,15 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   object before it validates, so the change is already in the store when validation fails. Fields
   whose conversion fails (`abc`, `garbage`) aren't bound, so those stay. The original app shares the
   same code and in-memory store, so this is a **legacy defect**.
-- **Mitigation:** None yet. Asserted as-is: `BHV-029 A rejected save still changes the bug`
-  (`@KnownLegacyDefect("BUG-023")`).
+- **Mitigation:** Real fix (DEV-013, W3.S6): the Spring save binds the post to a copy of the bug's
+  fields (`BugForm`) and copies them back only when there are no errors. The form still shows what was
+  typed, as before. The scenario now implements DEV-013: the list keeps the bug's values.
 - **Verified by:** Probes on `baseline/wave-0` and HEAD on 2026-12-10 (same result, seen from a second
   session too), then the scenario on both.
-- **Regression test:** due with DEV-013 (`BUG023_…`, written first in W3.S6).
-- **Parity:** BHV-029; DEV-013 (proposed)
-- **Follow-up:** W3.S6 (Spring MVC save binds to a form object, not the stored bug). Opening the form
-  did the same until W3.S5 (BUG-035).
+- **Regression test:** `BugSaveRegressionTest` (`BUG023_…`, two tests; both failed on the Stripes save first)
+- **Parity:** BHV-029; DEV-013 (Implemented)
+- **Follow-up:** none. Opening the form did the same until W3.S5 (BUG-035). Upstream candidate for the
+  stretch list.
 
 ### BUG-022 — The add form selects no status, so new bugs are saved without one
 

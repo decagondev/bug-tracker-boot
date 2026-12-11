@@ -66,8 +66,9 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-026 | Save | "Save and Return": a new bug gets the next ID and open date = now; redirect to the bug list | Preserve | S7 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-027 | Save | "Save and Add Another" saves, then redirects to `SingleBug.action?bug=<saved id>`, re-opening the **same** bug, not a blank form (confirmed 2026-12-10) | Preserve (DEV-008 under review) | ➖ | ✅ | ✅ | ➖ | ⬜ |
 | BHV-028 | Save | An optional file in the form is stored as an attachment (name, size, content type, bytes) and appended to the bug's list. The edit form lists each as "name (size bytes) - preview...", the preview being the first 30 bytes of a text file. The original printed the name and preview as markup (BUG-036); they are text since DEV-019 (W3.S5) | Preserve (text as text, DEV-019) | S8 | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-029 | Save | Validation failure re-displays the form with entered values and field errors. **Legacy defect: the bug is still changed** (every field that converted, for every user; BUG-023) | Preserve (DEV-013 proposed) | S6 | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-054 | Form | Opening the form with field names in its address (`SingleBug.action?bug=3&bug.shortDescription=…`) changed that bug in the store, with no save and no validation, and showed the changed values (BUG-035). Since DEV-023 the form reads only `bug` from its address | DEV-023 | ➖ | ➖ | ✅ | ➖ | ➖ |
+| BHV-029 | Save | Validation failure re-displays the form with entered values and field errors. The original still changed the bug (every field that converted, for every user; BUG-023); since DEV-013 (W3.S6, Spring MVC) a rejected save changes nothing | Preserve (nothing changed, DEV-013) | S6 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-054 | Form | Opening the form with field names in its address (`SingleBug.action?bug=3&bug.shortDescription=…`) changed that bug in the store, with no save and no validation, and showed the changed values (BUG-035). A post naming no button did the same, through the bean's default handler. Since DEV-023 the form reads only `bug` from its address (W3.S5) or from such a post (W3.S6) | DEV-023 | ➖ | ➖ | ✅ | ➖ | ➖ |
+| BHV-055 | Save | A save post could set any property of the bug, not only the form's fields: `bug.id=77` renumbered bug 3 as 77, and `bug.openDate` changed its open date (BUG-038). Since DEV-024 (W3.S6) a save changes only the form's fields. A browser can't send these, so ➖ for the SPA | DEV-024 | ➖ | ✅ | ✅ | ⬜ | ➖ |
 
 ### Attachments
 
@@ -96,7 +97,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-037 | Admin | One page shows a people form and a components form, each listing existing rows plus one blank "new" row and a delete checkbox per row | Preserve | S9 | ✅ | ✅ | ➖ | ⬜ |
 | BHV-038 | Admin | Component name required, 3–25 characters; save updates, creates (blank row filled) and deletes (checked) in one submit, then redirects back | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-039 | Admin | People: username required 3–15, first/last name required ≤ 25, email validated ("…is not a valid email address"), password optional 6–20 (no password field on the page) | Preserve (DEV-009 adds password on create) | ➖ | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-040 | Admin | Deleting a component or person that bugs still reference is allowed; those bugs keep showing the old value on the list. **Legacy defect:** their edit form then selects the first option, so saving the bug untouched reassigns it (BUG-024; confirmed W1.S10) | Preserve (*decide in W5.S2*; DEV-015 proposed for W3.S6) | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-040 | Admin | Deleting a component or person that bugs still reference is allowed; those bugs keep showing the old value on the list. The original's edit form then selected the first option, so saving the bug untouched reassigned it (BUG-024; confirmed W1.S10); since DEV-015 (W3.S6) the form keeps the deleted component or owner selected, and saving keeps it | Preserve (*decide in W5.S2*; kept on save, DEV-015) | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-041 | Admin | The two forms submit different event names (`save` for components, `Save` for people) | Preserve in HTML waves; internal detail afterwards | ➖ | ✅ | ✅ | ➖ | ➖ |
 | BHV-042 | Admin | Any logged-in user can administer; there are no roles | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 
@@ -129,12 +130,12 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-007 | BHV-022 | API returns 404 for an unknown bug ID (UI keeps its add-form behaviour until W8) | REST semantics | W6.S3 | Proposed |
 | DEV-008 | BHV-027 | "Save and Add Another" opens a blank form | Label promises a new bug; current behaviour may be a legacy bug | W8.S2 | Under review |
 | DEV-009 | BHV-014, 039 | Admin "new person" requires a password; login never 500s on a missing password | Legacy defect BUG-009 | W3.S10 | Proposed |
-| DEV-010 | BHV-015 | Malformed form posts (no `_sourcePage` Stripes wrote, or an undecodable body) return 400 with a message and change nothing, not a 500, Stripes' developer page or a (partial) save | Robustness; RISK-005 | W3.S2 | Implemented |
+| DEV-010 | BHV-015 | Malformed form posts (no `_sourcePage` Stripes wrote, or an undecodable body; for the bug form also two buttons at once or an event it doesn't have, W3.S6) return 400 with a message and change nothing, not a 500, Stripes' developer page or a (partial) save | Robustness; RISK-005 | W3.S2, W3.S6 | Implemented |
 | DEV-011 | BHV-048 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from every legacy URL | Readable URLs; bookmarks keep working | W4.S6 | Proposed |
 | DEV-012 | BHV-050 | Send download names per RFC 6266 (`filename=` ASCII fallback plus `filename*=UTF-8''…`), so every name survives | Non-English file names are common; today the browser gets no name at all | W3.S7 | Proposed |
-| DEV-013 | BHV-029 | A rejected save changes nothing | Legacy defect BUG-023: rejected input is saved anyway | W3.S6 | Proposed |
+| DEV-013 | BHV-029 | A rejected save changes nothing | Legacy defect BUG-023: rejected input is saved anyway | W3.S6 | Implemented |
 | DEV-014 | BHV-020, BHV-022, BHV-023, BHV-025 | The add form selects status New (so does the form of a stored bug with no status, and the add form an unknown id or a failed save shows) | Legacy defect BUG-022: new bugs were saved with no status | W3.S5 | Implemented |
-| DEV-015 | BHV-040 | A bug's edit form keeps its component and owner even after they are deleted, so saving never reassigns it | Legacy defect BUG-024: silent data change | W3.S6 | Proposed |
+| DEV-015 | BHV-040 | A bug's edit form keeps its component and owner even after they are deleted, so saving never reassigns it | Legacy defect BUG-024: silent data change | W3.S6 | Implemented |
 | DEV-016 | BHV-051 | A bad id names the value that was typed (escaped), not the field: on the bug form, after a failed save or Bulk Edit, and on Stripes' error report for a download | Legacy defect BUG-027: the message read "The number Bug is not a valid Bug ID" | W3.S5 | Implemented |
 | DEV-017 | BHV-044 | The header's "<< Back To Examples Index" link is removed from every page | Legacy defect BUG-005: it points at the Stripes examples index, which was never ported (404) | W3.S1 | Implemented |
 | DEV-018 | BHV-007 | The welcome line prints the name as text on every page | Legacy defect BUG-031: a name with markup in it ran in the page (stored script injection) | W3.S1 | Implemented |
@@ -142,7 +143,8 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-020 | BHV-007 | A name with `$` or `\` in it is written as typed, everywhere the legacy `PersonFormatter` writes names | Legacy defect BUG-032: a "$" threw, so that person got HTTP 500 on every page; a `\` vanished | W3.S3 | Implemented |
 | DEV-021 | BHV-045 | A page moved to Spring has no "View this JSP" link, its JSP leaves the source viewer's list, and a request method it doesn't use gets 405 | The JSP is deleted with its page (W3.S4 the bug list, W3.S5 the bug form); the viewer itself goes in W3.S12 (DEV-003) | W3.S4 | Implemented |
 | DEV-022 | BHV-053 | A JSP asked for directly is not found (404), logged in or not; the entry page `index.jsp` and the source viewer are unchanged | Legacy defect BUG-033: the JSPs answered without a login, showing every user's email address and the components | W3.S4 | Implemented |
-| DEV-023 | BHV-054 | Opening the bug form never changes a bug: it reads only the `bug` id from its address | Legacy defect BUG-035: any link could rewrite a bug for whoever followed it, with no save and no validation | W3.S5 | Implemented |
+| DEV-023 | BHV-054 | Opening the bug form never changes a bug: it reads only the `bug` id from its address, or from a post naming no button | Legacy defect BUG-035: any link could rewrite a bug for whoever followed it, with no save and no validation | W3.S5, W3.S6 | Implemented |
+| DEV-024 | BHV-055 | A save changes only the bug form's own fields; the id, open date and attachments can't be set by a post | Legacy defect BUG-038: a crafted post could renumber a bug or change when it was opened | W3.S6 | Implemented |
 
 ## Coverage summary
 

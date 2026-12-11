@@ -170,10 +170,15 @@ public final class BugFormPage {
             put("bug.longDescription", bug == null ? null : bug.getLongDescription(), null);
         }
 
-        /** The component options, in the order given (by id). */
+        /**
+         * The component options, in the order given (by id), with the bug's own if it has since been
+         * deleted (DEV-015, BUG-024): the original offered nothing to select, so the first was saved.
+         */
         public Builder components(List<Component> all) {
             String selected = values.get("bug.component");
-            this.components = all.stream()
+            List<Component> offered = withOwn(all, bug == null ? null : bug.getComponent(), Component::getId);
+            offered.sort(Comparator.comparing(Component::getId, Comparator.nullsLast(Comparator.naturalOrder())));
+            this.components = offered.stream()
                     .map(c -> new Choice(String.valueOf(c.getId()), c.getName(), String.valueOf(c.getId()).equals(selected)))
                     .collect(Collectors.toList());
             return this;
@@ -183,12 +188,20 @@ public final class BugFormPage {
         public Builder people(List<Person> all) {
             String selected = values.get("bug.owner");
             Collator collator = Collator.getInstance(Locale.getDefault());
-            List<Person> sorted = new ArrayList<>(all);
+            List<Person> sorted = withOwn(all, bug == null ? null : bug.getOwner(), Person::getId);
             sorted.sort(Comparator.comparing(Person::getUsername, Comparator.nullsLast(collator::compare)));
             this.owners = Collections.unmodifiableList(sorted.stream()
                     .map(p -> new Choice(String.valueOf(p.getId()), p.getUsername(), String.valueOf(p.getId()).equals(selected)))
                     .collect(Collectors.toList()));
             return this;
+        }
+
+        private static <T> List<T> withOwn(List<T> all, T own, Function<T, Integer> id) {
+            List<T> offered = new ArrayList<>(all);
+            if (own != null && id.apply(own) != null && all.stream().noneMatch(t -> id.apply(own).equals(id.apply(t)))) {
+                offered.add(own);
+            }
+            return offered;
         }
 
         public BugFormPage build() {

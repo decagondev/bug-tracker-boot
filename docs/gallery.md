@@ -26,6 +26,14 @@ hand in a browser at about 1280×800.
 
 ## Shots
 
+### Bug form keeping a deleted component
+
+- **Slice:** W3.S6
+- **Date:** 2026-12-11
+- **Image:** gallery/w3-deleted-component-kept.jpg
+- **App version:** HEAD (W3.S6), freshly seeded, then Component 2 deleted on the admin page
+- **Shows:** Bug 1's edit form still selects "Component 2" after it was deleted, and saving keeps it (DEV-015, BUG-024). The original selected nothing here, so the browser showed and saved "Component 0". The add form no longer offers Component 2.
+
 ### Add bug form on Spring MVC
 
 - **Slice:** W3.S5

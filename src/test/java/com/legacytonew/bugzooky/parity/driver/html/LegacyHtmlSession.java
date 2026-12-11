@@ -324,6 +324,19 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
         return land(submit.submit("save"));
     }
 
+    @Override
+    public Outcome saveBugWithExtraFields(BugForm form, java.util.Map<String, String> extra) {
+        Page page = bugForm(form.bugId());
+        StripesForm submit = page.formFor("SingleBug.action");
+        Element html = page.doc().selectFirst("form[action*=SingleBug.action]");
+        form.values().forEach((field, value) -> {
+            String name = LegacyPages.bugFormName(field);
+            submit.set(name, submittedValue(html, name, value));
+        });
+        extra.forEach(submit::add);
+        return land(submit.submit("save"));
+    }
+
     // --- AttachmentDriver ---
 
     @Override

@@ -17,6 +17,7 @@ import com.legacytonew.bugzooky.parity.driver.BugForm;
 import com.legacytonew.bugzooky.parity.driver.ComponentEdits;
 import com.legacytonew.bugzooky.parity.driver.Field;
 import com.legacytonew.bugzooky.parity.driver.FieldError;
+import com.legacytonew.bugzooky.parity.driver.BugRow;
 import com.legacytonew.bugzooky.parity.driver.PeopleEdits;
 import com.legacytonew.bugzooky.parity.driver.PersonRow;
 import com.legacytonew.bugzooky.parity.driver.Screen;
@@ -119,16 +120,27 @@ public final class AdminScenarios implements ScenarioCatalog {
                         .then(landedOn(Screen.ADMIN))
                         .and(listRow(1, "still shows velma", r -> assertThat(r.owner()).isEqualTo("velma"))),
 
-                scenario("BHV-040", "Saving a bug whose component was deleted moves it to the first component")
-                        .knownLegacyDefect("BUG-024")
+                scenario("BHV-040", "Saving a bug whose component was deleted keeps it")
+                        .implementsDeviation("DEV-015")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> {
                             c.admin().saveComponents(ComponentEdits.none().deleting("Component 2"));
-                            assertThat(c.bugs().open(1).value(Field.COMPONENT)).as("form shows").hasValue("Component 0");
+                            assertThat(c.bugs().open(1).value(Field.COMPONENT)).as("form shows").hasValue("Component 2");
                             return c.bugs().save(BugForm.edit(1));
                         })
                         .then(landedOn(Screen.BUG_LIST))
-                        .and(listRow(1, "now has Component 0", r -> assertThat(r.component()).isEqualTo("Component 0"))),
+                        .and(listRow(1, "still has Component 2", r -> assertThat(r.component()).isEqualTo("Component 2"))),
+
+                scenario("BHV-040", "Saving a bug whose owner was deleted keeps them")
+                        .implementsDeviation("DEV-015")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.admin().savePeople(PeopleEdits.none().deleting("velma"));
+                            return c.bugs().save(BugForm.edit(1).shortDescription("Edited after velma left"));
+                        })
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(listRow(1, "still owned by velma", r -> assertThat(r)
+                                .returns("velma", BugRow::owner).returns("Edited after velma left", BugRow::shortDescription))),
 
                 scenario("BHV-041", "The people and components forms submit different event names")
                         .given(goldenSeed(), loggedInAs("scooby"))

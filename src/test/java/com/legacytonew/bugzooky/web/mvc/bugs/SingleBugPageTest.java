@@ -361,18 +361,6 @@ class SingleBugPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void aDeletedComponentAndOwnerAreNotSelectedYet() {
-        // BUG-024 is still open: DEV-015 moved to W3.S6, as keeping them needs the save to keep them too.
-        components.saveAndDelete(List.of(), new int[] {2});
-        people.saveAndDelete(List.of(), new int[] {4});
-
-        Document doc = web.get(FORM + "?bug=1").doc();
-
-        assertThat(selected(doc, "bug.component")).isEmpty();
-        assertThat(selected(doc, "bug.owner")).isEmpty();
-    }
-
-    @Test
     void theFooterHasNoJspToShow() {
         Document doc = web.get(FORM).doc();
 

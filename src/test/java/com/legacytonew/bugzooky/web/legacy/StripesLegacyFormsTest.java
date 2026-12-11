@@ -26,12 +26,11 @@ class StripesLegacyFormsTest {
     }
 
     @Test
-    void withNothingForwardedThereIsNoBoundValueAndNoErrors() {
+    void withNothingSentThereIsNoSourcePageAndNoErrors() {
         MockHttpServletRequest request = new MockHttpServletRequest();
 
-        assertThat(forms.boundValue(request, "bug", Object.class)).isEmpty();
+        assertThat(forms.sentFromAPage(request)).isFalse();
         assertThat(forms.errors(request)).isEmpty();
-        assertThat(forms.fieldsInError(request)).isEmpty();
         assertThat(forms.hasErrors(request, "bug")).isFalse();
     }
 
