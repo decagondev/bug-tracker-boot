@@ -4,7 +4,7 @@
   "behaviours" : [
     "BHV-050"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "HEAD (deviates from baseline/wave-0: DEV-012)",
   "request" : {
     "as" : "scooby",
     "method" : "GET",
@@ -15,6 +15,7 @@
     "redirect" : null,
     "headers" : {
       "content-type" : "text/plain;charset=UTF-8",
+      "content-disposition" : "attachment;filename=\"check _ __.txt\";filename*=UTF-8''check%20%E2%9C%93%20%E6%97%A5%E6%9C%AC.txt",
       "content-language" : "en-GB"
     },
     "body" : {

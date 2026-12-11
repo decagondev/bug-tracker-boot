@@ -172,6 +172,15 @@ handler can't set an error status of its own: Stripes' `DynamicMappingFilter` tu
 container's error page, so the 400 page is written beneath its wrapper
 (`BadRequestPage.writeBeneathWrappers`).
 
+Downloads (`AttachmentController`, W3.S7) are the first Spring handler at an address that doesn't end
+in `.action`, so Stripes' filter never sees them: whatever it did to every response, the controller
+or `LoginRequiredInterceptor` now does itself (the response's character encoding, and the server's
+language as Content-Language). A 404 goes through `response.sendError`, so Stripes'
+`DynamicMappingFilter` looks for an action bean at the address, finds none since
+`DownloadAttachmentActionBean` moved to the viewer-only sources, and lets Spring's error page answer.
+The file name is built by `AttachmentController.contentDisposition`; `ContentDispositionTest` lists
+what each kind of name becomes.
+
 ## Running the tests
 
 ```powershell

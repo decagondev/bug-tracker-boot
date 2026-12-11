@@ -61,6 +61,11 @@ public final class WebClient {
         return send(HttpRequest.newBuilder(resolve(pathOrUrl)).POST(HttpRequest.BodyPublishers.noBody()));
     }
 
+    /** A request with any method and no body, such as HEAD. */
+    public Page send(String method, String pathOrUrl) {
+        return send(HttpRequest.newBuilder(resolve(pathOrUrl)).method(method, HttpRequest.BodyPublishers.noBody()));
+    }
+
     Page post(URI uri, String contentType, byte[] body) {
         return send(HttpRequest.newBuilder(uri)
                 .header("Content-Type", contentType)

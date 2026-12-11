@@ -9,6 +9,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.support.RequestContextUtils;
 
 /**
  * The Spring MVC twin of the legacy {@code SecurityInterceptor} (BHV-001): a request for one of the
@@ -33,6 +34,9 @@ public class LoginRequiredInterceptor implements HandlerInterceptor {
         String target = requestedPath(request) + (request.getQueryString() == null ? "" : "?" + request.getQueryString());
         String login = request.getContextPath() + LOGIN + "?targetUrl=" + URLEncoder.encode(target, StandardCharsets.UTF_8);
         request.getSession(); // as the original: the redirect starts a session, so it carries ;jsessionid
+        // Stripes' filter declared the server's language on every response, redirects too (BHV-049); it
+        // doesn't see addresses that don't end in .action, such as downloads (W3.S7).
+        response.setLocale(RequestContextUtils.getLocale(request));
         response.sendRedirect(response.encodeRedirectURL(login));
         return false;
     }

@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.EnumSource;
  * Characterizes how the legacy app stores and serves each attachment fixture: upload through the real
  * edit form (multipart), then download from {@code /attachment/{bug}/{index}} (BHV-028, BHV-030, BHV-050).
  * These tests record what the legacy app <em>does</em>, defects included, so later waves are held to it
- * until a deviation is approved.
+ * until a deviation is approved. DEV-012 (W3.S7) changed the download names.
  */
 class AttachmentFixtureTest extends BugzookyWebTest {
 
@@ -32,24 +32,34 @@ class AttachmentFixtureTest extends BugzookyWebTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = AttachmentFixture.class, names = "NON_LATIN1_NAME", mode = EnumSource.Mode.EXCLUDE)
-    void namesComeBackAsTheDownloadFilename(AttachmentFixture fixture) {
+    @EnumSource(value = AttachmentFixture.class, names = {"LATIN1_NAME", "NON_LATIN1_NAME"}, mode = EnumSource.Mode.EXCLUDE)
+    void plainNamesComeBackAsTheDownloadFilenameAsTheyDid(AttachmentFixture fixture) {
         upload(fixture);
 
-        // No RFC 6266 filename*= form: the name is sent raw, as ISO-8859-1 bytes for accented names.
+        // The original's form, unchanged for a name of plain ASCII.
         assertThat(web.get("/attachment/0/0").header("Content-Disposition"))
                 .hasValue("attachment;filename=\"" + fixture.fileName() + "\"");
     }
 
     @Test
-    void aNameOutsideLatin1IsStoredButTheDownloadLosesItsFilename() {
-        // BUG-017 / BHV-050 (legacy defect, preserved until a deviation is approved): the name is kept
-        // and shown correctly, but Stripes writes it unencoded and Tomcat drops a header it can't encode
-        // in ISO-8859-1, so the download has no Content-Disposition and the browser can't name the file.
+    void anAccentedNameIsSentPerRfc6266() {
+        // DEV-012 (W3.S7): the original sent the name raw, as ISO-8859-1 bytes, which browsers read
+        // differently; now an ASCII stand-in plus the exact name in UTF-8.
+        upload(AttachmentFixture.LATIN1_NAME);
+
+        assertThat(web.get("/attachment/0/0").header("Content-Disposition")).hasValue(
+                "attachment;filename=\"my r_sum_ _.txt\";filename*=UTF-8''my%20r%C3%A9sum%C3%A9%20%C3%BC.txt");
+    }
+
+    @Test
+    void aNameOutsideLatin1IsStoredAndReachesTheDownload() {
+        // BUG-017 / BHV-050, fixed by DEV-012 (W3.S7): Stripes wrote the name unencoded and Tomcat dropped
+        // a header it couldn't encode in ISO-8859-1, so the download had no Content-Disposition at all.
         upload(AttachmentFixture.NON_LATIN1_NAME);
 
         assertThat(attachmentLine().text()).startsWith(AttachmentFixture.NON_LATIN1_NAME.fileName() + " (25 bytes)");
-        assertThat(web.get("/attachment/0/0").header("Content-Disposition")).isEmpty();
+        assertThat(web.get("/attachment/0/0").header("Content-Disposition")).hasValue(
+                "attachment;filename=\"check _ __.txt\";filename*=UTF-8''check%20%E2%9C%93%20%E6%97%A5%E6%9C%AC.txt");
     }
 
     @ParameterizedTest

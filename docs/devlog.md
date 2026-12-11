@@ -46,6 +46,67 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-11 — W3.S7: Spring serves downloads; every file name arrives, bad addresses are 404
+
+- **Wave / slice:** W3.S7 — attachment download on Spring MVC
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`AttachmentController` serves `/attachment/{bug}/{index}`**, and `DownloadAttachmentActionBean`
+    moves to the viewer-only sources. Bytes, content type (with `;charset=UTF-8`, as before), language
+    and the plain-name header are the original's; the golden recorded from `baseline/wave-0` for a
+    normal download still matches.
+  - **An address that names no attachment is 404** (DEV-002): a position past the last or below 0, a
+    bug with none, no such bug, no position. Each was a 500. A bug or position that isn't a number was
+    Stripes' developer error report with HTTP 200; it is a 404 too. Spellings the original accepted
+    (`+1`, `01`, `-0`, a space) still download.
+  - **Every file name reaches the browser** (DEV-012, BUG-017 fixed): a plain ASCII name goes as before;
+    any other as an ASCII stand-in plus the exact name in RFC 6266's `filename*`.
+  - **BUG-039, found here** (High): with no file name, the browser showed a download as a page of the
+    app. An HTML file named `page ✓.html` ran its script on the app's own address, as whoever opened it.
+    Seen in the browser pane on the W3.S6 build; DEV-012 fixes it, since every download is now
+    `attachment`.
+  - `BugService.attachment` returns nothing for a position the bug doesn't have, instead of throwing.
+- **Why this way:**
+  - The download is the first Spring handler at an address Stripes' filter never sees (it maps
+    `*.action` and `*.jsp`). The probe of the login redirect's golden showed what that filter had been
+    doing quietly: setting the server's language on every response. The controller and the login check
+    now set it themselves.
+  - A 404 goes through `sendError`, like DEV-022's; Stripes' `DynamicMappingFilter` finds no bean at the
+    address and lets Spring's error page answer, with no stack trace.
+  - The plain form stays for plain names so nothing changes where nothing was wrong, and the goldens of
+    ordinary downloads keep matching the original.
+- **Learned:** BUG-017 was filed in W1 as "the browser can't name the file". Only opening such a file in
+  a browser showed it was a script-injection hole, so `quality-strategy.md` now asks for that check.
+- **Bugs:** BUG-039 found and fixed; BUG-017 fixed; RISK-005's download part fixed.
+- **Verified by:**
+  - `DownloadRegressionTest` (9): BUG-039, BUG-017 and seven RISK-005 addresses; all failed on the
+    Stripes download first (no header, or a 500).
+  - `AttachmentDownloadTest` (37), `ContentDispositionTest` (12) and `AttachmentControllerTest` (1): every fixture byte for byte with
+    its headers, a type with its own charset, HEAD, the 8 spellings that still download and 15 addresses
+    that are now 404 (each probed on the Stripes download first), the login redirect with its language
+    (that assertion failed first), POST refused, and what each kind of name becomes, control characters
+    included.
+  - Scenarios: BHV-031 (2) and BHV-050 implement their deviations; a new BHV-050 scenario for the HTML
+    file. Goldens re-recorded from HEAD: BHV-031, BHV-050 and BHV-051's download (DEV-002).
+  - Twenty-three deliberate breakages: twenty-one caught at once (the encoding set after the type, no
+    language, no length, no trim of either part, `+0` or a negative or one-past-the-end position
+    accepted, 500 for 404, each name rule loosened, lower-case hex, a space or `~` misclassified, no
+    `filename*`, the login redirect without its language). Leaving out the encoding survived: Spring
+    Boot's Tomcat maps English to UTF-8 by itself, so `AttachmentControllerTest` now downloads in
+    German, and catches it. Allowing decimals in the position changes nothing (the number parser
+    rejects them anyway).
+  - `./mvnw clean verify -Pmutation`: 652 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 98.76 % (floor raised to 98.76 %); GR-03 html 51; PIT 111 of 111. 3 minutes 26 seconds.
+  - Against `baseline/wave-0` (BHV-001, 028, 030–032, 048, 050, 051): 13 matches, 6 deviations (DEV-002
+    twice, DEV-012 twice, DEV-016, DEV-019), nothing unexplained. 3 minutes 41 seconds.
+- **Docs site:** Home: 40/94 slices, 10 unresolved, 51/52 behaviours under golden test, this entry on
+  top. Plan: W3.S7 Done, Wave 3 at 7 / 14; the filters show Done 40, Planned 54, All 94. Bugs: BUG-039
+  (High) and BUG-017 Fixed, RISK-005 still Mitigated with the download part done. Deviation ledger:
+  DEV-002 and DEV-012 Implemented. No diagram errors. dist rebuilt.
+- **Gallery:** No new shot: no page changed; a download is a file, and the 404 is Spring's error page.
+- **Next:** W3.S8 — Bulk Add and Bulk Edit on Spring MVC.
+
 ### 2026-12-11 — W3.S6: Spring saves the bug form, and a rejected save changes nothing
 
 - **Wave / slice:** W3.S6 — the single bug save on Spring MVC

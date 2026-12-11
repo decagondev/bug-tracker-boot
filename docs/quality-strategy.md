@@ -286,7 +286,11 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - When a moved converter has no Spring twin yet, port it and run both side by side on the same inputs
   in many locales, as `LegacyConversionParityTest` (W3.S3) and `LegacyDateParityTest` (W3.S6, Stripes'
   `DateTypeConverter`) do. A probe of the legacy app with `curl` comes first for anything the
-  scenarios don't pin (W3.S6: trimming, first values, messages, event names, crafted fields).
+  scenarios don't pin (W3.S6: trimming, first values, messages, event names, crafted fields; W3.S7:
+  sixteen spellings of a download address).
+- When a known defect is about what a browser receives (a missing header, a content type), check in a
+  real browser what the browser then does with it. W3.S7 found that way that BUG-017's missing file
+  name also let an uploaded HTML file run as a page of the app (BUG-039).
 - `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, if two
   scenarios share a name, if a scenario implements a deviation that isn't *Implemented* in the
   ledger or doesn't list its behaviour, or if an *Implemented* deviation has no scenario.

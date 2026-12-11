@@ -62,15 +62,17 @@ class BugServiceTest {
         bugs.save(bug, second);
 
         assertThat(bugs.find(0).orElseThrow().getAttachments()).containsExactly(first, second);
-        assertThat(bugs.attachment(bug, 1)).isSameAs(second);
+        assertThat(bugs.attachment(bug, 0)).containsSame(first);
+        assertThat(bugs.attachment(bug, 1)).containsSame(second);
+        assertThat(bugs.attachment(bug, 2)).isEmpty();
     }
 
     @Test
-    void aBadAttachmentPositionFailsAsTheLegacyDownloadDoes() {
+    void aPositionTheBugDoesNotHaveFindsNothing() {
         Bug bug = bugs.find(1).orElseThrow();
 
-        assertThatThrownBy(() -> bugs.attachment(bug, 0)).isInstanceOf(IndexOutOfBoundsException.class);
-        assertThatThrownBy(() -> bugs.attachment(bug, -1)).isInstanceOf(IndexOutOfBoundsException.class);
+        assertThat(bugs.attachment(bug, 0)).isEmpty();
+        assertThat(bugs.attachment(bug, -1)).isEmpty();
     }
 
     @Test

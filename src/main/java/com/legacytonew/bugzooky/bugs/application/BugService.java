@@ -56,11 +56,11 @@ public class BugService {
     }
 
     /**
-     * The attachment at this position on the bug, for download.
-     *
-     * @throws IndexOutOfBoundsException for a position the bug doesn't have (the page answers 500: BHV-031, RISK-005)
+     * The attachment at this position on the bug, for download; none for a position the bug doesn't
+     * have (the download answers 404, DEV-002; the original failed with a 500).
      */
-    public Attachment attachment(Bug bug, int index) {
-        return bug.getAttachments().get(index);
+    public Optional<Attachment> attachment(Bug bug, int index) {
+        List<Attachment> attachments = bug.getAttachments();
+        return index >= 0 && index < attachments.size() ? Optional.of(attachments.get(index)) : Optional.empty();
     }
 }

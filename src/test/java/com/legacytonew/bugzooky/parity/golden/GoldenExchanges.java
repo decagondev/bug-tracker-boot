@@ -151,6 +151,8 @@ public final class GoldenExchanges {
                         }),
                 exchange("BHV-050", "download-non-latin1-name", "Downloading an attachment with a non-Latin-1 name")
                         .as("scooby")
+                        // W3.S7: the name is sent per RFC 6266; the original sent no Content-Disposition (BUG-017).
+                        .deviation("DEV-012")
                         .mutates()
                         .does(web -> {
                             attach(web, AttachmentFixture.NON_LATIN1_NAME);
@@ -158,7 +160,8 @@ public final class GoldenExchanges {
                         }),
                 exchange("BHV-031", "download-missing-attachment", "Downloading from a bug with no attachments")
                         .as("scooby")
-                        .baselineGap("RISK-005")
+                        // W3.S7: 404; HEAD answered 500, and the baseline dropped the connection (RISK-005).
+                        .deviation("DEV-002")
                         .does(web -> web.get("/attachment/1/0")),
                 exchange("BHV-032", "download-requires-login", "Downloading without a session")
                         .does(web -> web.get("/attachment/1/0")),
@@ -177,8 +180,9 @@ public final class GoldenExchanges {
                         .does(web -> bugForm(web, 2).set("bug.component", "abc").set("bug.owner", "abc").submit("save")),
                 exchange("BHV-051", "download-bad-bug-id", "Downloading from a bug id that isn't a number")
                         .as("scooby")
-                        // W3.S5: the error report names "abc", not the field (BUG-027).
-                        .deviation("DEV-016")
+                        // W3.S7: 404, as for any address that names no attachment. Before: Stripes' error
+                        // report with HTTP 200, naming "abc" since W3.S5 (DEV-016) and the field before (BUG-027).
+                        .deviation("DEV-002")
                         .does(web -> web.get("/attachment/abc/0")),
                 exchange("BHV-052", "save-bug-unknown-owner", "Saving a bug with an owner id nobody has, then reopening it")
                         .as("scooby")

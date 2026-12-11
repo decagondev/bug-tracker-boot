@@ -51,6 +51,29 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-039 — An uploaded HTML file with a non-Latin-1 name runs as a page of the app
+
+- **Status:** Fixed
+- **Severity:** High (stored cross-site scripting: any logged-in user could plant a script that runs as
+  whoever opens the attachment, with their session)
+- **Found:** 2026-12-11 in W3.S7, reading BUG-017 while replacing the download
+- **Symptom:** Attach an HTML file named `page ✓.html` (type `text/html`) to a bug. Its download link
+  serves it with `Content-Type: text/html;charset=UTF-8` and no `Content-Disposition` (BUG-017), so the
+  browser shows it as a page of the application instead of saving it. A `<script>` in it ran on the
+  app's own address: confirmed in a browser on the W3.S6 build, where the script set the tab's title.
+- **Root cause:** BUG-017 (Tomcat drops the header Stripes writes unencoded), plus the download serving
+  the uploader's own content type. With the header the browser saves the file instead. The original
+  app has the same code: a **legacy defect**.
+- **Mitigation:** Real fix (DEV-012): every download carries `Content-Disposition: attachment`, with
+  the name per RFC 6266 when the plain form can't carry it. A name, any name, now reaches the browser,
+  and the file is saved, not shown.
+- **Verified by:** The regression test failed on the Stripes download (no header) and passes on the
+  Spring one; the browser check above.
+- **Regression test:** `DownloadRegressionTest.BUG039_anHtmlFileWhoseNameIsNotLatin1DownloadsInsteadOfOpeningAsAPage`
+- **Parity:** BHV-050 (DEV-012; scenario "An HTML file with a non-Latin-1 name is saved, not shown")
+- **Follow-up:** Serving uploads from their own origin, or with `X-Content-Type-Options: nosniff`, is
+  hardening for W5 (storage port, W5.S3). Upstream candidate for the stretch list, with BUG-017.
+
 ### BUG-038 — A save could renumber a bug or change when it was opened
 
 - **Status:** Fixed
@@ -512,7 +535,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-017 — Downloading an attachment whose name isn't ISO-8859-1 gives the browser no file name
 
-- **Status:** Open (legacy behaviour, preserved; fix proposed as DEV-012)
+- **Status:** Fixed
 - **Severity:** Medium
 - **Found:** 2026-12-10 in W1.S4 (attachment fixtures)
 - **Symptom:** Upload `check ✓ 日本.txt`: the edit page lists the name correctly, but
@@ -522,13 +545,16 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Root cause:** Stripes 1.6 `StreamingResolution.setFilename` writes the name into the header
   unencoded (no RFC 6266 `filename*=`), and Tomcat 9 drops a header value it can't encode in
   ISO-8859-1. Same on `baseline/wave-0`.
-- **Mitigation:** None yet: parity first. `AttachmentFixtureTest` pins today's behaviour (BHV-050), and
-  DEV-012 proposes the RFC 6266 fix for W3.S7.
-- **Verified by:** Upload and download against `baseline/wave-0` and HEAD: both omit the header.
-- **Regression test:** `AttachmentFixtureTest.aNameOutsideLatin1IsStoredButTheDownloadLosesItsFilename`
-  (to be changed by DEV-012 when approved)
-- **Parity:** BHV-050, DEV-012
-- **Follow-up:** W3.S7
+- **Mitigation:** Real fix (DEV-012, W3.S7): the Spring download sends a name of plain ASCII as the
+  original did, and any other as an ASCII stand-in plus the exact name in `filename*=UTF-8''…`, which
+  browsers prefer. Accented Latin-1 names, which the original sent as raw bytes, are sent that way too.
+  Without the header an HTML file opened as a page and ran its scripts (BUG-039).
+- **Verified by:** Upload and download against `baseline/wave-0` and HEAD: both omitted the header. The
+  regression test failed on the Stripes download and passes on the Spring one.
+- **Regression test:** `DownloadRegressionTest.BUG017_aNameOutsideLatin1ReachesTheBrowser`; also
+  `AttachmentFixtureTest.aNameOutsideLatin1IsStoredAndReachesTheDownload` and `ContentDispositionTest`
+- **Parity:** BHV-050, DEV-012 (Implemented; golden `BHV-050-download-non-latin1-name` re-recorded from HEAD)
+- **Follow-up:** Upstream candidate for the stretch list (Stripes' `StreamingResolution.setFilename`).
 
 ### BUG-016 — Every 404 response is cut off mid-body (connection aborted)
 
@@ -912,7 +938,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### RISK-005 — Malformed or partial form posts return HTTP 500 with stack traces
 
-- **Status:** Mitigated (crafted and undecodable posts fixed in W3.S2; bad attachment index and `targetUrl` still open)
+- **Status:** Mitigated (crafted and undecodable posts fixed in W3.S2, bad attachment addresses in W3.S7; `targetUrl` still open)
 - **Severity:** Medium
 - **Found:** 2026-12-10 in W0.S8 (curl probes without Stripes' hidden fields)
 - **Symptom:** A POST that fails validation but lacks `_sourcePage` throws
@@ -943,8 +969,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Regression test:** `MalformedPostRegressionTest` (`RISK005_…`, 5 tests; each failed before W3.S2:
   a partial save, a crafted save, the developer report, a 500; and
   `RISK005_aSourcePageStripesDidntWriteIsRefusedToo`, 3 cases, added in W3.S4)
-- **Follow-up:** DEV-010 done in W3.S2. DEV-002 in W3.S7 (404 for bad attachment
-  index), DEV-004 in W4.S5 (validate `targetUrl`).
+- **Follow-up:** DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
+  attachment is 404 (`DownloadRegressionTest`, `RISK005_…`, 7 cases, each a 500 before). DEV-004 in
+  W4.S5 (validate `targetUrl`).
 
 ### RISK-001 — Passwords stored and compared in plain text
 

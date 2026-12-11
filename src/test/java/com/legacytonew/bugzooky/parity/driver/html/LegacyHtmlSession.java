@@ -45,6 +45,8 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     private static final Pattern ATTACHMENT = Pattern.compile("(.*) \\((\\d+) bytes\\) -\\s*$", Pattern.DOTALL);
     private static final Pattern FILENAME = Pattern.compile("filename=\"([^\"]*)\"");
+    /** RFC 6266's exact name, which browsers prefer to {@code filename} (DEV-012). */
+    private static final Pattern FILENAME_UTF8 = Pattern.compile("filename\\*=UTF-8''([^;\\s]*)", Pattern.CASE_INSENSITIVE);
 
     private final WebClient web;
     /** The page the user is looking at, as of the last step. */
@@ -384,9 +386,19 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
             Page shown = web.follow(page);
             return new Download(page.status(), new byte[0], "", Optional.empty(), Optional.of(LegacyPages.screen(shown)));
         }
-        Optional<String> fileName = page.header("Content-Disposition").map(FILENAME::matcher)
-                .filter(Matcher::find).map(m -> m.group(1));
+        Optional<String> fileName = page.header("Content-Disposition").flatMap(LegacyHtmlSession::savedAs);
         return new Download(page.status(), page.bytes(), page.header("Content-Type").orElse(""), fileName);
+    }
+
+    /** The name a browser saves the file under: {@code filename*} if present, else {@code filename}. */
+    static Optional<String> savedAs(String contentDisposition) {
+        Matcher exact = FILENAME_UTF8.matcher(contentDisposition);
+        if (exact.find()) {
+            return Optional.of(java.net.URLDecoder.decode(exact.group(1).replace("+", "%2B"),
+                    java.nio.charset.StandardCharsets.UTF_8));
+        }
+        Matcher plain = FILENAME.matcher(contentDisposition);
+        return plain.find() ? Optional.of(plain.group(1)) : Optional.empty();
     }
 
     // --- AdminDriver ---

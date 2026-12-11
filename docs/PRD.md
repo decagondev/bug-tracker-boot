@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) in progress: W3.S1–W3.S6 done |
+| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) in progress: W3.S1–W3.S7 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -434,7 +434,7 @@ snapshots differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so.
 | W3.S4 | Bug list (`/bugzooky/BugList.action`) on Spring MVC; delete `BugListActionBean` + JSP; cells printed as text (BUG-031, DEV-019); decide what the footer's "View this JSP" shows once the JSP is gone (nothing, DEV-021); JSPs no longer served directly (BUG-033, DEV-022) | E4 / US-09 | ✅ Done |
 | W3.S5 | Single bug view/add form (`SingleBug.action` GET); status New preselected (BUG-022, DEV-014); a bad id names the value (BUG-027, DEV-016); opening the form changes nothing (BUG-035, DEV-023); attachment names and previews as text (BUG-036, DEV-019). DEV-015 moved to W3.S6 (it needs the save) | E4 / US-10 | ✅ Done |
 | W3.S6 | Single bug save + "save and add another" with multipart attachment; a rejected save changes nothing (BUG-023, DEV-013); a deleted component or owner stays selected and saved (BUG-024, DEV-015, moved from W3.S5); a save changes only the form's fields (BUG-038, DEV-024). Validation is a Spring `DataBinder` with Stripes' rules, not Bean Validation: that comes with Jakarta in Wave 4 (W4.S3), so it isn't added twice | E4 / US-10, US-12 | ✅ Done |
-| W3.S7 | Attachment download (`/attachment/{bug}/{index}`); bad index → 404 (DEV-002); RFC 6266 file names (DEV-012) | E4 / US-12 | ⬜ Planned |
+| W3.S7 | Attachment download (`/attachment/{bug}/{index}`); an address naming no attachment → 404 (DEV-002); RFC 6266 file names (DEV-012), which also stops an HTML file with a non-Latin-1 name running as a page (BUG-039, found here) | E4 / US-12 | ✅ Done |
 | W3.S8 | Bulk add/edit (`MultiBug.action`) with indexed list binding | E4 / US-11 | ⬜ Planned |
 | W3.S9 | Administer components | E5 / US-13 | ⬜ Planned |
 | W3.S10 | Administer people; password required for new people (BUG-009, DEV-009) | E5 / US-14 | ⬜ Planned |

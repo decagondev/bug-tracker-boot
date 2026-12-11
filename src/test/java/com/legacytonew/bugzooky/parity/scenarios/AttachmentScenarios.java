@@ -19,7 +19,8 @@ import com.legacytonew.bugzooky.parity.scenario.Scenario;
 import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
 
 /**
- * Attachments, BHV-028, BHV-030…BHV-032 (W1.S9) and BHV-050 (W1.S10), with the W1.S4 fixtures.
+ * Attachments, BHV-028, BHV-030…BHV-032 (W1.S9) and BHV-050 (W1.S10), with the W1.S4 fixtures. Since
+ * W3.S7 a bad address is 404 (DEV-002) and every file name reaches the browser (DEV-012).
  */
 public final class AttachmentScenarios implements ScenarioCatalog {
 
@@ -64,8 +65,8 @@ public final class AttachmentScenarios implements ScenarioCatalog {
                 })
                 .then(new Expectation<Download>("index 1 is the PNG", (d, c) ->
                         assertThat(d.fileName()).hasValue("pixel.png"))));
-        scenarios.add(scenario("BHV-050", "A non-Latin-1 file name round-trips, but the download carries no name")
-                .knownLegacyDefect("BUG-017")
+        scenarios.add(scenario("BHV-050", "A non-Latin-1 file name round-trips, download included")
+                .implementsDeviation("DEV-012")
                 .given(goldenSeed(), loggedInAs("scooby"))
                 .when(c -> {
                     AttachmentFixture f = AttachmentFixture.NON_LATIN1_NAME;
@@ -75,22 +76,35 @@ public final class AttachmentScenarios implements ScenarioCatalog {
                 .then(new Expectation<Uploaded>("listed under its own name", (u, c) -> assertThat(u.listed())
                         .extracting(AttachmentInfo::name, AttachmentInfo::size)
                         .containsExactly(org.assertj.core.groups.Tuple.tuple("check \u2713 \u65e5\u672c.txt", 25L))))
-                .and(new Expectation<Uploaded>("same bytes, no file name", (u, c) -> {
+                .and(new Expectation<Uploaded>("same bytes, saved under its own name", (u, c) -> {
                     assertThat(u.download().bytes()).isEqualTo(AttachmentFixture.NON_LATIN1_NAME.bytes());
-                    assertThat(u.download().fileName()).isEmpty();
+                    assertThat(u.download().fileName()).hasValue(AttachmentFixture.NON_LATIN1_NAME.fileName());
                 })));
-        scenarios.add(scenario("BHV-031", "Downloading from a bug with no attachments is a server error")
+        // BUG-039: without a name the browser showed the file as one of the app's pages, scripts and all.
+        scenarios.add(scenario("BHV-050", "An HTML file with a non-Latin-1 name is saved, not shown")
+                .implementsDeviation("DEV-012")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> {
+                    c.attachments().attach(1, "page \u2713.html", "text/html",
+                            "<script>document.title='ran'</script>".getBytes(StandardCharsets.UTF_8));
+                    return c.attachments().download(1, 0);
+                })
+                .then(new Expectation<Download>("downloaded as page \u2713.html", (d, c) ->
+                        assertThat(d.fileName()).hasValue("page \u2713.html"))));
+        scenarios.add(scenario("BHV-031", "Downloading from a bug with no attachments is not found")
+                .implementsDeviation("DEV-002")
                 .given(goldenSeed(), loggedInAs("scooby"))
                 .when(c -> c.attachments().download(0, 0))
-                .then(serverError()));
-        scenarios.add(scenario("BHV-031", "Downloading past the last attachment is a server error")
+                .then(notFound()));
+        scenarios.add(scenario("BHV-031", "Downloading past the last attachment is not found")
+                .implementsDeviation("DEV-002")
                 .given(goldenSeed(), loggedInAs("scooby"))
                 .when(c -> {
                     AttachmentFixture f = AttachmentFixture.HELLO_TEXT;
                     c.attachments().attach(1, f.fileName(), f.contentType(), f.bytes());
                     return c.attachments().download(1, 5);
                 })
-                .then(serverError()));
+                .then(notFound()));
         scenarios.add(scenario("BHV-032", "Downloading without logging in goes to login")
                 .given(goldenSeed())
                 .when(c -> c.attachments().download(0, 0))
@@ -120,9 +134,12 @@ public final class AttachmentScenarios implements ScenarioCatalog {
                         f.contentType() + ";charset=UTF-8", Optional.of(f.fileName())))));
     }
 
-    /** BHV-031: the legacy app answers HTTP 500 (DEV-002 changes it to 404 in W3.S7). */
-    private static Expectation<Download> serverError() {
-        return new Expectation<>("HTTP 500", (d, c) -> assertThat(d.status()).as("status").isEqualTo(500));
+    /** BHV-031: HTTP 404 since W3.S7 (DEV-002); the legacy app answered 500. */
+    private static Expectation<Download> notFound() {
+        return new Expectation<>("HTTP 404, no file", (d, c) -> {
+            assertThat(d.status()).as("status").isEqualTo(404);
+            assertThat(d.fileName()).as("file name").isEmpty();
+        });
     }
 
     private record Uploaded(List<AttachmentInfo> listed, Download download) { }
