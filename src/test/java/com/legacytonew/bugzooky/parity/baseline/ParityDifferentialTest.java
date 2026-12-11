@@ -37,10 +37,9 @@ class ParityDifferentialTest {
      * fails the run, so the list can't go stale.
      */
     static final Map<String, String> KNOWN_GAPS = Map.of(
-            "BHV-014 A person added on the admin page can't log in: server error", PEOPLE_FORM,
             "BHV-039 A new person's fields are validated", PEOPLE_FORM,
             "BHV-039 Existing people are validated on the same save", PEOPLE_FORM,
-            "BHV-039 A valid new person is added without a password", PEOPLE_FORM,
+            "BHV-039 A valid new person is added", PEOPLE_FORM,
             "BHV-040 Deleting a person who owns bugs keeps them as owner", PEOPLE_FORM,
             "BHV-031 Downloading from a bug with no attachments is a server error", CUT_CONNECTION,
             "BHV-031 Downloading past the last attachment is a server error", CUT_CONNECTION,

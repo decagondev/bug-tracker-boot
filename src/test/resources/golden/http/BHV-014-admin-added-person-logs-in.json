@@ -1,0 +1,20 @@
+{
+  "id" : "BHV-014-admin-added-person-logs-in",
+  "title" : "A person added on the admin page with a password logs in",
+  "behaviours" : [
+    "BHV-014"
+  ],
+  "recordedFrom" : "HEAD (deviates from baseline/wave-0: DEV-009)",
+  "request" : {
+    "as" : null,
+    "method" : "POST",
+    "path" : "/examples/bugzooky/Login.action;jsessionid=<SESSION>"
+  },
+  "response" : {
+    "status" : 302,
+    "redirect" : "/examples/bugzooky/BugList.action",
+    "headers" : {
+      "content-language" : "en-GB"
+    }
+  }
+}

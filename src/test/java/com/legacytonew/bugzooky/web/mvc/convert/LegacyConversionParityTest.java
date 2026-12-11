@@ -92,6 +92,7 @@ class LegacyConversionParityTest {
         when(service.find(4)).thenReturn(Optional.of(component));
         ComponentTypeConverter legacy = new ComponentTypeConverter();
         ReflectionTestUtils.setField(legacy, "componentService", service);
+        legacy.setLocale(Locale.US); // as Stripes does before converting
 
         sameIdConversion(legacy, new EntityIdConverter<>("Component", service::find, Component::getId), Component.class);
     }
@@ -104,6 +105,7 @@ class LegacyConversionParityTest {
         when(service.find(1)).thenReturn(Optional.of(person));
         PersonTypeConverter legacy = new PersonTypeConverter();
         ReflectionTestUtils.setField(legacy, "personService", service);
+        legacy.setLocale(Locale.US); // as Stripes does before converting
 
         sameIdConversion(legacy, new EntityIdConverter<>("Person", service::find, Person::getId), Person.class);
     }
@@ -115,11 +117,33 @@ class LegacyConversionParityTest {
         Component component = new Component("Core");
         EntityIdConverter<Component> spring = new EntityIdConverter<>("Component", id -> Optional.empty(), Component::getId);
         var legacy = new net.sourceforge.stripes.examples.bugzooky.ext.ComponentFormatter();
+        configuredAsStripesDoes(legacy);
 
         assertThat(spring.print(component)).isEqualTo(legacy.format(component)).isEmpty();
         component.setId(3);
         assertThat(spring.print(component)).isEqualTo(legacy.format(component)).isEqualTo("3");
         assertThat(spring.print(null)).isEqualTo(legacy.format(null)).isEmpty();
+    }
+
+    @Test
+    void personIdsPrintTheSame() {
+        // W3.S10: the admin page's hidden ids, which the JSP wrote with PersonFormatter and no format type.
+        Person person = new Person("scooby", "x", "Scooby", "Doo", "s@d.tv");
+        EntityIdConverter<Person> spring = new EntityIdConverter<>("Person", id -> Optional.empty(), Person::getId);
+        PersonFormatter legacy = new PersonFormatter();
+        configuredAsStripesDoes(legacy);
+
+        person.setId(4);
+        assertThat(spring.print(person)).isEqualTo(legacy.format(person)).isEqualTo("4");
+        assertThat(spring.print(null)).isEqualTo(legacy.format(null)).isEmpty();
+    }
+
+    /** What Stripes' formatter factory calls before a formatter's first use, with no type or pattern. */
+    private static void configuredAsStripesDoes(net.sourceforge.stripes.format.Formatter<?> formatter) {
+        formatter.setFormatType(null);
+        formatter.setFormatPattern(null);
+        formatter.setLocale(Locale.US);
+        formatter.init();
     }
 
     @Test

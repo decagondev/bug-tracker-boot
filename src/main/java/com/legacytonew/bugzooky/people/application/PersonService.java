@@ -39,8 +39,8 @@ public class PersonService {
 
     /**
      * The admin page's save (BHV-039): first every listed person is saved, then the ticked ones are
-     * deleted; bugs they own keep them as owner (BHV-040). New people get no password, because the
-     * page has no field for one (BUG-009). Unknown ids are ignored.
+     * deleted; bugs they own keep them as owner (BHV-040). The page gives new people a password
+     * (DEV-009; it had no field for one, BUG-009). Unknown ids are ignored.
      */
     public void saveAndDelete(Collection<Person> changed, int[] deleteIds) {
         changed.forEach(people::save);

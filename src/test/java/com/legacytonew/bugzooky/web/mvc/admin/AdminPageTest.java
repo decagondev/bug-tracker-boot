@@ -66,13 +66,17 @@ class AdminPageTest extends BugzookyWebTest {
     void thePeopleFormListsEveryoneWithABlankRowLast() {
         Element people = form(web.get(ADMIN).doc(), "AdministerPeople.action");
 
-        assertThat(people.select("th").stream().map(Element::text).toList()).containsExactly("", "ID", "Username", "First Name", "Last Name", "Email");
+        assertThat(people.select("th").stream().map(Element::text).toList()).containsExactly("", "ID", "Username", "First Name", "Last Name", "Email", "Password");
         assertThat(people.select("input[name=deleteIds]").eachAttr("value")).containsExactly("0", "1", "2", "3", "4", "5");
         assertThat(people.select("input[type=hidden][name^=people]").eachAttr("value")).containsExactly("0", "1", "2", "3", "4", "5");
         assertThat(people.select("input[name=people[5].username]").val()).isEqualTo("fred");
         assertThat(people.select("input[name=people[3].email]").val()).isEqualTo("daphne@mystery.machine.tv");
         assertThat(people.select("input[name^=people[6]]").eachAttr("name"))
-                .containsExactly("people[6].username", "people[6].firstName", "people[6].lastName", "people[6].email");
+                .containsExactly("people[6].username", "people[6].firstName", "people[6].lastName", "people[6].email",
+                        "people[6].password");
+        assertThat(people.select("input[type=password]").outerHtml()).as("only the new row asks for one (DEV-009)")
+                .isEqualTo("<input maxlength=\"20\" name=\"people[6].password\" type=\"password\">");
+        assertThat(people.select("tr:has(input[name=people[0]]) > td")).hasSize(7).last().satisfies(td -> assertThat(td.html()).isEmpty());
         assertThat(people.select("input[name^=people[6]]")).allSatisfy(i -> assertThat(i.hasAttr("value")).isFalse());
         assertThat(people.select("input[type=submit]").outerHtml()).isEqualTo("<input name=\"Save\" type=\"submit\" value=\"Save Changes\">");
     }
@@ -115,22 +119,22 @@ class AdminPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void bothFormsComeBackThroughTheJspWhileThePeopleFormIsStripes() {
+    void eachFormNamesItsOwnAddressAsItsSourcePage() {
         Document doc = web.get(ADMIN).doc();
 
-        assertThat(doc.select("input[name=_sourcePage]").eachAttr("value")).hasSize(2)
-                .allSatisfy(v -> assertThat(CryptoUtil.decrypt(v)).isEqualTo("/bugzooky/AdministerBugzooky.jsp"));
+        assertThat(doc.select("input[name=_sourcePage]").eachAttr("value")).map(CryptoUtil::decrypt)
+                .containsExactly(AdministerController.PEOPLE, AdministerController.COMPONENTS);
         assertThat(doc.select("input[name=__fp]").eachAttr("value"))
                 .allSatisfy(v -> assertThat(CryptoUtil.decrypt(v)).as("the delete boxes, as Stripes combined them").isEqualTo("deleteIds||"));
     }
 
     @Test
-    void theFooterStillLinksToTheJspThatShowsThePeopleFormsErrors() {
+    void theFooterHasNoJspToShow() {
         Document doc = web.get(ADMIN).doc();
 
-        assertThat(doc.select("#footer a:containsOwn(View this JSP)").attr("href"))
-                .isEqualTo("/examples/bugzooky/view/bugzooky/AdministerBugzooky.jsp");
-        assertThat(doc.select("#footer option").eachText()).contains("/bugzooky/AdministerBugzooky.jsp");
+        assertThat(doc.select("#footer a").eachText()).doesNotContain("View this JSP");
+        assertThat(doc.select("#footer option").eachText()).doesNotContain("/bugzooky/AdministerBugzooky.jsp")
+                .contains("/bugzooky/Login.jsp");
     }
 
     @Test
@@ -206,27 +210,17 @@ class AdminPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void aPeoplePostNamingNoButtonIsStripesAndShowsThePageUnchanged() {
+    void aPeoplePostNamingNoButtonShowsThePageUnchanged() {
         StripesForm form = web.get(ADMIN).formFor("AdministerPeople.action").set("people[0].firstName", "Changed");
 
         Page shown = form.submitWithoutButton();
 
         assertThat(shown.status()).isEqualTo(200);
-        assertThat(shown.doc().select("#footer a:containsOwn(View this JSP)")).isNotEmpty();
+        assertThat(shown.doc().select(".subtitle").eachText()).containsExactly("People", "Components");
         assertThat(shown.doc().select("input[name=people[0].firstName]").val()).isEqualTo("Scooby");
         assertThat(people.find(0).orElseThrow().getFirstName()).isEqualTo("Scooby");
     }
 
-    @Test
-    void aFailedPeoplePostStillBindsComponentsUntilW3S10() {
-        // The rest of BUG-043: the JSP that shows the people form's errors binds the request into the
-        // components form's bean. W3.S10 replaces the JSP; this test then turns round.
-        Page jsp = web.follow(web.get(ADMIN).formFor("AdministerPeople.action").set("people[6].username", "ab")
-                .add("components[1].name", "x").submit("Save"));
-
-        assertThat(jsp.status()).isEqualTo(200);
-        assertThat(components.find(1).orElseThrow().getName()).as("renamed, unvalidated").isEqualTo("x");
-    }
 
     @Test
     void otherMethodsAreNotAllowed() {

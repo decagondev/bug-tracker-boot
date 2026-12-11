@@ -26,6 +26,14 @@ hand in a browser at about 1280×800.
 
 ## Shots
 
+### Admin page with a password for new people
+
+- **Slice:** W3.S10
+- **Date:** 2026-12-11
+- **Image:** gallery/w3-admin-people.jpg
+- **App version:** HEAD (W3.S10), freshly seeded, logged in as scooby
+- **Shows:** The people form has a Password column with a box on the new row only (DEV-009, BUG-009); an existing person's password is never shown or set here. The page is all Spring now: the footer's source list no longer offers `AdministerBugzooky.jsp`, and there is no "View this JSP" link (DEV-021).
+
 ### Bug form keeping a deleted component
 
 - **Slice:** W3.S6

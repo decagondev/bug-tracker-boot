@@ -1,7 +1,6 @@
 package com.legacytonew.bugzooky.identity.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 
@@ -39,11 +38,12 @@ class AuthServiceTest {
     }
 
     @Test
-    void aPersonWithNoPasswordBreaksLoginAsInTheLegacyApp() {
+    void aPersonWithNoPasswordCantLogInWithAnyPassword() {
         app.people.saveAndDelete(List.of(new Person("adminmade", null, "A", "M", "a@example.test")), null);
 
-        assertThatThrownBy(() -> auth.login("adminmade", "anything"))
-                .as("BUG-009, kept until it is fixed").isInstanceOf(NullPointerException.class);
+        assertThat(auth.login("adminmade", "anything")).as("was a NullPointerException (BUG-009, DEV-009)")
+                .isEqualTo(new LoginResult(Outcome.WRONG_PASSWORD, null));
+        assertThat(auth.login("adminmade", "").outcome()).isEqualTo(Outcome.WRONG_PASSWORD);
     }
 
     @Test

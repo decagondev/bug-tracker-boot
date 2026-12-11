@@ -299,9 +299,14 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - Probe every address a page answers at with every other form's fields, not only its own. A JSP that
   reaches another bean with `useActionBean` binds the whole request into it: W3.S9 found that a link to
   the components address renamed a user (BUG-043). Probe empty lists too (BUG-041), and look at every
-  form on the page after a failed save, not just the one that failed (BUG-042).
+  form on the page after a failed save, not just the one that failed (BUG-042). Then save again from the
+  page a failed save shows: W3.S10 found that the kept new row could never be saved (BUG-045).
+- When the baseline can't reach a behaviour (the people save, BUG-021), probe the build before the slice
+  instead, and say so in the tests and scenarios. On the people form "required" covered every field of a
+  row the post sent, whether the field was sent or not (W3.S10).
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
-  (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales).
+  (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
+  `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).
 - `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, if two
   scenarios share a name, if a scenario implements a deviation that isn't *Implemented* in the
   ledger or doesn't list its behaviour, or if an *Implemented* deviation has no scenario.

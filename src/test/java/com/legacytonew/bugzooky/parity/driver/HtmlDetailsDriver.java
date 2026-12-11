@@ -23,6 +23,18 @@ public interface HtmlDetailsDriver extends ParityDriver {
      */
     List<String> peopleTickedAfterSavingComponents(ComponentEdits edits);
 
+    /** Submits the people form once with these changes; returns the components ticked on the page that comes back. */
+    List<String> componentsTickedAfterSavingPeople(PeopleEdits edits);
+
+    /** Submits the people form with these changes plus fields no page writes (a crafted post). */
+    Outcome savePeopleWithExtraFields(PeopleEdits edits, java.util.Map<String, String> extra);
+
+    /**
+     * Submits the people form with these changes; if a new row comes back kept (a failed save), fills it in as
+     * {@code fixed}, types {@code password} where the page asks for one, and submits the form that came back.
+     */
+    Outcome savePeopleThenFixTheNewRow(PeopleEdits edits, PersonRow fixed, String password);
+
     /** The names of the submit buttons on a screen, form by form in page order. */
     List<String> submitNames(Screen screen);
 

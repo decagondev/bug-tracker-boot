@@ -24,6 +24,7 @@
         "The value (bad) entered is not a valid email address",
         "People First Name is a required field",
         "People Last Name must be no more than 25 characters long",
+        "People Password is a required field",
         "People Username must be at least 3 characters long"
       ],
       "fieldErrors" : [ ],
@@ -31,7 +32,8 @@
         "people[6].username",
         "people[6].firstName",
         "people[6].lastName",
-        "people[6].email"
+        "people[6].email",
+        "people[6].password"
       ],
       "messages" : [ ],
       "forms" : [
@@ -79,6 +81,7 @@
             "people[6].firstName (text) = ",
             "people[6].lastName (text) = zzzzzzzzzzzzzzzzzzzzzzzzzz",
             "people[6].email (text) = bad",
+            "people[6].password (password) = ",
             "Save (submit) = Save Changes",
             "_sourcePage (hidden) = <ENC>",
             "__fp (hidden) = <ENC>"
@@ -111,14 +114,14 @@
         }
       ],
       "controlsOutsideForms" : [
-        "() (select) = <none>; options: /examples/bugzooky/view/WEB-INF/src/AdministerComponentsActionBean.java=/WEB-INF/src/AdministerComponentsActionBean.java | /examples/bugzooky/view/WEB-INF/src/AdministerPeopleActionBean.java=/WEB-INF/src/AdministerPeopleActionBean.java | /examples/bugzooky/view/WEB-INF/src/Attachment.java=/WEB-INF/src/Attachment.java | /examples/bugzooky/view/WEB-INF/src/Bug.java=/WEB-INF/src/Bug.java | /examples/bugzooky/view/WEB-INF/src/BugFormatter.java=/WEB-INF/src/BugFormatter.java | /examples/bugzooky/view/WEB-INF/src/BugListActionBean.java=/WEB-INF/src/BugListActionBean.java | /examples/bugzooky/view/WEB-INF/src/BugManager.java=/WEB-INF/src/BugManager.java | /examples/bugzooky/view/WEB-INF/src/BugTypeConverter.java=/WEB-INF/src/BugTypeConverter.java | /examples/bugzooky/view/WEB-INF/src/BugzookyActionBean.java=/WEB-INF/src/BugzookyActionBean.java | /examples/bugzooky/view/WEB-INF/src/BugzookyActionBeanContext.java=/WEB-INF/src/BugzookyActionBeanContext.java | /examples/bugzooky/view/WEB-INF/src/BugzookyApplication.java=/WEB-INF/src/BugzookyApplication.java | /examples/bugzooky/view/WEB-INF/src/Component.java=/WEB-INF/src/Component.java | /examples/bugzooky/view/WEB-INF/src/ComponentFormatter.java=/WEB-INF/src/ComponentFormatter.java | /examples/bugzooky/view/WEB-INF/src/ComponentManager.java=/WEB-INF/src/ComponentManager.java | /examples/bugzooky/view/WEB-INF/src/ComponentTypeConverter.java=/WEB-INF/src/ComponentTypeConverter.java | /examples/bugzooky/view/WEB-INF/src/DownloadAttachmentActionBean.java=/WEB-INF/src/DownloadAttachmentActionBean.java | /examples/bugzooky/view/WEB-INF/src/LoginActionBean.java=/WEB-INF/src/LoginActionBean.java | /examples/bugzooky/view/WEB-INF/src/LogoutActionBean.java=/WEB-INF/src/LogoutActionBean.java | /examples/bugzooky/view/WEB-INF/src/MultiBugActionBean.java=/WEB-INF/src/MultiBugActionBean.java | /examples/bugzooky/view/WEB-INF/src/Person.java=/WEB-INF/src/Person.java | /examples/bugzooky/view/WEB-INF/src/PersonFormatter.java=/WEB-INF/src/PersonFormatter.java | /examples/bugzooky/view/WEB-INF/src/PersonManager.java=/WEB-INF/src/PersonManager.java | /examples/bugzooky/view/WEB-INF/src/PersonTypeConverter.java=/WEB-INF/src/PersonTypeConverter.java | /examples/bugzooky/view/WEB-INF/src/Priority.java=/WEB-INF/src/Priority.java | /examples/bugzooky/view/WEB-INF/src/Public.java=/WEB-INF/src/Public.java | /examples/bugzooky/view/WEB-INF/src/RegisterActionBean.java=/WEB-INF/src/RegisterActionBean.java | /examples/bugzooky/view/WEB-INF/src/SecurityInterceptor.java=/WEB-INF/src/SecurityInterceptor.java | /examples/bugzooky/view/WEB-INF/src/SingleBugActionBean.java=/WEB-INF/src/SingleBugActionBean.java | /examples/bugzooky/view/WEB-INF/src/SpringBootVFS.java=/WEB-INF/src/SpringBootVFS.java | /examples/bugzooky/view/WEB-INF/src/Status.java=/WEB-INF/src/Status.java | /examples/bugzooky/view/WEB-INF/src/StripesConfig.java=/WEB-INF/src/StripesConfig.java | /examples/bugzooky/view/WEB-INF/src/ViewResourceActionBean.java=/WEB-INF/src/ViewResourceActionBean.java | /examples/bugzooky/view/WEB-INF/src/WebConfig.java=/WEB-INF/src/WebConfig.java | /examples/bugzooky/view/bugzooky/AdministerBugzooky.jsp=/bugzooky/AdministerBugzooky.jsp | /examples/bugzooky/view/bugzooky/Exit.jsp=/bugzooky/Exit.jsp | /examples/bugzooky/view/bugzooky/Login.jsp=/bugzooky/Login.jsp | /examples/bugzooky/view/bugzooky/Register.jsp=/bugzooky/Register.jsp | /examples/bugzooky/view/bugzooky/Register2.jsp=/bugzooky/Register2.jsp | /examples/bugzooky/view/bugzooky/index.jsp=/bugzooky/index.jsp | /examples/bugzooky/view/bugzooky/layout/header.jsp=/bugzooky/layout/header.jsp | /examples/bugzooky/view/bugzooky/layout/standard.jsp=/bugzooky/layout/standard.jsp | /examples/bugzooky/view/bugzooky/taglibs.jsp=/bugzooky/taglibs.jsp"
+        "() (select) = <none>; options: /examples/bugzooky/view/WEB-INF/src/AdministerComponentsActionBean.java=/WEB-INF/src/AdministerComponentsActionBean.java | /examples/bugzooky/view/WEB-INF/src/AdministerPeopleActionBean.java=/WEB-INF/src/AdministerPeopleActionBean.java | /examples/bugzooky/view/WEB-INF/src/Attachment.java=/WEB-INF/src/Attachment.java | /examples/bugzooky/view/WEB-INF/src/Bug.java=/WEB-INF/src/Bug.java | /examples/bugzooky/view/WEB-INF/src/BugFormatter.java=/WEB-INF/src/BugFormatter.java | /examples/bugzooky/view/WEB-INF/src/BugListActionBean.java=/WEB-INF/src/BugListActionBean.java | /examples/bugzooky/view/WEB-INF/src/BugManager.java=/WEB-INF/src/BugManager.java | /examples/bugzooky/view/WEB-INF/src/BugTypeConverter.java=/WEB-INF/src/BugTypeConverter.java | /examples/bugzooky/view/WEB-INF/src/BugzookyActionBean.java=/WEB-INF/src/BugzookyActionBean.java | /examples/bugzooky/view/WEB-INF/src/BugzookyActionBeanContext.java=/WEB-INF/src/BugzookyActionBeanContext.java | /examples/bugzooky/view/WEB-INF/src/BugzookyApplication.java=/WEB-INF/src/BugzookyApplication.java | /examples/bugzooky/view/WEB-INF/src/Component.java=/WEB-INF/src/Component.java | /examples/bugzooky/view/WEB-INF/src/ComponentFormatter.java=/WEB-INF/src/ComponentFormatter.java | /examples/bugzooky/view/WEB-INF/src/ComponentManager.java=/WEB-INF/src/ComponentManager.java | /examples/bugzooky/view/WEB-INF/src/ComponentTypeConverter.java=/WEB-INF/src/ComponentTypeConverter.java | /examples/bugzooky/view/WEB-INF/src/DownloadAttachmentActionBean.java=/WEB-INF/src/DownloadAttachmentActionBean.java | /examples/bugzooky/view/WEB-INF/src/LoginActionBean.java=/WEB-INF/src/LoginActionBean.java | /examples/bugzooky/view/WEB-INF/src/LogoutActionBean.java=/WEB-INF/src/LogoutActionBean.java | /examples/bugzooky/view/WEB-INF/src/MultiBugActionBean.java=/WEB-INF/src/MultiBugActionBean.java | /examples/bugzooky/view/WEB-INF/src/Person.java=/WEB-INF/src/Person.java | /examples/bugzooky/view/WEB-INF/src/PersonFormatter.java=/WEB-INF/src/PersonFormatter.java | /examples/bugzooky/view/WEB-INF/src/PersonManager.java=/WEB-INF/src/PersonManager.java | /examples/bugzooky/view/WEB-INF/src/PersonTypeConverter.java=/WEB-INF/src/PersonTypeConverter.java | /examples/bugzooky/view/WEB-INF/src/Priority.java=/WEB-INF/src/Priority.java | /examples/bugzooky/view/WEB-INF/src/Public.java=/WEB-INF/src/Public.java | /examples/bugzooky/view/WEB-INF/src/RegisterActionBean.java=/WEB-INF/src/RegisterActionBean.java | /examples/bugzooky/view/WEB-INF/src/SecurityInterceptor.java=/WEB-INF/src/SecurityInterceptor.java | /examples/bugzooky/view/WEB-INF/src/SingleBugActionBean.java=/WEB-INF/src/SingleBugActionBean.java | /examples/bugzooky/view/WEB-INF/src/SpringBootVFS.java=/WEB-INF/src/SpringBootVFS.java | /examples/bugzooky/view/WEB-INF/src/Status.java=/WEB-INF/src/Status.java | /examples/bugzooky/view/WEB-INF/src/StripesConfig.java=/WEB-INF/src/StripesConfig.java | /examples/bugzooky/view/WEB-INF/src/ViewResourceActionBean.java=/WEB-INF/src/ViewResourceActionBean.java | /examples/bugzooky/view/WEB-INF/src/WebConfig.java=/WEB-INF/src/WebConfig.java | /examples/bugzooky/view/bugzooky/Exit.jsp=/bugzooky/Exit.jsp | /examples/bugzooky/view/bugzooky/Login.jsp=/bugzooky/Login.jsp | /examples/bugzooky/view/bugzooky/Register.jsp=/bugzooky/Register.jsp | /examples/bugzooky/view/bugzooky/Register2.jsp=/bugzooky/Register2.jsp | /examples/bugzooky/view/bugzooky/index.jsp=/bugzooky/index.jsp | /examples/bugzooky/view/bugzooky/layout/header.jsp=/bugzooky/layout/header.jsp | /examples/bugzooky/view/bugzooky/layout/standard.jsp=/bugzooky/layout/standard.jsp | /examples/bugzooky/view/bugzooky/taglibs.jsp=/bugzooky/taglibs.jsp"
       ],
       "tables" : [
         [
           "bugzooky: stripes demo application | Welcome: Scooby Doo | Logout"
         ],
         [
-          "ID | Username | First Name | Last Name | Email",
+          "ID | Username | First Name | Last Name | Email | Password",
           "0",
           "1",
           "2",
@@ -143,10 +146,9 @@
         "Add Bug -> /examples/bugzooky/SingleBug.action",
         "Bulk Add -> /examples/bugzooky/MultiBug.action",
         "Administer -> /examples/bugzooky/AdministerComponents.action",
-        "View this JSP -> /examples/bugzooky/view/bugzooky/AdministerBugzooky.jsp",
         "Stripes -> http://www.stripesframework.org"
       ],
-      "text" : "Administer Bugzooky People Please fix the following errors: The value (bad) entered is not a valid email address People First Name is a required field People Last Name must be no more than 25 characters long People Username must be at least 3 characters long ID Username First Name Last Name Email 0 1 2 3 4 5 Components ID Component Name 0 1 2 3 4"
+      "text" : "Administer Bugzooky People Please fix the following errors: The value (bad) entered is not a valid email address People First Name is a required field People Last Name must be no more than 25 characters long People Password is a required field People Username must be at least 3 characters long ID Username First Name Last Name Email Password 0 1 2 3 4 5 Components ID Component Name 0 1 2 3 4"
     }
   }
 }

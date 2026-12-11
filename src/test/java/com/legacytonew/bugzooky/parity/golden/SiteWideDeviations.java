@@ -29,8 +29,12 @@ public final class SiteWideDeviations {
 
     /** DEV-021: JSPs replaced by Spring pages, gone from the source viewer's list and "View this JSP". */
     static final List<String> MOVED_JSPS = List.of("/bugzooky/BugList.jsp", "/bugzooky/AddEditBug.jsp",
-            "/bugzooky/BulkAddEditBugs.jsp");
+            "/bugzooky/BulkAddEditBugs.jsp", "/bugzooky/AdministerBugzooky.jsp");
     private static final String OPTIONS = "options: ";
+    /** DEV-009: the people form's header row, and its text, before the Password column. */
+    static final String PEOPLE_HEADER = "ID | Username | First Name | Last Name | Email";
+    private static final String PEOPLE_HEADER_TEXT = "ID Username First Name Last Name Email";
+    private static final java.util.regex.Pattern ROW_FIELD = java.util.regex.Pattern.compile("(people\\[\\d+\\])(\\.email)? \\(.*");
 
     public static final List<Change> ALL = List.of(
             new Change("DEV-017", "the header link \"" + DEAD_EXAMPLES_LINK + "\" is removed",
@@ -38,7 +42,9 @@ public final class SiteWideDeviations {
             new Change("DEV-021", "the JSPs replaced by Spring pages (" + String.join(", ", MOVED_JSPS)
                     + ") leave the source viewer's list, and their pages have no \"View this JSP\" link",
                     snapshot -> MOVED_JSPS.stream().map(jsp -> removeMovedJsp(snapshot, jsp))
-                            .reduce(false, Boolean::logicalOr)));
+                            .reduce(false, Boolean::logicalOr)),
+            new Change("DEV-009", "the people form has a Password column, with a password box on each new row",
+                    SiteWideDeviations::addPasswordColumn));
 
     private SiteWideDeviations() {
     }
@@ -88,6 +94,50 @@ public final class SiteWideDeviations {
         List<String> kept = Arrays.stream(control.substring(head.length()).split(" \\| "))
                 .filter(option -> !option.endsWith("=" + jsp)).toList();
         return head + String.join(" | ", kept);
+    }
+
+    /**
+     * DEV-009: the people form's header gains "Password", and each new row (one with no hidden id) a password
+     * box after its email; true if the page has the people form.
+     */
+    static boolean addPasswordColumn(ObjectNode snapshot) {
+        JsonNode page = snapshot.path("response").path("page");
+        boolean changed = false;
+        for (JsonNode form : page.path("forms")) {
+            if (!form.path("action").asText().endsWith("/AdministerPeople.action") || !(form.path("fields") instanceof ArrayNode fields)) {
+                continue;
+            }
+            java.util.Set<String> withId = new java.util.HashSet<>();
+            for (JsonNode field : fields) {
+                java.util.regex.Matcher m = ROW_FIELD.matcher(field.asText());
+                if (m.matches() && m.group(2) == null && field.asText().startsWith(m.group(1) + " (hidden)")) {
+                    withId.add(m.group(1));
+                }
+            }
+            for (int i = fields.size() - 1; i >= 0; i--) {
+                java.util.regex.Matcher m = ROW_FIELD.matcher(fields.get(i).asText());
+                if (m.matches() && m.group(2) != null && !withId.contains(m.group(1))) {
+                    fields.insert(i + 1, m.group(1) + ".password (password) = ");
+                    changed = true;
+                }
+            }
+        }
+        if (page.path("tables") instanceof ArrayNode tables) {
+            for (JsonNode table : tables) {
+                if (table instanceof ArrayNode rows) {
+                    for (int i = 0; i < rows.size(); i++) {
+                        if (rows.get(i).asText().equals(PEOPLE_HEADER)) {
+                            rows.set(i, TextNode.valueOf(PEOPLE_HEADER + " | Password"));
+                        }
+                    }
+                }
+            }
+        }
+        String text = page.path("text").asText();
+        if (changed && text.contains(PEOPLE_HEADER_TEXT + " ")) {
+            ((ObjectNode) page).put("text", text.replace(PEOPLE_HEADER_TEXT + " ", PEOPLE_HEADER_TEXT + " Password "));
+        }
+        return changed;
     }
 
     /** Removes one entry from the page's links; true if it was there. */

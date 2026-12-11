@@ -60,17 +60,18 @@ public final class GoldenExchanges {
                 exchange("BHV-012", "register-success", "Registration completes and logs the user in")
                         .mutates()
                         .does(web -> registerStep2(registerStep1(web, "newbie", "New", "Bie"), "secret1", "secret1")),
-                exchange("BHV-014", "admin-added-person-cannot-log-in", "A person added on the admin page can't log in")
+                exchange("BHV-014", "admin-added-person-logs-in", "A person added on the admin page with a password logs in")
                         .mutates()
                         .baselineGap("BUG-021")
-                        .deviation("DEV-001")
+                        .deviation("DEV-009")
                         .does(web -> {
                             GoldenRun.login(web, "scooby");
                             StripesForm people = web.get(adminLink(web)).formFor("AdministerPeople.action")
                                     .set("people[6].username", "adminmade").set("people[6].firstName", "Admin")
-                                    .set("people[6].lastName", "Made").set("people[6].email", "admin@made.tv");
+                                    .set("people[6].lastName", "Made").set("people[6].email", "admin@made.tv")
+                                    .set("people[6].password", "secret1");
                             people.submit("Save");
-                            return login(new WebClient(web.resolve("")), "adminmade", "");
+                            return login(new WebClient(web.resolve("")), "adminmade", "secret1");
                         }),
                 exchange("BHV-015", "bug-save-without-source-page", "A bug form post without _sourcePage and with errors")
                         .as("scooby")
@@ -266,6 +267,12 @@ public final class GoldenExchanges {
                         .does(web -> web.get(adminLink(web)).formFor("AdministerPeople.action")
                                 .set("people[6].username", "ab").set("people[6].firstName", "")
                                 .set("people[6].lastName", "z".repeat(26)).set("people[6].email", "bad").submit("Save")),
+                exchange("BHV-039", "people-new-without-password", "A new person with no password")
+                        .as("scooby")
+                        .deviation("DEV-009")
+                        .does(web -> web.get(adminLink(web)).formFor("AdministerPeople.action")
+                                .set("people[6].username", "nopass").set("people[6].firstName", "No")
+                                .set("people[6].lastName", "Pass").submit("Save")),
                 exchange("BHV-040", "deleted-component-on-bug-form", "A bug's form after its component was deleted")
                         .deviation("DEV-015")
                         .as("scooby")

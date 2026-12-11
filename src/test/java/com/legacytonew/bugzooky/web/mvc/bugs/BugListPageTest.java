@@ -98,7 +98,7 @@ class BugListPageTest extends BugzookyWebTest {
 
         assertThat(doc.select("#footer a").eachText()).doesNotContain("View this JSP");
         assertThat(doc.select("#footer option").eachText()).doesNotContain("/bugzooky/BugList.jsp")
-                .contains("/bugzooky/AdministerBugzooky.jsp");
+                .doesNotContain("/bugzooky/AdministerBugzooky.jsp").contains("/bugzooky/Login.jsp");
     }
 
     @Test

@@ -282,7 +282,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     public Footer footer(Screen screen) {
         open(screen);
         Optional<String> view = Optional.ofNullable(current.doc().selectFirst("#footer a:containsOwn(View this JSP)"))
-                .map(a -> a.attr("href").replaceFirst("^.*?/bugzooky/view", ""));
+                .map(a -> a.attr("href").replaceAll(";jsessionid=[^/?#]*", "").replaceFirst("^.*?/bugzooky/view", ""));
         return new Footer(view, current.doc().select("#footer select option").eachText());
     }
 
@@ -458,19 +458,54 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome savePeople(PeopleEdits edits) {
-        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
-        StripesForm form = page.formFor("AdministerPeople.action");
-        Map<String, String> rows = adminRows(page, "people", "username");
-        edits.change().forEach((username, p) -> setPerson(form, row(rows, username), p));
-        edits.delete().forEach(username -> form.add("deleteIds", deleteId(page, row(rows, username))));
-        onlyOneNew(edits.add().size());
-        edits.add().forEach(p -> setPerson(form, "people[" + rows.size() + "]", p));
+        return land(peopleForm(edits).submit("Save"));
+    }
+
+    @Override
+    public List<String> componentsTickedAfterSavingPeople(PeopleEdits edits) {
+        land(web.follow(peopleForm(edits).submit("Save")));
+        return current.doc().select("form[action$=AdministerComponents.action] input[name=deleteIds][checked]").stream()
+                .map(box -> value(current, box.parent().parent().selectFirst("input[type=hidden]").attr("name") + ".name"))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public Outcome savePeopleWithExtraFields(PeopleEdits edits, Map<String, String> extra) {
+        StripesForm form = peopleForm(edits);
+        extra.forEach(form::add);
         return land(form.submit("Save"));
     }
 
-    private static void setPerson(StripesForm form, String row, PersonRow p) {
+    @Override
+    public Outcome savePeopleThenFixTheNewRow(PeopleEdits edits, PersonRow fixed, String password) {
+        Page back = web.follow(peopleForm(edits).submit("Save"));
+        // The kept new row: a person's row whose hidden id isn't a stored person's ("" on Spring, "null" on the original).
+        Element kept = back.doc().select("form[action$=AdministerPeople.action] input[type=hidden][name~=^people\\[\\d+\\]$]")
+                .stream().filter(h -> !h.val().matches("\\d+")).findFirst()
+                .orElseThrow(() -> new AssertionError("No new row came back kept"));
+        StripesForm form = back.formFor("AdministerPeople.action");
+        setPerson(back, form, kept.attr("name"), fixed, password);
+        return land(form.submit("Save"));
+    }
+
+    private StripesForm peopleForm(PeopleEdits edits) {
+        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
+        StripesForm form = page.formFor("AdministerPeople.action");
+        Map<String, String> rows = adminRows(page, "people", "username");
+        edits.change().forEach((username, p) -> setPerson(page, form, row(rows, username), p, null));
+        edits.delete().forEach(username -> form.add("deleteIds", deleteId(page, row(rows, username))));
+        onlyOneNew(edits.add().size());
+        edits.add().forEach(p -> setPerson(page, form, "people[" + rows.size() + "]", p, edits.newPassword()));
+        return form;
+    }
+
+    /** Fills in a row; the password only where the page has a box for it (DEV-009). */
+    private static void setPerson(Page page, StripesForm form, String row, PersonRow p, String password) {
         form.set(row + ".username", p.username()).set(row + ".firstName", p.firstName())
                 .set(row + ".lastName", p.lastName()).set(row + ".email", p.email());
+        if (password != null && page.doc().selectFirst("input[type=password][name=\"" + row + ".password\"]") != null) {
+            form.set(row + ".password", password);
+        }
     }
 
     /** Existing rows of an admin form: the key field's value → the row prefix ("people[2]"). */

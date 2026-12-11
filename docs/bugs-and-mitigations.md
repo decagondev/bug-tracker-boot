@@ -51,10 +51,46 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-045 — After a failed people save, the kept new row could never be saved
+
+- **Status:** Fixed
+- **Severity:** Medium (the user corrects the new person and saves, and gets an error about a "null" ID
+  every time, until they open the page again and retype the row)
+- **Found:** 2026-12-11 in W3.S10, probing a failed people save on the W3.S9 build
+- **Symptom:** Add a person with a username and first name but no last name, and save: the error page
+  keeps the row, now with a hidden id. Type the last name and save again: "The number null is not a valid
+  Person ID", and nothing is added.
+- **Root cause:** `AdministerBugzooky.jsp` writes each listed person's id with `stripes:hidden`, through
+  `PersonFormatter`, which prints a new person's missing id as "null"; the save then reads "null" as an id
+  and fails. The components form printed "" there, so it didn't have the problem. A **legacy defect**.
+- **Mitigation:** Real fix (DEV-029): the Spring page writes no id for a new row.
+- **Verified by:** A probe on the W3.S9 build (the baseline can't save people, BUG-021), then the
+  regression test: it failed on the Stripes save and passes on the Spring one.
+- **Regression test:** `AdminPeopleRegressionTest.BUG045_aNewRowKeptByAFailedSaveCanBeSavedOnceCorrected`
+- **Parity:** BHV-039 (DEV-029; scenario "A new person kept by a failed save is added once corrected")
+- **Follow-up:** Upstream candidate for the stretch list.
+
+### BUG-044 — Two people could share a username, and the second could never log in
+
+- **Status:** Open (kept as it is until W4.S5, DEV-030)
+- **Severity:** Medium (a person added or renamed on the admin page with someone else's username, in any
+  case, can't log in, with no warning; renaming an earlier person to a later one's username locks the
+  later one out instead)
+- **Found:** 2026-12-11 in W3.S10, probing the people form
+- **Symptom:** Add "SHAGGY" on the admin page: it saves. Logging in as shaggy, in any case, always finds
+  the first shaggy (id 1).
+- **Root cause:** Registration checks that a username is free (ignoring case); the admin save checks
+  nothing, and login takes the first match by id. A **legacy defect**.
+- **Mitigation:** None yet. `PeopleSaveTest.twoPeopleCanShareAUsernameUntilBug044IsFixed` asserts it as it is.
+- **Verified by:** A probe on the W3.S9 build, then that test.
+- **Regression test:** none yet (to be written first in W4.S5)
+- **Parity:** BHV-039 (DEV-030, Proposed)
+- **Follow-up:** W4.S5, where Spring Security needs a username to name one person (DEV-030); W5.S1 adds a
+  unique index. Upstream candidate for the stretch list.
+
 ### BUG-043 — A link to the admin page renamed people or components, and could lock a user out
 
-- **Status:** Mitigated (links fixed in W3.S9; a hand-made people post that fails still renders the JSP,
-  which binds `components[…]` from it, until W3.S10 moves the people form)
+- **Status:** Fixed (links in W3.S9; a failed people post, whose JSP bound `components[…]`, in W3.S10)
 - **Severity:** High (anyone who gets a logged-in user to follow a link can rename any user, who can then
   no longer log in, or any component; nothing is validated and nothing tells the user)
 - **Found:** 2026-12-11 in W3.S9, probing both admin addresses before replacing the components form
@@ -66,19 +102,20 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   which makes Stripes bind the whole request into it. That bean's lists are the stored people or
   components themselves, so binding renames them in the store, with no event run and no validation. The
   original app has the same JSP: a **legacy defect**.
-- **Mitigation:** Real fix for links (DEV-023): Spring shows the admin page at both addresses and reads
-  nothing from the address. W3.S10 replaces the JSP for the people form's errors too.
+- **Mitigation:** Real fix (DEV-023): Spring shows the admin page at both addresses and reads nothing from
+  the address (W3.S9), and since W3.S10 shows a failed people save itself; the JSP is deleted.
 - **Verified by:** Probes with `curl` on both builds, then the regression tests: they failed on the Stripes
   page (the person and the component were renamed) and pass on the Spring page.
-- **Regression test:** `AdminComponentsRegressionTest` (`BUG043_…`, two tests)
-- **Parity:** BHV-054 (DEV-023; scenarios "A link to the admin page renames no one" and "A link to the
-  people address renames no component")
-- **Follow-up:** W3.S10 (people form on Spring, JSP deleted). Upstream candidate for the stretch list.
+- **Regression test:** `AdminComponentsRegressionTest` (`BUG043_…`, two tests);
+  `AdminPeopleRegressionTest.BUG043_aFailedPeopleSaveRenamesNoComponent` (W3.S10; it failed on the JSP first)
+- **Parity:** BHV-054 (DEV-023; scenarios "A link to the admin page renames no one", "A link to the
+  people address renames no component" and "A failed people save renames no component")
+- **Follow-up:** Upstream candidate for the stretch list.
 
 ### BUG-042 — A failed components save ticked people for deletion
 
-- **Status:** Fixed for the components form (W3.S9); the reverse, a failed people save ticking
-  components, stays until W3.S10
+- **Status:** Fixed (a failed components save in W3.S9; the reverse, a failed people save ticking
+  components, in W3.S10)
 - **Severity:** Medium (after a failed save the people form comes back with people ticked for deletion;
   pressing its Save then deletes them)
 - **Found:** 2026-12-11 in W3.S9, probing a failed components save
@@ -88,13 +125,14 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Root cause:** Both forms' boxes are named `deleteIds`, and the JSP's checkbox tags repopulate from
   the request whatever form they are in. Its error lists are per field name, not per form. A **legacy
   defect**.
-- **Mitigation:** Real fix (DEV-028): the Spring page shows the components form's ticks and errors only
-  in that form.
+- **Mitigation:** Real fix (DEV-028): the Spring page shows each form's ticks and errors only in that form.
 - **Verified by:** Probes on both builds, then the regression tests: they failed on the Stripes page and
   pass on the Spring page.
-- **Regression test:** `AdminComponentsRegressionTest` (`BUG042_…`, two tests)
-- **Parity:** BHV-037 (DEV-028; scenario "A failed component save ticks no one in the people form")
-- **Follow-up:** W3.S10 for the reverse. Upstream candidate for the stretch list.
+- **Regression test:** `AdminComponentsRegressionTest` (`BUG042_…`, two tests); `AdminPeopleRegressionTest`
+  (`BUG042_…`, two tests, W3.S10)
+- **Parity:** BHV-037 (DEV-028; scenarios "A failed component save ticks no one in the people form" and "A
+  failed people save ticks no component")
+- **Follow-up:** Upstream candidate for the stretch list.
 
 ### BUG-041 — With no components, none could be added
 
@@ -112,7 +150,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   page (500) and pass on the Spring page.
 - **Regression test:** `AdminComponentsRegressionTest` (`BUG041_…`, two tests)
 - **Parity:** BHV-038 (DEV-027; scenario "With no components left, a new one can be added")
-- **Follow-up:** Upstream candidate for the stretch list.
+- **Follow-up:** The people form had the same flaw: with no people the JSP wrote `people[].username`, which
+  Stripes read as a list of ids ("The number back is not a valid Person ID"; probed on the W3.S9 build). The
+  Spring page has written `people[0]` since W3.S9 and saves it since W3.S10
+  (`PeopleSaveTest.withNobodyLeftAPersonCanBeAdded`). Upstream candidate for the stretch list.
 
 ### BUG-040 — Bulk Add failed with HTTP 500 unless the filled rows came first
 
@@ -185,7 +226,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   as 4 and as 77): fixed in W3.S8, where it saves only its five fields
   (`BulkSaveRegressionTest.BUG038_aBulkSaveCanChangeOnlyThePagesFields`, golden
   `BHV-055-bulk-save-crafted-id`). The components form too (`components[2].id=77` renumbered it, listed
-  twice): fixed in W3.S9 (`AdminComponentsRegressionTest.BUG038_aSaveCanChangeOnlyAComponentsName`).
+  twice): fixed in W3.S9 (`AdminComponentsRegressionTest.BUG038_aSaveCanChangeOnlyAComponentsName`). The
+  people form too (`people[2].id=99` renumbered scrappy, and `people[1].password=…` set shaggy's password,
+  though the page has no box for it): fixed in W3.S10 (`AdminPeopleRegressionTest`, `BUG038_…`, two tests).
   Upstream candidate for the stretch list (`@StrictBinding` on the
   beans would fix it there).
 
@@ -525,7 +568,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   W3.S8 (`BulkSaveRegressionTest.BUG023_aRejectedBulkSaveChangesNoBug`, scenario "A rejected bulk save
   changes no bug"). The components form did too: fixed in W3.S9
   (`AdminComponentsRegressionTest.BUG023_aRejectedSaveRenamesNoComponent`, scenario "A rejected component save
-  renames nothing"). Upstream candidate for the stretch list.
+  renames nothing"). So did the people form, which could rename a user who then couldn't log in: fixed in
+  W3.S10 (`AdminPeopleRegressionTest.BUG023_aRejectedPeopleSaveRenamesNoOne`, scenario "A rejected people save
+  renames no one"). Upstream candidate for the stretch list.
 
 ### BUG-022 — The add form selects no status, so new bugs are saved without one
 
@@ -571,7 +616,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Regression test:** `AdminPeopleSaveRegressionTest.BUG021_savingTheAdminPeopleFormWithANewPersonWorks`,
   `BUG021_aBadEmailIsAValidationErrorNotAServerError`
 - **Parity:** BHV-014 (could not be reached before), BHV-039 (admin people save)
-- **Follow-up:** none. Waves 3–5 replace the converter with Bean Validation's `@Email`.
+- **Follow-up:** none. Since W3.S10 Spring reads the email with JavaMail the way the converter did
+  (`LegacyEmails`, compared with Stripes' converter in `LegacyEmailsParityTest`); Wave 4 replaces it with
+  Bean Validation's `@Email`.
 
 ### BUG-020 — The test form helper posted an extra newline in every textarea
 
@@ -801,9 +848,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Parity:** none
 - **Follow-up:** none
 
-### BUG-009 — People added on the admin page cannot log in (HTTP 500 expected)
+### BUG-009 — People added on the admin page cannot log in (HTTP 500)
 
-- **Status:** Open
+- **Status:** Fixed
 - **Severity:** High
 - **Found:** 2026-12-10 in W0.S8 (code review during the behaviour inventory); confirmed in W1.S8
 - **Symptom:** Logging in as a person created through *Administer → People* returns HTTP 500
@@ -812,12 +859,18 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Root cause:** The admin page's "new person" row has no password field, so the person is saved with
   `password = null`. `LoginActionBean.login()` calls `person.getPassword().equals(password)` without a
   null check.
-- **Mitigation:** None yet. The W1.S8 scenario asserts the legacy behaviour (`@KnownLegacyDefect`).
+- **Mitigation:** Real fix (DEV-009, W3.S10): the Spring page's new row has a password box, and a new
+  person needs a password of 6–20 characters, the rule the bean always had; `AuthService.login` treats a
+  person with no password as a wrong password, so login never fails with a 500.
 - **Verified by:** Reading `AdministerBugzooky.jsp`, `AdministerPeopleActionBean` and
   `LoginActionBean`, then the W1.S8 scenario `BHV-014 A person added on the admin page can't log in:
   server error` (`@KnownLegacyDefect("BUG-009")`). Reaching it needed BUG-021 fixed first: the admin
   save itself failed, which is why the W0 curl probe was inconclusive.
-- **Follow-up:** DEV-009 in W3.S10 (password required on create; login never 500s).
+- **Regression test:** `AdminPeopleRegressionTest` (`BUG009_…`, three tests; each failed on the Stripes
+  save or login first)
+- **Parity:** BHV-014, BHV-039 (DEV-009; scenarios "A person added on the admin page with a password can
+  log in" and "A new person needs a password")
+- **Follow-up:** Upstream candidate for the stretch list.
 
 ### BUG-008 — Login errors are never shown (wrong username, wrong password, blank fields)
 
@@ -1079,7 +1132,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Follow-up:** W3.S8: two crafted bulk posts that were 500s now aren't: both buttons at once (400,
   DEV-010) and a gap in the row numbers (saved, DEV-025, BUG-040); `BulkSaveRegressionTest`, `RISK005_…`,
   two tests. W3.S9: the same two on the components form (`AdminComponentsRegressionTest`, `RISK005_…`,
-  two tests). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
+  two tests). W3.S10: a gap in the people form's rows, a 500 too, now saves
+  (`AdminPeopleRegressionTest.RISK005_aGapInThePeopleRowsIsNotAServerError`). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
   attachment is 404 (`DownloadRegressionTest`, `RISK005_…`, 7 cases, each a 500 before). DEV-004 in
   W4.S5 (validate `targetUrl`).
 

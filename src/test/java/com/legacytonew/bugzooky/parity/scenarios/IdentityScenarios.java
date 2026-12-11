@@ -214,15 +214,19 @@ public final class IdentityScenarios implements ScenarioCatalog {
                                 .anyMatch(p -> p.username().equals("newbie") && p.firstName().equals("New")
                                         && p.lastName().equals("Bie")))),
 
-                scenario("BHV-014", "A person added on the admin page can't log in: server error")
-                        .knownLegacyDefect("BUG-009")
+                // DEV-009 (W3.S10): the page had no password box, so the person was saved with none, and logging in
+                // as them failed with HTTP 500 (BUG-009).
+                scenario("BHV-014", "A person added on the admin page with a password can log in")
+                        .implementsDeviation("DEV-009")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> {
-                            c.admin().addPerson(new PersonRow("nopass", "No", "Pass", "no@pass.tv"));
+                            c.admin().savePeople(PeopleEdits.none().adding(new PersonRow("adminmade", "Admin", "Made", "admin@made.tv"),
+                                    "secret1"));
                             c.identity().logout();
-                            return c.identity().login("nopass", "anything");
+                            return c.identity().login("adminmade", "secret1");
                         })
-                        .then(landedOn(Screen.ERROR)),
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(signedInAs("Admin Made")),
 
                 // DEV-010 (W3.S2): the original showed Stripes' developer report (RISK-005).
                 scenario("BHV-015", "A bug form posted without _sourcePage and with errors is a bad request")

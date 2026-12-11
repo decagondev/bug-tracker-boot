@@ -63,12 +63,13 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .then(new Expectation<Map<Screen, List<String>>>("navigation " + NAVIGATION + " on each", (nav, c) ->
                                 nav.forEach((screen, links) -> assertThat(links).as(screen.name()).isEqualTo(NAVIGATION)))),
 
-                // The bug list until W3.S4, the bug form until W3.S5, the bulk page until W3.S8; a page still on a JSP since.
+                // The bug list until W3.S4, the bug form until W3.S5, the bulk page until W3.S8, the admin page until
+                // W3.S10; the login page, still a JSP, since.
                 scenario("BHV-045", "The footer offers the page's own JSP and every source file")
-                        .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.html().footer(Screen.ADMIN))
-                        .then(new Expectation<HtmlDetailsDriver.Footer>("AdministerBugzooky.jsp, plus the golden class list", (f, c) -> {
-                            assertThat(f.viewThisPage()).hasValue("/bugzooky/AdministerBugzooky.jsp");
+                        .given(goldenSeed())
+                        .when(c -> c.html().footer(Screen.LOGIN))
+                        .then(new Expectation<HtmlDetailsDriver.Footer>("Login.jsp, plus the golden class list", (f, c) -> {
+                            assertThat(f.viewThisPage()).hasValue("/bugzooky/Login.jsp");
                             assertThat(f.sourceFiles().stream().filter(s -> s.startsWith("/WEB-INF/src/"))
                                     .map(s -> s.substring("/WEB-INF/src/".length())).collect(Collectors.toList()))
                                     .containsExactlyElementsOf(goldenSourceFiles());
@@ -81,7 +82,17 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .when(c -> c.html().footer(Screen.BUG_LIST))
                         .then(new Expectation<HtmlDetailsDriver.Footer>("no \"View this JSP\"; BugList.jsp not listed", (f, c) -> {
                             assertThat(f.viewThisPage()).isEmpty();
-                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/BugList.jsp").contains("/bugzooky/AdministerBugzooky.jsp");
+                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/BugList.jsp").contains("/bugzooky/Login.jsp");
+                        })),
+
+                // DEV-021 (W3.S10): the original linked the admin page to AdministerBugzooky.jsp.
+                scenario("BHV-045", "The admin page, moved to Spring, has no JSP to show")
+                        .implementsDeviation("DEV-021")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().footer(Screen.ADMIN))
+                        .then(new Expectation<HtmlDetailsDriver.Footer>("no \"View this JSP\"; AdministerBugzooky.jsp not listed", (f, c) -> {
+                            assertThat(f.viewThisPage()).isEmpty();
+                            assertThat(f.sourceFiles()).doesNotContain("/bugzooky/AdministerBugzooky.jsp");
                         })),
 
                 // DEV-021 (W3.S5): the original linked the bug form to AddEditBug.jsp.

@@ -29,6 +29,18 @@ class LoginRequiredTest extends BugzookyWebTest {
     }
 
     @Test
+    void theLegacyLoginAddressShowsTheFormEmptyOrCarryingWhereTheUserWasGoing() {
+        // Where Stripes' own login check sent people, until W3.S10 moved the last page it guarded.
+        Page empty = web.get("/bugzooky/Login.action");
+        Page carrying = web.get("/bugzooky/Login.action?targetUrl=/bugzooky/BugList.action");
+
+        assertThat(empty.status()).isEqualTo(200);
+        assertThat(empty.doc().select("input[name=username]").attr("value")).isEmpty();
+        assertThat(empty.doc().select("input[name=targetUrl]").attr("value")).isEmpty();
+        assertThat(carrying.doc().select("input[name=targetUrl]").attr("value")).isEqualTo("/bugzooky/BugList.action");
+    }
+
+    @Test
     void aPostIsSentToLoginToo() {
         Page spring = web.post(SecurityPreviewConfig.PROTECTED);
 

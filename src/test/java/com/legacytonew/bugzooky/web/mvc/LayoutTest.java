@@ -32,9 +32,10 @@ class LayoutTest extends BugzookyWebTest {
     @Test
     void aLoggedInPageMatchesTheLegacyLayout() {
         loginAsScooby();
-        // The bug list until W3.S4, the bug form until W3.S5, the bulk page until W3.S8; a page still on a JSP since.
-        Page legacy = web.get("/bugzooky/AdministerComponents.action");
-        Page preview = web.get(LayoutPreviewConfig.PATH + "?sourcePage=/bugzooky/AdministerBugzooky.jsp&title="
+        // The bug list until W3.S4, the bug form until W3.S5, the bulk page until W3.S8, the admin page until W3.S10;
+        // since then the login page, which a logged-in user can still open, is the one JSP with the logged-in header.
+        Page legacy = web.get("/bugzooky/Login.action");
+        Page preview = web.get(LayoutPreviewConfig.PATH + "?sourcePage=/bugzooky/Login.jsp&title="
                 + legacy.doc().selectFirst(".sectionTitle").text().replace(" ", "%20"));
 
         assertThat(preview.status()).as(preview.toString()).isEqualTo(200);

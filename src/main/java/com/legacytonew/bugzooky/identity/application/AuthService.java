@@ -9,8 +9,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Logging in and registering. The rules are the legacy ones, odd parts included, until their
- * deviation slices: passwords are compared in plain text (RISK-001, DEV-005), and a person with no
- * password makes login fail with a {@code NullPointerException} (BUG-009).
+ * deviation slices: passwords are compared in plain text (RISK-001, DEV-005). A person with no password
+ * can't log in: the wrong password, where the original failed with a {@code NullPointerException}
+ * (DEV-009, BUG-009).
  */
 @Service
 public class AuthService {
@@ -36,16 +37,15 @@ public class AuthService {
 
     /**
      * Checks a username (ignoring case) and password. An unknown username is reported before the
-     * password is looked at, as the legacy page does (BHV-003 to BHV-005).
-     *
-     * @throws NullPointerException if the person has no password (BUG-009, kept until it is fixed)
+     * password is looked at, as the legacy page does (BHV-003 to BHV-005). No password matches a person
+     * who has none (DEV-009, BUG-009).
      */
     public LoginResult login(String username, String password) {
         Person person = people.findByUsername(username).orElse(null);
         if (person == null) {
             return new LoginResult(LoginResult.Outcome.UNKNOWN_USERNAME, null);
         }
-        if (!person.getPassword().equals(password)) {
+        if (person.getPassword() == null || !person.getPassword().equals(password)) {
             return new LoginResult(LoginResult.Outcome.WRONG_PASSWORD, null);
         }
         return new LoginResult(LoginResult.Outcome.LOGGED_IN, person);

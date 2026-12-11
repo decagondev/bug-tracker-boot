@@ -120,7 +120,11 @@ class GoldenSeedTest extends BugzookyWebTest {
                 seed.people().stream().map(GoldenSeed.Person::username).collect(Collectors.toList()));
         assertThat(components).containsExactlyElementsOf(
                 seed.components().stream().map(GoldenSeed.Component::name).collect(Collectors.toList()));
-        assertThat(admin.doc().select("input[type=password]")).as("the admin page never shows passwords").isEmpty();
+        assertThat(admin.doc().select("input[type=password]")).as("the admin page never shows passwords: only the new row"
+                + " has a box, empty (DEV-009)").singleElement().satisfies(box -> {
+                    assertThat(box.attr("name")).isEqualTo("people[" + seed.people().size() + "].password");
+                    assertThat(box.hasAttr("value")).isFalse();
+                });
     }
 
     private int saveComponent() {

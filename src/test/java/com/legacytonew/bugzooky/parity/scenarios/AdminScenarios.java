@@ -28,7 +28,8 @@ import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
 
 /**
  * Administration, BHV-037…BHV-042 (W1.S10). Messages captured from the legacy app on 2026-12-10; the deviations
- * of the components form's move to Spring (W3.S9) probed on {@code baseline/wave-0} on 2026-12-11.
+ * of the components form's move to Spring (W3.S9) probed on {@code baseline/wave-0} on 2026-12-11, and the people
+ * form's (W3.S10) on the W3.S9 build, since the baseline can't save people (BUG-021).
  */
 public final class AdminScenarios implements ScenarioCatalog {
 
@@ -80,7 +81,7 @@ public final class AdminScenarios implements ScenarioCatalog {
 
                 scenario("BHV-039", "A new person's fields are validated")
                         .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> c.admin().savePeople(PeopleEdits.none().adding(new PersonRow("ab", "", "z".repeat(26), "bad"))))
+                        .when(c -> c.admin().savePeople(PeopleEdits.none().adding(new PersonRow("ab", "", "z".repeat(26), "bad"), "secret1")))
                         .then(landedOn(Screen.ADMIN))
                         .and(fieldErrorsExactly(
                                 new FieldError(Field.EMAIL, "The value (bad) entered is not a valid email address"),
@@ -100,10 +101,75 @@ public final class AdminScenarios implements ScenarioCatalog {
                                 new FieldError(Field.FIRST_NAME, "People First Name is a required field"),
                                 new FieldError(Field.USERNAME, "People Username must be no more than 15 characters long"))),
 
-                scenario("BHV-039", "A valid new person is added without a password")
+                // The password is typed only where the page asks for one: since W3.S10 (DEV-009); never on the original.
+                scenario("BHV-039", "A valid new person is added")
                         .alsoCovers("BHV-038")
                         .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.admin().savePeople(PeopleEdits.none().adding(new PersonRow("newbie", "New", "Bie", "new@bie.tv"), "secret1")))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(noFieldErrors())
+                        .and(new Expectation<>("newbie is listed last", (o, c) ->
+                                assertThat(c.admin().people()).last().isEqualTo(new PersonRow("newbie", "New", "Bie", "new@bie.tv")))),
+
+                // DEV-009 (W3.S10): the page had no password box, so a person added there could never log in (BUG-009).
+                scenario("BHV-039", "A new person needs a password")
+                        .implementsDeviation("DEV-009")
+                        .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.admin().savePeople(PeopleEdits.none().adding(new PersonRow("newbie", "New", "Bie", "new@bie.tv"))))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(fieldErrorsExactly(new FieldError(Field.PASSWORD, "People Password is a required field")))
+                        .and(new Expectation<>("newbie is not added", (o, c) ->
+                                assertThat(c.admin().people()).extracting(PersonRow::username).doesNotContain("newbie"))),
+
+                // DEV-013 (W3.S10 for people): the original bound every row onto the stored people first (BUG-023).
+                scenario("BHV-039", "A rejected people save renames no one")
+                        .implementsDeviation("DEV-013")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.admin().savePeople(PeopleEdits.none()
+                                .changing("scooby", new PersonRow("ab", "Scooby", "Doo", "scooby@mystery.machine.tv"))
+                                .changing("shaggy", new PersonRow("shaggy2", "Shaggy", "Rogers", ""))))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(new Expectation<>("shaggy is as he was", (o, c) -> assertThat(c.admin().people())
+                                .contains(new PersonRow("shaggy", "Shaggy", "Rogers", "shaggy@mystery.machine.tv")))),
+
+                // DEV-028 (W3.S10 for people): the original ticked the components whose ids were ticked as people (BUG-042).
+                scenario("BHV-037", "A failed people save ticks no component")
+                        .implementsDeviation("DEV-028")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().componentsTickedAfterSavingPeople(PeopleEdits.none()
+                                .changing("scooby", new PersonRow("ab", "Scooby", "Doo", "scooby@mystery.machine.tv"))
+                                .deleting("shaggy").deleting("velma")))
+                        .then(new Expectation<List<String>>("no component is ticked", (ticked, c) -> assertThat(ticked).isEmpty())),
+
+                // DEV-023 (W3.S10): the JSP that showed a failed people save bound the post onto the stored components (BUG-043).
+                scenario("BHV-054", "A failed people save renames no component")
+                        .implementsDeviation("DEV-023")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().savePeopleWithExtraFields(PeopleEdits.none()
+                                .changing("scooby", new PersonRow("ab", "Scooby", "Doo", "scooby@mystery.machine.tv")),
+                                java.util.Map.of("components[1].name", "x")))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(new Expectation<>("Component 1 keeps its name", (o, c) ->
+                                assertThat(c.admin().components()).contains("Component 1").doesNotContain("x"))),
+
+                // DEV-024 (W3.S10 for people): a crafted post could set any property, a password included (BUG-038).
+                scenario("BHV-055", "A people save can't set a password the page doesn't ask for")
+                        .implementsDeviation("DEV-024")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.html().savePeopleWithExtraFields(PeopleEdits.none(), java.util.Map.of("people[1].password", "newpass1"));
+                            c.identity().logout();
+                            return c.identity().login("shaggy", "shaggy");
+                        })
+                        .then(landedOn(Screen.BUG_LIST)),
+
+                // DEV-029 (W3.S10): the original wrote "null" as the kept row's id, which then failed as an id (BUG-045).
+                scenario("BHV-039", "A new person kept by a failed save is added once corrected")
+                        .implementsDeviation("DEV-029")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().savePeopleThenFixTheNewRow(
+                                PeopleEdits.none().adding(new PersonRow("newbie", "New", "", "new@bie.tv"), "secret1"),
+                                new PersonRow("newbie", "New", "Bie", "new@bie.tv"), "secret1"))
                         .then(landedOn(Screen.ADMIN))
                         .and(noFieldErrors())
                         .and(new Expectation<>("newbie is listed last", (o, c) ->

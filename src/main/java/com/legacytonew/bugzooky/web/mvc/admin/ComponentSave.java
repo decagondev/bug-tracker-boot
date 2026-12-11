@@ -1,6 +1,5 @@
 package com.legacytonew.bugzooky.web.mvc.admin;
 
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -95,7 +94,7 @@ final class ComponentSave {
         List<Row> rows = new ArrayList<>();
         List<Error> errors = new ArrayList<>();
         for (Map<String, String> typed : posted.values()) {
-            if (typed.values().stream().allMatch(v -> trimmed(v) == null)) {
+            if (typed.values().stream().allMatch(v -> AdminForms.trimmed(v) == null)) {
                 continue;
             }
             rows.add(read(rows.size(), typed, errors));
@@ -108,7 +107,7 @@ final class ComponentSave {
         List<Integer> deleteIds = new ArrayList<>();
         String[] boxes = params.get("deleteIds");
         for (String box : boxes == null ? new String[0] : boxes) {
-            if (trimmed(box) == null) {
+            if (AdminForms.trimmed(box) == null) {
                 continue;
             }
             typedDeleteIds.add(box);
@@ -116,7 +115,7 @@ final class ComponentSave {
             if (read instanceof LegacyIntegers.Number number) {
                 deleteIds.add(number.value());
             } else {
-                errors.add(new Error(-1, "deleteIds", "deleteIds", deleteIdMessage(box, read, locale), box, false));
+                errors.add(new Error(-1, "deleteIds", "deleteIds", AdminForms.deleteIdMessage(box, read, locale), box, false));
             }
         }
         Comparator<Error> order = Comparator.comparing(Error::column).thenComparing(e -> !e.required()).thenComparing(Error::row);
@@ -137,7 +136,7 @@ final class ComponentSave {
 
     private Row read(int row, Map<String, String> typed, List<Error> errors) {
         Component component = null;
-        String id = trimmed(typed.get(""));
+        String id = AdminForms.trimmed(typed.get(""));
         if (id != null) {
             try {
                 component = componentIds.convert(id);
@@ -145,7 +144,7 @@ final class ComponentSave {
                 errors.add(new Error(row, "components", "", HtmlUtils.htmlEscape(e.getMessage()), id, false));
             }
         }
-        String name = trimmed(typed.get("name"));
+        String name = AdminForms.trimmed(typed.get("name"));
         boolean valid = false;
         if (name == null) {
             errors.add(new Error(row, "components.name", "name", LABEL + " is a required field", "", true));
@@ -157,20 +156,5 @@ final class ComponentSave {
             valid = true;
         }
         return new Row(component, typed, name, valid);
-    }
-
-    /** Stripes' message for a delete box that isn't a whole number, naming the value sent, escaped. */
-    private static String deleteIdMessage(String box, LegacyIntegers.Read read, Locale locale) {
-        String value = HtmlUtils.htmlEscape(box);
-        if (read instanceof LegacyIntegers.OutOfRange) {
-            return new MessageFormat("The value ({0}) entered in field Delete Ids was out of the range {1} to {2}", locale)
-                    .format(new Object[] {value, Integer.MIN_VALUE, Integer.MAX_VALUE});
-        }
-        return "The value (" + value + ") entered in field Delete Ids must be a valid number";
-    }
-
-    private static String trimmed(String value) {
-        String trimmed = value == null ? null : value.trim(); // String.trim, as Stripes trimmed
-        return trimmed == null || trimmed.isEmpty() ? null : trimmed;
     }
 }

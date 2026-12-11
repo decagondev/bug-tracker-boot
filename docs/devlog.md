@@ -46,6 +46,90 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-11 — W3.S10: the people form on Spring; new people need a password, and the admin JSP is gone
+
+- **Wave / slice:** W3.S10 — administer people
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`AdministerController` now saves the people form too**, with `PeopleSave` (reads and checks the
+    rows with Stripes' rules) and `AdminPage` (what a failed save shows, now for either form).
+    `AdministerBugzooky.jsp` is deleted (DEV-021) and both admin beans moved to the viewer-only sources;
+    the JSP header links to the admin address instead of the bean.
+  - **BUG-009 fixed** (DEV-009): the new row has a password box (6–20 characters, never shown back), a new
+    person needs one, and login treats a person with no password as a wrong password instead of failing
+    with a 500. The BHV-014 scenario that asserted the 500 now asserts the login.
+  - **BUG-045, found here** (Medium): after a failed save the JSP wrote "null" as the kept new row's id, so
+    correcting it and saving failed again ("The number null is not a valid Person ID"). The row has no id
+    now (DEV-029).
+  - **BUG-044, found here** (Medium, open): the admin save lets two people share a username, ignoring case;
+    login finds the first, so the second can never log in. Asserted as it is; W4.S5 fixes it (DEV-030).
+  - **BUG-043 and BUG-042 finished:** a failed people post no longer renames a component (the JSP bound it),
+    and no longer ticks components or lists its errors under them.
+  - **The components form's fixes now cover the people form:** a rejected save renames no one (BUG-023,
+    DEV-013); only the page's fields can be set, so neither an id (`people[2].id=99` renumbered scrappy)
+    nor an existing person's password (BUG-038, DEV-024); a gap in the rows is no longer a 500 (RISK-005,
+    DEV-025); errors in one column in a fixed order (DEV-026); with no people the blank row saves (DEV-027).
+  - `LegacyEmails` reads an email as Stripes' `EmailTypeConverter` did: JavaMail, strictly, keeping the
+    address part (`Name <a@b.tv>` is `a@b.tv`; `a@b` is allowed). `AdminForms` holds what both forms read
+    alike.
+- **Why this way:**
+  - The baseline can't save people (BUG-021, no JavaMail), so every people rule was probed on a copy of
+    the W3.S9 build on another port, whose save was still Stripes', and the tests and scenarios say so.
+  - The password box is on new rows only: an existing person's password isn't the admin page's to show
+    or set, and the original bean, which accepted one in a crafted post, never asked for it.
+  - DEV-009 changes the admin page everyone sees, so it is a golden transform (`SiteWideDeviations` adds
+    the Password column to the original's snapshots), not a per-exchange skip: everything else on those
+    pages is still compared with the original.
+  - Duplicate usernames stay for now: refusing them is a new rule with a new message, and W4.S5, which
+    makes a username the login identity, is where it belongs.
+- **Learned:** Save again from the page a failed save shows, not only from a fresh page: that is how
+  BUG-045 showed up. On the people form "required" covered every field of a row the post sent, sent or not,
+  unlike what W3.S8 noted for missing rows. Both are in `quality-strategy.md` now.
+- **Bugs:** BUG-044 found (open, W4.S5); BUG-045 found and fixed; BUG-009, BUG-042 and BUG-043 fixed;
+  BUG-023, BUG-038, BUG-041 and RISK-005 fixed on the people form too.
+- **Verified by:**
+  - `AdminPeopleRegressionTest` (11): BUG-043, BUG-042 (2), BUG-023, BUG-038 (2), RISK-005, BUG-009 (3)
+    and BUG-045; all failed on the Stripes save or login first.
+  - `PeopleSaveTest` (34): adding, renaming, deleting, trimming, emails as JavaMail reads them, lengths at
+    and past the limits, required fields sent or not, passwords (required for new people only, never shown,
+    kept on save), error order and merging, what a failed save shows (kept rows, empty items, the blank
+    row, later rows dropped), bad and unknown ids, no rows, crafted fields, a field sent twice, delete boxes (blank, bad, out of range), deleting yourself,
+    renaming yourself, nobody left, duplicate usernames as they are, events and refused posts.
+    `AdminPageTest`, `ComponentSaveTest`, `AuthServiceTest`, the layout and footer tests updated for the
+    JSP's removal and the Password column.
+  - `LegacyEmailsParityTest`: `LegacyEmails` against Stripes' converter on 51 inputs.
+  - Scenarios: seven new ones implement DEV-009 (2), DEV-013, DEV-023, DEV-024, DEV-028 and DEV-029 on the
+    people form, and DEV-021 on the admin page; the HTML driver types a password where the page asks for one
+    and gains three people helpers.
+  - Goldens: all re-recorded from `baseline/wave-0` with DEV-009 and the moved JSP applied; the HEAD-only
+    ones changed only in the source list, apart from the people validation page (DEV-009's error). Two new
+    exchanges: a person added with a password logs in, and a new person without one.
+  - Fifty-five deliberate breakages: forty-nine caught at once. Six survived. Four now fail new tests: a field
+    sent twice taking its last value, a bad id's message left unescaped, a field a failed save's row didn't
+    send shown blank instead of stored, and the email reader parsing leniently or skipping its "@" check
+    (`a\@b.tv` and `"a@b.tv"` only a lenient parse reads; `Group:;` passes a strict one with no "@").
+    The fifth, dropping an existing person's typed password, changed nothing, because nothing reads it, so
+    that line is gone. 52 minutes.
+  - `./mvnw clean verify -Pmutation`: 834 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 99.29 % (floor raised from 99.06 % to 99.28 %); GR-03 html 51; PIT 113 of 113. 3 minutes 23 seconds.
+    The first runs failed on `GoldenSeedTest`, whose "no password box on the admin page" now allows the new
+    row's empty one, and then on coverage, 98.77 %: the legacy person and component formatters and
+    converters, and the login bean's getters, were reached only through the deleted JSP and Stripes' own
+    login check. They are now compared and configured as Stripes did in `LegacyConversionParityTest`
+    (person ids print as the hidden fields did), and `LoginRequiredTest` opens the legacy login address.
+  - Against `baseline/wave-0` (BHV-014, 021, 037–039, 045, 054, 055 and DEV-009, 021, 029): 11 matches,
+    21 deviations (among them DEV-009 twice, DEV-013, DEV-023, DEV-024, DEV-027, DEV-028 and DEV-029 on
+    the admin page), 4 known gaps (BUG-021: the baseline can't save people), nothing unexplained.
+    6 minutes 12 seconds.
+- **Docs site:** Plan: W3.S10 Done, Wave 3 at 10 / 14; the filters show Done 43, Planned 51, All 94. Bugs:
+  54 entries, BUG-045 (Medium, Fixed) and BUG-044 (Medium, Open) at the top. Quality: 30 deviations, DEV-029
+  Implemented and DEV-030 Proposed; the "Administration" filter shows BHV-037 to BHV-042. No diagram errors.
+  dist rebuilt.
+- **Gallery:** New shot `gallery/w3-admin-people.jpg`: the Password column with a box on the new row only,
+  and no "View this JSP" link.
+- **Next:** W3.S11 — Login and logout on Spring MVC (removes the hard-coded context path, BUG-004/BUG-006).
+
 ### 2026-12-11 — W3.S9: the admin page on Spring; components can be added again after the last is deleted
 
 - **Wave / slice:** W3.S9 — administer components

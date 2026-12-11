@@ -20,6 +20,6 @@
         <stripes:link href="/bugzooky/BugList.action">Bug List</stripes:link>
         <stripes:link href="/bugzooky/SingleBug.action">Add Bug</stripes:link>
         <stripes:link href="/bugzooky/MultiBug.action">Bulk Add</stripes:link>
-        <stripes:link beanclass="net.sourceforge.stripes.examples.bugzooky.AdministerComponentsActionBean">Administer</stripes:link>
+        <stripes:link href="/bugzooky/AdministerComponents.action">Administer</stripes:link>
     </div>
 </div>

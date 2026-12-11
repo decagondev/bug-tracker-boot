@@ -2,6 +2,7 @@ package com.legacytonew.bugzooky.parity.golden;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
@@ -70,5 +71,43 @@ class SiteWideDeviationsTest {
 
         assertThat(SiteWideDeviations.applyToBaseline(download)).isEmpty();
         assertThat(download).isEqualTo(before);
+    }
+
+    @Test
+    void thePeopleFormGainsAPasswordColumnOnItsNewRowsOnly() throws Exception {
+        ObjectNode page = (ObjectNode) JSON.readTree("""
+                {"response": {"page": {
+                  "forms": [
+                    {"action": "/examples/bugzooky/AdministerPeople.action", "fields": [
+                      "people[0] (hidden) = 0", "people[0].username (text) = scooby", "people[0].email (text) = s@m.tv",
+                      "people[1].username (text) = ab", "people[1].email (text) = ",
+                      "people[2].username (text) = ", "people[2].email (text) = ", "Save (submit) = Save Changes"]},
+                    {"action": "/examples/bugzooky/AdministerComponents.action", "fields": ["components[0].name (text) = x"]}],
+                  "tables": [["ID | Username | First Name | Last Name | Email", "0", ""], ["ID | Component Name", "0"]],
+                  "text": "People ID Username First Name Last Name Email 0 Components"}}}
+                """);
+
+        assertThat(SiteWideDeviations.applyToBaseline(page)).containsExactly("DEV-009");
+        JsonNode p = page.path("response").path("page");
+        assertThat(p.path("forms").get(0).path("fields").toString()).isEqualTo("[\"people[0] (hidden) = 0\","
+                + "\"people[0].username (text) = scooby\",\"people[0].email (text) = s@m.tv\",\"people[1].username (text) = ab\","
+                + "\"people[1].email (text) = \",\"people[1].password (password) = \",\"people[2].username (text) = \","
+                + "\"people[2].email (text) = \",\"people[2].password (password) = \",\"Save (submit) = Save Changes\"]");
+        assertThat(p.path("forms").get(1).path("fields")).hasSize(1);
+        assertThat(p.path("tables").get(0).get(0).asText()).isEqualTo("ID | Username | First Name | Last Name | Email | Password");
+        assertThat(p.path("tables").get(1).get(0).asText()).isEqualTo("ID | Component Name");
+        assertThat(p.path("text").asText()).isEqualTo("People ID Username First Name Last Name Email Password 0 Components");
+    }
+
+    @Test
+    void aPageWithoutThePeopleFormGetsNoPasswordColumn() throws Exception {
+        ObjectNode page = (ObjectNode) JSON.readTree("""
+                {"response": {"page": {"forms": [{"action": "/examples/bugzooky/Login.action", "fields": ["people[0].email (text) = "]}],
+                  "text": "ID Username First Name Last Name Email x"}}}
+                """);
+        ObjectNode before = page.deepCopy();
+
+        assertThat(SiteWideDeviations.applyToBaseline(page)).isEmpty();
+        assertThat(page).isEqualTo(before);
     }
 }

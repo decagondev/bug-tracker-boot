@@ -1,18 +1,18 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <!--/*
-  The admin page (BHV-037…BHV-042), the Thymeleaf twin of AdministerBugzooky.jsp. The people form still
-  posts to Stripes (until W3.S10), whose errors come back through that JSP, so both forms carry it as their
-  source page and the footer still links to it. Rows, values, ticks and error flags come from AdminPage;
-  each form shows only its own (DEV-028). Stored text is printed as text. A text field with no value has no
-  value attribute, as Stripes wrote it; the delete boxes keep Stripes' attribute order.
+  The admin page (BHV-037…BHV-042), the Thymeleaf twin of AdministerBugzooky.jsp, which W3.S10 deleted. Rows,
+  values, ticks and error flags come from AdminPage; each form shows only its own (DEV-028). New people have a
+  Password column (DEV-009); its box never shows a value. Stored text is printed as text. A text field with no
+  value has no value attribute, as Stripes wrote it; the delete boxes keep Stripes' attribute order.
 */-->
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/standard :: page(title='Administer Bugzooky', contents=~{::contents}, sourcePage='/bugzooky/AdministerBugzooky.jsp')}">
+      th:replace="~{layout/standard :: page(title='Administer Bugzooky', contents=~{::contents}, sourcePage=null)}">
 <body>
 <th:block th:fragment="contents">
 
 		<div class="subtitle">People</div>
 		<form method="post" th:action="@{/bugzooky/AdministerPeople.action}">
+			<th:block th:replace="~{layout/errors :: errors(${peopleErrors})}"></th:block>
 
 			<table class="display">
 				<tr>
@@ -22,30 +22,25 @@
 					<th>First Name</th>
 					<th>Last Name</th>
 					<th>Email</th>
+					<th>Password</th>
 				</tr>
 				<tr th:each="person : ${page.people}">
-						<td><input onclick="handleCheckboxRangeSelection(this, event);" name="deleteIds" type="checkbox" th:value="${person.id}" /></td>
+						<td><input onclick="handleCheckboxRangeSelection(this, event);" name="deleteIds" th:checked="${person.ticked}" type="checkbox" th:class="${page.personBoxesInError} ? 'error'" th:value="${person.box}" /></td>
 						<td>
-							<th:block th:text="${person.id}">0</th:block>
-							<input th:name="|people[${person.index}]|" type="hidden" th:value="${person.id}" />
+							<th:block th:text="${person.idText}">0</th:block>
+							<input th:name="|people[${person.index}]|" type="hidden" th:class="${person.error('')} ? 'error'" th:value="${person.hidden}" />
 						</td>
-						<td th:replace="~{::textInput(|people[${person.index}].username|, ${person.username}, 15, false)}"></td>
-						<td th:replace="~{::textInput(|people[${person.index}].firstName|, ${person.firstName}, 25, false)}"></td>
-						<td th:replace="~{::textInput(|people[${person.index}].lastName|, ${person.lastName}, 25, false)}"></td>
-						<td th:replace="~{::textInput(|people[${person.index}].email|, ${person.email}, null, false)}"></td>
+						<td th:replace="~{::personFields(${person})}"></td>
 				</tr>
 				<tr>
 					<td></td>
 					<td></td>
-					<td th:replace="~{::textInput(|people[${page.newPerson}].username|, null, 15, false)}"></td>
-					<td th:replace="~{::textInput(|people[${page.newPerson}].firstName|, null, 25, false)}"></td>
-					<td th:replace="~{::textInput(|people[${page.newPerson}].lastName|, null, 25, false)}"></td>
-					<td th:replace="~{::textInput(|people[${page.newPerson}].email|, null, null, false)}"></td>
+					<td th:replace="~{::personFields(${page.newPerson})}"></td>
 				</tr>
 			</table>
 
 			<div class="buttons"><input name="Save" type="submit" value="Save Changes" /></div>
-		<div style="display: none;"><input type="hidden" name="_sourcePage" th:value="${sourcePageField}" /><input type="hidden" name="__fp" th:value="${peopleFieldsPresent}" /></div></form>
+		<div style="display: none;"><input type="hidden" name="_sourcePage" th:value="${peopleSourcePageField}" /><input type="hidden" name="__fp" th:value="${peopleFieldsPresent}" /></div></form>
 
 		<div class="subtitle">Components</div>
 		<form method="post" th:action="@{/bugzooky/AdministerComponents.action}">
@@ -75,6 +70,12 @@
 			<div class="buttons"><input name="save" type="submit" value="Save Changes" /></div>
 		<div style="display: none;"><input type="hidden" name="_sourcePage" th:value="${sourcePageField}" /><input type="hidden" name="__fp" th:value="${componentFieldsPresent}" /></div></form>
 </th:block>
+
+<th:block th:fragment="personFields(person)"><td th:replace="~{::textInput(|people[${person.index}].username|, ${person.value('username')}, 15, ${person.error('username')})}"></td>
+						<td th:replace="~{::textInput(|people[${person.index}].firstName|, ${person.value('firstName')}, 25, ${person.error('firstName')})}"></td>
+						<td th:replace="~{::textInput(|people[${person.index}].lastName|, ${person.value('lastName')}, 25, ${person.error('lastName')})}"></td>
+						<td th:replace="~{::textInput(|people[${person.index}].email|, ${person.value('email')}, null, ${person.error('email')})}"></td>
+						<td th:if="${person.isNew()}"><input maxlength="20" th:name="|people[${person.index}].password|" type="password" th:class="${person.error('password')} ? 'error'" /></td><td th:unless="${person.isNew()}"></td></th:block>
 
 <td th:fragment="textInput(name, value, maxlength, inError)"><input th:if="${value == null}" th:maxlength="${maxlength}" th:name="${name}" type="text" th:class="${inError} ? 'error'" /><input th:unless="${value == null}" th:maxlength="${maxlength}" th:name="${name}" type="text" th:class="${inError} ? 'error'" th:value="${value}" /></td>
 </body>

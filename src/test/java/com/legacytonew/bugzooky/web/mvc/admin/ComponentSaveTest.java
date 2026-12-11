@@ -315,12 +315,11 @@ class ComponentSaveTest extends BugzookyWebTest {
     }
 
     @Test
-    void theJspsFormSavesHereToo() {
-        // After a failed people save Stripes shows AdministerBugzooky.jsp, whose components form posts here.
-        Page jsp = web.follow(web.get(ADMIN).formFor("AdministerPeople.action").set("people[6].username", "ab").submit("Save"));
-        assertThat(jsp.doc().select("#footer a:containsOwn(View this JSP)")).isNotEmpty();
+    void afterAFailedPeopleSaveTheComponentsFormStillSaves() {
+        Page back = web.get(ADMIN).formFor("AdministerPeople.action").set("people[6].username", "ab").submit("Save");
+        assertThat(back.status()).isEqualTo(200);
 
-        Page saved = jsp.formFor("AdministerComponents.action").set("components[0].name", "From the JSP").submit("save");
+        Page saved = back.formFor("AdministerComponents.action").set("components[0].name", "From the JSP").submit("save");
 
         assertThat(saved.status()).isEqualTo(302);
         assertThat(components.find(0).map(Component::getName)).hasValue("From the JSP");
