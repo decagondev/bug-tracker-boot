@@ -190,6 +190,14 @@ used them gone, the legacy managers, `Priority`, `BugTypeConverter` and `BugForm
 viewer-only sources, and
 `ArchitectureTest` now checks that nothing in the legacy domain package is built at all.
 
+The admin page (`AdministerController`, `templates/bugzooky/administer.html`, W3.S9) is Spring's at
+both addresses, `AdministerComponents.action` and `AdministerPeople.action`, and reads nothing from the
+address. The components form saves here: `ComponentSave` reads the rows by number and checks the names,
+`LegacyIntegers` reads the delete boxes as Stripes read whole numbers, and `AdminPage` picks what a
+failed save shows. The people form still posts to Stripes (the controller's POST for it answers 404, so
+Stripes' filter takes it), and its errors still come back through `AdministerBugzooky.jsp`, until W3.S10.
+`LegacyEvents` picks the event a post names, for every Spring form that took over a Stripes one.
+
 ## Running the tests
 
 ```powershell

@@ -51,6 +51,69 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-043 — A link to the admin page renamed people or components, and could lock a user out
+
+- **Status:** Mitigated (links fixed in W3.S9; a hand-made people post that fails still renders the JSP,
+  which binds `components[…]` from it, until W3.S10 moves the people form)
+- **Severity:** High (anyone who gets a logged-in user to follow a link can rename any user, who can then
+  no longer log in, or any component; nothing is validated and nothing tells the user)
+- **Found:** 2026-12-11 in W3.S9, probing both admin addresses before replacing the components form
+- **Symptom:** While logged in, open
+  `AdministerComponents.action?people%5B0%5D.username=pp`: the page shows, and scooby is now "pp" and
+  can't log in as scooby. `AdministerPeople.action?components%5B1%5D.name=x` renames component 1 to "x",
+  under the 3-character minimum. Confirmed on `baseline/wave-0` and on HEAD.
+- **Root cause:** `AdministerBugzooky.jsp` reaches the *other* form's bean with `stripes:useActionBean`,
+  which makes Stripes bind the whole request into it. That bean's lists are the stored people or
+  components themselves, so binding renames them in the store, with no event run and no validation. The
+  original app has the same JSP: a **legacy defect**.
+- **Mitigation:** Real fix for links (DEV-023): Spring shows the admin page at both addresses and reads
+  nothing from the address. W3.S10 replaces the JSP for the people form's errors too.
+- **Verified by:** Probes with `curl` on both builds, then the regression tests: they failed on the Stripes
+  page (the person and the component were renamed) and pass on the Spring page.
+- **Regression test:** `AdminComponentsRegressionTest` (`BUG043_…`, two tests)
+- **Parity:** BHV-054 (DEV-023; scenarios "A link to the admin page renames no one" and "A link to the
+  people address renames no component")
+- **Follow-up:** W3.S10 (people form on Spring, JSP deleted). Upstream candidate for the stretch list.
+
+### BUG-042 — A failed components save ticked people for deletion
+
+- **Status:** Fixed for the components form (W3.S9); the reverse, a failed people save ticking
+  components, stays until W3.S10
+- **Severity:** Medium (after a failed save the people form comes back with people ticked for deletion;
+  pressing its Save then deletes them)
+- **Found:** 2026-12-11 in W3.S9, probing a failed components save
+- **Symptom:** Tick components 1 and 4, rename component 0 to "ab" and save: the error page ticks shaggy
+  and daphne (people 1 and 4) in the people form too. A delete box that isn't a number is listed under
+  both forms and flags the people boxes.
+- **Root cause:** Both forms' boxes are named `deleteIds`, and the JSP's checkbox tags repopulate from
+  the request whatever form they are in. Its error lists are per field name, not per form. A **legacy
+  defect**.
+- **Mitigation:** Real fix (DEV-028): the Spring page shows the components form's ticks and errors only
+  in that form.
+- **Verified by:** Probes on both builds, then the regression tests: they failed on the Stripes page and
+  pass on the Spring page.
+- **Regression test:** `AdminComponentsRegressionTest` (`BUG042_…`, two tests)
+- **Parity:** BHV-037 (DEV-028; scenario "A failed component save ticks no one in the people form")
+- **Follow-up:** W3.S10 for the reverse. Upstream candidate for the stretch list.
+
+### BUG-041 — With no components, none could be added
+
+- **Status:** Fixed
+- **Severity:** Medium (once every component is deleted the form can't add one; every save is HTTP 500)
+- **Found:** 2026-12-11 in W3.S9, probing the components form with an empty list
+- **Symptom:** Delete every component, then type a name in the one row left and save: HTTP 500. Saving
+  that row untouched is a 500 too. Confirmed on `baseline/wave-0` and on HEAD.
+- **Root cause:** The JSP numbers the new row with a counter it last set in the people loop, so with no
+  components the row is `components[6].name`. Stripes fills slots 0–5 of the list with `null`, and the
+  save fails on the first. A **legacy defect**.
+- **Mitigation:** Real fix (DEV-027): the Spring page numbers the blank row from the components list, so
+  it is `components[0]`, and the save skips blank rows and gaps.
+- **Verified by:** Probes with `curl` on both builds, then the regression tests: they failed on the Stripes
+  page (500) and pass on the Spring page.
+- **Regression test:** `AdminComponentsRegressionTest` (`BUG041_…`, two tests)
+- **Parity:** BHV-038 (DEV-027; scenario "With no components left, a new one can be added")
+- **Follow-up:** Upstream candidate for the stretch list.
+
 ### BUG-040 — Bulk Add failed with HTTP 500 unless the filled rows came first
 
 - **Status:** Fixed
@@ -121,7 +184,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Follow-up:** The bulk save had the same defect (`bugs[0].id=77`; this time the bug was listed twice,
   as 4 and as 77): fixed in W3.S8, where it saves only its five fields
   (`BulkSaveRegressionTest.BUG038_aBulkSaveCanChangeOnlyThePagesFields`, golden
-  `BHV-055-bulk-save-crafted-id`). Upstream candidate for the stretch list (`@StrictBinding` on the
+  `BHV-055-bulk-save-crafted-id`). The components form too (`components[2].id=77` renumbered it, listed
+  twice): fixed in W3.S9 (`AdminComponentsRegressionTest.BUG038_aSaveCanChangeOnlyAComponentsName`).
+  Upstream candidate for the stretch list (`@StrictBinding` on the
   beans would fix it there).
 
 ### BUG-037 — Errors Stripes sent back to a Spring page were listed in the wrong order
@@ -185,7 +250,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   (BUG-023, fixed in W3.S6). The bulk page had all of it (`MultiBug.action?bugs[0]=2&bugs[0].shortDescription=…`),
   and worse: Stripes runs any event a GET names, so a link with `save` in it saved bugs. Fixed in W3.S8:
   the page reads only the bugs' ids and a GET never saves (`BulkSaveRegressionTest`, `BUG035_…`, three
-  tests). Upstream candidate for the stretch list.
+  tests). The components form had it too: a link naming `save` renamed and deleted components. Fixed in
+  W3.S9 (`AdminComponentsRegressionTest.BUG035_aLinkCantRenameOrDeleteComponents`); see also BUG-043.
+  Upstream candidate for the stretch list.
 
 ### BUG-034 — The golden normalizer erased everything after a session id in a URL
 
@@ -361,7 +428,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Regression test:** `BugFormRegressionTest` (`BUG027_…`, three tests; all failed first), and
   `BugListPageTest.aBadIdComesBackWithBothErrors…` for Bulk Edit
 - **Parity:** BHV-051; DEV-016 (Implemented; the three BHV-051 goldens re-recorded from HEAD)
-- **Follow-up:** Upstream candidate for the stretch list.
+- **Follow-up:** The components form said "The number Components is not a valid Component ID", and named
+  the last delete box sent: fixed in W3.S9 (`ComponentSaveTest`). Upstream candidate for the stretch list.
 
 ### BUG-026 — The deploy check's retry test failed now and then
 
@@ -455,7 +523,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Parity:** BHV-029; DEV-013 (Implemented)
 - **Follow-up:** Opening the form did the same until W3.S5 (BUG-035). The bulk save did too: fixed in
   W3.S8 (`BulkSaveRegressionTest.BUG023_aRejectedBulkSaveChangesNoBug`, scenario "A rejected bulk save
-  changes no bug"). Upstream candidate for the stretch list.
+  changes no bug"). The components form did too: fixed in W3.S9
+  (`AdminComponentsRegressionTest.BUG023_aRejectedSaveRenamesNoComponent`, scenario "A rejected component save
+  renames nothing"). Upstream candidate for the stretch list.
 
 ### BUG-022 — The add form selects no status, so new bugs are saved without one
 
@@ -1008,7 +1078,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   `RISK005_aSourcePageStripesDidntWriteIsRefusedToo`, 3 cases, added in W3.S4)
 - **Follow-up:** W3.S8: two crafted bulk posts that were 500s now aren't: both buttons at once (400,
   DEV-010) and a gap in the row numbers (saved, DEV-025, BUG-040); `BulkSaveRegressionTest`, `RISK005_…`,
-  two tests. DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
+  two tests. W3.S9: the same two on the components form (`AdminComponentsRegressionTest`, `RISK005_…`,
+  two tests). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
   attachment is 404 (`DownloadRegressionTest`, `RISK005_…`, 7 cases, each a 500 before). DEV-004 in
   W4.S5 (validate `targetUrl`).
 

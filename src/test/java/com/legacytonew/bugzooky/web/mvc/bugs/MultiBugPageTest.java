@@ -140,6 +140,12 @@ class MultiBugPageTest extends BugzookyWebTest {
     }
 
     @Test
+    void aBlankIdIsSkipped() {
+        // Stripes left blank values out before converting them.
+        assertThat(rows(web.get(BULK + "?bugs=2&bugs=%20&bugs=").doc())).extracting(r -> r.substring(0, 4)).containsExactly("2|2|");
+    }
+
+    @Test
     void anIdThatFindsNoBugIsLeftOut() {
         assertThat(rows(bulkEdit("999", "1").doc())).hasSize(1).first().asString().startsWith("1|1|");
         assertThat(rows(web.get(BULK + "?bugs=999").doc())).as("none found: Bulk Add").hasSize(5);

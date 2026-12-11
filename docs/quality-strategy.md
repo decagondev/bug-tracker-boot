@@ -296,6 +296,12 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
   fields out hides errors a user would see, and shows failures a user wouldn't (W3.S8: the 500 for a
   blank row above a filled one, BUG-040, first looked like a crafted-post quirk). Then try the rows in
   other orders: where the legacy order depends on a hash table, it changes with them (DEV-026).
+- Probe every address a page answers at with every other form's fields, not only its own. A JSP that
+  reaches another bean with `useActionBean` binds the whole request into it: W3.S9 found that a link to
+  the components address renamed a user (BUG-043). Probe empty lists too (BUG-041), and look at every
+  form on the page after a failed save, not just the one that failed (BUG-042).
+- Where a legacy converter is reproduced, compare the two directly over many inputs and locales
+  (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales).
 - `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, if two
   scenarios share a name, if a scenario implements a deviation that isn't *Implemented* in the
   ledger or doesn't list its behaviour, or if an *Implemented* deviation has no scenario.

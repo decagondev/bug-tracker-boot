@@ -46,6 +46,87 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-11 — W3.S9: the admin page on Spring; components can be added again after the last is deleted
+
+- **Wave / slice:** W3.S9 — administer components
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`AdministerController` shows the admin page at both addresses** (`AdministerComponents.action`,
+    `AdministerPeople.action`) with `administer.html`, and saves the components form with `ComponentSave`
+    (reads and checks the rows) and `AdminPage` (what a failed save shows). The people form still posts to
+    Stripes: the controller's POST for it answers 404, so Stripes' filter takes it, and its errors come
+    back through `AdministerBugzooky.jsp`, which stays (with its "View this JSP" link) until W3.S10.
+  - **BUG-043, found here** (High): the JSP reaches the other form's bean with `useActionBean`, which binds
+    the whole request into it. A link to `AdministerComponents.action?people[0].username=pp` renamed
+    scooby, who could then no longer log in; one to the people address renamed a component. Nothing was
+    validated. The Spring page reads nothing from its address (DEV-023). Mitigated, not fixed: a hand-made
+    people post that fails still renders the JSP until W3.S10.
+  - **BUG-041, found here** (Medium): with no components the JSP numbered the blank row after the people
+    (`components[6]`), and saving it was a 500, so once every component was deleted none could be added.
+    The blank row is now `components[0]` (DEV-027).
+  - **BUG-042, found here** (Medium): both forms' boxes are named `deleteIds`, so a failed components save
+    ticked the people with the same ids, one click from deleting them, and listed a bad box under both
+    forms. Each form now shows only its own (DEV-028).
+  - **The bulk page's fixes now cover the components form:** a rejected save renames nothing (BUG-023,
+    DEV-013); a link naming `save` can't rename or delete (BUG-035, DEV-023); only names can be set
+    (BUG-038, DEV-024; `components[2].id=77` had listed the component twice); errors in one column in a
+    fixed order (DEV-026); a gap in the rows and two buttons at once are no longer 500s (RISK-005); a bad
+    id or delete box is named (BUG-027, DEV-016).
+  - `AdministerComponentsActionBean` stays only for the JSP; its `save` handler and list setter, which
+    nothing can reach now (Spring answers every request at the address, and Stripes binds through the
+    getter), are gone.
+  - `LegacyEvents` picks the event a post names for all three Spring forms; `LegacyIntegers` reads the
+    delete boxes as Stripes' `IntegerTypeConverter` did ("1,0" is 10, "(1)" is -1, "3.0" isn't a number).
+- **Why this way:**
+  - Spring takes both addresses at once because the JSP's cross-binding is per address: taking only the
+    components address would have left a link to the people address able to rename components.
+  - The people save stays on Stripes for one more slice so this commit stays one form's worth of change.
+  - What a failed save shows follows Stripes' list exactly: rows up to the last one it made an item of,
+    an unbound row in between as an empty item, the first one after as the blank row, the rest gone.
+    Each case was probed on `baseline/wave-0`.
+- **Learned:** Probe every address a page answers at with every form's fields, empty lists, and the
+  *other* form after a failure: all three bugs were found that way. `quality-strategy.md` now says so.
+  Two of the three breakage survivors were cases my tests happened not to tell apart, and the third
+  turned up a crafted post the original refused and we skip; both save nothing (DEV-024 now says so).
+- **Bugs:** BUG-041 and BUG-042 found and fixed (BUG-042's reverse, a failed people save ticking
+  components, until W3.S10); BUG-043 found and mitigated; BUG-023, BUG-027, BUG-035, BUG-038 and
+  RISK-005 fixed on the components form too.
+- **Verified by:**
+  - `AdminComponentsRegressionTest` (11): BUG-041 (2), BUG-042 (2), BUG-043 (2), BUG-023, BUG-035,
+    BUG-038 and RISK-005 (2); all failed on the Stripes page first.
+  - `AdminPageTest` (18) and `ComponentSaveTest` (28): markup, attribute order, maximum lengths, source
+    page and `__fp`, both addresses, the address not read, escaping, login; trimming, lengths, first
+    values, blank rows, stale ids, delete boxes, the messages, their order and merging, what a failed save
+    shows, ticks and flags, events and refused posts, the JSP's form saving here; a people post naming no
+    button still shown by Stripes, and a failed people post still renaming a component (the rest of
+    BUG-043, asserted as it is until W3.S10). `MultiBugPageTest` gains a blank id. Each expectation was
+    probed on the W3.S8 build and `baseline/wave-0` first.
+  - `LegacyIntegersParityTest`: `LegacyIntegers` against Stripes' converter, 46 inputs in 10 locales.
+  - Scenarios: seven new ones implement DEV-013, DEV-023 (3), DEV-026, DEV-027 and DEV-028 on the admin
+    page; the HTML driver gains `peopleTickedAfterSavingComponents` and fills the blank row a page shows.
+    All goldens match unchanged.
+  - Forty-five deliberate breakages: forty-two caught at once. Three survived and now fail tests: ticks
+    from converted values when a box was bad (the test's "1" read the same both ways; now "02"), keeping
+    rows after the first errored new row, and reading fields the form doesn't have. 42 minutes 7 seconds.
+  - `./mvnw clean verify -Pmutation`: 776 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 99.06 % (floor raised from 99.01 %); GR-03 html 51; PIT 111 of 111. 3 minutes 24 seconds.
+    The first runs failed on the devlog (this entry, then its "Next" field) and on coverage, 98.56 %:
+    `AdministerComponentsActionBean`'s save and list setter could no longer be reached, and nothing tested
+    two legacy paths that still can. Hence the changes below.
+  - Against `baseline/wave-0` (BHV-015, 035–042, 051, 054, 055): 12 matches, 17 deviations (DEV-010
+    twice, DEV-013, DEV-015 three times, DEV-016, DEV-023 five times, DEV-024, DEV-025, DEV-027, DEV-028),
+    4 known gaps (BUG-021: the baseline can't save people), nothing unexplained. The new DEV-026 scenario
+    matches: that mix of errors happens to come out in the same order on the original. 5 minutes 16 seconds.
+- **Docs site:** Plan: W3.S9 Done, Wave 3 at 9 / 14; the filters show Done 42, Planned 52, All 94. Bugs:
+  52 entries, BUG-043 (High, Mitigated), BUG-042 and BUG-041 (Medium, Fixed) at the top. Quality:
+  28 deviations, DEV-027 and DEV-028 Implemented; the "Administration" filter shows BHV-037 to BHV-042.
+  No diagram errors. dist rebuilt.
+- **Gallery:** No new shot: the admin page looks as it did; what changed is what it saves, what a link
+  does, and the blank row's name when there are no components.
+- **Next:** W3.S10 — Administer people on Spring MVC: delete `AdministerBugzooky.jsp`, move both admin beans
+  to the viewer-only sources, and finish BUG-043 and BUG-042's reverse.
+
 ### 2026-12-11 — W3.S8: Bulk Add and Bulk Edit on Spring; a blank row no longer breaks Bulk Add
 
 - **Wave / slice:** W3.S8 — bulk add/edit (`MultiBug.action`) with indexed list binding

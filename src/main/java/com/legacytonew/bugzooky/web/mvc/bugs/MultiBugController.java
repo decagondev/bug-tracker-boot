@@ -10,7 +10,6 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -20,6 +19,7 @@ import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.components.application.ComponentService;
 import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.web.mvc.BadRequestPage;
+import com.legacytonew.bugzooky.web.mvc.LegacyEvents;
 import com.legacytonew.bugzooky.web.mvc.LegacyForms;
 import com.legacytonew.bugzooky.web.mvc.convert.EntityIdConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -85,8 +85,8 @@ public class MultiBugController {
      */
     @PostMapping(PATH)
     public ModelAndView post(HttpServletRequest request, HttpServletResponse response, Model model) throws IOException {
-        String event = event(request);
-        if (!forms.sentFromAPage(request) || event == null || !EVENTS.contains(event)) {
+        String event = LegacyEvents.chosen(request, EVENTS);
+        if (!forms.sentFromAPage(request) || event == null) {
             BadRequestPage.writeBeneathWrappers(response, BadRequestPage.NOT_FROM_A_PAGE);
             return null;
         }
@@ -159,20 +159,6 @@ public class MultiBugController {
         return ids;
     }
 
-    /**
-     * The event, as Stripes chose it: {@code _eventName}, else the one button named (an image button
-     * sends {@code name.x}), else the default; null for two.
-     */
-    private static String event(HttpServletRequest request) {
-        String named = request.getParameter("_eventName");
-        if (named != null) {
-            return named;
-        }
-        List<String> sent = EVENTS.stream()
-                .filter(e -> request.getParameter(e) != null || request.getParameter(e + ".x") != null)
-                .collect(Collectors.toList());
-        return sent.isEmpty() ? "view" : sent.size() == 1 ? sent.get(0) : null;
-    }
 
     private String show(Model model, BulkPage page, List<String> errors) {
         model.addAttribute("page", page);

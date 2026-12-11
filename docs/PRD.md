@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) in progress: W3.S1–W3.S8 done |
+| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) in progress: W3.S1–W3.S9 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -436,7 +436,7 @@ snapshots differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so.
 | W3.S6 | Single bug save + "save and add another" with multipart attachment; a rejected save changes nothing (BUG-023, DEV-013); a deleted component or owner stays selected and saved (BUG-024, DEV-015, moved from W3.S5); a save changes only the form's fields (BUG-038, DEV-024). Validation is a Spring `DataBinder` with Stripes' rules, not Bean Validation: that comes with Jakarta in Wave 4 (W4.S3), so it isn't added twice | E4 / US-10, US-12 | ✅ Done |
 | W3.S7 | Attachment download (`/attachment/{bug}/{index}`); an address naming no attachment → 404 (DEV-002); RFC 6266 file names (DEV-012), which also stops an HTML file with a non-Latin-1 name running as a page (BUG-039, found here) | E4 / US-12 | ✅ Done |
 | W3.S8 | Bulk add/edit (`MultiBug.action`) with indexed list binding; a blank row above a filled one is skipped, not a 500 (BUG-040, DEV-025); errors in a column in a fixed order (DEV-026); the single form's fixes extended to it: a rejected save changes nothing (BUG-023), a link changes and saves nothing (BUG-035), only its fields can be set (BUG-038), deleted values kept (BUG-024) | E4 / US-11 | ✅ Done |
-| W3.S9 | Administer components | E5 / US-13 | ⬜ Planned |
+| W3.S9 | Administer components; the admin page on Spring at both addresses, the people save still on Stripes; with no components one can be added again (BUG-041, DEV-027); each form shows only its own ticks and errors (BUG-042, DEV-028); a link changes nothing (BUG-043, BUG-035, DEV-023); the bulk page's fixes extended to it: a rejected save renames nothing (BUG-023), only names can be set (BUG-038), errors in a fixed order (DEV-026) | E5 / US-13 | ✅ Done |
 | W3.S10 | Administer people; password required for new people (BUG-009, DEV-009) | E5 / US-14 | ⬜ Planned |
 | W3.S11 | Login and logout (removes hard-coded context path, BUG-004/BUG-006) | E6 / US-15 | ⬜ Planned |
 | W3.S12 | Retire the source viewer (`ViewResourceActionBean`, `WEB-INF/src` copy, RISK-003, DEV-003) | E7 / US-18 | ⬜ Planned |

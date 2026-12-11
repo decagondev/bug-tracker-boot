@@ -5,7 +5,6 @@ import java.util.List;
 import net.sourceforge.stripes.action.DefaultHandler;
 import net.sourceforge.stripes.action.DontBind;
 import net.sourceforge.stripes.action.ForwardResolution;
-import net.sourceforge.stripes.action.RedirectResolution;
 import net.sourceforge.stripes.action.Resolution;
 import net.sourceforge.stripes.action.UrlBinding;
 import com.legacytonew.bugzooky.components.domain.Component;
@@ -18,6 +17,12 @@ import net.sourceforge.stripes.validation.ValidateNestedProperties;
  * Manages the administration of Components, from the Administer Bugzooky page. Receives a List
  * of Components, which may include a new component and persists the changes. Also receives an
  * Array of IDs for components that are to be deleted, and deletes those.
+ * <p>
+ * Since W3.S9 Spring's {@code AdministerController} answers every request at this address and saves the
+ * form, so the bean's {@code save} handler and its list's setter (Stripes binds through the getter, which
+ * now always loads the list), which could no longer be reached, are gone. The bean stays only
+ * because {@code AdministerBugzooky.jsp}, still shown after a failed people save, uses it; W3.S10 retires
+ * both.
  *
  * @author Tim Fennell
  */
@@ -48,20 +53,9 @@ public class AdministerComponentsActionBean extends BugzookyActionBean {
         return components;
     }
 
-    public void setComponents(List<Component> components) {
-        this.components = components;
-    }
-
     @DefaultHandler
     @DontBind
     public Resolution view() {
         return new ForwardResolution("/bugzooky/AdministerBugzooky.jsp");
-    }
-
-    public Resolution save() {
-        // Save any changes to existing components (and create new ones), then delete the checked ones
-        componentService.saveAndDelete(components, deleteIds);
-
-        return new RedirectResolution(getClass());
     }
 }

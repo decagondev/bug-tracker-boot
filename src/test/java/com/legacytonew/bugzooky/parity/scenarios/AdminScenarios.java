@@ -26,7 +26,10 @@ import com.legacytonew.bugzooky.parity.scenario.Expectation;
 import com.legacytonew.bugzooky.parity.scenario.Scenario;
 import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
 
-/** Administration, BHV-037…BHV-042 (W1.S10). Messages captured from the legacy app on 2026-12-10. */
+/**
+ * Administration, BHV-037…BHV-042 (W1.S10). Messages captured from the legacy app on 2026-12-10; the deviations
+ * of the components form's move to Spring (W3.S9) probed on {@code baseline/wave-0} on 2026-12-11.
+ */
 public final class AdminScenarios implements ScenarioCatalog {
 
     @Override
@@ -161,7 +164,85 @@ public final class AdminScenarios implements ScenarioCatalog {
                             return c.admin().components();
                         })
                         .then(new Expectation<List<String>>("the component was added", (names, c) ->
-                                assertThat(names).contains("By a new user"))));
+                                assertThat(names).contains("By a new user"))),
+
+                // DEV-027 (W3.S9): with no components the page's one row was numbered after the people, and
+                // saving it failed with a 500 (BUG-041).
+                scenario("BHV-038", "With no components left, a new one can be added")
+                        .implementsDeviation("DEV-027")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.admin().saveComponents(ComponentEdits.none().deleting("Component 0").deleting("Component 1")
+                                    .deleting("Component 2").deleting("Component 3").deleting("Component 4"));
+                            return c.admin().saveComponents(ComponentEdits.none().adding("The only one"));
+                        })
+                        .then(landedOn(Screen.ADMIN))
+                        .and(noFieldErrors())
+                        .and(new Expectation<>("it is the only component", (o, c) ->
+                                assertThat(c.admin().components()).containsExactly("The only one"))),
+
+                // DEV-028 (W3.S9): both forms' boxes are called deleteIds, and the original ticked the people
+                // whose ids were ticked as components, one click from deleting them (BUG-042).
+                scenario("BHV-037", "A failed component save ticks no one in the people form")
+                        .implementsDeviation("DEV-028")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().peopleTickedAfterSavingComponents(ComponentEdits.none().renaming("Component 0", "ab")
+                                .deleting("Component 1").deleting("Component 4")))
+                        .then(new Expectation<List<String>>("no person is ticked", (ticked, c) -> assertThat(ticked).isEmpty())),
+
+                // DEV-013 (W3.S9 for components): the original bound every row onto the stored components first (BUG-023).
+                scenario("BHV-038", "A rejected component save renames nothing")
+                        .implementsDeviation("DEV-013")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.admin().saveComponents(ComponentEdits.none().renaming("Component 0", "ab")
+                                .renaming("Component 1", "Renamed One")))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(new Expectation<>("the components are as they were", (o, c) -> assertThat(c.admin().components())
+                                .containsExactly("Component 0", "Component 1", "Component 2", "Component 3", "Component 4"))),
+
+                // DEV-026 (W3.S9 for components): the original's order within the column followed hash codes.
+                scenario("BHV-038", "Component name errors: \"is a required field\" first, then the rest by row")
+                        .implementsDeviation("DEV-026")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.admin().saveComponents(ComponentEdits.none().renaming("Component 0", "y".repeat(26))
+                                .renaming("Component 1", "").renaming("Component 2", "ab").renaming("Component 3", "")
+                                .renaming("Component 4", "cd")))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(fieldErrorsExactly(
+                                new FieldError(Field.COMPONENT_NAME, "Components Name is a required field"),
+                                new FieldError(Field.COMPONENT_NAME, "Components Name must be no more than 25 characters long"),
+                                new FieldError(Field.COMPONENT_NAME, "Components Name must be at least 3 characters long"),
+                                new FieldError(Field.COMPONENT_NAME, "Components Name must be at least 3 characters long"))),
+
+                // DEV-023 (W3.S9): the JSP bound the address onto the other form's stored rows, with no save and no
+                // validation, so a link could rename a user and lock them out (BUG-043).
+                scenario("BHV-054", "A link to the admin page renames no one")
+                        .implementsDeviation("DEV-023")
+                        .given(goldenSeed(), loggedInAs("fred"))
+                        .when(c -> c.html().openAddress("/bugzooky/AdministerComponents.action?people%5B0%5D.username=pp"
+                                + "&people%5B1%5D.firstName=x"))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(new Expectation<>("scooby and shaggy are as they were", (o, c) -> assertThat(c.admin().people())
+                                .startsWith(new PersonRow("scooby", "Scooby", "Doo", "scooby@mystery.machine.tv"),
+                                        new PersonRow("shaggy", "Shaggy", "Rogers", "shaggy@mystery.machine.tv")))),
+
+                scenario("BHV-054", "A link to the people address renames no component")
+                        .implementsDeviation("DEV-023")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().openAddress("/bugzooky/AdministerPeople.action?components%5B1%5D.name=x"))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(new Expectation<>("Component 1 keeps its name", (o, c) ->
+                                assertThat(c.admin().components()).contains("Component 1").doesNotContain("x"))),
+
+                // DEV-023 (W3.S9): a link naming "save" renamed and deleted components (BUG-035).
+                scenario("BHV-054", "A link can't rename or delete components")
+                        .implementsDeviation("DEV-023")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().openAddress("/bugzooky/AdministerComponents.action?save=&deleteIds=4"
+                                + "&components%5B0%5D=0&components%5B0%5D.name=Saved%20by%20a%20link"))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(new Expectation<>("the components are as they were", (o, c) -> assertThat(c.admin().components())
+                                .containsExactly("Component 0", "Component 1", "Component 2", "Component 3", "Component 4"))));
     }
 
     private record Admin(List<PersonRow> people, List<String> components) { }

@@ -17,6 +17,12 @@ public interface HtmlDetailsDriver extends ParityDriver {
     /** Saves the bug form with extra request fields the page doesn't have, such as {@code bug.id}. */
     Outcome saveBugWithExtraFields(BugForm form, java.util.Map<String, String> extra);
 
+    /**
+     * Saves the components form, then reads the usernames ticked for deletion in the people form of the
+     * page that comes back (BUG-042).
+     */
+    List<String> peopleTickedAfterSavingComponents(ComponentEdits edits);
+
     /** The names of the submit buttons on a screen, form by form in page order. */
     List<String> submitNames(Screen screen);
 

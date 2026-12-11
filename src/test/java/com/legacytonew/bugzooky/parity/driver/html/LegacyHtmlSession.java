@@ -428,15 +428,32 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome saveComponents(ComponentEdits edits) {
+        return land(submitComponents(edits));
+    }
+
+    @Override
+    public List<String> peopleTickedAfterSavingComponents(ComponentEdits edits) {
+        land(submitComponents(edits));
+        return current.doc().select("form[action$=AdministerPeople.action] input[name=deleteIds][checked]").stream()
+                .map(box -> value(current, box.parent().parent().selectFirst("input[type=hidden]").attr("name") + ".username"))
+                .collect(Collectors.toList());
+    }
+
+    private Page submitComponents(ComponentEdits edits) {
         Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
         StripesForm form = page.formFor("AdministerComponents.action");
         Map<String, String> rows = adminRows(page, "components", "name");
         edits.rename().forEach((from, to) -> form.set(row(rows, from) + ".name", to));
         edits.delete().forEach(name -> form.add("deleteIds", deleteId(page, row(rows, name))));
-        String blank = "components[" + rows.size() + "]";
         onlyOneNew(edits.add().size());
-        edits.add().forEach(name -> form.set(blank + ".name", name));
-        return land(form.submit("save"));
+        String blank = blankRow(page, "AdministerComponents.action");
+        edits.add().forEach(name -> form.set(blank, name));
+        return form.submit("save");
+    }
+
+    /** The name of a form's last text field, its blank row's: as a browser would fill it in, whatever its number. */
+    private static String blankRow(Page page, String action) {
+        return page.doc().select("form[action$=" + action + "] input[type=text]").last().attr("name");
     }
 
     @Override
