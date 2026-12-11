@@ -19,7 +19,7 @@ class NormalizerPageTest extends BugzookyWebTest {
     @Test
     void twoSessionsSeeTheSameNormalizedPages() {
         for (String path : new String[] {"/bugzooky/BugList.action", "/bugzooky/SingleBug.action?bug=1",
-                "/bugzooky/AdministerPeople.action", "/bugzooky/BulkAddEditBugs.jsp"}) {
+                "/bugzooky/AdministerPeople.action", "/bugzooky/MultiBug.action"}) {
             String first = normalizer.normalize(loggedIn("en-US").get(path).body());
             String second = normalizer.normalize(loggedIn("en-US").get(path).body());
 

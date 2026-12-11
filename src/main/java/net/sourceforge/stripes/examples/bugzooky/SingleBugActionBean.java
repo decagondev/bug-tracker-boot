@@ -72,7 +72,7 @@ public class SingleBugActionBean extends BugzookyActionBean {
         // Adds the attachment, sets the open date for new bugs, and saves
         bugService.save(bug, attachment);
 
-        return new RedirectResolution(BugListActionBean.class);
+        return new RedirectResolution("/bugzooky/BugList.action") /* W3.S4: now a Spring MVC page */;
     }
 
     /** Saves or updates a bug, and then returns to the edit page to add another just like it. */

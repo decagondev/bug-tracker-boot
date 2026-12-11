@@ -109,7 +109,8 @@ seed and is saved as `src/test/resources/golden/http/<BHV>-<slug>.json`. An abri
   SHA-256. Headers: `Content-Type`, `Content-Disposition`, `Content-Language`. Markup can change;
   meaning cannot.
 - **404 and 5xx are compared by status only.** Their bodies come from the container.
-- The normalizer (`parity/oracle/Normalizer`, since W1.S4) masks `jsessionid` (URLs and cookies),
+- The normalizer (`parity/oracle/Normalizer`, since W1.S4) masks `jsessionid` (URLs and cookies; the
+  id alone, not the path Stripes writes after it, BUG-034),
   Stripes' encrypted `_sourcePage`/`__fp` values (either attribute order, and in form bodies),
   Stripes-generated element ids (`stripes-<ID>`), CSRF tokens (from W4), and volatile headers
   (`Date`, `Content-Length`, …), and Stripes' flash-scope key (`__fsk=<FLASH>` on redirects that carry a
@@ -272,8 +273,10 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - A deviation that changes a small part of almost every page (the header, for instance) is a
   *site-wide* change instead (`SiteWideDeviations`, from W3.S1): the baseline's snapshot gets exactly
   that change before it is compared, so the rest of each page is still checked against the original.
-  Files recorded that way say `baseline/wave-0 (with DEV-017 applied)`. Each change must name an
-  *Implemented* deviation (`GoldenMasterTest`).
+  Files recorded that way say `baseline/wave-0 (with DEV-017, DEV-021 applied)`. Each change must
+  name an *Implemented* deviation (`GoldenMasterTest`). DEV-021 (W3.S4) takes each JSP that a Spring
+  page replaced out of the footer's source list and drops that page's "View this JSP" link; each
+  moved page adds its JSP to `SiteWideDeviations.MOVED_JSPS`.
 - `ParityTest` fails if a scenario cites a behaviour that isn't in the parity matrix, if two
   scenarios share a name, if a scenario implements a deviation that isn't *Implemented* in the
   ledger or doesn't list its behaviour, or if an *Implemented* deviation has no scenario.

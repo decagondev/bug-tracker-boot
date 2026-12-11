@@ -1,0 +1,44 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!--/*
+  The bug list (BHV-017), the Thymeleaf twin of BugList.jsp. Everything stored is printed as text
+  (DEV-019, BUG-031). The form posts to Stripes' MultiBug.action, so it carries Stripes' hidden fields.
+  No "View this JSP" link: there is no JSP (DEV-021).
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/standard :: page(title='Bug List', contents=~{::contents}, sourcePage=null)}">
+<body>
+<form th:fragment="contents" method="post" th:action="@{/bugzooky/MultiBug.action}">
+    <th:block th:unless="${errors.isEmpty()}"><div style="color:#b72222; font-weight: bold">Please fix the following errors:</div><ol><li style="color: #b72222;" th:each="error : ${errors}" th:text="${error}">Error</li></ol></th:block>
+
+    <table class="display">
+        <tr>
+            <th></th>
+            <th>ID</th>
+            <th>Opened On</th>
+            <th>Description</th>
+            <th>Component</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Owner</th>
+            <th></th>
+        </tr>
+        <tr th:each="row, line : ${rows}" th:class="${line.count % 2 == 0} ? 'even' : 'odd'">
+            <td><input onclick="handleCheckboxRangeSelection(this, event);" name="bugs" type="checkbox"
+                       th:checked="${row.selected}" th:class="${bulkEditHasErrors} ? 'error'" th:value="${row.bug.id}"/></td>
+            <td th:text="${row.bug.id}">0</td>
+            <td th:text="${@legacyDates.medium(row.bug.openDate)}">10 Dec 2026</td>
+            <td th:text="${row.bug.shortDescription}">Description</td>
+            <td th:text="${row.bug.component?.name}">Component</td>
+            <td th:text="${row.bug.priority}">Priority</td>
+            <td th:text="${row.bug.status}">Status</td>
+            <td th:text="${row.bug.owner?.username}">owner</td>
+            <td><a th:href="@{/bugzooky/SingleBug.action(bug=${row.bug.id})}">Edit</a></td>
+        </tr>
+    </table>
+
+    <div class="buttons"><input name="view" type="submit" value="Bulk Edit"/></div>
+    <div style="display: none;"><input type="hidden" name="_sourcePage" th:value="${sourcePageField}"/><input
+            type="hidden" name="__fp" th:value="${fieldsPresentField}"/></div>
+</form>
+</body>
+</html>

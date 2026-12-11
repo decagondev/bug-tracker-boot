@@ -62,7 +62,8 @@ public final class Normalizer {
     public Normalizer(Set<LocalDate> generatedDates) {
         this.generatedDates = Set.copyOf(generatedDates);
         // Sessions: ";jsessionid=..." in URLs, "JSESSIONID=..." in cookies.
-        rules.add(replace("(?i)(;jsessionid=)[^?#\"'\\s;&<>]+", "$1" + SESSION));
+        // The id stops at "/" and "=" too (BUG-034): Stripes writes "view;jsessionid=ID/bugzooky/x.jsp".
+        rules.add(replace("(?i)(;jsessionid=)[^?#\"'\\s;&<>/=]+", "$1" + SESSION));
         rules.add(replace("(JSESSIONID=)[^;\\s\"]+", "$1" + SESSION));
         // Stripes' encrypted hidden fields, in either attribute order, and in form-encoded bodies.
         rules.add(replace("(name=\"(?:_sourcePage|__fp)\"[^>]*?value=\")[^\"]*(\")", "$1" + ENCRYPTED + "$2"));

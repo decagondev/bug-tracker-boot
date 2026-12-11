@@ -17,7 +17,7 @@
     </table>
     <div id="navLinks">
         <%-- DEV-017 (BUG-005): the "<< Back To Examples Index" link pointed at a page that was never ported. --%>
-        <stripes:link beanclass="net.sourceforge.stripes.examples.bugzooky.BugListActionBean">Bug List</stripes:link>
+        <stripes:link href="/bugzooky/BugList.action">Bug List</stripes:link>
         <stripes:link beanclass="net.sourceforge.stripes.examples.bugzooky.SingleBugActionBean">Add Bug</stripes:link>
         <stripes:link beanclass="net.sourceforge.stripes.examples.bugzooky.MultiBugActionBean">Bulk Add</stripes:link>
         <stripes:link beanclass="net.sourceforge.stripes.examples.bugzooky.AdministerComponentsActionBean">Administer</stripes:link>

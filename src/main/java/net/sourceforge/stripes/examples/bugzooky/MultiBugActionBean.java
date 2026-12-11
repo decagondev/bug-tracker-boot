@@ -69,6 +69,6 @@ public class MultiBugActionBean extends BugzookyActionBean {
     public Resolution save() {
         bugService.saveAll(bugs);
 
-        return new RedirectResolution(BugListActionBean.class);
+        return new RedirectResolution("/bugzooky/BugList.action") /* W3.S4: now a Spring MVC page */;
     }
 }

@@ -95,6 +95,6 @@ public class RegisterActionBean extends BugzookyActionBean {
                                        this.user.getFirstName(),
                                        this.user.getUsername()));
 
-        return new RedirectResolution(BugListActionBean.class);
+        return new RedirectResolution("/bugzooky/BugList.action") /* W3.S4: now a Spring MVC page */;
     }
 }

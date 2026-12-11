@@ -1,0 +1,16 @@
+{
+  "id" : "BHV-053-direct-jsp",
+  "title" : "A JSP asked for directly, without logging in",
+  "behaviours" : [
+    "BHV-053"
+  ],
+  "recordedFrom" : "HEAD (deviates from baseline/wave-0: DEV-022)",
+  "request" : {
+    "as" : null,
+    "method" : "GET",
+    "path" : "/examples/bugzooky/AdministerBugzooky.jsp"
+  },
+  "response" : {
+    "status" : 404
+  }
+}

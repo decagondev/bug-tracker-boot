@@ -78,7 +78,7 @@ public class LoginActionBean extends BugzookyActionBean {
                 return new RedirectResolution(this.targetUrl);
             }
             else {
-                return new RedirectResolution(BugListActionBean.class);
+                return new RedirectResolution("/bugzooky/BugList.action") /* W3.S4: now a Spring MVC page */;
             }
         }
     }

@@ -42,14 +42,14 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-012 | Register | Success creates the person, logs them in, redirects to the bug list with "Thank you for registering, {first}. Your account has been created with username '{username}'." | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-013 | Register | Step-1 values are carried to step 2 by the wizard (Stripes `@Wizard`, encrypted hidden fields) | Preserve outcome (mechanism may change) | ➖ | ✅ | ✅ | ➖ | ⬜ |
 | BHV-014 | Login | A person created on the admin page has no password; logging in as them fails with HTTP 500 (BUG-009, confirmed W1.S8: `NullPointerException` in `LoginActionBean.login`) | DEV-009 | ➖ | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-015 | Robustness | A form post the pages could never send (no `_sourcePage`, or a body that can't be decoded) gets HTTP 400 with a message and changes nothing (DEV-010, W3.S2). The original showed Stripes' "validation error report" developer page (HTTP 200) for a bug-form post with errors, saved one without errors, failed with HTTP 500 on login, and partly saved a bug from an undecodable body (RISK-005) | DEV-010 | ➖ | ✅ | ✅ | ➖ | ➖ |
+| BHV-015 | Robustness | A form post the pages could never send (no `_sourcePage` Stripes wrote, or a body that can't be decoded) gets HTTP 400 with a message and changes nothing (DEV-010, W3.S2). The original showed Stripes' "validation error report" developer page (HTTP 200) for a bug-form post with errors, saved one without errors, failed with HTTP 500 on login, and partly saved a bug from an undecodable body (RISK-005) | DEV-010 | ➖ | ✅ | ✅ | ➖ | ➖ |
 
 ### Bug list
 
 | ID | Area | Legacy behaviour (oracle) | Policy | Smoke | Golden | HTML | API | SPA |
 |---|---|---|---|---|---|---|---|---|
 | BHV-016 | Seed | Fresh start contains 5 components (IDs 0–4), 6 people (scooby, shaggy, scrappy, daphne, velma, fred; IDs 0–5) and 5 bugs (IDs 0–4) with fixed fields; next IDs bug 5, person 6, component 5. Exact data: `src/test/resources/golden/seed.json`, pinned by `GoldenSeedTest` (W1.S4) | Preserve (dev/test seed) | S4 | ✅ | ✅ | ⬜ | ⬜ |
-| BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link. The description, component and owner are printed as markup (BUG-031) until DEV-019 | Preserve (text as text from DEV-019) | S4 | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-017 | List | Shows every bug ordered by ID with columns: select, ID, Opened On, Description (short), Component, Priority, Status, Owner (username), Edit link. The original printed the description, component and owner as markup (BUG-031); they are text since DEV-019 (W3.S4, Spring MVC) | Preserve (text as text, DEV-019) | S4 | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-018 | List | Shift-click on a checkbox selects the range between it and the last clicked box (`bugzooky.js`) | Preserve | ➖ | ➖ | ➖ | ➖ | ⬜ |
 | BHV-019 | List | "Bulk Edit" with no bug selected → global error "You must select at least one bug to edit." on the list page | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 
@@ -105,11 +105,12 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 |---|---|---|---|---|---|---|---|---|
 | BHV-043 | Errors | Errors render as a list at the top of the form and next to fields, with field labels from `StripesResources.properties` | Preserve | S6 | ✅ | ✅ | ➖ | ⬜ |
 | BHV-044 | Layout | Every page shares the standard layout: header with nav (Bug List, Add Bug, Bulk Add, Administer; the original also had a dead "<< Back To Examples Index", BUG-005, removed by DEV-017), welcome line, footer | Preserve (minus the BUG-005 link, DEV-017) | ➖ | ✅ | ✅ | ➖ | ⬜ |
-| BHV-045 | Source viewer | Footer offers "View this JSP" and a source-file dropdown (the JSPs plus 33 classes); `/bugzooky/view…` shows the file (login required); `/WEB-INF` outside `/WEB-INF/src` is refused on Stripes' error report page with "Naughty, naughty. We mustnt hack the URL now." (apostrophe lost); a missing file → HTTP 500 (confirmed W1.S10) | Retire (DEV-003) | ➖ | ✅ | ✅ | ➖ | ➖ |
+| BHV-045 | Source viewer | Footer offers "View this JSP" and a source-file dropdown (the JSPs plus 33 classes; pages moved to Spring have no JSP, DEV-021); `/bugzooky/view…` shows the file (login required); `/WEB-INF` outside `/WEB-INF/src` is refused on Stripes' error report page with "Naughty, naughty. We mustnt hack the URL now." (apostrophe lost); a missing file → HTTP 500 (confirmed W1.S10) | Retire (DEV-003; DEV-021 for moved pages) | ➖ | ✅ | ✅ | ➖ | ➖ |
 | BHV-046 | Data | All data is in memory and resets on restart (the scenario needs a restart: it runs in differential runs against the baseline, and shows ⬜ in the embedded build) | DEV-006 | ➖ | ➖ | ⬜ | ⬜ | ➖ |
 | BHV-047 | Security | Passwords stored and compared in plain text (RISK-001; not visible through the HTML pages) | DEV-005 | ➖ | ➖ | ➖ | ⬜ | ➖ |
 | BHV-048 | URLs | Pages live at `/examples/bugzooky/*.action`; attachments at `/examples/attachment/{bug}/{index}` | Preserve until DEV-011 | S1 | ✅ | ✅ | ➖ | ➖ |
 | BHV-049 | Locale | Dates are formatted in the **server JVM's** default locale whenever the request sends any `Accept-Language`, whatever it asks for (BUG-019; corrected 2026-12-10 in W1.S7): an en-GB server prints `10 Dec 2026` (`Sept` for September) and declares `Content-Language: en-GB`; an en-US server prints `Dec 10, 2026`. With **no** `Accept-Language`, JSTL falls back to `Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`). Pinned by `DateFormatCharacterizationTest`; tests run the JVM in en-GB | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
+| BHV-053 | URLs | The JSPs answered when asked for directly, with no login: `AdministerBugzooky.jsp` listed every user's email address (BUG-033). Only `index.jsp` is meant to be opened, as the entry page | DEV-022 | ➖ | ✅ | ✅ | ➖ | ➖ |
 
 ## Deviation ledger
 
@@ -127,7 +128,7 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-007 | BHV-022 | API returns 404 for an unknown bug ID (UI keeps its add-form behaviour until W8) | REST semantics | W6.S3 | Proposed |
 | DEV-008 | BHV-027 | "Save and Add Another" opens a blank form | Label promises a new bug; current behaviour may be a legacy bug | W8.S2 | Under review |
 | DEV-009 | BHV-014, 039 | Admin "new person" requires a password; login never 500s on a missing password | Legacy defect BUG-009 | W3.S10 | Proposed |
-| DEV-010 | BHV-015 | Malformed form posts (no `_sourcePage`, or an undecodable body) return 400 with a message and change nothing, not a 500, Stripes' developer page or a (partial) save | Robustness; RISK-005 | W3.S2 | Implemented |
+| DEV-010 | BHV-015 | Malformed form posts (no `_sourcePage` Stripes wrote, or an undecodable body) return 400 with a message and change nothing, not a 500, Stripes' developer page or a (partial) save | Robustness; RISK-005 | W3.S2 | Implemented |
 | DEV-011 | BHV-048 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from every legacy URL | Readable URLs; bookmarks keep working | W4.S6 | Proposed |
 | DEV-012 | BHV-050 | Send download names per RFC 6266 (`filename=` ASCII fallback plus `filename*=UTF-8''…`), so every name survives | Non-English file names are common; today the browser gets no name at all | W3.S7 | Proposed |
 | DEV-013 | BHV-029 | A rejected save changes nothing | Legacy defect BUG-023: rejected input is saved anyway | W3.S6 | Proposed |
@@ -136,8 +137,10 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-016 | BHV-051 | A bad id in a form names the value that was typed, not the field | Legacy defect BUG-027: the message reads "The number Bug is not a valid Bug ID" | W3.S5 | Proposed |
 | DEV-017 | BHV-044 | The header's "<< Back To Examples Index" link is removed from every page | Legacy defect BUG-005: it points at the Stripes examples index, which was never ported (404) | W3.S1 | Implemented |
 | DEV-018 | BHV-007 | The welcome line prints the name as text on every page | Legacy defect BUG-031: a name with markup in it ran in the page (stored script injection) | W3.S1 | Implemented |
-| DEV-019 | BHV-017 | The bug list prints descriptions, component names and usernames as text | Legacy defect BUG-031, as above, in the list's cells | W3.S4 | Proposed |
+| DEV-019 | BHV-017 | The bug list prints descriptions, component names and usernames as text | Legacy defect BUG-031, as above, in the list's cells, and in the welcome after registering (the new user's own name) | W3.S4 | Implemented |
 | DEV-020 | BHV-007 | A name with `$` or `\` in it is written as typed, everywhere the legacy `PersonFormatter` writes names | Legacy defect BUG-032: a "$" threw, so that person got HTTP 500 on every page; a `\` vanished | W3.S3 | Implemented |
+| DEV-021 | BHV-045 | A page moved to Spring has no "View this JSP" link, its JSP leaves the source viewer's list, and a POST straight to it gets 405 | The JSP is deleted with its page (from W3.S4, the bug list); the viewer itself goes in W3.S12 (DEV-003) | W3.S4 | Implemented |
+| DEV-022 | BHV-053 | A JSP asked for directly is not found (404), logged in or not; the entry page `index.jsp` and the source viewer are unchanged | Legacy defect BUG-033: the JSPs answered without a login, showing every user's email address and the components | W3.S4 | Implemented |
 
 ## Coverage summary
 

@@ -29,6 +29,32 @@ class SiteWideDeviationsTest {
     }
 
     @Test
+    void aMovedJspLeavesTheSourceListAndItsPageLosesViewThisJsp() {
+        String select = "() (select) = <none>; options: /v/bugzooky/AddEditBug.jsp=/bugzooky/AddEditBug.jsp"
+                + " | /v;jsessionid=<SESSION>/bugzooky/BugList.jsp=/bugzooky/BugList.jsp | /v/bugzooky/Login.jsp=/bugzooky/Login.jsp";
+        ObjectNode baseline = snapshot("View this JSP -> /v;jsessionid=<SESSION>/bugzooky/BugList.jsp", "Edit -> /e");
+        ((ObjectNode) baseline.path("response").path("page")).putArray("controlsOutsideForms").add(select);
+
+        assertThat(SiteWideDeviations.applyToBaseline(baseline)).containsExactly("DEV-021");
+        assertThat(baseline.path("response").path("page").path("links").toString()).isEqualTo("[\"Edit -> /e\"]");
+        assertThat(baseline.path("response").path("page").path("controlsOutsideForms").get(0).asText()).isEqualTo(
+                "() (select) = <none>; options: /v/bugzooky/AddEditBug.jsp=/bugzooky/AddEditBug.jsp"
+                        + " | /v/bugzooky/Login.jsp=/bugzooky/Login.jsp");
+    }
+
+    @Test
+    void anotherPagesViewThisJspAndAnOptionOnlyEndingLikeItStay() {
+        ObjectNode page = snapshot("View this JSP -> /v/bugzooky/Login.jsp");
+        ((ObjectNode) page.path("response").path("page")).putArray("controlsOutsideForms")
+                .add("x (select) = <none>; options: /v/OldBugList.jsp=/OldBugList.jsp")
+                .add("y (text) = BugList.jsp");
+        ObjectNode before = page.deepCopy();
+
+        assertThat(SiteWideDeviations.applyToBaseline(page)).isEmpty();
+        assertThat(page).isEqualTo(before);
+    }
+
+    @Test
     void aPageWithoutTheLinkIsLeftAlone() {
         ObjectNode page = snapshot("Bug List -> /x");
 

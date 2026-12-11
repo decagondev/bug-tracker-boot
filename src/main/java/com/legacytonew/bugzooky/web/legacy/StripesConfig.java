@@ -42,6 +42,16 @@ public class StripesConfig {
         return reg;
     }
 
+    /** Before Stripes: a JSP asked for directly is not found (DEV-022, BUG-033); forwards still reach it. */
+    @Bean
+    public FilterRegistrationBean<JspViewsOnlyFilter> jspViewsOnlyFilter() {
+        FilterRegistrationBean<JspViewsOnlyFilter> reg = new FilterRegistrationBean<>(new JspViewsOnlyFilter());
+        reg.addUrlPatterns("*.jsp");
+        reg.setDispatcherTypes(DispatcherType.REQUEST);
+        reg.setOrder(Ordered.HIGHEST_PRECEDENCE + 90);
+        return reg;
+    }
+
     /** Must run after StripesFilter, as in web.xml ("this filter always should be the last filter defined"). */
     @Bean
     public FilterRegistrationBean<DynamicMappingFilter> dynamicMappingFilter() {

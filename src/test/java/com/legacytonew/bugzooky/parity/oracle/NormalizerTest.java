@@ -53,6 +53,9 @@ class NormalizerTest {
     void sessionIdsAreMaskedInUrlsAndCookies() {
         assertThat(n.normalize("<a href=\"/examples/bugzooky/BugList.action;jsessionid=8F3A2B1C9D?x=1\">"))
                 .isEqualTo("<a href=\"/examples/bugzooky/BugList.action;jsessionid=<SESSION>?x=1\">");
+        // BUG-034: the path after the id, and an option's "=text", used to be swallowed with it.
+        assertThat(n.normalize("/examples/bugzooky/view;jsessionid=8F3A2B1C9D/bugzooky/Login.jsp=/bugzooky/Login.jsp"))
+                .isEqualTo("/examples/bugzooky/view;jsessionid=<SESSION>/bugzooky/Login.jsp=/bugzooky/Login.jsp");
         assertThat(n.normalize("JSESSIONID=8F3A2B1C9D; Path=/examples; HttpOnly"))
                 .isEqualTo("JSESSIONID=<SESSION>; Path=/examples; HttpOnly");
     }

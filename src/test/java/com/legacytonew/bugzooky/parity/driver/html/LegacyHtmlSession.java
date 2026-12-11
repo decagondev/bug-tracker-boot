@@ -285,6 +285,11 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     @Override
+    public Outcome openAddress(String path) {
+        return land(web.get(path));
+    }
+
+    @Override
     public Outcome openSource(String resource) {
         return land(web.get("/bugzooky/view" + resource));
     }

@@ -26,8 +26,8 @@ public class SourcePageRequiredInterceptor implements Interceptor {
     @Override
     public Resolution intercept(ExecutionContext context) throws Exception {
         HttpServletRequest request = context.getActionBeanContext().getRequest();
-        if ("POST".equalsIgnoreCase(request.getMethod())
-                && request.getParameter(StripesConstants.URL_KEY_SOURCE_PAGE) == null) {
+        // Missing, blank or not one Stripes encrypted: getSourcePage() decrypts, and is null for all three.
+        if ("POST".equalsIgnoreCase(request.getMethod()) && context.getActionBeanContext().getSourcePage() == null) {
             return (req, response) -> BadRequestPage.write(response, BadRequestPage.NOT_FROM_A_PAGE);
         }
         return context.proceed();

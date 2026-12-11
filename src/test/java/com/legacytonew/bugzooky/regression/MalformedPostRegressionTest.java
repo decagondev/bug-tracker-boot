@@ -8,6 +8,8 @@ import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
 import com.legacytonew.bugzooky.support.StripesForm;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
@@ -52,6 +54,16 @@ class MalformedPostRegressionTest extends BugzookyWebTest {
         loginAsScooby();
 
         Page page = bugForm(1).set("bug.shortDescription", "").remove("_sourcePage").submit("save");
+
+        assertBadRequest(page, "This form was not sent from a Bugzooky page, so it can't be processed.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "not-encrypted", "/bugzooky/AddEditBug.jsp"})
+    void RISK005_aSourcePageStripesDidntWriteIsRefusedToo(String forged) {
+        loginAsScooby();
+
+        Page page = bugForm(1).set("bug.shortDescription", "").set("_sourcePage", forged).submit("save");
 
         assertBadRequest(page, "This form was not sent from a Bugzooky page, so it can't be processed.");
     }

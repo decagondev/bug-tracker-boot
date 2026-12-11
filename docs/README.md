@@ -153,6 +153,13 @@ login is the legacy one (the `user` session attribute, `SessionUser`). Form fiel
 components and people by id, and `@Percent` fields as percentages, exactly as the Stripes converters
 did (`web.mvc.convert`; `LegacyConversionParityTest` runs both side by side).
 
+The first moved page is the bug list (`web.mvc.bugs.BugListController`, `templates/bugzooky/bug-list.html`).
+Its form still posts to a Stripes action, so it carries Stripes' hidden fields, and Stripes' errors and
+messages reach it through `LegacyForms` (implemented in `web.legacy`, the only module that may use
+Stripes). When you move a page: delete its JSP and action bean, add the JSP to
+`SiteWideDeviations.MOVED_JSPS` (DEV-021), and leave the action bean's source in `src/main/viewer-only`
+for the source viewer until W3.S12. JSPs are never served directly (`JspViewsOnlyFilter`, DEV-022).
+
 ## Running the tests
 
 ```powershell

@@ -50,6 +50,16 @@ public final class BugScenarios implements ScenarioCatalog {
                         .when(c -> c.bugs().list())
                         .then(seedRows()),
 
+                // DEV-019 (W3.S4): the original printed this as markup, so the list showed "short" in italics (BUG-031).
+                scenario("BHV-017", "A description with markup in it is listed as typed")
+                        .implementsDeviation("DEV-019")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.bugs().save(BugForm.edit(1).shortDescription("<em>short</em>"));
+                            return c.bugs().list();
+                        })
+                        .then(listRow(1, "shows the tags as text", r -> assertThat(r.shortDescription()).isEqualTo("<em>short</em>"))),
+
                 scenario("BHV-019", "Bulk Edit with nothing selected stays on the list with an error")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.bugs().bulkEdit(List.of()))

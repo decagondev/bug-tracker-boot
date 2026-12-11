@@ -1,6 +1,6 @@
 {
   "id" : "BHV-045-source-viewer-jsp",
-  "title" : "The source viewer showing BugList.jsp",
+  "title" : "The source viewer showing AddEditBug.jsp",
   "behaviours" : [
     "BHV-045"
   ],
@@ -8,7 +8,7 @@
   "request" : {
     "as" : "scooby",
     "method" : "GET",
-    "path" : "/examples/bugzooky/view/bugzooky/BugList.jsp"
+    "path" : "/examples/bugzooky/view/bugzooky/AddEditBug.jsp"
   },
   "response" : {
     "status" : 200,
@@ -17,8 +17,8 @@
       "content-language" : "en-GB"
     },
     "body" : {
-      "length" : 2297,
-      "sha256" : "b37ba286d20fa192bedd498c85141e7f38eab502e1a8f6534c30a5e9e2c31bc4"
+      "length" : 5129,
+      "sha256" : "508d9c2b66464f09970e75097992c5061433d3ac3cea3e8de7b0d77cc1bfa3be"
     }
   }
 }

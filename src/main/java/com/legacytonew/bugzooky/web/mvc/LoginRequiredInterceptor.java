@@ -32,6 +32,7 @@ public class LoginRequiredInterceptor implements HandlerInterceptor {
         }
         String target = requestedPath(request) + (request.getQueryString() == null ? "" : "?" + request.getQueryString());
         String login = request.getContextPath() + LOGIN + "?targetUrl=" + URLEncoder.encode(target, StandardCharsets.UTF_8);
+        request.getSession(); // as the original: the redirect starts a session, so it carries ;jsessionid
         response.sendRedirect(response.encodeRedirectURL(login));
         return false;
     }

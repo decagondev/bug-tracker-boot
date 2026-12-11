@@ -26,6 +26,14 @@ hand in a browser at about 1280×800.
 
 ## Shots
 
+### Bug list on Spring MVC
+
+- **Slice:** W3.S4
+- **Date:** 2026-12-11
+- **Image:** gallery/w3-bug-list-spring.jpg
+- **App version:** HEAD (W3.S4), freshly seeded
+- **Shows:** The first page served by Spring MVC and Thymeleaf instead of a JSP. Compare it with the legacy bug list below: the same page, except that the footer has no "View this JSP" link, as there is no JSP behind it any more (DEV-021).
+
 ### Source viewer
 
 - **Slice:** W2.S3 (full gallery sweep)

@@ -4,6 +4,8 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
+import java.util.Locale;
+
 import org.springframework.format.FormatterRegistry;
 
 import com.legacytonew.bugzooky.bugs.application.BugService;
@@ -15,6 +17,8 @@ import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.web.mvc.convert.EntityIdConverter;
 import com.legacytonew.bugzooky.web.mvc.convert.PercentFormatterFactory;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.LocaleResolver;
+import org.springframework.web.servlet.i18n.FixedLocaleResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
@@ -57,6 +61,15 @@ public class MvcConfig implements WebMvcConfigurer {
      * After Spring's character-encoding filter (which must set UTF-8 before anything parses) and before
      * Stripes ({@code StripesConfig}, at highest precedence + 100).
      */
+    /**
+     * The server's locale for every request, as Stripes picked it (BHV-049, BUG-019, preserved): pages
+     * declare it as Content-Language and print numbers and dates in it, whatever the browser asks for.
+     */
+    @Bean
+    public LocaleResolver localeResolver() {
+        return new FixedLocaleResolver(Locale.getDefault());
+    }
+
     @Bean
     public FilterRegistrationBean<MalformedRequestFilter> malformedRequestFilter() {
         FilterRegistrationBean<MalformedRequestFilter> reg = new FilterRegistrationBean<>(new MalformedRequestFilter());

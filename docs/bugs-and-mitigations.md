@@ -51,6 +51,50 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-034 — The golden normalizer erased everything after a session id in a URL
+
+- **Status:** Fixed
+- **Severity:** Low (test harness: goldens recorded less than they seemed to)
+- **Found:** 2026-12-10 in W3.S4, writing the DEV-021 change for baseline goldens, which had to find
+  `BugList.jsp` in the source viewer's list and couldn't on pages recorded before login
+- **Symptom:** On the two goldens of a first visit (the login and register pages, before the browser
+  has shown it takes cookies), each of the footer's 45 source options read just
+  `/examples/bugzooky/view;jsessionid=<SESSION>`: the file and its name were gone, and so was the
+  "View this JSP" target. A change to that list would not have been noticed on those pages.
+- **Root cause:** Stripes writes the viewer's links as `view;jsessionid=ID/bugzooky/Login.jsp`, with the
+  path after the session id. The normalizer's session rule stopped only at characters like `?` and `;`,
+  so it took the path and the option's `=name` as part of the id.
+- **Mitigation:** The rule also stops at `/` and `=`, which a Tomcat session id never contains. The
+  goldens were recorded again from `baseline/wave-0`: they now list every file.
+- **Verified by:** The two re-recorded goldens list every file; the HEAD comparison passes on all 55.
+- **Regression test:** `NormalizerTest` (a viewer link with a session id keeps its path and name)
+- **Parity:** BHV-045 (golden)
+- **Follow-up:** none
+
+### BUG-033 — The JSPs answered when asked for directly, without logging in
+
+- **Status:** Fixed
+- **Severity:** High (anyone could read every user's email address)
+- **Found:** 2026-12-10 in W3.S4, while checking what still points at `BugList.jsp` before deleting it
+- **Symptom:** `GET /examples/bugzooky/AdministerBugzooky.jsp`, with no login, returned 200 with the
+  admin page: every username and email address and every component. `AddEditBug.jsp` listed the
+  components, `BugList.jsp` every bug, and the other JSPs rendered too. Saving still needed a login:
+  every form posts to an action bean, which checks it.
+- **Root cause:** The login check is a Stripes interceptor, so it only guards action beans. The JSPs
+  sit in the public web root, and JSP pages read their data themselves
+  (`<jsp:useBean class="...BugManager">`, `<stripes:useActionBean>`), so nothing stops a direct request.
+- **Mitigation:** Real fix (DEV-022): `JspViewsOnlyFilter` answers 404 to a direct request for any JSP.
+  Forwards from the action beans still reach them. Two addresses are kept: `index.jsp`, the entry page
+  that `/` sends the browser to, and the source viewer's `/bugzooky/view/…`, which only ends in ".jsp".
+- **Verified by:** The new tests failed before the filter (200 for all ten JSPs), and pass after it.
+  Two mutations, dropping each of the exceptions, each fail a test. The original app shows the same 200
+  pages.
+- **Regression test:** `DirectJspRequestRegressionTest` (`BUG033_…`)
+- **Parity:** BHV-053 (DEV-022, scenario "A JSP asked for directly is not found", golden
+  `BHV-053-direct-jsp`)
+- **Follow-up:** none. Upstream candidate for the stretch list (the original example has the same
+  layout).
+
 ### BUG-032 — A "$" in a person's name broke every page for them
 
 - **Status:** Fixed
@@ -73,7 +117,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-031 — Names, components and bug descriptions were printed into pages as HTML
 
-- **Status:** Mitigated (the welcome line is fixed; the bug list is fixed in W3.S4)
+- **Status:** Fixed (the welcome line in W3.S1, the bug list in W3.S4)
 - **Severity:** High (stored script injection: any logged-in user can edit these values)
 - **Found:** 2026-12-10 in W3.S1, while writing the new layout's escaping test and asking whether the
   old layout escaped too
@@ -85,18 +129,19 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Root cause:** `header.jsp` prints `<stripes:format>` output, and `BugList.jsp` prints `${…}`
   expressions straight into the page. Neither escapes HTML; the form tags do.
 - **Mitigation:** The welcome line prints the name with `<c:out>` in the JSP header, and with `th:text`
-  in the new Thymeleaf layout (DEV-018, real fix). The bug list's cells are fixed when the page moves to
-  Thymeleaf, which escapes by default (DEV-019, W3.S4); until then a characterization test pins the
-  current output.
+  in the new Thymeleaf layout (DEV-018, real fix). The bug list moved to Thymeleaf in W3.S4, which
+  prints the cells as text (DEV-019). W3.S4 also found the registration welcome on the list printing
+  the new user's own first name as markup (`<stripes:messages/>` doesn't escape): the Thymeleaf layout
+  prints messages as text too.
 - **Verified by:** A probe that stored markup in a name, a username, a component and a bug, and read
   all four logged-in pages: the welcome line on every page and three bug list cells printed tags, and
   nothing else did. The new BHV-007 scenario fails when the `<c:out>` is removed.
 - **Regression test:** `StoredMarkupRegressionTest.BUG031_theWelcomeLineShowsTheNameAsText`,
-  `BUG031_theFormsAlreadyShowStoredTextAsText`, `BUG031_theBugListStillPrintsStoredTextAsMarkupUntilDev019`
-  (pins the legacy output; flips in W3.S4); `LayoutTest.theNameIsTextNotMarkup`
+  `BUG031_theFormsAlreadyShowStoredTextAsText`, `BUG031_theBugListShowsStoredTextAsText`;
+  `LayoutTest.theNameIsTextNotMarkup`; `BugListPageTest.registeringShowsTheWelcomeOnTheListWithTheNameAsText`
 - **Parity:** BHV-007 (DEV-018, scenario "A name with markup in it is shown as typed"), BHV-017
-  (DEV-019, proposed)
-- **Follow-up:** W3.S4 (DEV-019). Upstream candidate for the stretch list.
+  (DEV-019, scenario "A description with markup in it is listed as typed")
+- **Follow-up:** none. Upstream candidate for the stretch list.
 
 ### BUG-030 — No test noticed a service that forgot to save an edit
 
@@ -789,7 +834,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   code has no defensive error handling.
 - **Mitigation:** W3.S2 (DEV-010), real fix for the posts: `MalformedRequestFilter` answers 400 for a
   request Tomcat couldn't decode, before anything reads it, and `SourcePageRequiredInterceptor` answers
-  400 for a Stripes form post without `_sourcePage`, after the login check and before binding. Both
+  400 for a Stripes form post without `_sourcePage`, after the login check and before binding (from
+  W3.S4 also for a blank one or one Stripes didn't encrypt, which still reached the developer page). Both
   change nothing and show a one-line message (`BadRequestPage`). Before W3.S2: none. Real browsers always send the hidden fields, so this needs a scripted
   client or a tampered request. Login's `targetUrl` was also checked: it is **not** an open redirect,
   because Stripes treats it as context-relative (`https://evil.example` becomes a broken local URL).
@@ -805,7 +851,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   mid-response instead of returning the 500 that HEAD returns. The only main-code difference is
   JavaMail (BUG-021), so the error handler probably failed on it; not traced further.
 - **Regression test:** `MalformedPostRegressionTest` (`RISK005_…`, 5 tests; each failed before W3.S2:
-  a partial save, a crafted save, the developer report, a 500)
+  a partial save, a crafted save, the developer report, a 500; and
+  `RISK005_aSourcePageStripesDidntWriteIsRefusedToo`, 3 cases, added in W3.S4)
 - **Follow-up:** DEV-010 done in W3.S2. DEV-002 in W3.S7 (404 for bad attachment
   index), DEV-004 in W4.S5 (validate `targetUrl`).
 

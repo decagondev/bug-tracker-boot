@@ -58,7 +58,7 @@ class ResetHookTest extends BugzookyWebTest {
 
     /** Adds a bug through the real form and returns the new bug's id as shown in the list. */
     private String addBug(String shortDescription) {
-        Page saved = web.get("/bugzooky/AddEditBug.jsp").formFor("SingleBug.action")
+        Page saved = web.get("/bugzooky/SingleBug.action").formFor("SingleBug.action")
                 .set("bug.shortDescription", shortDescription)
                 .set("bug.longDescription", "Added by ResetHookTest")
                 .submit("save");

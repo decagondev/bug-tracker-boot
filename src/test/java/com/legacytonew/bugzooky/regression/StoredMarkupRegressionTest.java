@@ -67,12 +67,12 @@ class StoredMarkupRegressionTest extends BugzookyWebTest {
     }
 
     @Test
-    void BUG031_theBugListStillPrintsStoredTextAsMarkupUntilDev019() {
-        // Legacy behaviour, kept until the bug list moves to Thymeleaf (W3.S4). Fails then: update it.
+    void BUG031_theBugListShowsStoredTextAsText() {
+        // DEV-019 (W3.S4): the original printed these three cells as markup.
         Document list = web.get("/bugzooky/BugList.action").doc();
 
-        assertThat(list.select("table.display td > em").eachText()).containsExactly("short");
-        assertThat(list.select("table.display td > s").eachText()).containsExactly("Comp");
-        assertThat(list.select("table.display td > u").eachText()).containsExactly("user");
+        assertThat(list.select("#pageContent u, #pageContent s, #pageContent em")).isEmpty();
+        assertThat(bugListRows(web.get("/bugzooky/BugList.action")).get(1))
+                .containsSequence("<em>short</em>", "<s>Comp</s>").contains("<u>user</u>");
     }
 }

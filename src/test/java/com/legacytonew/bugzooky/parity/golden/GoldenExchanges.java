@@ -225,9 +225,10 @@ public final class GoldenExchanges {
                         }),
 
                 // Cross-cutting
-                exchange("BHV-045", "source-viewer-jsp", "The source viewer showing BugList.jsp")
+                // BugList.jsp until W3.S4, which replaced it with a Spring page (DEV-021).
+                exchange("BHV-045", "source-viewer-jsp", "The source viewer showing AddEditBug.jsp")
                         .as("scooby")
-                        .does(web -> web.get("/bugzooky/view/bugzooky/BugList.jsp")),
+                        .does(web -> web.get("/bugzooky/view/bugzooky/AddEditBug.jsp")),
                 exchange("BHV-045", "source-viewer-refuses-web-inf", "The source viewer refusing WEB-INF/web.xml")
                         .as("scooby")
                         .does(web -> web.get("/bugzooky/view/WEB-INF/web.xml")),
@@ -239,6 +240,9 @@ public final class GoldenExchanges {
                         .as("scooby")
                         .baselineGap("BUG-016")
                         .does(web -> web.get("/bugzooky/Nope.action")),
+                exchange("BHV-053", "direct-jsp", "A JSP asked for directly, without logging in")
+                        .deviation("DEV-022")
+                        .does(web -> web.get("/bugzooky/AdministerBugzooky.jsp")),
                 exchange("BHV-049", "bug-list-without-accept-language", "The bug list for a client that sends no Accept-Language")
                         .as("scooby")
                         .does(web -> web.acceptLanguage(null).get(BUG_LIST)));

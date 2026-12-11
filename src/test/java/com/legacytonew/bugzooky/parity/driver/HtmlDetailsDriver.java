@@ -26,6 +26,9 @@ public interface HtmlDetailsDriver extends ParityDriver {
     /** The footer of a screen: the "View this JSP" target and the source files on offer. */
     Footer footer(Screen screen);
 
+    /** Asks for a path under the context root (e.g. {@code /bugzooky/Login.jsp}) like a user typing the URL. */
+    Outcome openAddress(String path);
+
     /** Opens a source-viewer path (e.g. {@code /bugzooky/BugList.jsp}) like a user typing the URL. */
     Outcome openSource(String resource);
 

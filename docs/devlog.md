@@ -46,6 +46,78 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-10 — W3.S4: the bug list is a Spring page
+
+- **Wave / slice:** W3.S4 — the bug list on Spring MVC and Thymeleaf
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`BugListController` and `bug-list.html`** replace `BugListActionBean` and `BugList.jsp`, which are
+    deleted, and so is `BugManager`, which only that JSP used (their source stays visible in the source
+    viewer, as W2.S4 did for the model classes).
+    The Stripes beans that redirected to the list now redirect to its address.
+  - **The page's form still posts to Stripes** (`MultiBug.action`), so it writes Stripes' hidden fields,
+    and when Bulk Edit fails Stripes forwards its POST back to the Spring page with its errors. Stripes'
+    "thank you for registering" message reaches the page the same way, after a redirect. Both go through
+    `LegacyForms`, an interface in `web.mvc` implemented in `web.legacy`, so Stripes stays in one module.
+  - **The cells are text** (DEV-019, BUG-031 fixed): description, component and owner. So is the
+    registration welcome, which printed the new user's own first name as markup.
+  - **Dates and Content-Language as before** (BUG-019 kept): a fixed locale resolver gives every Spring
+    page the server's locale, and `LegacyDates` prints `Date.toString()` when the browser sends no
+    Accept-Language, as the JSP did.
+  - **Two decisions about the source viewer** (DEV-021): the list has no "View this JSP" link, and
+    `BugList.jsp` leaves the footer's file list on every page. A site-wide change applies that to the
+    baseline goldens.
+  - **BUG-033, found here** (High): every JSP answered when asked for directly, with no login. The
+    admin JSP listed every user's email address. They now give 404 (DEV-022), except the entry page and
+    the source viewer's addresses.
+  - **The W3.S2 fix had a gap:** a blank or forged `_sourcePage` still reached Stripes' developer page.
+    Now refused like a missing one (RISK-005).
+  - **BUG-034, a harness bug:** the normalizer erased the path after a session id, so two goldens had
+    lost their whole source list. Fixed, and the goldens re-recorded from the original.
+- **Why this way:**
+  - Keeping the bulk form on Stripes until its own slice (W3.S8) means the list must speak Stripes'
+    protocol: its encrypted fields, its forward on errors, its flash scope. Each was read from the JSP
+    page first, including what it does with odd input (a box stays ticked for any `bugs=` in the address).
+  - A failed Bulk Edit is a POST forwarded to the list, so the controller takes POST, but only as a
+    forward. A direct POST gets 405: Stripes' DynamicMappingFilter turns any error status from Spring
+    into an error page, so a 400 page of our own can't be written there.
+  - The redirect to the login page now starts a session first, as the Stripes one did: the golden
+    showed `;jsessionid` missing from it.
+- **Learned:**
+  - A Thymeleaf fragment parameter hides a model attribute of the same name: the form's `sourcePage`
+    came out blank, and Stripes showed its developer page instead of the list.
+  - Deleting a page is a good moment to ask who else can reach it: the JSPs were all public.
+  - Stripes lists form errors before field errors; a plain map walk put them the other way round.
+- **Bugs:** BUG-033 found and fixed; BUG-034 found and fixed; BUG-031 now fixed; RISK-005 gap closed.
+- **Verified by:**
+  - `BugListPageTest` (10): the hidden fields decrypt to what the JSP wrote; Bulk Edit with nothing
+    ticked and with a bad id comes back with the JSP's errors, ticks and flags; a good Bulk Edit opens
+    the bulk page; a direct POST is a 405; Content-Language; the footer; the edit links; the
+    registration welcome shown once, as text.
+  - `DirectJspRequestRegressionTest` (12) failed before the filter (200 for all ten JSPs);
+    `MalformedPostRegressionTest` gained 3 cases; `StoredMarkupRegressionTest` flipped.
+  - Goldens re-recorded from `baseline/wave-0`: 32 changed, only by DEV-021 and BUG-034. HEAD matches all 55.
+  - Twelve mutations: eleven caught (no ticking, any POST accepted, errors in map order, no error
+    flag, no messages, the old source-page check, no viewer or entry-page exception, no session before
+    the login redirect, dates never as `toString()`, cells as markup). The twelfth, printing errors
+    unescaped, changed nothing visible, since neither of the list's errors holds a typed value. The
+    template now prints them escaped.
+  - `BugManager` lost its last user with the JSP, so it went too (its source stays in the viewer); the
+    first verify found coverage below the floor because of its four dead lines.
+  - `./mvnw clean verify -Pmutation`: 525 tests, 0 failures (5 skipped: the opt-in baseline
+    tests); GR-06 97.95 % (floor raised); GR-03 html 49 (raised); PIT 106 of 106. 4 minutes 11 seconds.
+  - Against `baseline/wave-0` (BHV-001, 012, 015, 016, 017, 019, 045, 049, 051, 053): 15 matches, 5
+    deviations (DEV-010 twice, DEV-019, DEV-021, DEV-022: the original served the admin JSP), and the
+    known RISK-005 gap. 3 minutes 43 seconds.
+- **Docs site:** Home: 37/94 slices, 15 unresolved, this entry on top. Plan: Wave 3 at 4 / 14; the
+  filters show Done 37, Planned 57, All 94. Bugs: BUG-033 and BUG-034 Fixed, BUG-031 Fixed. Deviation
+  ledger: DEV-019, DEV-021 and DEV-022 Implemented. Gallery: the new shot first, served and decoding
+  (800 px). No console errors. dist rebuilt; deployed and the live check passed.
+- **Gallery:** `w3-bug-list-spring.jpg`, the Spring page with seed data, next to the legacy bug list.
+- **Next:** W3.S5 — the single bug form on Spring MVC, with New preselected (DEV-014) and a deleted
+  component or owner kept (DEV-015).
+
 ### 2026-12-10 — W3.S3: converters that read exactly like the Stripes ones
 
 - **Wave / slice:** W3.S3 — Spring converters and formatters for Bug, Person, Component, percentage
