@@ -22,9 +22,9 @@
     <groupId>com.legacytonew</groupId>
     <artifactId>bugzooky-boot</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <!-- war (not jar) so that JSPs under src/main/webapp are served by embedded Tomcat.
-         It is still an executable archive: java -jar target/bugzooky-boot.war -->
-    <packaging>war</packaging>
+    <!-- An executable jar since W4.S4: java -jar target/bugzooky-boot.jar. It was a war while JSPs under
+         src/main/webapp needed Tomcat's JSP engine; the layout's files are now under static/. -->
+    <packaging>jar</packaging>
     <name>Bugzooky on Spring Boot</name>
 
     <properties>

@@ -27,11 +27,40 @@ import com.legacytonew.bugzooky.parity.scenario.Scenario;
 import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
 
 /**
- * Cross-cutting behaviours, BHV-044…BHV-049 (W1.S10). BHV-043 (how errors are named) is covered by
+ * Cross-cutting behaviours, BHV-044…BHV-049 (W1.S10) and BHV-056 (W4.S4). BHV-043 (how errors are named) is covered by
  * the field-error scenarios in the other catalogues; BHV-047 (plain-text passwords) can't be seen
  * through the pages.
  */
 public final class CrossCuttingScenarios implements ScenarioCatalog {
+
+    /** The layout's files and the type each is served as (BHV-056; the script's since W4.S3, DEV-033). */
+    private static final Map<String, String> STATIC_TYPES = Map.of("bugzooky.css", "text/css", "bugzooky.js",
+            "text/javascript", "bug.png", "image/png", "trash.png", "image/png");
+
+    /**
+     * As shipped: the bytes of the copy on the classpath, under {@code static/bugzooky/}, and its type. The
+     * text files are compared up to their line endings, which are the checkout's: a Windows worktree of
+     * {@code baseline/wave-0} has CRLF, the repository LF ({@code LayoutFilesTest} pins the bytes).
+     */
+    private static void isServedAsShipped(String name, com.legacytonew.bugzooky.parity.driver.Download file) {
+        try (java.io.InputStream shipped = CrossCuttingScenarios.class.getResourceAsStream("/static/bugzooky/" + name)) {
+            assertThat(shipped).as("static/bugzooky/%s on the classpath", name).isNotNull();
+            assertThat(file.status()).as(name).isEqualTo(200);
+            byte[] expected = shipped.readAllBytes();
+            if (name.endsWith(".png")) {
+                assertThat(file.bytes()).as(name).isEqualTo(expected);
+            } else {
+                assertThat(lf(file.bytes())).as(name).isEqualTo(lf(expected));
+            }
+            assertThat(file.contentType()).as(name).isEqualTo(STATIC_TYPES.get(name));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static String lf(byte[] text) {
+        return new String(text, java.nio.charset.StandardCharsets.UTF_8).replace("\r\n", "\n");
+    }
 
     /** Without the dead "<< Back To Examples Index" link (DEV-017, BUG-005). */
     private static final List<String> NAVIGATION = List.of("Bug List", "Add Bug", "Bulk Add", "Administer");
@@ -120,6 +149,27 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         })
                         .then(listRow(1, "is back to the seed", r ->
                                 assertThat(r.shortDescription()).isEqualTo("Another bug!  Oh no!."))),
+
+                scenario("BHV-056", "The stylesheet and images are served as shipped")
+                        .given(goldenSeed())
+                        .when(c -> STATIC_TYPES.keySet().stream().filter(n -> !n.endsWith(".js"))
+                                .collect(Collectors.toMap(n -> n, n -> c.layout().staticFile(n), (a, b) -> a, LinkedHashMap::new)))
+                        .then(new Expectation<Map<String, com.legacytonew.bugzooky.parity.driver.Download>>(
+                                "each file's bytes and type", (files, c) -> files.forEach(CrossCuttingScenarios::isServedAsShipped))),
+
+                // DEV-033 (W4.S3, recorded W4.S4): Tomcat 10.1 names the type of a script text/javascript (RFC 9239);
+                // Tomcat 9 said application/javascript. Browsers run both.
+                scenario("BHV-056", "The script is served as shipped, as text/javascript")
+                        .implementsDeviation("DEV-033")
+                        .given(goldenSeed())
+                        .when(c -> c.layout().staticFile("bugzooky.js"))
+                        .then(new Expectation<com.legacytonew.bugzooky.parity.driver.Download>("its bytes and type",
+                                (file, c) -> isServedAsShipped("bugzooky.js", file))),
+
+                scenario("BHV-056", "A file that isn't there is not found")
+                        .given(goldenSeed())
+                        .when(c -> c.layout().staticFile("nothere.css").status())
+                        .then(new Expectation<Integer>("404", (status, c) -> assertThat(status).isEqualTo(404))),
 
                 scenario("BHV-048", "Pages live at /examples/bugzooky/*.action")
                         .given(goldenSeed(), loggedInAs("scooby"))

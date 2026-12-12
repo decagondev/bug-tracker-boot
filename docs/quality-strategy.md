@@ -342,6 +342,9 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
   3 move showed 13 advisories in Boot 3.5.16's own stack, eleven fixed by newer patch versions (W4.S3).
 - A suppression that rests on "the app doesn't use that feature" gets a rule that fails when it does
   (`ArchitectureTest.noXsltViewOrServerSentEvents`, W4.S3).
+- The inventory listed pages, not the files they link, so the Tomcat 10.1 move changed the script's type
+  unnoticed. A response nobody wrote down isn't checked: BHV-056 (W4.S4) now covers the layout's files,
+  and the script's type is DEV-033.
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
   (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
   `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).

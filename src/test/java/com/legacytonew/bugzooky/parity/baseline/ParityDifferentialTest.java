@@ -29,6 +29,8 @@ class ParityDifferentialTest {
 
     private static final String PEOPLE_FORM = "BUG-021: the baseline war has no JavaMail, so saving the people "
             + "form cuts the connection (fixed in our build in W1.S8)";
+    private static final String NOT_FOUND = "BUG-016: the baseline cuts the connection after every 404 page "
+            + "(fixed in our build in W1.S3)";
 
     /**
      * Scenarios the original app can't pass, and why. Keep it exact: a listed scenario that matches
@@ -38,7 +40,8 @@ class ParityDifferentialTest {
             "BHV-039 A new person's fields are validated", PEOPLE_FORM,
             "BHV-039 Existing people are validated on the same save", PEOPLE_FORM,
             "BHV-039 A valid new person is added", PEOPLE_FORM,
-            "BHV-040 Deleting a person who owns bugs keeps them as owner", PEOPLE_FORM);
+            "BHV-040 Deleting a person who owns bugs keeps them as owner", PEOPLE_FORM,
+            "BHV-056 A file that isn't there is not found", NOT_FOUND);
 
     private static boolean selected(com.legacytonew.bugzooky.parity.scenario.Scenario<?> scenario) {
         String only = System.getProperty("parity.only");

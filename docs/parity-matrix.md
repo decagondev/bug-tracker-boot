@@ -113,6 +113,7 @@ against. Strategy and tooling: [quality-strategy.md](quality-strategy.md). Plan:
 | BHV-048 | URLs | Pages live at `/examples/bugzooky/*.action`; attachments at `/examples/attachment/{bug}/{index}` | Preserve until DEV-011 | S1 | ✅ | ✅ | ➖ | ➖ |
 | BHV-049 | Locale | Dates are formatted in the **server JVM's** default locale whenever the request sends any `Accept-Language`, whatever it asks for (BUG-019; corrected 2026-12-10 in W1.S7): an en-GB server prints `10 Dec 2026` (`Sept` for September) and declares `Content-Language: en-GB`; an en-US server prints `Dec 10, 2026`. With **no** `Accept-Language`, JSTL falls back to `Date.toString()` (`Thu Dec 10 04:05:04 GMT 2026`). Pinned by `DateFormatCharacterizationTest`; tests run the JVM in en-GB | Preserve | ➖ | ✅ | ✅ | ⬜ | ⬜ |
 | BHV-053 | URLs | The JSPs answered when asked for directly, with no login: `AdministerBugzooky.jsp` listed every user's email address (BUG-033). Only `index.jsp` is meant to be opened, as the entry page | DEV-022 | ➖ | ✅ | ✅ | ➖ | ➖ |
+| BHV-056 | Layout files | `bugzooky.css`, `bugzooky.js`, `bug.png` and `trash.png` under `/examples/bugzooky/` are served without a login, byte for byte (the stylesheet and script with the checkout's line endings), as `text/css`, `application/javascript` and `image/png`; a file that isn't there is not found (404) | Preserve (the script's type, DEV-033) | ➖ | ➖ | ✅ | ➖ | ➖ |
 
 ## Deviation ledger
 
@@ -153,6 +154,7 @@ golden/scenario updates committed with it (guardrail GR-04).
 | DEV-030 | BHV-039 | A username can be used by one person only, ignoring case, on the admin page as at registration | Legacy defect BUG-044: the admin page saved a second "shaggy", who could never log in, since login finds the first | W4.S5 | Proposed |
 | DEV-031 | BHV-013 | Registration keeps step one's values in the session until step two, not in hidden fields on step two's form; a step two with nothing waiting (the session ended) starts again at step one, and a step one sent later (another tab) replaces the one waiting | The PRD's design for W3.S13 (a session-scoped form); the policy for BHV-013 keeps the outcome, not the mechanism. The hidden fields could be edited before step two | W3.S13 | Implemented |
 | DEV-032 | BHV-039 | Email addresses on the people form are read by Jakarta Mail 2 instead of JavaMail 1.4.7: dots at either end of the name part, or two in a row, are refused (RFC 5322), and letters outside ASCII are taken (RFC 6531); everything else reads as before | W4.S3's move to the Jakarta packages: JavaMail 1.4.7 can't run with them, and copying its parser to keep accepting addresses no mail server takes isn't worth it; `LegacyEmailsParityTest` pins each difference | W4.S3 | Implemented |
+| DEV-033 | BHV-056 | The script is served as `text/javascript` instead of `application/javascript` | Tomcat 10.1 (W4.S3) names it so, as RFC 9239 asks; browsers run both. Found in W4.S4, when the files moved into the jar and BHV-056 was first written down | W4.S3 | Implemented |
 
 ## Coverage summary
 

@@ -564,6 +564,12 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
         return current.doc().select("#navLinks a").eachText();
     }
 
+    @Override
+    public Download staticFile(String name) {
+        Page page = web.get("/bugzooky/" + name);
+        return new Download(page.status(), page.bytes(), page.header("Content-Type").orElse(""), Optional.empty());
+    }
+
     // --- helpers ---
 
     private Page bugForm(Optional<Integer> bugId) {

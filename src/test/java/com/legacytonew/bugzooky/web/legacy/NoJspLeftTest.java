@@ -21,8 +21,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class NoJspLeftTest {
 
     @Test
-    void theWebappHasNoJsp() throws IOException {
-        try (Stream<Path> files = Files.walk(Path.of("src/main/webapp"))) {
+    void theAppHasNoJsp() throws IOException {
+        try (Stream<Path> files = Files.walk(Path.of("src/main"))) {
             List<String> jsps = files.map(Path::toString).filter(p -> p.endsWith(".jsp") || p.endsWith(".jspf")).toList();
             assertThat(jsps).isEmpty();
         }

@@ -46,6 +46,57 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W4.S4: an executable jar
+
+- **Wave / slice:** W4.S4 — switch packaging from war to jar; drop the servlet initializer
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The build makes `target/bugzooky-boot.jar`** (`java -jar target/bugzooky-boot.jar`).
+    `BugzookyApplication` no longer extends `SpringBootServletInitializer`; `src/main/webapp` is gone.
+  - **The layout's files** (`bugzooky.css`, `bugzooky.js`, `bug.png`, `trash.png`) moved to
+    `src/main/resources/static/bugzooky/`. Spring's resource handler already served them from the war,
+    so the responses are the same, at the same addresses.
+  - **BHV-056** writes down what the original did with them: served without a login, byte for byte, with
+    their types, and a missing file is not found. Three new scenarios. Writing it down found **DEV-033**:
+    since W4.S3 the script is `text/javascript` (Tomcat 10.1, RFC 9239), not `application/javascript`.
+  - `ExecutableJarTest` (3) checks the packaging, the application class and the files' place;
+    `LayoutFilesTest` pins each file's SHA-256 as the original serves it.
+- **Why this way:**
+  - `static/` is Spring Boot's own place for such files, so nothing needs configuring; the addresses stay
+    the same until clean URLs (W4.S6).
+  - DEV-033 rather than mapping `.js` back to `application/javascript`: the new type is the standard, and
+    browsers run both.
+  - The original's "not found" for a missing file is cut off mid-response (BUG-016), so the differential
+    lists that scenario as a baseline gap rather than a match.
+- **Learned:** the inventory listed pages, not the files they link, so W4.S3 changed the script's type
+  and nothing noticed. And a scenario that compares the served file with the copy on the classpath can't
+  see an edit to the copy; only the differential could, so the copies' hashes are pinned too. I first pinned the hashes of this Windows checkout, whose CSS and script
+  have CRLF endings; the repository holds them with LF (`.gitattributes`), so CI would have failed. The
+  pins are now the repository's bytes, and the scenarios compare the two text files up to line endings,
+  since the baseline's Windows worktree serves CRLF.
+- **Bugs:** none new; BUG-016 noted (the differential's new baseline gap); DEV-033 added.
+- **Verified by:**
+  - `ExecutableJarTest` and the two byte-for-byte scenarios failed first; the not-found scenario passed
+    from the start (Spring already answered 404).
+  - The jar on port 8080, probed with curl: the four files with the original's bytes and types (the
+    script as `text/javascript`), a missing one 404, `/examples/` → `index.jsp` → login, as the original.
+  - Differential run, unfiltered, against `baseline/wave-0`: 129 scenarios, 71 match, 53 by design, 4
+    listed gaps, 1 unexplained: the missing file, which the original cuts off (BUG-016). Listed as a gap,
+    the BHV-056 scenarios rerun against the baseline: 1 match, 1 by design (DEV-033), 1 listed gap. 26
+    minutes 6 seconds, then 53 seconds; once more after the line-ending fix, the same split, 44 seconds.
+  - Deliberate breakage: 9 breaks (static mappings off, another static folder or path, the old script
+    type, a charset on the stylesheet, war packaging, the initializer, an edited stylesheet and script);
+    7 caught; the two edits survived, because the scenarios compare with the edited copy, and are caught
+    by `LayoutFilesTest`. 5 minutes 8 seconds.
+  - `./mvnw clean verify -Pmutation`: 938 tests, 0 failures (15 skipped); GR-06 99.87 % (floor raised
+    to 99.86 %: the servlet initializer's lines, never run by a test, went with it); PIT 113 of 113. 3
+    minutes 27 seconds (the run after the line-ending fix).
+- **Docs site:** Plan shows W4.S4 Done; parity matrix lists BHV-056 and DEV-033; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change in the app, so no new screenshots.
+- **Next:** W4.S5 — Spring Security: form login, BCrypt passwords, CSRF; a username names one person,
+  ignoring case; login by POST only.
+
 ### 2026-12-12 — W4.S3: Spring Boot 3.5, Java 21 and the Jakarta packages
 
 - **Wave / slice:** W4.S3 — upgrade to Spring Boot 3.x and Java 21; `javax` → `jakarta`; the bug form's

@@ -799,6 +799,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Parity:** none (differential runs against `baseline/wave-0` will see complete vs truncated 404
   bodies; the normalizer should treat 404 bodies as status-only)
 - **Follow-up:** none
+- **Since W4.S4:** the differential lists "BHV-056 A file that isn't there is not found" as a baseline gap
+  for this bug: the original cuts that 404 too.
 - **Since W4.S2:** `DynamicMappingFilter` went with Stripes; `ResetHookProfileGuardTest` still checks 404s arrive
   complete.
 

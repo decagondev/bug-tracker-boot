@@ -2,24 +2,16 @@ package com.legacytonew.bugzooky;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
 
 /**
- * Spring Boot entry point. Runs the legacy Stripes Bugzooky app on embedded Tomcat.
- *
- * Extending SpringBootServletInitializer keeps the war deployable to an external
- * Tomcat as well, which is how the original app was run.
+ * Spring Boot entry point: Bugzooky on embedded Tomcat, from an executable jar
+ * ({@code java -jar target/bugzooky-boot.jar}). Until W4.S4 it was a war that an external Tomcat could
+ * also run, as the original was.
  */
 @SpringBootApplication
-public class BugzookyApplication extends SpringBootServletInitializer {
+public class BugzookyApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(BugzookyApplication.class, args);
-    }
-
-    @Override
-    protected SpringApplicationBuilder configure(SpringApplicationBuilder builder) {
-        return builder.sources(BugzookyApplication.class);
     }
 }
