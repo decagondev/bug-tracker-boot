@@ -799,6 +799,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Parity:** none (differential runs against `baseline/wave-0` will see complete vs truncated 404
   bodies; the normalizer should treat 404 bodies as status-only)
 - **Follow-up:** none
+- **Since W4.S2:** `DynamicMappingFilter` went with Stripes; `ResetHookProfileGuardTest` still checks 404s arrive
+  complete.
 
 ### BUG-015 — Every page returns 500 when the app runs inside tests
 
@@ -1167,6 +1169,8 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Regression test:** GR-08 itself (`-Psecurity`): any new HIGH advisory fails the build.
 - **Parity:** none (uploads and downloads behave the same: BHV-028, BHV-030, BHV-050 goldens)
 - **Follow-up:** none
+- **Since W4.S2:** commons-fileupload and commons-io left the build with Stripes, which stays only as a test
+  dependency (log4j still excluded).
 
 ### RISK-005 — Malformed or partial form posts return HTTP 500 with stack traces
 
@@ -1209,7 +1213,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   a wrong username or password, and one naming both buttons, were 500s; they show the reason (DEV-001)
   and are refused (DEV-010) (`LoginRegressionTest.RISK005_…`, two tests). W3.S13: registration's links to
   either step, and a post naming both buttons, were 500s (the Stripes wizard demanded its own hidden field);
-  they are refused with a 400 (DEV-010) (`RegistrationRegressionTest.RISK005_…`, three tests). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
+  they are refused with a 400 (DEV-010) (`RegistrationRegressionTest.RISK005_…`, three tests). W4.S2: an upload
+  over 10 MB, which the original answered with a 500 and a cut connection, is refused with a 400 naming the
+  limit (`SingleBugPageTest.anAttachmentUpToTheLimitIsSavedAndOneOverItIsRefusedWithTheReason`). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
   attachment is 404 (`DownloadRegressionTest`, `RISK005_…`, 7 cases, each a 500 before). DEV-004 in
   W4.S5 (validate `targetUrl`).
 

@@ -73,7 +73,7 @@ public class AdministerController {
     public ModelAndView post(HttpServletRequest request, HttpServletResponse response, Model model) throws IOException {
         String event = LegacyEvents.chosen(request, EVENTS);
         if (!forms.sentFromAPage(request) || event == null) {
-            BadRequestPage.writeBeneathWrappers(response, BadRequestPage.NOT_FROM_A_PAGE);
+            BadRequestPage.write(response, BadRequestPage.NOT_FROM_A_PAGE);
             return null;
         }
         if ("view".equals(event)) {
@@ -102,7 +102,7 @@ public class AdministerController {
     public ModelAndView people(HttpServletRequest request, HttpServletResponse response, Model model) throws IOException {
         String event = LegacyEvents.chosen(request, PEOPLE_EVENTS);
         if (!forms.sentFromAPage(request) || event == null) {
-            BadRequestPage.writeBeneathWrappers(response, BadRequestPage.NOT_FROM_A_PAGE);
+            BadRequestPage.write(response, BadRequestPage.NOT_FROM_A_PAGE);
             return null;
         }
         if ("view".equals(event)) {

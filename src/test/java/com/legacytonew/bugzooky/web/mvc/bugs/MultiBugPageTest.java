@@ -11,7 +11,7 @@ import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
 import com.legacytonew.bugzooky.support.StripesForm;
-import net.sourceforge.stripes.util.CryptoUtil;
+import com.legacytonew.bugzooky.web.legacy.SealedLegacyForms;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +23,14 @@ import org.springframework.beans.factory.annotation.Autowired;
  * {@code BulkAddEditBugs.jsp} and {@code MultiBugActionBean} on the W3.S7 build and {@code baseline/wave-0}.
  */
 class MultiBugPageTest extends BugzookyWebTest {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    SealedLegacyForms sealed;
+
+    /** What a sealed form field says (W4.S2; Stripes' CryptoUtil decrypted it until then). */
+    private String opened(String value) {
+        return sealed.open(value).orElseThrow();
+    }
 
     private static final String BULK = MultiBugController.PATH;
 
@@ -99,10 +107,10 @@ class MultiBugPageTest extends BugzookyWebTest {
 
         assertThat(doc.select("form").attr("action")).isEqualTo("/examples/bugzooky/MultiBug.action");
         assertThat(doc.select("form").attr("method")).isEqualTo("post");
-        assertThat(CryptoUtil.decrypt(doc.select("input[name=_sourcePage]").val())).isEqualTo(BULK);
+        assertThat(opened(doc.select("input[name=_sourcePage]").val())).isEqualTo(BULK);
         String selects = IntStream.range(0, 5).mapToObj(i -> "bugs[" + i + "].component||bugs[" + i + "].owner||bugs[" + i + "].priority")
                 .collect(Collectors.joining("||", "", "||"));
-        assertThat(CryptoUtil.decrypt(doc.select("input[name=__fp]").val())).as("its selects, as Stripes combined them").isEqualTo(selects);
+        assertThat(opened(doc.select("input[name=__fp]").val())).as("its selects, as Stripes combined them").isEqualTo(selects);
         assertThat(doc.select("input[type=submit]").eachAttr("name")).containsExactly("save");
     }
 

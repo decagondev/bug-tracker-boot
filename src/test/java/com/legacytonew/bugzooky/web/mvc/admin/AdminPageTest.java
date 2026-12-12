@@ -11,7 +11,7 @@ import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
 import com.legacytonew.bugzooky.support.StripesForm;
-import net.sourceforge.stripes.util.CryptoUtil;
+import com.legacytonew.bugzooky.web.legacy.SealedLegacyForms;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +23,14 @@ import org.springframework.beans.factory.annotation.Autowired;
  * {@code AdministerBugzooky.jsp} on the W3.S8 build and {@code baseline/wave-0}.
  */
 class AdminPageTest extends BugzookyWebTest {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    SealedLegacyForms sealed;
+
+    /** What a sealed form field says (W4.S2; Stripes' CryptoUtil decrypted it until then). */
+    private String opened(String value) {
+        return sealed.open(value).orElseThrow();
+    }
 
     private static final String ADMIN = AdministerController.COMPONENTS;
 
@@ -122,10 +130,10 @@ class AdminPageTest extends BugzookyWebTest {
     void eachFormNamesItsOwnAddressAsItsSourcePage() {
         Document doc = web.get(ADMIN).doc();
 
-        assertThat(doc.select("input[name=_sourcePage]").eachAttr("value")).map(CryptoUtil::decrypt)
+        assertThat(doc.select("input[name=_sourcePage]").eachAttr("value")).map(this::opened)
                 .containsExactly(AdministerController.PEOPLE, AdministerController.COMPONENTS);
         assertThat(doc.select("input[name=__fp]").eachAttr("value"))
-                .allSatisfy(v -> assertThat(CryptoUtil.decrypt(v)).as("the delete boxes, as Stripes combined them").isEqualTo("deleteIds||"));
+                .allSatisfy(v -> assertThat(opened(v)).as("the delete boxes, as Stripes combined them").isEqualTo("deleteIds||"));
     }
 
     @Test
@@ -161,7 +169,7 @@ class AdminPageTest extends BugzookyWebTest {
 
         assertThat(comps.select("input[type=text]").eachAttr("name")).as("DEV-027: was components[6]").containsExactly("components[0].name");
         assertThat(comps.select("input[name=deleteIds]")).isEmpty();
-        assertThat(CryptoUtil.decrypt(comps.select("input[name=__fp]").val())).as("no boxes, no names").isEmpty();
+        assertThat(opened(comps.select("input[name=__fp]").val())).as("no boxes, no names").isEmpty();
     }
 
     @Test

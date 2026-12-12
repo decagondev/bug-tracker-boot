@@ -3,8 +3,6 @@ package com.legacytonew.bugzooky.web.mvc;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-import javax.servlet.ServletResponse;
-import javax.servlet.ServletResponseWrapper;
 import javax.servlet.http.HttpServletResponse;
 
 import org.springframework.web.util.HtmlUtils;
@@ -17,25 +15,15 @@ public final class BadRequestPage {
 
     /** A body Tomcat couldn't decode, such as a raw {@code %}. */
     public static final String UNREADABLE = "The request could not be read: its form data is not properly encoded.";
-    /** A Stripes form post without Stripes' hidden {@code _sourcePage} field. */
+    /** A post over the upload limit (W4.S2): Stripes' 10 MB for the whole post. */
+    public static final String TOO_LARGE = "The form is too large to be sent: with its files it may be at most 10 MB.";
+    /** A form post without a {@code _sourcePage} that one of the pages wrote. */
     public static final String NOT_FROM_A_PAGE = "This form was not sent from a Bugzooky page, so it can't be processed.";
 
     private BadRequestPage() {
     }
 
-    /**
-     * The same page from a Spring handler, written to the response beneath any wrappers: Stripes'
-     * DynamicMappingFilter wraps the response and turns any status a handler sets into the container's
-     * error page, dropping the body. Goes with Stripes (Wave 4).
-     */
-    public static void writeBeneathWrappers(HttpServletResponse response, String message) throws IOException {
-        ServletResponse inner = response;
-        while (inner instanceof ServletResponseWrapper) {
-            inner = ((ServletResponseWrapper) inner).getResponse();
-        }
-        write((HttpServletResponse) inner, message);
-    }
-
+    /** Writes the page, replacing anything already buffered; a handler calling it then returns no view. */
     public static void write(HttpServletResponse response, String message) throws IOException {
         response.resetBuffer();
         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

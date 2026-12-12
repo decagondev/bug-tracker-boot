@@ -6,6 +6,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import java.util.Locale;
 
+import javax.servlet.DispatcherType;
+
 import org.springframework.format.FormatterRegistry;
 
 import com.legacytonew.bugzooky.bugs.application.BugService;
@@ -58,10 +60,6 @@ public class MvcConfig implements WebMvcConfigurer {
     }
 
     /**
-     * After Spring's character-encoding filter (which must set UTF-8 before anything parses) and before
-     * Stripes ({@code StripesConfig}, at highest precedence + 100).
-     */
-    /**
      * The server's locale for every request, as Stripes picked it (BHV-049, BUG-019, preserved): pages
      * declare it as Content-Language and print numbers and dates in it, whatever the browser asks for.
      */
@@ -70,6 +68,18 @@ public class MvcConfig implements WebMvcConfigurer {
         return new FixedLocaleResolver(Locale.getDefault());
     }
 
+    /** Where Stripes' filter ran: requests (not forwards) to {@code .action} addresses, after the checks above. */
+    @Bean
+    public FilterRegistrationBean<LegacyLanguageFilter> legacyLanguageFilter(LocaleResolver localeResolver) {
+        FilterRegistrationBean<LegacyLanguageFilter> reg = new FilterRegistrationBean<>(new LegacyLanguageFilter(localeResolver));
+        reg.setName("LegacyLanguageFilter");
+        reg.addUrlPatterns("*.action");
+        reg.setDispatcherTypes(DispatcherType.REQUEST);
+        reg.setOrder(Ordered.HIGHEST_PRECEDENCE + 100);
+        return reg;
+    }
+
+    /** After Spring's character-encoding filter, which must set UTF-8 before anything parses. */
     @Bean
     public FilterRegistrationBean<MalformedRequestFilter> malformedRequestFilter() {
         FilterRegistrationBean<MalformedRequestFilter> reg = new FilterRegistrationBean<>(new MalformedRequestFilter());

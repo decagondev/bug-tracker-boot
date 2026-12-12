@@ -328,6 +328,12 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - Check a dependency claim against the jar before writing it down: the Wave 3 gate said Stripes' filter
   needed JSTL; `javap` over the Stripes jar showed only its unused servlet and JSP expression validators
   touch JSP classes, and W4.S1 removed Jasper and JSTL with every test passing.
+- After deleting classes, build from `clean`: `package` without it kept the deleted `StripesConfig.class` in
+  `target/classes`, so the war failed to start on a duplicate bean (W4.S2) and a test run could have passed
+  on code that no longer exists. The full verify always cleans; ad-hoc builds after a deletion must too.
+- When a framework leaves, list what its filter did to every response, not only what the code called:
+  Stripes declared the server's language on redirects and refusals too, which only the goldens' headers
+  showed (W4.S2, `LegacyLanguageFilter`).
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
   (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
   `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).

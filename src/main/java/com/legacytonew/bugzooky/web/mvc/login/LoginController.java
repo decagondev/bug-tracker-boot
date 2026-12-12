@@ -59,7 +59,7 @@ public class LoginController {
     public String login(HttpServletRequest request, HttpServletResponse response, Model model) throws IOException {
         String event = LegacyEvents.chosen(request, EVENTS);
         if (event == null || "POST".equals(request.getMethod()) && !forms.sentFromAPage(request)) {
-            BadRequestPage.writeBeneathWrappers(response, BadRequestPage.NOT_FROM_A_PAGE);
+            BadRequestPage.write(response, BadRequestPage.NOT_FROM_A_PAGE);
             return null;
         }
         if ("view".equals(event)) {
@@ -97,7 +97,7 @@ public class LoginController {
     @RequestMapping(value = LOGOUT, method = {RequestMethod.GET, RequestMethod.POST})
     public String logout(HttpServletRequest request, HttpServletResponse response) throws IOException {
         if ("POST".equals(request.getMethod()) && !forms.sentFromAPage(request)) {
-            BadRequestPage.writeBeneathWrappers(response, BadRequestPage.NOT_FROM_A_PAGE);
+            BadRequestPage.write(response, BadRequestPage.NOT_FROM_A_PAGE);
             return null;
         }
         HttpSession session = request.getSession(false);

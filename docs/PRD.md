@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–3 done (Wave 3 gate passed); Wave 4 (remove Stripes, upgrade the platform) in progress: W4.S1 done |
+| **Status** | Waves 0–3 done (Wave 3 gate passed); Wave 4 (remove Stripes, upgrade the platform) in progress: W4.S1–W4.S2 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -88,7 +88,7 @@ block-beta
     columns 1
     block:web
         columns 3
-        legacy["web.legacy<br/>Stripes glue: StripesConfig, SpringBootVFS<br/><i>deleted in Wave 4</i>"]
+        legacy["web.legacy<br/>legacy addresses and form plumbing (no Stripes since W4.S2)<br/><i>replaced by clean URLs in W4.S6</i>"]
         mvc["web.mvc<br/>Spring MVC + Thymeleaf pages<br/><i>deleted in Wave 9</i>"]
         api["web.api<br/>REST controllers + DTOs<br/>(the long-term web layer)"]
     end
@@ -454,7 +454,7 @@ table; every legacy URL covered by a redirect golden; OWASP suppressions for Boo
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W4.S1 | ArchUnit rule: no `net.sourceforge.stripes` outside the three bridge classes W4.S2 deletes (then nowhere); remove Jasper and JSTL (the last JSP went at the Wave 3 gate) | E2 / US-06 | ✅ Done |
-| W4.S2 | Delete Stripes, `StripesConfig`, `SpringBootVFS`, commons-fileupload; re-enable Spring multipart | E1 / US-03 | ⬜ Planned |
+| W4.S2 | Delete Stripes, `StripesConfig`, `SpringBootVFS`, commons-fileupload; re-enable Spring multipart; the forms' fields, flash and uploads without Stripes (`SealedLegacyForms`); an upload over 10 MB refused with the reason, not a 500 | E1 / US-03 | ✅ Done |
 | W4.S3 | Upgrade to Spring Boot 3.x and Java 21; `javax` → `jakarta` (OpenRewrite recipe); the bug form's save validates with Bean Validation (moved from W3.S6) | E1 / US-03 | ⬜ Planned |
 | W4.S4 | Switch packaging from war to jar; drop the servlet initializer | E1 / US-03 | ⬜ Planned |
 | W4.S5 | Spring Security: form login, BCrypt passwords, CSRF; replaces the custom interceptor (RISK-001); a username names one person, ignoring case, on the admin page too (BUG-044, DEV-030); login by POST only (BUG-046) and a new session id on login and on registering (BUG-047) | E6 / US-17 | ⬜ Planned |

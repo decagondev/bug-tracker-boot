@@ -75,7 +75,7 @@ public class RegisterController {
         String event = LegacyEvents.chosen(request, EVENTS);
         boolean fromAPage = forms.sentFromAPage(request);
         if (event == null || !fromAPage && ("POST".equals(request.getMethod()) || !"start".equals(event))) {
-            BadRequestPage.writeBeneathWrappers(response, BadRequestPage.NOT_FROM_A_PAGE);
+            BadRequestPage.write(response, BadRequestPage.NOT_FROM_A_PAGE);
             return null;
         }
         if ("gotoStep2".equals(event)) {

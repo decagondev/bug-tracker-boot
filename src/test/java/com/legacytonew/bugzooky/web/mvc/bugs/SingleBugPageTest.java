@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.legacytonew.bugzooky.bugs.application.BugService;
+import com.legacytonew.bugzooky.web.mvc.BadRequestPage;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.components.application.ComponentService;
 import com.legacytonew.bugzooky.people.application.PersonService;
@@ -17,7 +18,7 @@ import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
 import com.legacytonew.bugzooky.support.StripesForm;
-import net.sourceforge.stripes.util.CryptoUtil;
+import com.legacytonew.bugzooky.web.legacy.SealedLegacyForms;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,14 @@ import org.springframework.beans.factory.annotation.Autowired;
  * was read from AddEditBug.jsp's output first (captured 2026-12-11, before it was deleted).
  */
 class SingleBugPageTest extends BugzookyWebTest {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    SealedLegacyForms sealed;
+
+    /** What a sealed form field says (W4.S2; Stripes' CryptoUtil decrypted it until then). */
+    private String opened(String value) {
+        return sealed.open(value).orElseThrow();
+    }
 
     private static final String FORM = SingleBugController.PATH;
 
@@ -76,6 +85,21 @@ class SingleBugPageTest extends BugzookyWebTest {
     }
 
     @Test
+    void anAttachmentUpToTheLimitIsSavedAndOneOverItIsRefusedWithTheReason() {
+        // Stripes' limit, kept since W4.S2: 10 MB for the whole post. The original failed with a 500 over it.
+        Page under = form(FORM + "?bug=1").file("newAttachment", "nine.bin", "application/octet-stream",
+                new byte[9 * 1024 * 1024]).submit("save");
+        assertThat(under.status()).isEqualTo(302);
+
+        Page over = form(FORM + "?bug=1").set("bug.shortDescription", "changed")
+                .file("newAttachment", "eleven.bin", "application/octet-stream", new byte[11 * 1024 * 1024]).submit("save");
+        assertThat(over.status()).isEqualTo(400);
+        assertThat(over.doc().select("p.message").text()).isEqualTo(BadRequestPage.TOO_LARGE);
+        assertThat(bugs.find(1).orElseThrow().getShortDescription()).as("nothing saved").isNotEqualTo("changed");
+        assertThat(bugs.find(1).orElseThrow().getAttachments()).extracting(a -> a.getName()).doesNotContain("eleven.bin");
+    }
+
+    @Test
     void theFormPostsToStripesWithItsHiddenFields() {
         Document doc = web.get(FORM).doc();
 
@@ -83,8 +107,8 @@ class SingleBugPageTest extends BugzookyWebTest {
         assertThat(form.attr("action")).isEqualTo("/examples/bugzooky/SingleBug.action");
         assertThat(form.attr("enctype")).isEqualTo("multipart/form-data");
         assertThat(form.attr("method")).isEqualTo("post");
-        assertThat(CryptoUtil.decrypt(doc.select("input[name=_sourcePage]").val())).isEqualTo(FORM);
-        assertThat(Arrays.asList(CryptoUtil.decrypt(doc.select("input[name=__fp]").val()).split("\\|\\|")))
+        assertThat(opened(doc.select("input[name=_sourcePage]").val())).isEqualTo(FORM);
+        assertThat(Arrays.asList(opened(doc.select("input[name=__fp]").val()).split("\\|\\|")))
                 .as("Stripes lists a form's selects and checkboxes").containsExactlyInAnyOrder("bug.component", "bug.owner", "bug.priority");
         assertThat(doc.select("input[type=submit]").eachAttr("name")).containsExactly("save", "saveAndAgain");
     }

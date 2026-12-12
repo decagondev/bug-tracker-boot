@@ -163,21 +163,21 @@ DEV-021). JSPs are never served directly (`JspViewsOnlyFilter`, DEV-022).
 The bug form (`SingleBugController`, `templates/bugzooky/bug-form.html`) is the first page Spring
 both shows (W3.S5) and saves (W3.S6). `BugSave` reads a post the way Stripes did (first value, trimmed,
 Stripes' messages and order) into `BugForm`, which holds only the form's fields, and the bug changes
-only when there are no errors. Uploads are still parsed by Stripes' filter, which wraps every
-`.action` request first; Spring reads the file through `LegacyForms.upload`. `BugFormPage` picks each
+only when there are no errors. Uploads are parsed by Spring's multipart support since W4.S2
+(by Stripes' filter until then), with Stripes' limit of 10 MB for a whole post; Spring reads the file through
+`LegacyForms.upload`. `BugFormPage` picks each
 field's value as Stripes' tags did; read `SingleBugPageTest` and `SingleBugSaveTest` before changing
 either. Stripes' error messages are HTML (it escapes the typed value inside them), so pages print them
-with `layout/errors.html`, unescaped, and Spring's own messages escape the value the same way. A Spring
-handler can't set an error status of its own: Stripes' `DynamicMappingFilter` turns it into the
-container's error page, so the 400 page is written beneath its wrapper
-(`BadRequestPage.writeBeneathWrappers`).
+with `layout/errors.html`, unescaped, and Spring's own messages escape the value the same way. Until W4.S2 a
+Spring handler couldn't set an error status of its own: Stripes' `DynamicMappingFilter` turned it into
+the container's error page, so the 400 page was written beneath the response's wrappers; since W4.S2
+handlers call `BadRequestPage.write` directly.
 
 Downloads (`AttachmentController`, W3.S7) are the first Spring handler at an address that doesn't end
 in `.action`, so Stripes' filter never sees them: whatever it did to every response, the controller
 or `LoginRequiredInterceptor` now does itself (the response's character encoding, and the server's
-language as Content-Language). A 404 goes through `response.sendError`, so Stripes'
-`DynamicMappingFilter` looks for an action bean at the address, finds none since
-`DownloadAttachmentActionBean` moved to the viewer-only sources, and lets Spring's error page answer.
+language as Content-Language). A 404 goes through `response.sendError` and Spring's error
+page answers (until W4.S2 Stripes' `DynamicMappingFilter` looked for an action bean there first).
 The file name is built by `AttachmentController.contentDisposition`; `ContentDispositionTest` lists
 what each kind of name becomes.
 
@@ -209,10 +209,15 @@ the same two steps, checks and messages, with step one waiting in the session fo
 than in hidden fields. The thanks reaches the bug list through Stripes' flash scope (`?__fsk=`), as before
 (`LegacyForms.keepForRedirect`). No Stripes action bean or JSP is left: the JSP layout went with the
 last page, and since the Wave 3 gate the entry address `/bugzooky/index.jsp` is answered by
-`JspViewsOnlyFilter`, which forwards to the login page as the JSP did. Stripes stays for its filter (flash scope, the
-encrypted `_sourcePage` and `__fp` fields, file uploads) until W4.S2; since W4.S1 only the three classes in
-`web.legacy` that bridge to it may use it (`ArchitectureTest.onlyTheStripesBridgeUsesStripes`), and there
-is no JSP engine or JSTL.
+`JspViewsOnlyFilter`, which forwards to the login page as the JSP did. Since W4.S2 Stripes is out of the application
+(`ArchitectureTest.noStripesIsLeft`; the tests keep the jar only to compare the Spring converters with the
+originals). `web.legacy.SealedLegacyForms` does what its filter did for the pages, with the same fields and
+addresses: `_sourcePage` and `__fp` are sealed with AES-GCM under `bugzooky.forms.key` (environment
+`BUGZOOKY_FORMS_KEY`; the old `STRIPES_ENCRYPTION_KEY` is still read), registration's thanks waits in the
+session under the `__fsk` number its redirect carries, and Spring reads uploads. `LegacyLanguageFilter`
+declares the server's language on every `.action` response, as Stripes' filter did. A page opened before
+an upgrade to W4.S2 carries a Stripes-encrypted `_sourcePage`, so posting it is refused (400); reopening the
+page fixes it.
 
 The source viewer is retired (W3.S12, DEV-003): no footer offers "View this JSP" or the source menu, its
 `/bugzooky/view…` addresses are not found, and the build no longer copies sources into `WEB-INF/src`. With

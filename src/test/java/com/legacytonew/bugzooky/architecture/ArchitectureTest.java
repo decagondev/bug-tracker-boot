@@ -51,21 +51,11 @@ class ArchitectureTest {
                     + "gate the Stripes formatters and converters, which no page used any more). Until then GR-05 "
                     + "let the Stripes code reach the new modules only through their services and domain types");
 
-    /** The classes still allowed to use Stripes, until W4.S2 deletes them with it. */
-    static final String[] STRIPES_BRIDGE = {
-            "com.legacytonew.bugzooky.web.legacy.StripesConfig",
-            "com.legacytonew.bugzooky.web.legacy.SpringBootVFS",
-            "com.legacytonew.bugzooky.web.legacy.StripesLegacyForms"};
-
     @ArchTest
-    static final ArchRule onlyTheStripesBridgeUsesStripes = noClasses()
-            .that().doNotHaveFullyQualifiedName(STRIPES_BRIDGE[0])
-            .and().doNotHaveFullyQualifiedName(STRIPES_BRIDGE[1])
-            .and().doNotHaveFullyQualifiedName(STRIPES_BRIDGE[2])
+    static final ArchRule noStripesIsLeft = noClasses()
             .should().dependOnClassesThat().resideInAPackage("net.sourceforge.stripes..")
-            .because("W4.S1: no new code may use Stripes; the three classes that still bridge to it (its filter, "
-                    + "the classpath scanning it needs in Boot's war, and the flash scope and encrypted form "
-                    + "fields) go with it in W4.S2, and then this rule names none");
+            .because("W4.S2: Stripes is out of the application (from W4.S1 only three bridge classes could use "
+                    + "it; W4.S2 deleted them); the tests keep it only as an oracle for the converter parity tests");
 
     @ArchTest
     static final ArchRule noActionBeanIsLeft = noClasses()

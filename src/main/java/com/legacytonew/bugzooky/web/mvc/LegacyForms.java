@@ -6,17 +6,18 @@ import java.util.Optional;
 import javax.servlet.http.HttpServletRequest;
 
 /**
- * What a Spring page needs from Stripes while Stripes is still in the app (until Wave 4): the hidden
- * fields a Stripes form must carry, the confirmations Stripes saves for the page it redirects to, and, for a form Spring saves, Stripes' check of its hidden field and
- * the file Stripes' filter already read from it. Implemented in {@code web.legacy}, the only module that
- * may use Stripes; this module sees only plain values.
+ * The legacy form plumbing a Spring page needs, kept as the Stripes pages had it so their addresses and
+ * fields don't change: the hidden fields a form carries, a confirmation kept for the page a redirect goes
+ * to, the check that a post came from one of the pages, and the file sent with a form. Implemented in
+ * {@code web.legacy} ({@code SealedLegacyForms}, since W4.S2 without Stripes); this module sees only plain
+ * values.
  */
 public interface LegacyForms {
 
-    /** The value of a form's {@code _sourcePage} field: where Stripes sends the user back on an error. */
+    /** The value of a form's {@code _sourcePage} field: the page a post came from (Stripes sent the user back there on an error). */
     String sourcePage(String path);
 
-    /** The value of a form's {@code __fp} field, naming the form's own fields (Stripes' checkbox handling). */
+    /** The value of a form's {@code __fp} field, naming the form's own fields (Stripes read it for unticked boxes; kept so the forms stay the same). */
     String fieldsPresent(List<String> fieldNames);
 
     /**
@@ -26,21 +27,20 @@ public interface LegacyForms {
     List<String> messages(HttpServletRequest request);
 
     /**
-     * Keeps a confirmation, plain text, for the page a redirect goes to, as Stripes' flash scope kept it
+     * Keeps a confirmation, plain text, for the page a redirect goes to, as Stripes' flash scope kept it until W4.S2
      * (W3.S13: registration's thanks); returns the query parameter naming it, {@code __fsk=…}, for the
      * redirect's address. {@link #messages} reads it there.
      */
     String keepForRedirect(HttpServletRequest request, String message);
 
     /**
-     * Whether a form post carries a {@code _sourcePage} that Stripes wrote: missing, blank or forged
+     * Whether a form post carries a {@code _sourcePage} that one of the pages wrote: missing, blank or forged
      * means a page could never have sent it (DEV-010).
      */
     boolean sentFromAPage(HttpServletRequest request);
 
     /**
-     * The file sent in a form's file field, if one was chosen. Stripes' filter reads every upload to a
-     * {@code .action} address before Spring sees the request, so Spring reads it from there.
+     * The file sent in a form's file field, if one was chosen.
      */
     Optional<Upload> upload(HttpServletRequest request, String fieldName) throws java.io.IOException;
 

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
-import net.sourceforge.stripes.util.CryptoUtil;
+import com.legacytonew.bugzooky.web.legacy.SealedLegacyForms;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +15,14 @@ import org.junit.jupiter.api.Test;
  * was read from the JSP page first (BugList.jsp, before it was deleted).
  */
 class BugListPageTest extends BugzookyWebTest {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    SealedLegacyForms sealed;
+
+    /** What a sealed form field says (W4.S2; Stripes' CryptoUtil decrypted it until then). */
+    private String opened(String value) {
+        return sealed.open(value).orElseThrow();
+    }
 
     @BeforeEach
     void login() {
@@ -42,8 +50,8 @@ class BugListPageTest extends BugzookyWebTest {
         Document doc = list().doc();
 
         assertThat(doc.select("form").attr("action")).isEqualTo("/examples/bugzooky/MultiBug.action");
-        assertThat(CryptoUtil.decrypt(doc.select("input[name=_sourcePage]").val())).isEqualTo(BugListController.PATH);
-        assertThat(CryptoUtil.decrypt(doc.select("input[name=__fp]").val())).as("as BugList.jsp wrote it").isEqualTo("bugs||");
+        assertThat(opened(doc.select("input[name=_sourcePage]").val())).isEqualTo(BugListController.PATH);
+        assertThat(opened(doc.select("input[name=__fp]").val())).as("as BugList.jsp wrote it").isEqualTo("bugs||");
     }
 
     @Test

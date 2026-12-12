@@ -53,11 +53,14 @@
 
         <!-- W4.S1: no JSP engine or JSTL; every page is Thymeleaf since Wave 3. -->
 
-        <!-- The legacy framework, unchanged -->
+        <!-- W4.S2: the legacy framework is out of the application. The tests keep it only to compare the
+             Spring converters and formatters with the originals they replace (the parity tests in
+             web.mvc.convert, NameFormattingRegressionTest). -->
         <dependency>
             <groupId>net.sourceforge.stripes</groupId>
             <artifactId>stripes</artifactId>
             <version>${stripes.version}</version>
+            <scope>test</scope>
             <exclusions>
                 <!-- RISK-006: Stripes declares log4j 1.2.17 (end of life, critical CVEs) but logs through
                      commons-logging; nothing loads log4j, so it is left out. -->
@@ -72,21 +75,10 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        <!-- Multipart parser Stripes uses for FileBean (bug attachments); 1.6.0 fixes CVE-2025-48976 (RISK-006) -->
-        <dependency>
-            <groupId>commons-fileupload</groupId>
-            <artifactId>commons-fileupload</artifactId>
-            <version>1.6.0</version>
-        </dependency>
-        <!-- RISK-006: commons-fileupload 1.6.0 still asks for commons-io 2.11 (CVE-2024-47554). -->
-        <dependency>
-            <groupId>commons-io</groupId>
-            <artifactId>commons-io</artifactId>
-            <version>2.22.0</version>
-        </dependency>
         <!-- JavaMail, as the original Stripes examples build ships it (stripes/examples/pom.xml).
-             Stripes' EmailTypeConverter needs javax.mail.internet; without it every save of the
-             admin people form failed with NoClassDefFoundError (BUG-021). -->
+             Stripes' EmailTypeConverter needed javax.mail.internet; without it every save of the
+             admin people form failed with NoClassDefFoundError (BUG-021). LegacyEmails checks
+             addresses the same way since W3.S10. -->
         <dependency>
             <groupId>javax.mail</groupId>
             <artifactId>mail</artifactId>

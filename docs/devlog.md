@@ -46,6 +46,65 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W4.S2: Stripes is out of the application
+
+- **Wave / slice:** W4.S2 — delete Stripes, `StripesConfig`, `SpringBootVFS` and commons-fileupload
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`SealedLegacyForms` replaces the Stripes bridge** behind the same `LegacyForms` interface, so no page
+    changed: `_sourcePage` and `__fp` are sealed with AES-GCM under the app's form key (`__fp` with each
+    name followed by `||`, as Stripes wrote it); registration's thanks waits in the session under the
+    `__fsk` number its redirect carries and is shown once; Spring's multipart support reads uploads.
+  - **Deleted:** `StripesConfig` (the Stripes filter and `DynamicMappingFilter`), `SpringBootVFS`,
+    `StripesLegacyForms`; commons-fileupload and commons-io left the build. Stripes is a test dependency
+    only, for the parity tests that compare the Spring converters with the original ones.
+    `ArchitectureTest.noStripesIsLeft` now names no exceptions.
+  - **`LegacyLanguageFilter`** declares the server's language on every `.action` response, as Stripes'
+    filter did: four goldens (two redirects after login, registration's redirect, a refused post) lost
+    their Content-Language header without it.
+  - **Uploads keep Stripes' 10 MB limit.** Probed on `baseline/wave-0`: 9 MB saved, 11 MB failed with a
+    500 and a cut connection. Now 11 MB is refused with a 400 that names the limit, and nothing is saved
+    (DEV-010, RISK-005).
+  - **`BadRequestPage.writeBeneathWrappers` is gone:** it reached beneath `DynamicMappingFilter`'s wrapper.
+  - **The form key** is `bugzooky.forms.key` (`BUGZOOKY_FORMS_KEY`); `STRIPES_ENCRYPTION_KEY` is still read.
+- **Why this way:**
+  - Same fields, same addresses, same `__fsk` redirect: the HTML driver and the goldens don't change, so
+    the slice is checked by everything that already exists. Clean URLs and Spring's own flash attributes
+    belong to W4.S6.
+  - AES-GCM rather than a signature: the values stay unreadable, as Stripes' were, and a changed or
+    foreign value fails to open, which is what "sent from a page" needs.
+  - The converter parity tests keep the original Stripes code as their oracle until W4.S3's platform
+    upgrade; recording their expectations as fixtures is that slice's job if Stripes can't follow.
+  - Forms open before an upgrade carry Stripes-encrypted values and are refused once (400); reopening the
+    page fixes it. Not worth a compatibility path for a demo app; the README says so.
+- **Learned:** I packaged without `clean` after deleting classes, and the war failed on a duplicate bean
+  from the deleted `StripesConfig.class` still in `target/classes`. A test run on that tree proves
+  nothing, so every test was rerun from clean. And the framework's filter did things no code asked for
+  (the language header), which only the goldens' headers showed.
+- **Bugs:** none new; RISK-005 extended to oversized uploads; BUG-016 and RISK-006 follow-ups noted.
+- **Verified by:**
+  - `SealedLegacyFormsTest` (6), `LegacyLanguageFilterTest` (2), and
+    `SingleBugPageTest.anAttachmentUpToTheLimitIsSavedAndOneOverItIsRefusedWithTheReason`, which failed
+    first on the message. The page tests now open the sealed fields instead of Stripes' `CryptoUtil`.
+  - The goldens: the four header differences failed first and pass with the filter; all others unchanged.
+  - Differential run, unfiltered, against `baseline/wave-0`: 125 scenarios, 70 match, 51 by design, 4
+    listed gaps, none unexplained: the same split as the Wave 3 gate. 25 minutes 59 seconds.
+  - The executable war, probed with curl: 9 MB saved, 11 MB refused with the 400 page; no Stripes,
+    fileupload, Jasper or JSTL jar in it.
+  - Deliberate breakage: 21 breaks in the sealed fields, flash, uploads, language filter, size limit and
+    filter mappings; 20 caught; the survivor showed a length check the cipher already makes, so the
+    check was removed. 10 minutes 32 seconds.
+  - `./mvnw -o clean verify -Pmutation`: 910 tests, 0 failures (5 skipped); GR-06 99.80 % (floor 99.67 %,
+    raised); GR-03 html 51; PIT 113 of 113. 3 minutes 10 seconds. The first run fell to 99.48 %: two
+    catch blocks no runtime can reach, now one tested helper (`SealedLegacyForms.certain`), and
+    `BadRequestPage.writeBeneathWrappers`, whose unwrapping only `DynamicMappingFilter` needed; the
+    handlers call `write` now.
+- **Docs site:** Plan shows W4.S2 Done; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change in the app, so no new screenshots.
+- **Next:** W4.S3 — Spring Boot 3 and Java 21, `javax` to `jakarta`; the bug form's save validates with
+  Bean Validation.
+
 ### 2026-12-12 — W4.S1: no JSP engine, and Stripes fenced in
 
 - **Wave / slice:** W4.S1 — ArchUnit rule for Stripes; Jasper and JSTL removed
