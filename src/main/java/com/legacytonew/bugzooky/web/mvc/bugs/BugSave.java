@@ -17,6 +17,7 @@ import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.DataBinder;
+import org.springframework.validation.Validator;
 import org.springframework.web.util.HtmlUtils;
 
 /**
@@ -27,8 +28,10 @@ import org.springframework.web.util.HtmlUtils;
  * <p>Stripes' rules kept: a field's first value counts, trimmed, and a blank one is nothing; a field the
  * post leaves out keeps the bug's value; an unknown id is no bug (a new one), no component or no owner;
  * Short and Long Description are required in the post itself; Percent Complete must be 0 to 100 %, but
- * only once it is a number; each field has at most one error. Bean Validation comes with the Jakarta
- * stack in Wave 4; until then a plain Spring {@code DataBinder} with the W3.S3 converters does it.
+ * only once it is a number; each field has at most one error. A Spring {@code DataBinder} with the W3.S3
+ * converters binds it, and Bean Validation checks {@link BugForm}'s constraints (W4.S3): a required field
+ * the post leaves out is bound as blank, so the stored value can't stand in for it; any other field the
+ * post leaves out isn't checked; and a value that didn't convert keeps only its conversion error.
  */
 final class BugSave {
 
@@ -42,8 +45,11 @@ final class BugSave {
     private final EntityIdConverter<Bug> bugIds;
     private final ComponentService components;
     private final PersonService people;
+    private final Validator validator;
 
-    BugSave(ConversionService conversions, EntityIdConverter<Bug> bugIds, ComponentService components, PersonService people) {
+    BugSave(ConversionService conversions, EntityIdConverter<Bug> bugIds, ComponentService components, PersonService people,
+            Validator validator) {
+        this.validator = validator;
         this.conversions = conversions;
         this.bugIds = bugIds;
         this.components = components;
@@ -86,6 +92,8 @@ final class BugSave {
             String value = first(params, PREFIX + property);
             if (value != null && !keepsDeletedValue(bug, property, value.trim(), components, people)) {
                 posted.add(property, value.trim());
+            } else if (value == null && REQUIRED.contains(property)) {
+                posted.add(property, "");
             }
         }
 
@@ -94,20 +102,17 @@ final class BugSave {
         binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
         binder.addCustomFormatter(new LegacyDateFormatter(), "dueDate");
         binder.setAllowedFields(BugForm.PROPERTIES.toArray(new String[0]));
+        binder.setValidator(validator);
         binder.bind(posted);
+        binder.validate();
         BindingResult binding = binder.getBindingResult();
-        binding.getFieldErrors().forEach(e -> errors.put(PREFIX + e.getField(), conversionMessage(e.getField(), e.getRejectedValue())));
-
-        for (String property : REQUIRED) {
-            String value = first(params, PREFIX + property);
-            if (value == null || value.isBlank()) {
-                errors.put(PREFIX + property, LABELS.get(property) + " is a required field");
+        for (var e : binding.getFieldErrors()) {
+            // Stripes checked only what was posted: a stored value the post leaves out stands, valid or not.
+            // Spring's validator adds no violation to a field that failed to convert, so each has one error.
+            if (e.isBindingFailure() || posted.contains(e.getField())) {
+                errors.put(PREFIX + e.getField(),
+                        e.isBindingFailure() ? conversionMessage(e.getField(), e.getRejectedValue()) : e.getDefaultMessage());
             }
-        }
-        Float percent = form.getPercentComplete();
-        if (posted.contains("percentComplete") && !errors.containsKey(PREFIX + "percentComplete") && percent != null
-                && (percent < 0 || percent > 1)) {
-            errors.put(PREFIX + "percentComplete", "Percent Complete must be a number between 0 and 100");
         }
         return new Result(bug, form, errors);
     }

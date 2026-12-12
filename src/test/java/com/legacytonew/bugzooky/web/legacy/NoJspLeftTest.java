@@ -29,7 +29,7 @@ class NoJspLeftTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"org.apache.jasper.servlet.JspServlet", "javax.servlet.jsp.jstl.core.Config"})
+    @ValueSource(strings = {"org.apache.jasper.servlet.JspServlet", "jakarta.servlet.jsp.jstl.core.Config"})
     void noJspEngineOrTagLibraryIsOnTheClasspath(String className) {
         assertThatThrownBy(() -> Class.forName(className)).isInstanceOf(ClassNotFoundException.class);
     }

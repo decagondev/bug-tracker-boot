@@ -162,8 +162,9 @@ DEV-021). JSPs are never served directly (`JspViewsOnlyFilter`, DEV-022).
 
 The bug form (`SingleBugController`, `templates/bugzooky/bug-form.html`) is the first page Spring
 both shows (W3.S5) and saves (W3.S6). `BugSave` reads a post the way Stripes did (first value, trimmed,
-Stripes' messages and order) into `BugForm`, which holds only the form's fields, and the bug changes
-only when there are no errors. Uploads are parsed by Spring's multipart support since W4.S2
+Stripes' messages and order) into `BugForm`, which holds only the form's fields and carries its rules as
+Bean Validation constraints with Stripes' messages (since W4.S3), and the bug changes only when there are
+no errors. Uploads are parsed by Spring's multipart support since W4.S2
 (by Stripes' filter until then), with Stripes' limit of 10 MB for a whole post; Spring reads the file through
 `LegacyForms.upload`. `BugFormPage` picks each
 field's value as Stripes' tags did; read `SingleBugPageTest` and `SingleBugSaveTest` before changing
@@ -194,7 +195,8 @@ The admin page (`AdministerController`, `templates/bugzooky/administer.html`, W3
 Spring's at both addresses, `AdministerComponents.action` and `AdministerPeople.action`, and reads nothing
 from the address. Both forms save here: `ComponentSave` and `PeopleSave` read the rows by number and check
 them with Stripes' rules, `LegacyIntegers` reads the delete boxes as Stripes read whole numbers,
-`LegacyEmails` reads an email as Stripes' JavaMail converter did, and `AdminPage` picks what a failed save
+`LegacyEmails` reads an email as Stripes' JavaMail converter did (with Jakarta Mail since W4.S3, which
+refuses stray dots and takes non-ASCII letters, DEV-032), and `AdminPage` picks what a failed save
 shows. A new person needs a password (DEV-009). `AdministerBugzooky.jsp` and both admin beans are gone from
 the build; the beans stay in the viewer-only sources.
 `LegacyEvents` picks the event a post names, for every Spring form that took over a Stripes one.
@@ -282,7 +284,7 @@ gets `secrets:allow` on its line.
 ### CI
 
 `.github/workflows/ci.yml` runs the guardrails on the pushed commits, then the smoke checks, then
-`./mvnw verify` on JDK 17 and 21, plus the dependency check and the docs site; weekly it also compares
+`./mvnw verify` on JDK 21 and 25 (Java 21 since W4.S3), plus the dependency check and the docs site; weekly it also compares
 the goldens with the baseline (quality-strategy §7). Every step is a command from this guide, so a red
 CI step can be reproduced locally. The parity ratchet (GR-03) runs in `verify` like the coverage one:
 commit `quality/parity-ratchet.properties` when it rises.

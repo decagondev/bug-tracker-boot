@@ -7,7 +7,7 @@ import com.legacytonew.bugzooky.parity.driver.DriverFactory;
 import com.legacytonew.bugzooky.testsupport.TestResetController;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.web.server.LocalServerPort;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
 /** The driver contract against the legacy pages this build serves. */

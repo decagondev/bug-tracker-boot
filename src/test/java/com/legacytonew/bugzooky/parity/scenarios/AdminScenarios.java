@@ -111,6 +111,15 @@ public final class AdminScenarios implements ScenarioCatalog {
                         .and(new Expectation<>("newbie is listed last", (o, c) ->
                                 assertThat(c.admin().people()).last().isEqualTo(new PersonRow("newbie", "New", "Bie", "new@bie.tv")))),
 
+                // DEV-032 (W4.S3): JavaMail 1.4.7 took dots at either end of the name part, or two in a row; Jakarta Mail
+                // refuses them, as RFC 5322 does.
+                scenario("BHV-039", "An address with two dots in a row is refused")
+                        .implementsDeviation("DEV-032")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.admin().savePeople(PeopleEdits.none().adding(new PersonRow("newbie", "New", "Bie", "new..bie@b.tv"), "secret1")))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(fieldErrorsExactly(new FieldError(Field.EMAIL, "The value (new..bie@b.tv) entered is not a valid email address"))),
+
                 // DEV-009 (W3.S10): the page had no password box, so a person added there could never log in (BUG-009).
                 scenario("BHV-039", "A new person needs a password")
                         .implementsDeviation("DEV-009")

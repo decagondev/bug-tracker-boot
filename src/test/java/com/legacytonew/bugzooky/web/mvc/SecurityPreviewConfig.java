@@ -1,12 +1,11 @@
 package com.legacytonew.bugzooky.web.mvc;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
+import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 /** Test-only Spring MVC handlers: one protected class with one public method, and one public class. */
@@ -17,18 +16,8 @@ class SecurityPreviewConfig {
     static final String OPEN_METHOD = "/bugzooky/ProtectedPreview/open.action";
     static final String PUBLIC = "/bugzooky/PublicPreview.action";
 
-    @Bean
-    ProtectedController protectedPreviewController() {
-        return new ProtectedController();
-    }
-
-    @Bean
-    OpenController publicPreviewController() {
-        return new OpenController();
-    }
-
-    /** Through {@code @RequestMapping} on the type, not {@code @Controller}: see LayoutPreviewConfig. */
-    @RequestMapping
+    /** A {@code @Controller} left out of component scanning: see {@code LayoutPreviewConfig}. */
+    @Controller
     @ResponseBody
     static class ProtectedController {
 
@@ -49,7 +38,7 @@ class SecurityPreviewConfig {
         }
     }
 
-    @RequestMapping
+    @Controller
     @ResponseBody
     @PublicEndpoint
     static class OpenController {

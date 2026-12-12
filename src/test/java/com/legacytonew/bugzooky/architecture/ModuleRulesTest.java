@@ -47,7 +47,7 @@ class ModuleRulesTest {
 
     @ArchTest
     static final ArchRule coreIsPlainJava = noClasses().that().resideInAnyPackage(CORE)
-            .should().dependOnClassesThat().resideInAnyPackage("net.sourceforge.stripes..", "javax.servlet..",
+            .should().dependOnClassesThat().resideInAnyPackage("net.sourceforge.stripes..", "jakarta.servlet..",
                     "jakarta.servlet..", "org.springframework.web..", BASE + "web..")
             .because("domain and application code never imports Stripes, the servlet API or web classes (PRD 4.1)")
             .allowEmptyShould(true);

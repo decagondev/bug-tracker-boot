@@ -1,4 +1,4 @@
-# CI pipeline (W1.S13): guardrails -> smoke -> build (unit, golden, parity, ratchets) on JDK 17 and 21
+# CI pipeline (W1.S13): guardrails -> smoke -> build (unit, golden, parity, ratchets) on JDK 21 and 25 (W4.S3)
 # and the mutation gate (W2.S7) -> security, and the docs site. Every step runs a command you can also run locally (README).
 name: CI
 
@@ -79,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java: ["17", "21"]
+        java: ["21", "25"]
     steps:
       - uses: actions/checkout@v4
         with:

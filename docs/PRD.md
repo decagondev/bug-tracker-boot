@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–3 done (Wave 3 gate passed); Wave 4 (remove Stripes, upgrade the platform) in progress: W4.S1–W4.S2 done |
+| **Status** | Waves 0–3 done (Wave 3 gate passed); Wave 4 (remove Stripes, upgrade the platform) in progress: W4.S1–W4.S3 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -455,11 +455,12 @@ table; every legacy URL covered by a redirect golden; OWASP suppressions for Boo
 |---|---|---|---|
 | W4.S1 | ArchUnit rule: no `net.sourceforge.stripes` outside the three bridge classes W4.S2 deletes (then nowhere); remove Jasper and JSTL (the last JSP went at the Wave 3 gate) | E2 / US-06 | ✅ Done |
 | W4.S2 | Delete Stripes, `StripesConfig`, `SpringBootVFS`, commons-fileupload; re-enable Spring multipart; the forms' fields, flash and uploads without Stripes (`SealedLegacyForms`); an upload over 10 MB refused with the reason, not a 500 | E1 / US-03 | ✅ Done |
-| W4.S3 | Upgrade to Spring Boot 3.x and Java 21; `javax` → `jakarta` (OpenRewrite recipe); the bug form's save validates with Bean Validation (moved from W3.S6) | E1 / US-03 | ⬜ Planned |
+| W4.S3 | Upgrade to Spring Boot 3.x (3.5.16) and Java 21; `javax` → `jakarta` (by hand, ADR-011); the bug form's save validates with Bean Validation (moved from W3.S6); the Boot 2.7 GR-08 suppressions removed | E1 / US-03 | ✅ Done |
 | W4.S4 | Switch packaging from war to jar; drop the servlet initializer | E1 / US-03 | ⬜ Planned |
 | W4.S5 | Spring Security: form login, BCrypt passwords, CSRF; replaces the custom interceptor (RISK-001); a username names one person, ignoring case, on the admin page too (BUG-044, DEV-030); login by POST only (BUG-046) and a new session id on login and on registering (BUG-047) | E6 / US-17 | ⬜ Planned |
 | W4.S6 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from `.action` URLs | E7 / US-19 | ⬜ Planned |
 | W4.S7 | Harness: HTML driver reads a route table and handles CSRF tokens; redirect goldens for every legacy URL (DEV-004, DEV-005, DEV-011) | E2 / US-26 | ⬜ Planned |
+| W4.S8 | Spring Boot 4 / Spring Framework 7: the last two GR-08 suppressions (spring-webmvc 6.2 has no fix, ADR-011) go | E1 / US-03 | ⬜ Planned |
 
 ### Wave 5 — Persistence
 
@@ -561,6 +562,7 @@ against production.
 | ADR-008 | Parity scenarios in a Java DSL (type-safe, refactorable) rather than YAML; one catalogue for all drivers | Accepted (W0.S8) |
 | ADR-009 | The tagged unchanged app (`baseline/wave-0`) is the oracle; behaviour changes only through the deviation ledger | Accepted (W0.S8) |
 | ADR-010 | Golden masters compare normalized extracts (errors, fields, rows, headers), not raw HTML | Accepted (W0.S8) |
+| ADR-011 | Spring Boot 3.5.16, the last 3.x release, for the Boot 3 step rather than straight to Boot 4: one platform jump at a time, each checked by the whole harness; Boot 4 is its own slice (W4.S8), since 3.5's open-source support ended in June 2026 and two spring-webmvc 6.2 advisories have no 6.2 fix. The `javax` → `jakarta` move was done by hand, not with the OpenRewrite recipe: 40 imports and a handful of API changes, which the compiler lists, while the recipe needs a plugin download and rewrites the build | Accepted (W4.S3) |
 
 ## 10. Risks
 
@@ -571,7 +573,7 @@ against production.
 | Golden files "fixed" to make a build pass | Parity silently lost | GR-04: golden changes require a deviation entry in the same commit |
 | Flaky tests from shared in-memory state or time | Ignored failures | Test-only reset hook, golden seed, masked dates, `Clock` bean; flaky = bug |
 | Stripes and Spring disagree on session/auth during coexistence | Login loops, leaks | Single shared `user` session attribute; W3.S2 tests both directions |
-| End-of-life Boot 2.7 runtime (RISK-002) | Security exposure | Local-only until Wave 4; keep Wave 3 short |
+| End-of-life Boot 2.7 runtime (RISK-002) | Security exposure | Local-only until Wave 4; keep Wave 3 short. W4.S3 moved to Boot 3.5; Boot 4 is W4.S8 |
 | Plain-text passwords (RISK-001) | Credential exposure | Fixed in W4.S5 before any deployment |
 | Scope creep beyond parity | Delays | Non-goals in section 2; new features only after Wave 9 |
 

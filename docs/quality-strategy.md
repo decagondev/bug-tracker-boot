@@ -334,6 +334,14 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - When a framework leaves, list what its filter did to every response, not only what the code called:
   Stripes declared the server's language on redirects and refusals too, which only the goldens' headers
   showed (W4.S2, `LegacyLanguageFilter`).
+- A library upgrade under a parity oracle shows up as oracle failures, and each one is a decision, not a
+  test to loosen: Jakarta Mail read five of `LegacyEmailsParityTest`'s 51 addresses differently from
+  JavaMail 1.4.7, so they became DEV-032, listed one by one, with a test that Stripes still reads them the
+  old way (W4.S3). The parity test asserts softly, so one run lists every difference.
+- Remove a suppression the moment its reason goes, and rescan: dropping the 52 Boot 2.7 entries at the Boot
+  3 move showed 13 advisories in Boot 3.5.16's own stack, eleven fixed by newer patch versions (W4.S3).
+- A suppression that rests on "the app doesn't use that feature" gets a rule that fails when it does
+  (`ArchitectureTest.noXsltViewOrServerSentEvents`, W4.S3).
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
   (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
   `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).
@@ -521,7 +529,7 @@ flowchart LR
 | GR-05 | Architecture rules: module boundaries; no Stripes or servlet types in domain/application code | `ArchitectureTest` (baseline since W1.S12; since W2.S4 the legacy code may use only services and domain types; since W3.S8 the legacy domain package is not built at all) and `ModuleRulesTest` (module rules since W2.S1; ArchUnit) | W2 (baseline in W1) |
 | GR-06 | Line coverage never decreases; domain + application ≥ 80 % | JaCoCo + `scripts/CoverageRatchet.java` on `./mvnw verify`; floor in `quality/coverage-ratchet.properties` | W1 (ratchet), W2 (80 %) |
 | GR-07 | Mutation score ≥ 70 % on domain + application | PIT 1.30 with the `STRONGER` mutators in `./mvnw -Pmutation verify` (threshold `pit.threshold` in `pom.xml`), the CI `mutation` job on every push, and at wave gates. 100 % (106 of 106) at W2.S7 | W2 (since W2.S7) |
-| GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | `scripts/CheckDependencies.java` (OSV.dev) in `./mvnw -Psecurity verify`; OWASP dependency-check once an NVD key exists (ENV-003) | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002) |
+| GR-08 | No dependency with a CVSS ≥ 7 vulnerability unless suppressed with a reason and expiry date | `scripts/CheckDependencies.java` (OSV.dev) in `./mvnw -Psecurity verify`; OWASP dependency-check once an NVD key exists (ENV-003) | W1 (Boot 2.7 findings suppressed until W4, tied to RISK-002); W4.S3 removed those 52 and left two spring-webmvc 6.2 advisories with no 6.2 fix, until W4.S8 |
 | GR-09 | No secrets in the repository | `scripts/ScanSecrets.java` (pre-commit hook and tests); gitleaks in the CI `guardrails` job, over the whole history | W1 |
 | GR-10 | Commit subject matches `W<n>.S<n>: …` (or `W<n>: …` for wave merges) and contains no AI/assistant attribution or co-author trailers | `scripts/CheckCommitMessage.java` via the `commit-msg` hook; CI `guardrails` job | W1 |
 | GR-11 | Any commit touching `src/` or `frontend/` also touches `docs/devlog.md` | `scripts/CheckDevlog.java` via the `pre-commit` hook and the CI `guardrails` job | W1 |

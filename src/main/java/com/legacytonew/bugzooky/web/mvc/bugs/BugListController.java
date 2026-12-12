@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import com.legacytonew.bugzooky.bugs.application.BugService;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
@@ -70,6 +70,6 @@ public class BugListController {
      */
     @PostMapping(PATH)
     public String post() throws HttpRequestMethodNotSupportedException {
-        throw new HttpRequestMethodNotSupportedException("POST", new String[] {"GET", "HEAD"});
+        throw new HttpRequestMethodNotSupportedException("POST", java.util.List.of("GET", "HEAD"));
     }
 }

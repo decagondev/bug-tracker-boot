@@ -3,7 +3,7 @@ package com.legacytonew.bugzooky.web.mvc;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.web.util.HtmlUtils;
 

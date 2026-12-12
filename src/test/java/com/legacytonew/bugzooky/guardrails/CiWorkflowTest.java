@@ -51,7 +51,8 @@ class CiWorkflowTest {
     void theBuildRunsOnTheSupportedJdks() throws Exception {
         Map<String, Object> build = (Map<String, Object>) jobs().get("build");
         Map<String, Object> matrix = (Map<String, Object>) ((Map<String, Object>) build.get("strategy")).get("matrix");
-        assertThat((List<Object>) matrix.get("java")).containsExactly("17", "21");
+        // W4.S3: the code targets Java 21, so the oldest JDK is 21; 25 is the newest LTS, as on the dev machine
+        assertThat((List<Object>) matrix.get("java")).containsExactly("21", "25");
     }
 
     @Test

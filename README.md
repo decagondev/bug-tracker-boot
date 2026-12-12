@@ -3,11 +3,13 @@
 An incremental migration of **Bugzooky**, the Stripes framework's demo bug tracker, from
 Stripes/JSP to a **Spring Boot REST API** and a **React (Vite)** front end, one small slice at a time.
 
-**Current state (Wave 0 done):** the original, unchanged Stripes app runs inside Spring Boot 2.7.
+**Current state (W4.S3 done):** Stripes and the JSPs are gone; the same pages, at the same addresses, are
+Spring MVC controllers with Thymeleaf templates on Spring Boot 3.5 and Java 21. Every difference from the
+original is listed in [docs/parity-matrix.md](docs/parity-matrix.md).
 
 ## Run it
 
-Requires only a JDK (17+). The Maven wrapper downloads Maven 3.9.9 on first use and checks its
+Requires only a JDK (21+). The Maven wrapper downloads Maven 3.9.9 on first use and checks its
 SHA-256, so no Maven install is needed.
 
 ```powershell
@@ -33,10 +35,10 @@ Docs site: `jwebserver -d <absolute path to docs> -p 8000`, then open <http://lo
 ## Layout
 
 ```text
-src/main/java/com/legacytonew/bugzooky/        Spring Boot glue (new code)
-src/main/java/net/sourceforge/stripes/examples/ Legacy Bugzooky (unchanged in Wave 0)
-src/main/webapp/bugzooky/                       Legacy JSPs, CSS, images
-docs/                                           Living docs + static docs site
+src/main/java/com/legacytonew/bugzooky/   The application: domain, services, Spring MVC controllers
+src/main/resources/templates/             Thymeleaf pages (the old JSPs' markup)
+src/main/webapp/bugzooky/                 The original CSS, script and images
+docs/                                     Living docs + static docs site
 ```
 
 Legacy code: Copyright the Stripes Framework authors, Apache License 2.0.

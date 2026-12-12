@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import com.legacytonew.bugzooky.bugs.application.BugService;
 import com.legacytonew.bugzooky.bugs.domain.Attachment;
@@ -57,14 +57,15 @@ public class SingleBugController {
     private final BugSave save;
 
     public SingleBugController(BugService bugs, ComponentService components, PersonService people,
-            LegacyForms forms, LegacyDates dates, @Qualifier("mvcConversionService") ConversionService conversions) {
+            LegacyForms forms, LegacyDates dates, @Qualifier("mvcConversionService") ConversionService conversions,
+            @Qualifier("mvcValidator") org.springframework.validation.Validator validator) {
         this.bugs = bugs;
         this.components = components;
         this.people = people;
         this.forms = forms;
         this.dates = dates;
         this.bugIds = new EntityIdConverter<>("Bug", bugs::find, Bug::getId);
-        this.save = new BugSave(conversions, bugIds, components, people);
+        this.save = new BugSave(conversions, bugIds, components, people, validator);
     }
 
     /** The add form, or the edit form for {@code ?bug=<id>}; an unknown id is the add form (BHV-022). */

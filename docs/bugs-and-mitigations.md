@@ -1232,7 +1232,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### RISK-002 — Running on an end-of-life Spring Boot line (2.7)
 
-- **Status:** Open
+- **Status:** Mitigated (W4.S3); closed by W4.S8
 - **Severity:** Medium
 - **Found:** 2026-12-10 in W0.S1
 - **Symptom:** Spring Boot 2.7 no longer receives open-source security fixes. The JVM is JDK 25, newer
@@ -1242,8 +1242,16 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   CRITICAL advisories in the Boot-managed stack (Tomcat, Spring, Jackson, logback, snakeyaml) are
   suppressed one by one in `quality/dependency-check-suppressions.xml` until 2027-06-30, so GR-08
   still fails on any new advisory (W1.S12).
-- **Verified by:** n/a
-- **Follow-up:** W4.S3 (upgrade to Spring Boot 3 / jakarta).
+- **W4.S3:** the app moved to Spring Boot 3.5.16, Java 21 and the Jakarta packages, and the 52
+  suppressions went. A real scan then found 13 HIGH or CRITICAL advisories in what 3.5.16 manages: Tomcat
+  10.1.59 and Jackson 2.21.7 fix eleven, so the build pins them (`tomcat.version`, `jackson-bom.version`).
+  Two in spring-webmvc 6.2 (XsltView's path limit, server-sent fragment rendering) are fixed only in
+  Spring Framework 7.0.9, that is Spring Boot 4; the app uses neither feature, which an architecture rule
+  keeps true, so they are suppressed until 2027-06-30. Boot 3.5's own open-source support ended in June
+  2026, so Boot 4 is a slice of its own (W4.S8, ADR-011).
+- **Verified by:** `./mvnw -Psecurity verify` (GR-08: 43 dependencies, 4 advisories, 2 suppressed, 0
+  failing); `ArchitectureTest.noXsltViewOrServerSentEvents`, `ArchitectureTest.noJavaxServletOrMailIsLeft`.
+- **Follow-up:** W4.S8 (Spring Boot 4 / Spring Framework 7) removes the last two suppressions.
 
 ### RISK-003 — Legacy code assumes resources exist (null handling)
 

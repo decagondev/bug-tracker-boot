@@ -58,6 +58,21 @@ class ArchitectureTest {
                     + "it; W4.S2 deleted them); the tests keep it only as an oracle for the converter parity tests");
 
     @ArchTest
+    static final ArchRule noJavaxServletOrMailIsLeft = noClasses()
+            .should().dependOnClassesThat().resideInAnyPackage("javax.servlet..", "javax.mail..")
+            .because("W4.S3: the app runs on the Jakarta packages (Spring Boot 3, Tomcat 10.1, Jakarta Mail)");
+
+    @ArchTest
+    static final ArchRule noXsltViewOrServerSentEvents = noClasses()
+            .should().dependOnClassesThat().resideInAPackage("org.springframework.web.servlet.view.xslt..")
+            .orShould().dependOnClassesThat().haveFullyQualifiedName(
+                    "org.springframework.web.servlet.mvc.method.annotation.SseEmitter")
+            .orShould().dependOnClassesThat().haveFullyQualifiedName(
+                    "org.springframework.web.servlet.view.FragmentsRendering")
+            .because("GR-08 suppresses two spring-webmvc 6.2 advisories, in XsltView and in server-sent "
+                    + "fragment rendering, on the grounds that the app uses neither (RISK-002, W4.S3)");
+
+    @ArchTest
     static final ArchRule noActionBeanIsLeft = noClasses()
             .should().implement("net.sourceforge.stripes.action.ActionBean")
             .because("Wave 3's exit: no ActionBean remains");

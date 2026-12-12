@@ -3,7 +3,7 @@ package com.legacytonew.bugzooky.web.mvc;
 import java.util.List;
 import java.util.Optional;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * The legacy form plumbing a Spring page needs, kept as the Stripes pages had it so their addresses and

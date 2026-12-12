@@ -39,9 +39,26 @@ class LegacyEmailsParityTest {
 
     @Test
     void readsLikeStripes() {
-        for (String input : INPUTS) {
-            assertThat(spring(input)).as("'%s'", input).isEqualTo(legacy(input));
-        }
+        org.assertj.core.api.SoftAssertions.assertSoftly(soft -> {
+            for (String input : INPUTS) {
+                soft.assertThat(spring(input)).as("'%s'", input)
+                        .isEqualTo(JAKARTA_MAIL_READS.getOrDefault(input, legacy(input)));
+            }
+        });
+    }
+
+    /**
+     * DEV-032 (W4.S3): where Jakarta Mail reads an address differently from JavaMail 1.4.7, which Stripes
+     * used: it refuses dots at either end of the name part, or two in a row (RFC 5322), and takes letters
+     * outside ASCII (RFC 6531).
+     */
+    static final java.util.Map<String, String> JAKARTA_MAIL_READS = java.util.Map.of(
+            "a.@b.tv", "invalid", ".a@b.tv", "invalid", "a..b@c.tv", "invalid",
+            "é@b.tv", "address é@b.tv", "a@bé.tv", "address a@bé.tv");
+
+    @Test
+    void stripesReadTheDeviatingAddressesTheOtherWay() {
+        JAKARTA_MAIL_READS.forEach((input, now) -> assertThat(legacy(input)).as("'%s'", input).isNotEqualTo(now));
     }
 
     @Test

@@ -3,7 +3,7 @@ package com.legacytonew.bugzooky.web.mvc;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /** Which button a legacy form's post names, chosen the way Stripes chose its event. */
 public final class LegacyEvents {

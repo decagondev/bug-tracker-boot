@@ -7,13 +7,12 @@ import com.legacytonew.bugzooky.components.domain.Component;
 import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.web.mvc.PublicEndpoint;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
+import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 /** A test-only form bound by Spring MVC with the W3.S3 formatters. */
@@ -21,11 +20,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 class BindingPreviewConfig {
 
     static final String PATH = "/bugzooky/BindingPreview.action";
-
-    @Bean
-    BindingPreviewController bindingPreviewController() {
-        return new BindingPreviewController();
-    }
 
     /** The fields a bug form binds through converters. */
     public static class Form {
@@ -45,8 +39,8 @@ class BindingPreviewConfig {
         public void setPercentComplete(Float percentComplete) { this.percentComplete = percentComplete; }
     }
 
-    /** Through {@code @RequestMapping} on the type, not {@code @Controller}: see LayoutPreviewConfig. */
-    @RequestMapping
+    /** A {@code @Controller} left out of component scanning: see {@code LayoutPreviewConfig}. */
+    @Controller
     @PublicEndpoint
     static class BindingPreviewController {
 

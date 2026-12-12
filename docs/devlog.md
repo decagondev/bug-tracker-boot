@@ -46,6 +46,69 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W4.S3: Spring Boot 3.5, Java 21 and the Jakarta packages
+
+- **Wave / slice:** W4.S3 — upgrade to Spring Boot 3.x and Java 21; `javax` → `jakarta`; the bug form's
+  save validates with Bean Validation
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Spring Boot 3.5.16** (the last 3.x release), Java 21, Tomcat 10.1 and Jakarta Mail (Angus). Every
+    `javax.servlet` and `javax.mail` import moved to `jakarta`; `ArchitectureTest.noJavaxServletOrMailIsLeft`
+    keeps it that way. The original JavaMail stays as a test dependency, for Stripes' email converter,
+    the oracle of `LegacyEmailsParityTest`.
+  - **The layout's context path** comes from `LayoutModel`, a controller advice: Thymeleaf 3.1 no longer
+    lets templates read the request.
+  - **The bug form's rules are Bean Validation constraints** on `BugForm` with Stripes' messages
+    (`@NotBlank` on both descriptions, `@DecimalMin`/`@DecimalMax` on the percentage); `BugSave` binds
+    and validates with Spring's validator, keeping Stripes' rules for what the post leaves out.
+  - **DEV-032:** Jakarta Mail refuses dots at either end of an address's name part, or two in a row, and
+    takes letters outside ASCII; JavaMail 1.4.7 did the opposite. Five of the 51 compared addresses.
+  - **GR-08:** the 52 Boot 2.7 suppressions are gone. Tomcat 10.1.59 and Jackson 2.21.7 are pinned for
+    eleven advisories in Boot 3.5.16's stack; two in spring-webmvc 6.2 have no 6.2 fix and are suppressed
+    because the app uses neither feature (`ArchitectureTest.noXsltViewOrServerSentEvents`).
+  - **CI** builds on JDK 21 and 25 (17 can't compile Java 21). The test-only preview pages are
+    `@Controller`s nested in their test configurations.
+- **Why this way:**
+  - Boot 3.5 rather than straight to Boot 4: one platform jump per slice, each checked by the whole
+    harness. 3.5's open-source support ended in June 2026, so Boot 4 is planned as W4.S8 (ADR-011).
+  - By hand rather than the OpenRewrite recipe: about 40 imports and four API changes, all listed by the
+    compiler, against a plugin download and a rewritten build (ADR-011).
+  - DEV-032 rather than copying JavaMail 1.4.7's parser: it accepted addresses no mail server takes, and
+    the difference is pinned address by address.
+  - A missing required field is bound as blank, so `@NotBlank` sees what the post said, not the stored
+    value: Stripes required the descriptions in the post itself.
+- **Learned:**
+  - Spring 6 finds handlers only on `@Controller` classes: a bare `@RequestMapping` type, which 5.3
+    mapped, is ignored, and a `@Component` nested in an imported configuration is registered by itself,
+    so a `@Bean` for it maps the page twice.
+  - The first full verify failed one test: a stored percentage out of range must not be checked unless the
+    post contains it. Validating the whole form checks fields nobody posted; Stripes never did.
+  - Removing the suppressions and rescanning found 13 serious advisories in the new stack; "upgrade to
+    Boot 3" alone wasn't enough.
+- **Bugs:** none new; RISK-002 mitigated (closed by W4.S8); DEV-032 added.
+- **Verified by:**
+  - `BugFormConstraintsTest` (4) failed first, before the constraints existed; `SingleBugSaveTest`
+    (17) and `SingleBugPageTest` unchanged and green.
+  - `LegacyEmailsParityTest`: the five differences failed first; now listed, with
+    `stripesReadTheDeviatingAddressesTheOtherWay`. New scenario "An address with two dots in a row is
+    refused" (DEV-032).
+  - `CiWorkflowTest` failed first on the old JDK matrix.
+  - `./mvnw -Psecurity verify`: GR-08 43 dependencies, 4 advisories, 2 suppressed, 0 failing.
+  - Differential run, unfiltered, against `baseline/wave-0`: 126 scenarios, 70 match, 52 by design, 4
+    listed gaps, none unexplained. 26 minutes 56 seconds.
+  - Deliberate breakage: 16 breaks in the constraints, the save, the layout, the email parser, the
+    refused post's allowed methods and the Tomcat pin; 14 caught (the old Tomcat by GR-08). Two survived:
+    `@NotNull` for `@NotBlank` on the long description (the binder trims blank to null; the form's own
+    test now checks a blank long description) and `put` for `putIfAbsent` (Spring's validator adds no
+    violation to a field that failed to convert, so the check was redundant and is now `put`). Both
+    caught on the rerun. 11 minutes 2 seconds.
+  - `./mvnw clean verify -Pmutation`, after the breakage fixes: 928 tests, 0 failures (15 skipped); GR-06
+    99.80 % (floor 99.80 %); PIT 113 of 113. 3 minutes 2 seconds.
+- **Docs site:** Plan shows W4.S3 Done and W4.S8 Planned; Bugs shows RISK-002 Mitigated; parity matrix lists DEV-032; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change in the app, so no new screenshots.
+- **Next:** W4.S4 — switch packaging from war to jar; drop the servlet initializer.
+
 ### 2026-12-12 — W4.S2: Stripes is out of the application
 
 - **Wave / slice:** W4.S2 — delete Stripes, `StripesConfig`, `SpringBootVFS` and commons-fileupload
