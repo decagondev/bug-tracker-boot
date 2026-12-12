@@ -298,9 +298,23 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     @Override
-    public String sourceShown() {
-        Element pre = on(Screen.SOURCE, current).doc().selectFirst("body > pre");
-        return pre.wholeText();
+    public Outcome registerFromAnEarlierStepTwo(Registration first, Registration second) {
+        Page firstStepTwo = registrationStepOne(first);
+        registrationStepOne(second);
+        return land(firstStepTwo.formFor("Register.action").set("user.password", first.password())
+                .set("confirmPassword", first.confirmPassword()).submit("register"));
+    }
+
+    @Override
+    public List<String> registrationStepTwoFields(Registration r) {
+        return registrationStepOne(r).doc().select("form[action*=Register.action] input[name]").stream()
+                .map(i -> i.attr("name") + " (" + i.attr("type") + ")").collect(Collectors.toList());
+    }
+
+    private Page registrationStepOne(Registration r) {
+        Page page = web.get(URLS.get(Screen.REGISTER)).formFor("Register.action").set("user.username", r.username())
+                .set("user.firstName", r.firstName()).set("user.lastName", r.lastName()).submit("gotoStep2");
+        return on(Screen.REGISTER, page);
     }
 
     @Override

@@ -202,7 +202,14 @@ the build; the beans stay in the viewer-only sources.
 Login and logout (`web.mvc.login.LoginController`, `login.html`, `exit.html`, W3.S11) are Spring's too, at
 the same addresses; `Login.jsp`, `Exit.jsp` and both beans are gone from the build. The pages build every
 address from the context path, so the app no longer needs to run at `/examples` (BUG-004); it still does,
-to keep every legacy URL. What is left on Stripes is registration.
+to keep every legacy URL.
+
+Registration is Spring's too (`web.mvc.register.RegisterController`, `register.html`, `register2.html`, W3.S13):
+the same two steps, checks and messages, with step one waiting in the session for step two (DEV-031) rather
+than in hidden fields. The thanks reaches the bug list through Stripes' flash scope (`?__fsk=`), as before
+(`LegacyForms.keepForRedirect`). No Stripes action bean or JSP page is left: the JSP layout went with the
+last page, and `index.jsp` only forwards to the login page. Stripes stays for its filter (flash scope, the
+encrypted `_sourcePage` and `__fp` fields, file uploads) until Wave 4.
 
 The source viewer is retired (W3.S12, DEV-003): no footer offers "View this JSP" or the source menu, its
 `/bugzooky/view…` addresses are not found, and the build no longer copies sources into `WEB-INF/src`. With

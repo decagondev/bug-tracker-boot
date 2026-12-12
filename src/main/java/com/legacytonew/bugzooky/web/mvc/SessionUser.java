@@ -8,9 +8,9 @@ import javax.servlet.http.HttpSession;
 import com.legacytonew.bugzooky.people.domain.Person;
 
 /**
- * The logged-in person, kept in the session where the legacy pages keep it
- * ({@code BugzookyActionBeanContext}: the {@code user} attribute), so Stripes and Spring MVC pages
- * share one login while both exist (PRD principle 3).
+ * The logged-in person, kept in the session where the legacy pages kept it (the {@code user} attribute,
+ * as {@code BugzookyActionBeanContext} did until W3.S13), so Stripes and Spring MVC pages shared one
+ * login while both existed (PRD principle 3).
  */
 public final class SessionUser {
 

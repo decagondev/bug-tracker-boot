@@ -1,0 +1,28 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!--/*
+  Registration, step one (BHV-009, BHV-010), the Thymeleaf twin of Register.jsp, which W3.S13 deleted. Each
+  field's error is shown beside it and flags its label and box, as <stripes:errors field="…"/> did. The
+  inputs write their attributes in Stripes' order; one with no value writes no value attribute. The focus
+  script and its generated id are Stripes' (focus="").
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/standard :: page(title='Register', contents=~{::contents})}">
+<body>
+<th:block th:fragment="contents">
+
+		<form method="post" th:action="@{/bugzooky/Register.action}">
+			<p>Please provide the following information:</p>
+
+			<table class="leftRightForm">
+				<tr th:each="f : ${fields}">
+					<th><label th:for="${f.name}" th:attr="class=${f.flagged ? 'error' : null}" th:text="${f.label}">Label</label>:</th>
+					<td><input th:replace="~{bugzooky/register-input :: input(${f})}" /><script th:if="${f.id != null}" type="text/javascript" th:utext="${focusScript}"></script> <th:block th:if="${f.flagged}"><span style="color: #b72222;" th:utext="${f.error}">Error</span><br /></th:block></td>
+				</tr>
+			</table>
+
+			<div class="buttons"><input name="gotoStep2" type="submit" value="Next" /></div>
+		<div style="display: none;"><input type="hidden" name="_sourcePage" th:value="${sourcePageField}" /><input type="hidden" name="__fp" th:value="${fieldsPresentField}" /></div></form>
+
+</th:block>
+</body>
+</html>

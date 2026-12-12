@@ -1,6 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <!--
-  The shared layout, the Thymeleaf twin of bugzooky/layout/standard.jsp and header.jsp (BHV-044).
+  The shared layout, the Thymeleaf twin of bugzooky/layout/standard.jsp and header.jsp (BHV-044), which
+  W3.S13 deleted with the last JSP page.
   A page uses it with th:replace="~{layout/standard :: page(title='Bug List', contents=~{::contents})}".
   Same ids, classes and links as the JSP layout, so the parity harness reads both alike; without the dead
   examples link (DEV-017, BUG-005) and the retired source viewer (DEV-003, W3.S12).
@@ -11,8 +12,9 @@
 <html xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, contents)">
     <head>
         <title th:text="|Bugzooky - ${title}|">Bugzooky</title>
-        <link rel="stylesheet" type="text/css" th:href="@{/bugzooky/bugzooky.css}"/>
-        <script type="text/javascript" th:src="@{/bugzooky/bugzooky.js}"></script>
+        <!--/* As the JSP wrote them, from the context path but never with a new session's id (W3.S13). */-->
+        <link rel="stylesheet" type="text/css" th:href="${#request.contextPath} + '/bugzooky/bugzooky.css'"/>
+        <script type="text/javascript" th:src="${#request.contextPath} + '/bugzooky/bugzooky.js'"></script>
     </head>
     <body>
         <div id="contentPanel">

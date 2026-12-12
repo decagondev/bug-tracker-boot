@@ -1,0 +1,33 @@
+{
+  "recordedFrom" : "the JSP layout (standard.jsp, header.jsp) of the registration page, W3.S12 (fb13e36), just before W3.S13 deleted it",
+  "anonymous" : {
+    "doctype" : "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">",
+    "title" : "Bugzooky - Register",
+    "styles" : [ "/examples/bugzooky/bugzooky.css" ],
+    "scripts" : [ "/examples/bugzooky/bugzooky.js" ],
+    "skeleton" : [ "div#contentPanel in body", "div#imageHeader in div", "td#pageHeader in tr", "td#loginInfo in tr", "div#navLinks in div", "div#pageContent in div", "div.sectionTitle in div", "div#footer in div" ],
+    "pageHeader" : "bugzooky: stripes demo application",
+    "loginInfo" : "",
+    "sectionTitle" : "Register",
+    "links" : [ "Bug List -> /examples/bugzooky/BugList.action", "Add Bug -> /examples/bugzooky/SingleBug.action", "Bulk Add -> /examples/bugzooky/MultiBug.action", "Administer -> /examples/bugzooky/AdministerComponents.action", "Stripes -> http://www.stripesframework.org" ],
+    "footerText" : "Built on",
+    "options" : [ ],
+    "selectStyle" : "",
+    "selectOnChange" : ""
+  },
+  "loggedIn" : {
+    "doctype" : "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">",
+    "title" : "Bugzooky - Register",
+    "styles" : [ "/examples/bugzooky/bugzooky.css" ],
+    "scripts" : [ "/examples/bugzooky/bugzooky.js" ],
+    "skeleton" : [ "div#contentPanel in body", "div#imageHeader in div", "td#pageHeader in tr", "td#loginInfo in tr", "div#navLinks in div", "div#pageContent in div", "div.sectionTitle in div", "div#footer in div" ],
+    "pageHeader" : "bugzooky: stripes demo application",
+    "loginInfo" : "Welcome: Scooby Doo | Logout",
+    "sectionTitle" : "Register",
+    "links" : [ "Logout -> /examples/bugzooky/Logout.action", "Bug List -> /examples/bugzooky/BugList.action", "Add Bug -> /examples/bugzooky/SingleBug.action", "Bulk Add -> /examples/bugzooky/MultiBug.action", "Administer -> /examples/bugzooky/AdministerComponents.action", "Stripes -> http://www.stripesframework.org" ],
+    "footerText" : "Built on",
+    "options" : [ ],
+    "selectStyle" : "",
+    "selectOnChange" : ""
+  }
+}

@@ -46,6 +46,68 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-11 — W3.S13: registration on Spring; no Stripes page is left
+
+- **Wave / slice:** W3.S13 — two-step registration with a session-scoped form
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`RegisterController` runs both steps** at the same address, with `register.html` and `register2.html`:
+    the same checks (required, lengths on the trimmed values, the username free ignoring case), Stripes'
+    messages and their order, which values come back after an error (trimmed, or as sent when in error, none
+    when not sent), where the focus goes, and the thanks on the bug list through Stripes' flash scope.
+  - **DEV-031:** step one's values wait in the session for step two instead of in hidden fields on its form.
+    A step two with nothing waiting (the session ended) starts again at step one; a step one sent later, in
+    another tab, replaces the one waiting.
+  - **Retired:** `RegisterActionBean`, `Register.jsp`, `Register2.jsp`, and with the last page the JSP layout
+    (`standard.jsp`, `header.jsp`), the base bean and context, and Stripes' check of crafted posts (DEV-010
+    on Stripes pages, W3.S2), which has no page left to guard. `index.jsp` only forwards to the login page.
+  - **BUG-048, found and fixed:** step two printed the first name as markup. **RISK-005:** links to either
+    step and posts naming both buttons were 500s; they are refused with a 400 (DEV-010).
+  - **The layout writes its stylesheet and script addresses as the JSP did**, without a new session's id.
+    Found by comparing the layout on a first visit against the recorded JSP layout.
+- **Why this way:**
+  - The PRD planned a session-scoped form, and BHV-013's policy keeps the outcome, not the mechanism. The
+    hidden fields could be edited before step two; the session can't. Step one stays waiting when the first
+    page is opened again, so a step-two form still open works as it did with the wizard.
+  - The thanks keeps Stripes' flash scope (`?__fsk=`) rather than Spring's flash attributes: the redirect
+    and the bug list stay as they were, and both go with Stripes in Wave 4.
+  - `LayoutTest` compared the Spring layout with a live JSP page since W3.S1. With the last JSP gone, the
+    JSP layout was recorded once from the running W3.S12 build (`golden/layout/jsp-layout.json`), logged in
+    and not, so the comparison stays.
+- **Learned:** Thymeleaf's `th:attr` drops an empty attribute and `th:value` runs before it, so writing
+  Stripes' attributes in Stripes' order took placeholder attributes. And the step-two probe that first
+  looked strange came from my own helper overwriting a variable: re-check a probe helper before trusting an
+  odd result.
+- **Bugs:** BUG-048 found and fixed; BUG-047 also covers registering; RISK-005 fixed on registration.
+- **Verified by:**
+  - `RegistrationRegressionTest` (4): BUG-048 and three RISK-005 cases, all failed on the Stripes pages first.
+  - `RegisterPageTest` (25): every finding of the probes against `baseline/wave-0`, among them the fresh and
+    failed step one's markup, attributes and focus, the limits at and past each length, values after an
+    error, a missing field, a taken username in any case and as typed (escaped), the cross-field check only
+    after the fields pass, first values, step two's page, errors, order and focus, the stored person
+    (trimmed, logging in), the thanks shown once and as text, switching user, the session kept (BUG-047), a
+    username taken between the steps, starting again, a later step one, image buttons and named events, and
+    refused requests.
+  - `LayoutTest` (3 changed, 1 new): the Spring layout against the recorded JSP layout, and the registration
+    pages on it. `SiteWideDeviationsTest` (2 new) for DEV-031's golden change.
+  - Scenarios: two for DEV-031; the existing registration scenarios pass unchanged.
+  - Goldens: re-recorded from `baseline/wave-0` with DEV-031 applied, then from HEAD: only the two step-two
+    pages changed (the hidden fields); every other registration page matched the original's as it was.
+  - Deliberate breakage: 57 breaks in the controller, checks, templates, layout, flash bridge and DEV-031's
+    golden change; 51 caught, 3 equivalent (a condition that reduces to itself; Stripes' `SimpleMessage`
+    formats only with parameters; no earlier message in the request), 3 caught after new tests (step two's
+    focus id, registering and the layout's script at another context path,
+    `LoginContextPathRegressionTest`). 35.8 minutes.
+  - `./mvnw -o clean verify -Pmutation`: 897 tests, line coverage 99.62 % (floor 99.46 %, raised to
+    99.62 %), PIT 113/113, 2 minutes 24 seconds.
+  - Against `baseline/wave-0` (BHV-009 to 013, 015, 044 and DEV-010, 031): 8 matches, 6 deviations (DEV-031
+    twice, DEV-010 three times, DEV-017), nothing unexplained. 3 minutes 43 seconds.
+- **Docs site:** Plan shows W3.S13 Done; BUG-048 and DEV-031 open from their links; rebuilt `dist/docs-site`.
+- **Gallery:** No new shot: both steps look as they did; only the hidden fields (not shown) changed.
+- **Next:** W3.S14 — the Wave 3 gate: the full harness and differential run against the baseline, the
+  scorecard committed, the ledger reviewed.
+
 ### 2026-12-11 — W3.S12: the source viewer is retired
 
 - **Wave / slice:** W3.S12 — retire the source viewer

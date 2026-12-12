@@ -121,6 +121,37 @@ class SiteWideDeviationsTest {
     }
 
     @Test
+    void stepTwoOfRegistrationLosesItsHiddenCopiesOfStepOne() throws Exception {
+        ObjectNode page = (ObjectNode) JSON.readTree("""
+                {"response": {"page": {"forms": [{"action": "/examples/bugzooky/Register.action", "fields": [
+                  "user.password (password) = ", "confirmPassword (password) = ", "register (submit) = Create Account",
+                  "_sourcePage (hidden) = <ENC>", "user.username (hidden) = newbie", "user.firstName (hidden) = New",
+                  "user.lastName (hidden) = Bie", "__fp (hidden) = <ENC>"]}]}}}
+                """);
+
+        assertThat(SiteWideDeviations.applyToBaseline(page)).containsExactly("DEV-031");
+        assertThat(page.path("response").path("page").path("forms").get(0).path("fields").toString()).isEqualTo(
+                "[\"user.password (password) = \",\"confirmPassword (password) = \",\"register (submit) = Create Account\","
+                        + "\"_sourcePage (hidden) = <ENC>\",\"__fp (hidden) = <ENC>\"]");
+    }
+
+    @Test
+    void stepOneAndOtherFormsKeepTheirFields() throws Exception {
+        ObjectNode page = (ObjectNode) JSON.readTree("""
+                {"response": {"page": {"forms": [
+                  {"action": "/examples/bugzooky/Register.action", "fields": ["user.username (text) = newbie",
+                    "user.firstName (hidden) = New", "gotoStep2 (submit) = Next"]},
+                  {"action": "/examples/bugzooky/Other.action", "fields": ["user.username (hidden) = x", "register (submit) = Go"]},
+                  {"action": "/examples/bugzooky/Register.action", "fields": ["register (submit) = Create Account",
+                    "user.username (hidden)x = y", "user.email (hidden) = e"]}]}}}
+                """);
+        ObjectNode before = page.deepCopy();
+
+        assertThat(SiteWideDeviations.applyToBaseline(page)).isEmpty();
+        assertThat(page).isEqualTo(before);
+    }
+
+    @Test
     void aPageWithoutThePeopleFormGetsNoPasswordColumn() throws Exception {
         ObjectNode page = (ObjectNode) JSON.readTree("""
                 {"response": {"page": {"forms": [{"action": "/examples/bugzooky/Login.action", "fields": ["people[0].email (text) = "]}],

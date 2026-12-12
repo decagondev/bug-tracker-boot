@@ -34,6 +34,10 @@ public final class SiteWideDeviations {
     static final String VIEW_THIS_JSP = "View this JSP -> ";
     static final String SOURCE_MENU = "() (select) = <none>; options: ";
     static final String VIEWER = "/bugzooky/view";
+    /** DEV-031 (W3.S13): step one's values, which the wizard wrote into step two's form as hidden fields. */
+    static final List<String> STEP_ONE_COPIES = List.of("user.username (hidden)", "user.firstName (hidden)",
+            "user.lastName (hidden)");
+
     /** DEV-009: the people form's header row, and its text, before the Password column. */
     static final String PEOPLE_HEADER = "ID | Username | First Name | Last Name | Email";
     private static final String PEOPLE_HEADER_TEXT = "ID Username First Name Last Name Email";
@@ -45,7 +49,9 @@ public final class SiteWideDeviations {
             new Change("DEV-003", "the footer's \"View this JSP\" link and source-file menu are removed",
                     SiteWideDeviations::removeSourceViewer),
             new Change("DEV-009", "the people form has a Password column, with a password box on each new row",
-                    SiteWideDeviations::addPasswordColumn));
+                    SiteWideDeviations::addPasswordColumn),
+            new Change("DEV-031", "registration's step two carries no hidden copy of step one's fields",
+                    SiteWideDeviations::removeStepOneCopies));
 
     private SiteWideDeviations() {
     }
@@ -132,6 +138,25 @@ public final class SiteWideDeviations {
         String text = page.path("text").asText();
         if (changed && text.contains(PEOPLE_HEADER_TEXT + " ")) {
             ((ObjectNode) page).put("text", text.replace(PEOPLE_HEADER_TEXT + " ", PEOPLE_HEADER_TEXT + " Password "));
+        }
+        return changed;
+    }
+
+    /** Removes the hidden step-one fields from a step-two registration form; true if any were there. */
+    static boolean removeStepOneCopies(ObjectNode snapshot) {
+        boolean changed = false;
+        for (JsonNode form : snapshot.path("response").path("page").path("forms")) {
+            if (!form.path("action").asText().endsWith("/Register.action") || !(form.path("fields") instanceof ArrayNode fields)
+                    || !form.path("fields").toString().contains("\"register (submit)")) {
+                continue;
+            }
+            for (int i = fields.size() - 1; i >= 0; i--) {
+                String field = fields.get(i).asText();
+                if (STEP_ONE_COPIES.stream().anyMatch(copy -> field.startsWith(copy + " = "))) {
+                    fields.remove(i);
+                    changed = true;
+                }
+            }
         }
         return changed;
     }

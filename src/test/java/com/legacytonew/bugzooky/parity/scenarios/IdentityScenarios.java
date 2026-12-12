@@ -246,6 +246,25 @@ public final class IdentityScenarios implements ScenarioCatalog {
                                 .anyMatch(p -> p.username().equals("newbie") && p.firstName().equals("New")
                                         && p.lastName().equals("Bie")))),
 
+                // DEV-031 (W3.S13): the Stripes wizard wrote step one's values into step two's form as hidden fields;
+                // they wait in the session now.
+                scenario("BHV-013", "Step two's form carries no copy of step one")
+                        .implementsDeviation("DEV-031")
+                        .given(goldenSeed())
+                        .when(c -> c.html().registrationStepTwoFields(NEWBIE))
+                        .then(that("only the passwords, the button and Stripes' two fields", (List<String> fields) -> fields.equals(List.of(
+                                "user.password (password)", "confirmPassword (password)", "register (submit)",
+                                "_sourcePage (hidden)", "__fp (hidden)")))),
+
+                // DEV-031 (W3.S13): each tab's step two carried its own step one; one registration waits per session now.
+                scenario("BHV-013", "A step one sent later replaces the one waiting")
+                        .implementsDeviation("DEV-031")
+                        .given(goldenSeed())
+                        .when(c -> c.html().registerFromAnEarlierStepTwo(NEWBIE,
+                                Registration.of("later", "Later", "One", "secret9")))
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(signedInAs("Later One")),
+
                 // DEV-009 (W3.S10): the page had no password box, so the person was saved with none, and logging in
                 // as them failed with HTTP 500 (BUG-009).
                 scenario("BHV-014", "A person added on the admin page with a password can log in")

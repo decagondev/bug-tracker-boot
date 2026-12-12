@@ -5,7 +5,8 @@ import java.util.Optional;
 
 /**
  * Things only the legacy HTML pages have: requests a browser never sends (BHV-015), form event
- * names (BHV-041), URLs (BHV-048), the source viewer (BHV-045) and how dates are printed for a given
+ * names (BHV-041), URLs (BHV-048), the source viewer (BHV-045), how registration carries step one to step
+ * two (BHV-013) and how dates are printed for a given
  * Accept-Language (BHV-049). The REST and SPA drivers don't implement this; the matrix marks those
  * behaviours ➖ for them, or covers them through their own ports.
  */
@@ -53,8 +54,14 @@ public interface HtmlDetailsDriver extends ParityDriver {
     /** Opens a source-viewer path (e.g. {@code /bugzooky/BugList.jsp}) like a user typing the URL. */
     Outcome openSource(String resource);
 
-    /** The source text the viewer is showing now. */
-    String sourceShown();
+    /**
+     * Sends registration step one for {@code first}, then again for {@code second} (a second tab), then
+     * submits the step-two page {@code first} led to with its own password.
+     */
+    Outcome registerFromAnEarlierStepTwo(Registration first, Registration second);
+
+    /** The fields of the registration's step-two form, after step one for {@code r}, as "name (type)". */
+    List<String> registrationStepTwoFields(Registration r);
 
     /** The bug list's "Opened On" text for bug 0, and the page's Content-Language, for a request
      *  with this Accept-Language (empty: none sent). */

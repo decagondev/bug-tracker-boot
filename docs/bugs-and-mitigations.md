@@ -51,6 +51,22 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-048 — Registration's second step prints the first name as markup
+
+- **Status:** Fixed (W3.S13)
+- **Severity:** Medium (stored nowhere, but a link or a page that posts step one for a visitor can run script
+  in this site's pages: the first name is shown back unescaped)
+- **Found:** 2026-12-11 in W3.S13, probing step one with markup in the names on `baseline/wave-0`
+- **Symptom:** Step one with the first name `<b>Al` shows "Welcome **Al**, please pick a password:" on step
+  two, the name's markup applied. The first step's boxes, and the bug list's thanks since W3.S4 (DEV-019),
+  escape it.
+- **Root cause:** `Register2.jsp` prints `${actionBean.user.firstName}` with EL, which doesn't escape. A
+  **legacy defect**, the same kind as BUG-031.
+- **Mitigation:** The Spring page prints the name as text (`th:text`).
+- **Verified by:** `RegistrationRegressionTest.BUG048_theSecondStepPrintsTheFirstNameAsText` (failed on the
+  Stripes page first); `RegisterPageTest.theThanksPrintsTheNamesAsText`.
+- **Follow-up:** none. Upstream candidate.
+
 ### BUG-047 — Logging in keeps the session id
 
 - **Status:** Open (kept as it is until W4.S5)
@@ -62,8 +78,11 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   is easy to hand to someone.
 - **Root cause:** `LoginActionBean.login` puts the user in the existing session. The JSP's own text says
   "Logging in again will cause you to be logged out", but nothing ends the old session. A **legacy defect**.
-- **Mitigation:** None yet: the Spring login keeps the behaviour, so this slice changes nothing a user sees.
-- **Verified by:** `LoginPageTest.theSessionIsKeptOnLoginUntilBug047IsFixed` (asserted as it is).
+  Registering logs the new user in the same way (`RegisterActionBean.register`, found again in W3.S13).
+- **Mitigation:** None yet: the Spring login (W3.S11) and registration (W3.S13) keep the behaviour, so
+  nothing a user sees changes.
+- **Verified by:** `LoginPageTest.theSessionIsKeptOnLoginUntilBug047IsFixed` and
+  `RegisterPageTest.theSessionIsKeptOnRegisteringUntilBug047IsFixed` (asserted as they are).
 - **Follow-up:** W4.S5: Spring Security's form login changes the session id on login. Upstream candidate.
 
 ### BUG-046 — A link can log in, with the password in the address
@@ -1173,7 +1192,9 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   two tests). W3.S10: a gap in the people form's rows, a 500 too, now saves
   (`AdminPeopleRegressionTest.RISK005_aGapInThePeopleRowsIsNotAServerError`). W3.S11: a login link with
   a wrong username or password, and one naming both buttons, were 500s; they show the reason (DEV-001)
-  and are refused (DEV-010) (`LoginRegressionTest.RISK005_…`, two tests). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
+  and are refused (DEV-010) (`LoginRegressionTest.RISK005_…`, two tests). W3.S13: registration's links to
+  either step, and a post naming both buttons, were 500s (the Stripes wizard demanded its own hidden field);
+  they are refused with a 400 (DEV-010) (`RegistrationRegressionTest.RISK005_…`, three tests). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
   attachment is 404 (`DownloadRegressionTest`, `RISK005_…`, 7 cases, each a 500 before). DEV-004 in
   W4.S5 (validate `targetUrl`).
 

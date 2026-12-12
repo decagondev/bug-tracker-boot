@@ -26,6 +26,13 @@ public interface LegacyForms {
     List<String> messages(HttpServletRequest request);
 
     /**
+     * Keeps a confirmation, plain text, for the page a redirect goes to, as Stripes' flash scope kept it
+     * (W3.S13: registration's thanks); returns the query parameter naming it, {@code __fsk=…}, for the
+     * redirect's address. {@link #messages} reads it there.
+     */
+    String keepForRedirect(HttpServletRequest request, String message);
+
+    /**
      * Whether a form post carries a {@code _sourcePage} that Stripes wrote: missing, blank or forged
      * means a page could never have sent it (DEV-010).
      */

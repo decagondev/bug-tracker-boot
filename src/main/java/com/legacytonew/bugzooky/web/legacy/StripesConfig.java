@@ -30,10 +30,10 @@ public class StripesConfig {
         reg.setDispatcherTypes(DispatcherType.REQUEST);
         reg.addInitParameter("ActionResolver.Packages", "net.sourceforge.stripes.examples.bugzooky");
         // W2.S4: Stripes' own Spring integration, so ActionBeans get services through @SpringBean.
+        // W3.S13: no Stripes page is left, so neither is the check that refused their crafted posts (W3.S2,
+        // DEV-010); the Spring pages make it themselves.
         reg.addInitParameter("Extension.Packages",
-                "net.sourceforge.stripes.examples.bugzooky.ext,net.sourceforge.stripes.integration.spring,"
-                        // W3.S2: the 400 for crafted posts (DEV-010).
-                        + "com.legacytonew.bugzooky.web.legacy.stripes");
+                "net.sourceforge.stripes.examples.bugzooky.ext,net.sourceforge.stripes.integration.spring");
         reg.addInitParameter("Stripes.EncryptionKey", encryptionKey);
         // New vs web.xml: classpath scanning that works inside Boot's executable war.
         reg.addInitParameter("VFS.Classes", SpringBootVFS.class.getName());

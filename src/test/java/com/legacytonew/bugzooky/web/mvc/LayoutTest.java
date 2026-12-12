@@ -29,29 +29,42 @@ class LayoutTest extends BugzookyWebTest {
 
     private static final String PREVIEW = LayoutPreviewConfig.PATH + "?title=Bug%20List";
 
+    /**
+     * The JSP layout as the last JSP page drew it, recorded just before W3.S13 deleted it, logged in and not
+     * (golden/layout/jsp-layout.json): the bug list until W3.S4, the bug form until W3.S5, the bulk page until
+     * W3.S8, the admin page until W3.S10, the login page until W3.S11 and the registration page until then
+     * were compared live.
+     */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> jspLayout(String which) throws java.io.IOException {
+        try (var in = LayoutTest.class.getResourceAsStream("/golden/layout/jsp-layout.json")) {
+            return (Map<String, Object>) new com.fasterxml.jackson.databind.ObjectMapper().readValue(in, Map.class).get(which);
+        }
+    }
+
     @Test
-    void aLoggedInPageMatchesTheLegacyLayout() {
+    void aLoggedInPageMatchesTheLegacyLayout() throws java.io.IOException {
         loginAsScooby();
-        // The bug list until W3.S4, the bug form until W3.S5, the bulk page until W3.S8, the admin page until W3.S10,
-        // the login page until W3.S11; since then the registration page, which a logged-in user can still open.
-        Page legacy = web.get("/bugzooky/Register.action");
-        Page preview = web.get(LayoutPreviewConfig.PATH + "?title="
-                + legacy.doc().selectFirst(".sectionTitle").text().replace(" ", "%20"));
+        Page preview = web.get(LayoutPreviewConfig.PATH + "?title=Register");
 
         assertThat(preview.status()).as(preview.toString()).isEqualTo(200);
-        assertThat(layout(preview.doc())).isEqualTo(layout(legacy.doc()));
+        assertThat(layout(preview.doc())).isEqualTo(jspLayout("loggedIn"));
         assertThat(preview.doc().select("#loginInfo").text()).isEqualTo("Welcome: Scooby Doo | Logout");
     }
 
     @Test
-    void anAnonymousPageMatchesTheLegacyLayout() {
-        Page legacy = web.get("/bugzooky/Register.action");
-        Page preview = web.get(LayoutPreviewConfig.PATH + "?title="
-                + legacy.doc().selectFirst(".sectionTitle").text().replace(" ", "%20"));
+    void anAnonymousPageMatchesTheLegacyLayout() throws java.io.IOException {
+        Page preview = web.get(LayoutPreviewConfig.PATH + "?title=Register");
 
-        Map<String, Object> expected = layout(legacy.doc());
-        assertThat(layout(preview.doc())).isEqualTo(expected);
+        assertThat(layout(preview.doc())).isEqualTo(jspLayout("anonymous"));
         assertThat(preview.doc().select("#loginInfo").text()).isEmpty();
+    }
+
+    @Test
+    void theRegistrationPagesUseTheLayout() throws java.io.IOException {
+        Map<String, Object> expected = jspLayout("anonymous");
+
+        assertThat(layout(web.get("/bugzooky/Register.action").doc())).isEqualTo(expected);
     }
 
     @Test

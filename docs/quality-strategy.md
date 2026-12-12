@@ -311,6 +311,13 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
   into every link, and the Spring layout wrote it in a different place from the JSP's until W3.S11.
 - Write notes in templates as Thymeleaf comments (`<!--/* */-->`), which aren't sent: an HTML comment is,
   and one naming what a slice removed failed a test that the page doesn't mention it (W3.S12).
+- Before deleting the last page of a kind, record what the remaining tests compare against it: W3.S13 saved
+  the JSP layout (`golden/layout/jsp-layout.json`) from the running previous build, so `LayoutTest` still has
+  an oracle. Comparing on a first visit found the stylesheet and script addresses carrying a new session's
+  id since W3.S1, which the JSP never wrote.
+- Thymeleaf's `th:attr` leaves out an attribute whose value is null or empty, and `th:value` is applied
+  before it; to write Stripes' attributes in Stripes' order, with `value=""` when sent empty, the template
+  holds the order with empty attributes that the expressions replace (W3.S13).
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
   (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
   `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).
