@@ -82,4 +82,14 @@ class SecurityRegressionTest extends BugzookyWebTest {
         assertThat(refused.status()).isEqualTo(400);
         assertThat(refused.doc().text()).contains(BadRequestPage.NOT_FROM_A_PAGE);
     }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.context.ApplicationContext context;
+
+    @Test
+    void thereIsNoGeneratedUserBesideThePeopleWhoLogIn() {
+        // Logins checks people's passwords itself (W4.S5); Boot's default user with a generated password,
+        // logged at startup, was a second account nobody could use (W4.S8).
+        assertThat(context.getBeanNamesForType(org.springframework.security.core.userdetails.UserDetailsService.class)).isEmpty();
+    }
 }

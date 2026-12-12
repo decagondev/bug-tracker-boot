@@ -1258,7 +1258,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### RISK-002 — Running on an end-of-life Spring Boot line (2.7)
 
-- **Status:** Mitigated (W4.S3); closed by W4.S8
+- **Status:** Fixed (W4.S8)
 - **Severity:** Medium
 - **Found:** 2026-12-10 in W0.S1
 - **Symptom:** Spring Boot 2.7 no longer receives open-source security fixes. The JVM is JDK 25, newer
@@ -1275,9 +1275,11 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   Spring Framework 7.0.9, that is Spring Boot 4; the app uses neither feature, which an architecture rule
   keeps true, so they are suppressed until 2027-06-30. Boot 3.5's own open-source support ended in June
   2026, so Boot 4 is a slice of its own (W4.S8, ADR-011).
-- **Verified by:** `./mvnw -Psecurity verify` (GR-08: 43 dependencies, 4 advisories, 2 suppressed, 0
+- **W4.S8:** the app moved to Spring Boot 4.2.0 (Spring Framework 7.0, Tomcat 11). The Tomcat and Jackson
+  pins and the last two suppressions went; the scan finds no advisory in the 61 dependencies.
+- **Verified by:** `./mvnw -Psecurity verify` (GR-08: 61 dependencies, 0 advisories, 0 suppressed, 0
   failing); `ArchitectureTest.noXsltViewOrServerSentEvents`, `ArchitectureTest.noJavaxServletOrMailIsLeft`.
-- **Follow-up:** W4.S8 (Spring Boot 4 / Spring Framework 7) removes the last two suppressions.
+- **Follow-up:** none.
 
 ### RISK-003 — Legacy code assumes resources exist (null handling)
 

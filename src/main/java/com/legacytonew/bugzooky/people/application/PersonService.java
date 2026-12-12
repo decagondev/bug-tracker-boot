@@ -48,7 +48,8 @@ public class PersonService {
      * yet is replaced by its BCrypt hash, so the repository never holds one as typed (RISK-001, W4.S5).
      */
     public Person save(Person person) {
-        if (person.getPassword() != null && !isHashed(person.getPassword())) {
+        if (!isHashed(person.getPassword())) {
+            // No password stays none: Spring Security 7 encodes null as null (W4.S8).
             person.setPassword(passwords.encode(person.getPassword()));
         }
         return people.save(person);
@@ -56,7 +57,8 @@ public class PersonService {
 
     /** Whether this password is the person's: false for a person with none (DEV-009, BUG-009). */
     public boolean passwordMatches(Person person, String password) {
-        return password != null && passwords.matches(password, person.getPassword()); // no stored hash: false
+        // Spring Security 7 matches nothing for a null password or a null hash (W4.S8).
+        return passwords.matches(password, person.getPassword());
     }
 
     /**

@@ -349,6 +349,11 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - A security layer changes the order of checks. Put it in, then run the tests that expect a 405, a login
   redirect or a 400 for crafted posts: W4.S5's CSRF filter answered all three first, until it was told
   to check only posts a page would act on.
+- A platform upgrade changes defaults, not only APIs: Boot 4.2 made redirects relative and Tomcat 11
+  throws on a badly encoded form instead of flagging it. Only the characterization tests that pin the
+  `Location` header and the error page's type saw either; the compiler saw one changed interface (W4.S8).
+- Keep the harness's own libraries off the app's upgrade path where you can: the goldens are written
+  with Jackson 2, kept as a test dependency, so the Boot 4 move changed no golden file's bytes (W4.S8).
 - When addresses move, keep the harness on the old ones and let its client follow a 301, as a browser
   follows a bookmark: the same scenarios and goldens then run against the original and the new app, and
   only a recorded mapping (DEV-011) says how their addresses relate (W4.S6). Following a 301 hides a

@@ -239,6 +239,12 @@ goldens still open the original's addresses: their client follows a 301 on a rea
 (`SiteWideDeviations.moveAddresses`). The `BHV-048-moved-*` goldens record each legacy address's
 redirect, unfollowed.
 
+The platform is Spring Boot 4.2 (Spring Framework 7, Spring Security 7, Tomcat 11) since W4.S8 (ADR-014).
+Three settings keep the original's behaviour on it: `server.tomcat.servlet.use-relative-redirects=false`
+(absolute `Location` headers), `MalformedRequestFilter` catching Tomcat 11's `InvalidParameterException`
+(a badly encoded form gets the app's 400 page), and `spring.autoconfigure.exclude` of Boot's default user.
+The tests use Jackson 2 (`jackson-databind`, test scope) for the golden files; the app has no JSON yet.
+
 Spring Security (W4.S5, ADR-012, package `web/security`) decides who must log in:
 `PublicEndpointAuthorization` asks Spring MVC which handler will answer (`HandlerLookup`), and requires a
 login for an application handler not marked `@PublicEndpoint`. `LoginPageEntryPoint` sends the user to

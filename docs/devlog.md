@@ -46,6 +46,57 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W4.S8: Spring Boot 4
+
+- **Wave / slice:** W4.S8 — Spring Boot 4 / Spring Framework 7: the last two GR-08 suppressions go
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Spring Boot 4.2.0** (ADR-014): Spring Framework 7, Spring Security 7, Tomcat 11.0.27, from 3.5.16.
+    The W4.S3 pins on Tomcat and Jackson went, and so did the last two GR-08 suppressions: RISK-002 is
+    fixed.
+  - **Code:** one interface changed, `AuthorizationManager.check` → `authorize` in
+    `PublicEndpointAuthorization`. `MalformedRequestFilter` catches Tomcat 11's
+    `InvalidParameterException`, where Tomcat 10.1 set a request attribute.
+  - **Settings:** `server.tomcat.servlet.use-relative-redirects=false` keeps redirects absolute, as the
+    original's were. `spring.autoconfigure.exclude` removes Boot's default user with its generated
+    password, there since W4.S5, which nobody could log in as.
+  - **Tests:** Jackson 2 (`jackson-databind`) is now a test dependency, for the golden files and the docs
+    checks. A new `SecurityRegressionTest` test checks there is no `UserDetailsService`.
+- **Why this way:**
+  - 4.2.0 rather than 4.1.x: the newest line has the longest support, and the harness checks the jump as
+    it checked Boot 3.
+  - Relative redirects are a fine default, but the characterization tests pin the original's absolute
+    `Location`. Changing it would be a deviation of its own, not part of an upgrade.
+  - Jackson 2 for the tests rather than moving them to Jackson 3: the app has no JSON yet (the REST layer
+    comes later), and Jackson 3 would rewrite every golden file's formatting for no change in meaning.
+- **Learned:**
+  - The compiler found one change. The suite found the rest, all changed defaults:
+    - Boot 4.2 makes redirects relative: 9 of the 12 failures were tests pinning the absolute `Location`.
+    - Tomcat 11 throws on a badly encoded form, so Boot's JSON error answered instead of the app's 400
+      page; the other 3 (a regression test, a golden, and the upload over the limit).
+  - Boot 4 imports Jackson 3's BOM through the property the W4.S3 pin set (`jackson-bom.version`), so
+    the old pin broke the build before anything compiled.
+  - The generated-password warning had been in every log since W4.S5; reading the new stack's warnings
+    found it.
+- **Bugs:** RISK-002 fixed.
+- **Verified by:**
+  - `SecurityRegressionTest.thereIsNoGeneratedUserBesideThePeopleWhoLogIn` failed first.
+  - Differential against `baseline/wave-0`: 134 scenarios, 69 match, 60 deviations, 5 known gaps,
+    0 unexplained, 0 stale (21 min 27 s), unchanged on the new stack.
+  - Deliberate breakage, 7 breaks: the redirect setting, the default user, the filter's catch and its
+    reason, and the login check. All 7 were caught; one first broke the build instead, so it was rerun as
+    a change that compiles (3 min 5 s).
+  - `./mvnw clean verify -Pmutation`: 984 tests, 0 failures (15 skipped); GR-06 99.88 % (floor 99.87 %).
+    PIT first killed 124 of 126: `PersonService`'s two null checks on passwords became redundant, since
+    Spring Security 7 encodes a null password as null and matches nothing against null. They went, and
+    `PersonServicePasswordsTest.noPasswordStaysNoneAndMatchesNothing` still pins both cases: 121/121
+    (2 min 27 s).
+  - `./mvnw -Psecurity verify`: GR-08 61 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows W4.S8 Done and ADR-014; RISK-002 Fixed; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** Wave 4 gate, then Wave 5 (persistence).
+
 ### 2026-12-12 — W4.S7: route table and redirect goldens
 
 - **Wave / slice:** W4.S7 — harness: the HTML driver reads a route table; redirect goldens for every

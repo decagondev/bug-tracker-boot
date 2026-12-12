@@ -23,7 +23,8 @@ final class PublicEndpointAuthorization implements AuthorizationManager<RequestA
     }
 
     @Override
-    public AuthorizationDecision check(Supplier<Authentication> authentication, RequestAuthorizationContext context) {
+    public AuthorizationDecision authorize(Supplier<? extends Authentication> authentication,
+            RequestAuthorizationContext context) {
         HandlerMethod handler = handlers.find(context.getRequest());
         return new AuthorizationDecision(handler == null || !HandlerLookup.requiresLogin(handler)
                 || handlers.loggedIn(authentication.get()));

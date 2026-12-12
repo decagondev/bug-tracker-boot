@@ -30,7 +30,7 @@ and roll back on its own.
    [parity matrix](parity-matrix.md) (`BHV-nnn`) and verified by one implementation-neutral scenario
    catalogue run against each implementation (Stripes → Spring MVC → REST → React). The parity
    score stays at 100 %, apart from deviations (`DEV-nnn`) that were explicitly approved.
-2. End state: a **Spring Boot 3 REST API** (Java 21, Spring Security, JPA, Flyway, OpenAPI) and a **React +
+2. End state: a **Spring Boot 4 REST API** (Java 21, Spring Security, JPA, Flyway, OpenAPI) and a **React +
    TypeScript app built with Vite**, with no Stripes, JSP or Thymeleaf left.
 3. A **modular, SOLID core** (package-by-feature, ports and adapters). Three web layers (Stripes,
    Spring MVC, REST) can sit on top of the same business logic during the transition.
@@ -67,7 +67,7 @@ flowchart TB
     subgraph browser["Browser"]
         spa["React + TypeScript SPA (Vite)<br/>React Router · TanStack Query · react-hook-form + zod"]
     end
-    subgraph boot["Spring Boot 3 (Java 21)"]
+    subgraph boot["Spring Boot 4 (Java 21)"]
         direction TB
         api["web.api<br/>REST controllers /api/v1/**, DTO records, ProblemDetail"]
         app["application<br/>BugService · PersonService · ComponentService · Auth"]
@@ -447,7 +447,7 @@ that needed it, and `GoldenMasterTest` refuses one that isn't implemented. See t
 
 ### Wave 4 — Remove Stripes and upgrade the platform
 
-*Exit criteria:* no Stripes, JSP or `javax` left; Spring Boot 3 / Java 21; Spring Security with hashed
+*Exit criteria:* no Stripes, JSP or `javax` left; Spring Boot 3 / Java 21 (Spring Boot 4 since W4.S8); Spring Security with hashed
 passwords; clean URLs with legacy redirects; HTML driver at 100 % with CSRF support and the route
 table; every legacy URL covered by a redirect golden; OWASP suppressions for Boot 2.7 removed.
 
@@ -460,7 +460,7 @@ table; every legacy URL covered by a redirect golden; OWASP suppressions for Boo
 | W4.S5 | Spring Security: form login, BCrypt passwords, CSRF; replaces the custom interceptor (RISK-001); a username names one person, ignoring case, on the admin page too (BUG-044, DEV-030); login by POST only (BUG-046, DEV-034) and a new session id on login and on registering (BUG-047, DEV-035); a login's `targetUrl` only a path in the app (DEV-004); ADR-012 | E6 / US-17 | ✅ Done |
 | W4.S6 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from `.action` URLs (308 for other methods; DEV-011, ADR-013) | E7 / US-19 | ✅ Done |
 | W4.S7 | Harness: HTML driver reads a route table; redirect goldens for every legacy URL (DEV-011). CSRF tokens and DEV-004/DEV-005 were done in W4.S5: forms carry their token, and the goldens mask it | E2 / US-26 | ✅ Done |
-| W4.S8 | Spring Boot 4 / Spring Framework 7: the last two GR-08 suppressions (spring-webmvc 6.2 has no fix, ADR-011) go | E1 / US-03 | ⬜ Planned |
+| W4.S8 | Spring Boot 4 / Spring Framework 7 (4.2.0, ADR-014): the last two GR-08 suppressions (spring-webmvc 6.2 has no fix, ADR-011) go; RISK-002 closed | E1 / US-03 | ✅ Done |
 
 ### Wave 5 — Persistence
 
@@ -565,6 +565,7 @@ against production.
 | ADR-011 | Spring Boot 3.5.16, the last 3.x release, for the Boot 3 step rather than straight to Boot 4: one platform jump at a time, each checked by the whole harness; Boot 4 is its own slice (W4.S8), since 3.5's open-source support ended in June 2026 and two spring-webmvc 6.2 advisories have no 6.2 fix. The `javax` → `jakarta` move was done by hand, not with the OpenRewrite recipe: 40 imports and a handful of API changes, which the compiler lists, while the recipe needs a plugin download and rewrites the build | Accepted (W4.S3) |
 | ADR-012 | Spring Security keeps the pages' own login rather than `formLogin()`: the login and registration controllers check the password and call one `Logins.logIn` (a new session id, a new CSRF token, the login stored in the session), so the page, its messages and its address stay as the original's. Who must log in is still decided by the handler Spring MVC will pick (an `AuthorizationManager` asking `RequestMappingHandlerMapping`; `@PublicEndpoint` opts out), so an address nothing answers stays "not found". The CSRF token lives in an HttpOnly, SameSite=Lax cookie rather than the session, so a page left open past its session can still be posted, as on the original; it is checked only on a post a handler would act on, so a method no handler takes is still 405 and an anonymous post to a protected page still goes to the login page first. The firewall allows `;jsessionid=`, which the pages write into their addresses. BCrypt strength 10 (4 in tests) | Accepted (W4.S5) |
 | ADR-013 | Clean addresses under the same context path (`/examples`): `/bugs`, `/bugs/new`, `/bugs/{id}`, `/bugs/bulk`, `/admin/components`, `/admin/people`, `/login`, `/logout`, `/register`. The bug form posts to one address, `/bugs/form`, since the post names its bug in its fields (as the original's did), so a path naming another bug would be ignored. `/bugs/{id}` takes any text, so a typed id that isn't a number is still named in the error (BHV-051). The legacy addresses are one controller (`LegacyAddresses`) that sends a GET or HEAD on with a 301, the query kept, and any other method with a 308, which keeps the method and body (a 301 lets browsers turn a post into a GET); it needs no login, so a bookmark goes to its page first and that page asks for one. Attachments keep `/attachment/{bug}/{index}`, already readable. The parity harness still opens the original's addresses, and its client follows a 301 on a read, as a browser follows a bookmark | Accepted (W4.S6) |
+| ADR-014 | Spring Boot 4.2.0 (Spring Framework 7, Spring Security 7, Tomcat 11), the newest release line, for the longest support. The W4.S3 pins on Tomcat and Jackson go: Boot 4.2 manages newer ones, and the GR-08 scan finds no advisory left. Three behaviours of the new stack are set back to the original's: absolute `Location` headers on redirects (`server.tomcat.servlet.use-relative-redirects=false`; Boot 4.2 made relative the default), a badly encoded form refused with the app's own 400 page (Tomcat 11 throws as the parameters are read, which `MalformedRequestFilter` now catches), and no generated default user. The app has no JSON of its own, so Jackson 3 is not used; the test harness keeps Jackson 2 (still managed by Boot 4) so every golden file keeps its recorded bytes | Accepted (W4.S8) |
 
 ## 10. Risks
 
@@ -575,7 +576,7 @@ against production.
 | Golden files "fixed" to make a build pass | Parity silently lost | GR-04: golden changes require a deviation entry in the same commit |
 | Flaky tests from shared in-memory state or time | Ignored failures | Test-only reset hook, golden seed, masked dates, `Clock` bean; flaky = bug |
 | Stripes and Spring disagree on session/auth during coexistence | Login loops, leaks | Single shared `user` session attribute; W3.S2 tests both directions |
-| End-of-life Boot 2.7 runtime (RISK-002) | Security exposure | Local-only until Wave 4; keep Wave 3 short. W4.S3 moved to Boot 3.5; Boot 4 is W4.S8 |
+| End-of-life Boot 2.7 runtime (RISK-002) | Security exposure | Local-only until Wave 4; keep Wave 3 short. W4.S3 moved to Boot 3.5, W4.S8 to Boot 4.2 with no advisory left; closed |
 | Plain-text passwords (RISK-001) | Credential exposure | Fixed in W4.S5 before any deployment |
 | Scope creep beyond parity | Delays | Non-goals in section 2; new features only after Wave 9 |
 
