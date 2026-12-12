@@ -3,6 +3,7 @@ package com.legacytonew.bugzooky.shared;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -12,6 +13,29 @@ import org.junit.jupiter.api.Test;
 public abstract class DeletableRepositoryContract<T, R> extends RepositoryContract<T, R> {
 
     protected abstract void deleteById(int id);
+
+    protected abstract Optional<T> findEvenIfDeleted(int id);
+
+    @Test
+    void aDeletedRowIsStillFoundByWhatNamesItButNowhereElse() {
+        int a = idOf(save(newEntity("a")));
+        deleteById(a);
+
+        assertThat(findById(a)).isEmpty();
+        assertThat(findAll()).isEmpty();
+        assertThat(findEvenIfDeleted(a)).as("bugs keep naming it (BHV-040, W5.S2)")
+                .hasValueSatisfying(found -> assertThat(labelOf(found)).isEqualTo("a"));
+        assertThat(findEvenIfDeleted(99)).isEmpty();
+    }
+
+    @Test
+    void aResetForgetsDeletedRowsToo() {
+        int a = idOf(save(newEntity("a")));
+        deleteById(a);
+        deleteAll();
+
+        assertThat(findEvenIfDeleted(a)).isEmpty();
+    }
 
     @Test
     void deletingARowRemovesOnlyThatRow() {

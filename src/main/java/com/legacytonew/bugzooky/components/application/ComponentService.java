@@ -27,6 +27,11 @@ public class ComponentService {
         return components.findById(id);
     }
 
+    /** The component a bug names, even if it was deleted since (BHV-040, W5.S2). */
+    public Optional<Component> findEvenIfDeleted(int id) {
+        return components.findEvenIfDeleted(id);
+    }
+
     /**
      * The admin page's save (BHV-038): first every listed component is saved (new ones get
      * the next id), then the ticked ones are deleted. So a row that is edited and ticked is deleted,

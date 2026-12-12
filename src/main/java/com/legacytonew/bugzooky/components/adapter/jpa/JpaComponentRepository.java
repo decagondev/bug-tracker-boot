@@ -6,7 +6,6 @@ import com.legacytonew.bugzooky.shared.jpa.IdSequence;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,13 +30,19 @@ public class JpaComponentRepository implements ComponentRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<Component> findById(int id) {
+        return rows.findByIdAndDeletedFalse(id).map(ComponentRow::toComponent);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Component> findEvenIfDeleted(int id) {
         return rows.findById(id).map(ComponentRow::toComponent);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Component> findAll() {
-        return rows.findAll(Sort.by("id")).stream().map(ComponentRow::toComponent).toList();
+        return rows.findByDeletedFalseOrderByIdAsc().stream().map(ComponentRow::toComponent).toList();
     }
 
     @Override
@@ -53,7 +58,7 @@ public class JpaComponentRepository implements ComponentRepository {
 
     @Override
     public void deleteById(int id) {
-        rows.deleteById(id);
+        rows.findById(id).ifPresent(ComponentRow::markDeleted); // kept for the bugs that name it (BHV-040)
     }
 
     @Override

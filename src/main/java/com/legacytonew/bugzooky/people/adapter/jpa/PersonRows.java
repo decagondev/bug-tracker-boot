@@ -7,5 +7,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface PersonRows extends JpaRepository<PersonRow, Integer> {
 
     /** As the legacy {@code PersonManager.getPerson(String)}: ignoring case, the first in id order. */
-    Optional<PersonRow> findFirstByUsernameIgnoreCaseOrderByIdAsc(String username);
+    Optional<PersonRow> findFirstByUsernameIgnoreCaseAndDeletedFalseOrderByIdAsc(String username);
+
+    /** The rows not deleted, in id order. */
+    java.util.List<PersonRow> findByDeletedFalseOrderByIdAsc();
+
+    java.util.Optional<PersonRow> findByIdAndDeletedFalse(Integer id);
 }

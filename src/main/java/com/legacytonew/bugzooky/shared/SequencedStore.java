@@ -23,6 +23,8 @@ public final class SequencedStore<T> {
     private final Function<T, Integer> idOf;
     private final BiConsumer<T, Integer> assignId;
     private final Map<Integer, T> rows = new TreeMap<>();
+    /** Deleted rows, still found by what named them (W5.S2). */
+    private final Map<Integer, T> deleted = new TreeMap<>();
     private int nextId;
 
     public SequencedStore(Function<T, Integer> idOf, BiConsumer<T, Integer> assignId) {
@@ -58,7 +60,15 @@ public final class SequencedStore<T> {
     }
 
     public synchronized void delete(int id) {
-        rows.remove(id);
+        T row = rows.remove(id);
+        if (row != null) {
+            deleted.put(id, row);
+        }
+    }
+
+    /** The row with this id, deleted or not: a bug still names a deleted component or owner (BHV-040). */
+    public synchronized Optional<T> findEvenIfDeleted(int id) {
+        return Optional.ofNullable(rows.getOrDefault(id, deleted.get(id)));
     }
 
     /** The id the next new row will get. */
@@ -69,6 +79,7 @@ public final class SequencedStore<T> {
     /** Empties the table and restarts the sequence at 0. */
     public synchronized void clear() {
         rows.clear();
+        deleted.clear();
         nextId = 0;
     }
 }

@@ -10,6 +10,12 @@ public interface PersonRepository {
 
     Optional<Person> findById(int id);
 
+    /**
+     * The row with this id even if it was deleted (W5.S2): bugs keep naming a deleted person, as the
+     * legacy bugs kept the object (BHV-040). Lists and lookups never show a deleted one.
+     */
+    Optional<Person> findEvenIfDeleted(int id);
+
     /** The person with this username, ignoring case, as the legacy login does. */
     Optional<Person> findByUsername(String username);
 

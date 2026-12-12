@@ -15,7 +15,14 @@ public class ComponentRow {
 
     private String name;
 
+    /** Deleted, but still named by bugs (W5.S2, BHV-040). */
+    private boolean deleted;
+
     protected ComponentRow() {
+    }
+
+    void markDeleted() {
+        deleted = true;
     }
 
     static ComponentRow of(Component component) {

@@ -38,6 +38,11 @@ public class PersonService {
         return people.findById(id);
     }
 
+    /** The person a bug names as owner, even if they were deleted since (BHV-040, W5.S2). */
+    public Optional<Person> findEvenIfDeleted(int id) {
+        return people.findEvenIfDeleted(id);
+    }
+
     /** The person with this username, ignoring case (as login and registration both look it up). */
     public Optional<Person> findByUsername(String username) {
         return people.findByUsername(username);

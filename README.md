@@ -3,12 +3,12 @@
 An incremental migration of **Bugzooky**, the Stripes framework's demo bug tracker, from
 Stripes/JSP to a **Spring Boot REST API** and a **React (Vite)** front end, one small slice at a time.
 
-**Current state (W5.S1 done):** Stripes and the JSPs are gone; the same pages are Spring MVC controllers
+**Current state (W5.S2 done):** Stripes and the JSPs are gone; the same pages are Spring MVC controllers
 with Thymeleaf templates on Spring Boot 4.2 and Java 21, run from an executable jar, at clean addresses
 (`/examples/bugs`, `/examples/bugs/42`, …); the old `.action` addresses still work, sent on with a 301.
-Spring Security keeps passwords as BCrypt hashes and puts a CSRF token on every form. Data is still kept in
-memory by default; components and people can live in a database instead (`bugzooky.storage=jpa`, H2, Wave 5
-in progress). Every difference from the
+Spring Security keeps passwords as BCrypt hashes and puts a CSRF token on every form. Bugs, components and people
+live in a database through JPA and Flyway (H2 in memory for now, so data is still lost on restart until
+PostgreSQL arrives in W5.S4); `bugzooky.storage=memory` keeps them in memory as the original did. Every difference from the
 original is listed in [docs/parity-matrix.md](docs/parity-matrix.md).
 
 ## Run it

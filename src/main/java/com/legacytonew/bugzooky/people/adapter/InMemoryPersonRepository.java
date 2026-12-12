@@ -27,6 +27,11 @@ public class InMemoryPersonRepository implements PersonRepository {
     }
 
     @Override
+    public Optional<Person> findEvenIfDeleted(int id) {
+        return store.findEvenIfDeleted(id);
+    }
+
+    @Override
     public Optional<Person> findByUsername(String username) {
         return username == null ? Optional.empty()
                 : store.first(p -> p.getUsername() != null && p.getUsername().equalsIgnoreCase(username));

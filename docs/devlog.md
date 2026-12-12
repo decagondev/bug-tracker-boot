@@ -46,6 +46,61 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W5.S2: bugs in the database
+
+- **Wave / slice:** W5.S2 — bugs table and adapter (status, priority, owner, component, dates, percent)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Bugs table:** `V3__bugs.sql` creates `bug` and `attachment`. `JpaBugRepository` maps to `BugRow`
+    (attachments as an ordered `@ElementCollection` of `AttachmentValue`) and takes ids from `IdSequence`.
+    It passes the bug contract the in-memory adapter passes.
+  - **References by id:** a bug names its component and owner by id. The adapter reads them back through
+    `ComponentService` and `PersonService`, so a rename shows on every bug; the two rename scenarios from
+    W5.S1 now pass on the database.
+  - **Deleted rows are kept (BHV-040):**
+    - `V2__deleted_components_and_people.sql` adds a `deleted` mark; deleting sets it.
+    - Lists and lookups leave a deleted row out. A new port method, `findEvenIfDeleted`, finds it for the
+      bugs that name it, as the legacy bugs kept the object.
+    - The in-memory `SequencedStore` keeps deleted rows aside for the same lookup.
+    - Two new contract tests state the rule for both adapters.
+  - **`bugzooky.storage=jpa` is now the default.** `memory` still works, and the whole suite passes on both.
+- **Why this way:**
+  - **Services, not repositories:** the module rules keep each module's repositories private, so the bugs
+    adapter reads components and people through their services, like any other module.
+  - **Marked deleted rather than removed:** with references by id, a removed component would lose its
+    name on the bugs that still name it, which the original showed (BHV-040). A mark keeps the behaviour
+    without foreign keys, which the original never had; W5.S6 settles it.
+  - **Attachments' bytes in a child table for now:** W5.S3 decides ADR-006 (database or file store)
+    behind its own port. Until then the bug list reads attachments it doesn't show.
+- **Learned:**
+  - With every store reading by id, the suite passed on the database first time: the W5.S1 run on `jpa`
+    had already found the places that relied on shared objects.
+  - The deleted-row rule was the one difference between the adapters the contracts didn't state. It was
+    found by reasoning about BHV-040's scenario, not by a failing test, so the rule is now a contract test.
+  - A shared test database makes "an id nothing stored" a guess: a contract test must pick ids no test
+    stores, or its result depends on test order.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: the JPA bug adapter test (no adapter yet), the two deleted-row contract tests, and
+    `StorageDefaultTest` (memory was still the default).
+  - The whole suite on the new default (`jpa`): 1058 tests, 0 failures (2 min 33 s); on
+    `-Dbugzooky.storage=memory`: 0 failures (2 min 35 s).
+  - Differential against `baseline/wave-0`, everything in the database: 136 scenarios, 70 match, 60
+    deviations, 6 known gaps, 0 unexplained, 0 stale (26 min 27 s).
+  - Deliberate breakage, 15 breaks: reading only live components and owners, dropping fields, attachments
+    and the order, hard deletes, deleted rows in lists and username lookups, the in-memory graveyard,
+    and the default store. 14 caught at first (14 min 28 s). The survivor, a missing owner read as no
+    owner, showed `everyFieldIsKept` named ids 3 and 4 without saving them, so whether they existed
+    depended on what earlier tests left in the shared database. It now names ids no test stores; caught.
+  - `./mvnw clean verify -Pmutation`: 1061 tests, 0 failures (15 skipped); GR-06 99.89 %, floor raised.
+    PIT first left the services' two `findEvenIfDeleted` pass-throughs alive (only web tests reached them);
+    unit tests added: 126/126 (4 min 51 s).
+  - `./mvnw -Psecurity verify`: GR-08 95 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows W5.S2 Done; ADR-015 updated; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** W5.S3 — the attachment storage port and adapter (ADR-006).
+
 ### 2026-12-12 — W5.S1: components and people in the database
 
 - **Wave / slice:** W5.S1 — Spring Data JPA + Flyway; components and people tables and adapters

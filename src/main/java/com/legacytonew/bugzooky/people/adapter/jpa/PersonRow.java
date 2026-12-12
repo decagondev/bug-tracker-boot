@@ -26,7 +26,14 @@ public class PersonRow {
 
     private String email;
 
+    /** Deleted, but still named by bugs (W5.S2, BHV-040). */
+    private boolean deleted;
+
     protected PersonRow() {
+    }
+
+    void markDeleted() {
+        deleted = true;
     }
 
     static PersonRow of(Person person) {

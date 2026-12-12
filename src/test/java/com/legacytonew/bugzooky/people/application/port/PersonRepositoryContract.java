@@ -28,6 +28,7 @@ public abstract class PersonRepositoryContract extends DeletableRepositoryContra
     @Override protected List<Person> findAll() { return repository.findAll(); }
     @Override protected void deleteAll() { repository.deleteAll(); }
     @Override protected void deleteById(int id) { repository.deleteById(id); }
+    @Override protected Optional<Person> findEvenIfDeleted(int id) { return repository.findEvenIfDeleted(id); }
 
     @Test
     void everyFieldIsKept() {

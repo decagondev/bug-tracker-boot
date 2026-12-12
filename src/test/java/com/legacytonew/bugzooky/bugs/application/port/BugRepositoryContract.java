@@ -35,9 +35,9 @@ public abstract class BugRepositoryContract extends RepositoryContract<Bug, BugR
     @Test
     void everyFieldIsKept() {
         Component component = new Component("Component 3");
-        component.setId(3);
+        component.setId(30_003); // never saved: a bug keeps naming what no store knows
         Person owner = new Person("velma", "pw", "Velma", "Dinkley", "v@example.test");
-        owner.setId(4);
+        owner.setId(40_004);
         Bug bug = newEntity("Short");
         bug.setLongDescription("Long description");
         bug.setOpenDate(new Date(1_000_000L));
@@ -58,8 +58,8 @@ public abstract class BugRepositoryContract extends RepositoryContract<Bug, BugR
             assertThat(b.getPriority()).isEqualTo(Priority.Critical);
             assertThat(b.getStatus()).isEqualTo(Status.Assigned);
             assertThat(b.getPercentComplete()).isEqualTo(0.5f);
-            assertThat(b.getComponent().getId()).isEqualTo(3);
-            assertThat(b.getOwner().getId()).isEqualTo(4);
+            assertThat(b.getComponent().getId()).isEqualTo(30_003);
+            assertThat(b.getOwner().getId()).isEqualTo(40_004);
         });
     }
 

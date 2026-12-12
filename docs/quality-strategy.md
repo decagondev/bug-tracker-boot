@@ -349,6 +349,9 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - A security layer changes the order of checks. Put it in, then run the tests that expect a 405, a login
   redirect or a 400 for crafted posts: W4.S5's CSRF filter answered all three first, until it was told
   to check only posts a page would act on.
+- Keep the old adapter runnable and run the whole suite on it as well as the new default
+  (`-Dbugzooky.storage=memory`): the rules that differ between them, such as a deleted row still named
+  by bugs, then have to hold in both, and the contract states them (W5.S2).
 - Run the suite against the new adapter before trusting the contract tests: they passed on H2 at once,
   but the whole suite on `bugzooky.storage=jpa` found two tests and one page relying on the in-memory
   store handing out its own objects, and showed that no scenario checked a rename reaching the bug list

@@ -6,7 +6,6 @@ import com.legacytonew.bugzooky.shared.jpa.IdSequence;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +30,12 @@ public class JpaPersonRepository implements PersonRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<Person> findById(int id) {
+        return rows.findByIdAndDeletedFalse(id).map(PersonRow::toPerson);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Person> findEvenIfDeleted(int id) {
         return rows.findById(id).map(PersonRow::toPerson);
     }
 
@@ -38,13 +43,13 @@ public class JpaPersonRepository implements PersonRepository {
     @Transactional(readOnly = true)
     public Optional<Person> findByUsername(String username) {
         return username == null ? Optional.empty()
-                : rows.findFirstByUsernameIgnoreCaseOrderByIdAsc(username).map(PersonRow::toPerson);
+                : rows.findFirstByUsernameIgnoreCaseAndDeletedFalseOrderByIdAsc(username).map(PersonRow::toPerson);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Person> findAll() {
-        return rows.findAll(Sort.by("id")).stream().map(PersonRow::toPerson).toList();
+        return rows.findByDeletedFalseOrderByIdAsc().stream().map(PersonRow::toPerson).toList();
     }
 
     @Override
@@ -60,7 +65,7 @@ public class JpaPersonRepository implements PersonRepository {
 
     @Override
     public void deleteById(int id) {
-        rows.deleteById(id);
+        rows.findById(id).ifPresent(PersonRow::markDeleted); // kept for the bugs that name it (BHV-040)
     }
 
     @Override

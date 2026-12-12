@@ -27,6 +27,11 @@ public class InMemoryComponentRepository implements ComponentRepository {
     }
 
     @Override
+    public Optional<Component> findEvenIfDeleted(int id) {
+        return store.findEvenIfDeleted(id);
+    }
+
+    @Override
     public List<Component> findAll() {
         return store.all();
     }

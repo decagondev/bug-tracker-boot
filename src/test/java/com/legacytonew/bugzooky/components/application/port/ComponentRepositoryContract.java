@@ -19,4 +19,5 @@ public abstract class ComponentRepositoryContract extends DeletableRepositoryCon
     @Override protected List<Component> findAll() { return repository.findAll(); }
     @Override protected void deleteAll() { repository.deleteAll(); }
     @Override protected void deleteById(int id) { repository.deleteById(id); }
+    @Override protected Optional<Component> findEvenIfDeleted(int id) { return repository.findEvenIfDeleted(id); }
 }
