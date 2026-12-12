@@ -40,6 +40,7 @@ class ParityDifferentialTest {
             "BHV-039 A new person's fields are validated", PEOPLE_FORM,
             "BHV-039 Existing people are validated on the same save", PEOPLE_FORM,
             "BHV-039 A valid new person is added", PEOPLE_FORM,
+            "BHV-039 A renamed person is renamed as owner in the bug list", PEOPLE_FORM,
             "BHV-040 Deleting a person who owns bugs keeps them as owner", PEOPLE_FORM,
             "BHV-056 A file that isn't there is not found", NOT_FOUND);
 

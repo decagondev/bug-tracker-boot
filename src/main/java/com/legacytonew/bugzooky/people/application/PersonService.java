@@ -55,6 +55,15 @@ public class PersonService {
         return people.save(person);
     }
 
+    /**
+     * The person as stored now, for one held since earlier, such as the login's: renamed if they were
+     * renamed, and as held if they were deleted, as the legacy session's own object behaved (W5.S1). With the
+     * in-memory store it is the same object.
+     */
+    public Person asStored(Person held) {
+        return held.getId() == null ? held : people.findById(held.getId()).orElse(held);
+    }
+
     /** Whether this password is the person's: false for a person with none (DEV-009, BUG-009). */
     public boolean passwordMatches(Person person, String password) {
         // Spring Security 7 matches nothing for a null password or a null hash (W4.S8).

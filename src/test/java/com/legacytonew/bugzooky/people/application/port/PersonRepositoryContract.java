@@ -21,6 +21,7 @@ public abstract class PersonRepositoryContract extends DeletableRepositoryContra
     }
     @Override protected String labelOf(Person p) { return p.getUsername(); }
     @Override protected void relabel(Person p, String label) { p.setUsername(label); }
+    @Override protected void setId(Person p, int id) { p.setId(id); }
     @Override protected Integer idOf(Person p) { return p.getId(); }
     @Override protected Person save(Person p) { return repository.save(p); }
     @Override protected Optional<Person> findById(int id) { return repository.findById(id); }

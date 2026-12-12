@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import com.legacytonew.bugzooky.identity.application.AuthService;
+import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.web.mvc.BadRequestPage;
 import com.legacytonew.bugzooky.web.mvc.LegacyEvents;
@@ -46,12 +47,14 @@ public class LoginController {
     private final AuthService auth;
     private final LegacyForms forms;
     private final Logins logins;
+    private final PersonService people;
     private final Random ids = new Random();
 
-    public LoginController(AuthService auth, LegacyForms forms, Logins logins) {
+    public LoginController(AuthService auth, LegacyForms forms, Logins logins, PersonService people) {
         this.auth = auth;
         this.forms = forms;
         this.logins = logins;
+        this.people = people;
     }
 
     /** Stripes' message for a username nobody has, with the name as typed, escaped. */
@@ -122,7 +125,7 @@ public class LoginController {
         request.getSession(); // the page starts a session, as the JSP did
         String username = request.getParameter("username");
         if (username == null) {
-            username = Logins.current().map(Person::getUsername).orElse(null);
+            username = Logins.current().map(people::asStored).map(Person::getUsername).orElse(null);
         }
         String target = request.getParameter("targetUrl");
         String focusId = "stripes-" + ids.nextInt();

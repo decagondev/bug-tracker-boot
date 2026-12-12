@@ -135,6 +135,20 @@ public abstract class RepositoryContract<T, R> {
     }
 
     @Test
+    void aNewRowSavedWithItsOwnIdMovesTheSequencePastIt() {
+        save(newEntity("a"));
+        T given = newEntity("given");
+        setId(given, 5);
+        save(given);
+
+        assertThat(findById(5)).hasValueSatisfying(found -> assertThat(labelOf(found)).isEqualTo("given"));
+        assertThat(idOf(save(newEntity("b")))).as("the legacy store's sequence jumps past it").isEqualTo(6);
+    }
+
+    /** Gives an unsaved entity an id, as a save naming its own id would. */
+    protected abstract void setId(T entity, int id);
+
+    @Test
     void deleteAllEmptiesItAndIdsStartAgainFromZero() {
         save(newEntity("a"));
         save(newEntity("b"));

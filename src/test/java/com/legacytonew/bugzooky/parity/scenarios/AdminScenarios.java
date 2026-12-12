@@ -79,6 +79,29 @@ public final class AdminScenarios implements ScenarioCatalog {
                         .then(new Expectation<List<String>>("components afterwards", (names, c) -> assertThat(names)
                                 .containsExactly("Comp Zero", "Component 1", "Component 2", "Component 3", "Brand new"))),
 
+                // The legacy bugs held the managers' own objects, so a rename showed everywhere at once; with
+                // the data in tables, a bug must name its component and owner by id (W5.S1, W5.S2).
+                scenario("BHV-038", "A renamed component is renamed in the bug list")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.admin().saveComponents(ComponentEdits.none().renaming("Component 0", "Comp Zero"));
+                            return c.bugs().list();
+                        })
+                        .then(new Expectation<List<BugRow>>("bugs 0 and 2 show the new name", (rows, c) -> assertThat(rows)
+                                .filteredOn(r -> r.id() == 0 || r.id() == 2).extracting(BugRow::component)
+                                .containsExactly("Comp Zero", "Comp Zero"))),
+
+                scenario("BHV-039", "A renamed person is renamed as owner in the bug list")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            GoldenSeed.Person shaggy = c.seed().person("shaggy");
+                            c.admin().savePeople(PeopleEdits.none().changing("shaggy",
+                                    new PersonRow("norville", shaggy.firstName(), shaggy.lastName(), shaggy.email())));
+                            return c.bugs().list();
+                        })
+                        .then(new Expectation<List<BugRow>>("bug 2's owner shows the new username", (rows, c) -> assertThat(rows)
+                                .filteredOn(r -> r.id() == 2).extracting(BugRow::owner).containsExactly("norville"))),
+
                 scenario("BHV-039", "A new person's fields are validated")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.admin().savePeople(PeopleEdits.none().adding(new PersonRow("ab", "", "z".repeat(26), "bad"), "secret1")))

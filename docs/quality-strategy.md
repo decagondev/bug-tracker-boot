@@ -349,6 +349,10 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - A security layer changes the order of checks. Put it in, then run the tests that expect a 405, a login
   redirect or a 400 for crafted posts: W4.S5's CSRF filter answered all three first, until it was told
   to check only posts a page would act on.
+- Run the suite against the new adapter before trusting the contract tests: they passed on H2 at once,
+  but the whole suite on `bugzooky.storage=jpa` found two tests and one page relying on the in-memory
+  store handing out its own objects, and showed that no scenario checked a rename reaching the bug list
+  (W5.S1). Shared objects are behaviour, and a store that copies loses it silently.
 - A platform upgrade changes defaults, not only APIs: Boot 4.2 made redirects relative and Tomcat 11
   throws on a badly encoded form instead of flagging it. Only the characterization tests that pin the
   `Location` header and the error page's type saw either; the compiler saw one changed interface (W4.S8).

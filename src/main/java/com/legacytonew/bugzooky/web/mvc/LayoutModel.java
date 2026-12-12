@@ -2,6 +2,7 @@ package com.legacytonew.bugzooky.web.mvc;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.web.security.Logins;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -17,6 +18,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 @ControllerAdvice
 public class LayoutModel {
 
+    private final PersonService people;
+
+    LayoutModel(PersonService people) {
+        this.people = people;
+    }
+
     @ModelAttribute("contextPath")
     public String contextPath(HttpServletRequest request) {
         return request.getContextPath();
@@ -24,6 +31,6 @@ public class LayoutModel {
 
     @ModelAttribute("loggedInUser")
     public Person loggedInUser() {
-        return Logins.current().orElse(null);
+        return Logins.current().map(people::asStored).orElse(null); // as stored now (W5.S1)
     }
 }

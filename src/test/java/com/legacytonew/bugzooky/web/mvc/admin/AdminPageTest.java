@@ -143,6 +143,7 @@ class AdminPageTest extends BugzookyWebTest {
         components.saveAndDelete(List.of(c), null);
         Person p = people.find(2).orElseThrow();
         p.setFirstName("<i>Scrap</i>");
+        people.saveAndDelete(List.of(p), null);
 
         Document doc = web.get(ADMIN).doc();
 
@@ -155,6 +156,7 @@ class AdminPageTest extends BugzookyWebTest {
     void aPersonWithNoEmailHasAnEmailFieldWithNoValue() {
         Person p = people.find(4).orElseThrow();
         p.setEmail(null);
+        people.saveAndDelete(List.of(p), null);
 
         Element email = web.get(ADMIN).doc().selectFirst("input[name=people[4].email]");
 

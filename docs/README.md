@@ -239,6 +239,14 @@ goldens still open the original's addresses: their client follows a 301 on a rea
 (`SiteWideDeviations.moveAddresses`). The `BHV-048-moved-*` goldens record each legacy address's
 redirect, unfollowed.
 
+Storage (W5.S1, ADR-015): each repository port has an in-memory adapter (`*/adapter/InMemory*`, the
+legacy managers' rules on `SequencedStore`) and, for components and people, a JPA adapter
+(`*/adapter/jpa/Jpa*Repository`, rows in `*Row` classes, ids from `shared/jpa/IdSequence`). The schema is
+in `src/main/resources/db/migration` (Flyway). `bugzooky.storage=memory` (the default until W5.S2) or
+`jpa` picks them. The repository contracts (`*RepositoryContract`) run against both adapters, and
+`DatabaseStorageWebTest` runs pages on `jpa`. A JPA adapter hands out new objects on every read, so code
+must save what it changes and re-read what it holds (`PersonService.asStored` for the login's person).
+
 The platform is Spring Boot 4.2 (Spring Framework 7, Spring Security 7, Tomcat 11) since W4.S8 (ADR-014).
 Three settings keep the original's behaviour on it: `server.tomcat.servlet.use-relative-redirects=false`
 (absolute `Location` headers), `MalformedRequestFilter` catching Tomcat 11's `InvalidParameterException`

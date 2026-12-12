@@ -25,6 +25,7 @@ public abstract class BugRepositoryContract extends RepositoryContract<Bug, BugR
     }
     @Override protected String labelOf(Bug b) { return b.getShortDescription(); }
     @Override protected void relabel(Bug b, String label) { b.setShortDescription(label); }
+    @Override protected void setId(Bug b, int id) { b.setId(id); }
     @Override protected Integer idOf(Bug b) { return b.getId(); }
     @Override protected Bug save(Bug b) { return repository.save(b); }
     @Override protected Optional<Bug> findById(int id) { return repository.findById(id); }

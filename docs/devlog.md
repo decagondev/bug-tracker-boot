@@ -46,6 +46,65 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W5.S1: components and people in the database
+
+- **Wave / slice:** W5.S1 — Spring Data JPA + Flyway; components and people tables and adapters
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Schema:** Spring Data JPA, Flyway and H2 (in memory). `V1__components_and_people.sql` creates the
+    `component` and `person` tables and `id_sequence`.
+  - **Adapters:** `JpaComponentRepository` and `JpaPersonRepository` implement the existing ports. They
+    map to `ComponentRow` and `PersonRow`, so the domain classes stay free of JPA, and take ids from
+    `IdSequence` with the legacy rules.
+  - **Choosing a store:** `bugzooky.storage` picks `memory` (still the default) or `jpa`.
+  - **Contracts:** both JPA adapters pass the repository contracts the in-memory ones pass (39 tests on
+    H2), plus a new rule for all three ports: a new row saved with its own id moves the sequence past it.
+  - **On `jpa`, the whole suite found three things:**
+    - Two `AdminPageTest` tests changed a fetched person without saving; they save now.
+    - The header greeted, and the login page filled in, the person held by the login since logging in,
+      so a rename on the admin page didn't reach them. `PersonService.asStored` re-reads that person by
+      id; a deleted one is still shown as held, as the legacy session's object was.
+      `DatabaseStorageWebTest` checks both on `jpa`.
+    - No scenario checked that a rename reaches the bug list. Two new scenarios check it (BHV-038,
+      BHV-039): they pass on `memory` and against the original, and fail on `jpa` until W5.S2.
+- **Why this way:**
+  - **Row classes rather than JPA annotations on the domain:** the domain is the ports-and-adapters core;
+    the REST layer (Wave 6) and the React app should not see Hibernate's proxies.
+  - **An `id_sequence` table rather than database sequences:** PostgreSQL's and H2's sequence syntax
+    differ. The legacy ids start at 0, and the reset hook restarts them. A row lock on one table row is
+    plain SQL on both.
+  - **`memory` stays the default:** switching now would lose renames in the bug list (above). W5.S2 moves
+    bugs, makes them name their component and owner by id, and switches the default with the whole harness
+    on the database.
+- **Learned:**
+  - The contract tests passed on H2 first time, but they say nothing about callers: the in-memory store
+    hands out its own objects, and the app had come to rely on that in three places.
+  - `@SpringBootTest` with no web environment fails here: the MVC controllers need the conversion service
+    the web environment configures.
+- **Bugs:** none new in the app; a harness gap closed (the rename scenarios).
+- **Verified by:**
+  - Failed first: the JPA adapter tests (no adapter yet) and two of the three `DatabaseStorageWebTest`
+    tests (a deleted user's greeting already held).
+  - The whole suite run on `bugzooky.storage=jpa` (`-Dbugzooky.storage=jpa`): 3 failures, fixed as above.
+    The two rename scenarios fail there by design until W5.S2.
+  - Differential against `baseline/wave-0`: 136 scenarios. The first run had one unexplained: the
+    original can't save the people form at all (BUG-021), so the person rename scenario joined that
+    known gap. The component rename matches the original. Totals: 70 match, 60 deviations, 6 known
+    gaps, 0 unexplained, 0 stale (23 min 44 s, plus a rerun of the two scenarios).
+  - Deliberate breakage, 12 breaks: the id rules, ordering, deletes, the username lookup, a lost column,
+    transactions, and reading the login's person again. 11 caught at first. The survivor, the adapters'
+    `requireNonNull`, was equivalent: the next line throws the same exception. It went (6 min 41 s).
+  - `./mvnw clean verify -Pmutation`: 1035 tests, 0 failures (15 skipped); GR-06 99.88 %, floor raised
+    to 99.88 %.
+  - PIT first left `PersonService.asStored` uncovered: only web tests reached it, and PIT runs the unit
+    tests. `PersonServiceAsStoredTest` added: 124/124 (3 min 37 s).
+  - `./mvnw -Psecurity verify`: GR-08 95 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows W5.S1 Done and ADR-015; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** W5.S2 — the bugs table and adapter. Bugs name their component and owner by id, and `jpa`
+  becomes the default.
+
 ### 2026-12-12 — Wave 4 gate: no Stripes, Spring Boot 4
 
 - **Wave / slice:** W4.S9 — Wave 4 gate (W4.S1–W4.S8)
