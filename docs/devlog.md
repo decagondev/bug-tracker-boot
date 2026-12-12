@@ -46,6 +46,44 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S2: reference data in the API
+
+- **Wave / slice:** W6.S2 — Reference data: `GET /components`, `/people`, `/statuses`, `/priorities`
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `ReferenceDataController` under `/api/v1`:
+    - `GET /components`: components as `ComponentDto` (id, name).
+    - `GET /people`: people as `PersonDto` (id, username, first and last name, email; no password).
+    - `GET /statuses` and `GET /priorities`: the names, in the forms' order.
+  - Components and people are listed by id, not deleted, as the pages' choices list them.
+  - The DTOs are records in `web.api`, so the contract names them (`ComponentDto`, `PersonDto`), and
+    a field added to the domain doesn't reach the API by accident.
+- **Why this way:**
+  - **No password field at all:** not even the hash. The API's people are for showing and choosing an
+    owner. Changing a password is the admin CRUD's job (W6.S7).
+  - **Statuses and priorities as plain names:** the values a bug's JSON will carry (W6.S3). Labels are
+    the client's job, as the pages' are.
+  - **Only logged-in users:** as in the pages. People's emails are shown to a team member there too.
+- **Learned:** the API reads the same services the pages do, so a component deleted through the admin
+  page is gone from the API at once. A test shows it.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `ReferenceDataApiTest` (all four addresses answered the 404 problem). Then 6 tests
+    pass.
+  - The whole suite: 0 failures (3 min 32 s).
+  - Differential against `baseline/wave-0`: 137 scenarios, 69 match, 62 deviations, 6 known gaps,
+    0 unexplained, 0 stale (25 min 45 s).
+  - Deliberate breakage, 7 breaks, 7 caught (5 min): first and last names swapped, no email, no
+    component name, components reversed, the first person skipped, statuses sorted, priorities in
+    lower case.
+  - `./mvnw clean verify -Pmutation`: 1311 tests, 0 failures (15 skipped); GR-06 99.90 %; GR-18 OK;
+    PIT 134/134 (7 min 17 s).
+  - `./mvnw -Psecurity verify`: GR-08 108 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows W6.S2 Done; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** W6.S3 — `GET /bugs` (paging, sorting, filters) and `GET /bugs/{id}`.
+
 ### 2026-12-12 — W6.S1 follow-up: the packaged jar starts again (BUG-050, GR-18)
 
 - **Wave / slice:** W6.S1 (follow-up) — fix the jar W6.S1 built, which didn't start

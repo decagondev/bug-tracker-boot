@@ -289,7 +289,9 @@ version and links the OpenAPI contract, served publicly at `/api/v1/openapi.json
 controllers only). Errors are RFC 9457 problems: `ApiProblems` for Spring MVC's exceptions in the API's
 controllers, `ApiFallbackController` for an address nothing answers (404), and
 `web/security/ApiProblemResponses` for Spring Security's refusals (401 not logged in, 403 refused). For now
-the API uses the pages' login session; the SPA's own login comes in W6.S8.
+the API uses the pages' login session; the SPA's own login comes in W6.S8. Resources so far:
+`GET /api/v1/components`, `/people` (no passwords), `/statuses` and `/priorities`
+(`ReferenceDataController`, DTO records `ComponentDto` and `PersonDto`).
 
 ## Running the tests
 

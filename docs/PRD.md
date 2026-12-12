@@ -491,7 +491,7 @@ contract.
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W6.S1 | API conventions: `/api/v1`, DTO records, `ProblemDetail` errors, springdoc OpenAPI (ADR-016) | E8 / US-20 | ✅ Done |
-| W6.S2 | Reference data: `GET /components`, `/people`, `/statuses`, `/priorities` | E8 / US-20 | ⬜ Planned |
+| W6.S2 | Reference data: `GET /components`, `/people`, `/statuses`, `/priorities` | E8 / US-20 | ✅ Done |
 | W6.S3 | `GET /bugs` (paging, sorting, filters) and `GET /bugs/{id}` | E8 / US-09 | ⬜ Planned |
 | W6.S4 | `POST /bugs`, `PUT /bugs/{id}` with validation | E8 / US-10 | ⬜ Planned |
 | W6.S5 | `POST /bugs/batch` for bulk add/edit | E8 / US-11 | ⬜ Planned |
