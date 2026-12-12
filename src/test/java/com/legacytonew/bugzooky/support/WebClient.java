@@ -99,6 +99,21 @@ public final class WebClient {
         return get("/login").doc().select("input[name=_csrf]").attr("value");
     }
 
+    /**
+     * A JSON request to the API (W6.S4) with this client's CSRF token in the {@code X-XSRF-TOKEN} header, as
+     * a script on one of the app's pages would send it.
+     */
+    public Page json(String method, String pathOrUrl, String json) {
+        return send(HttpRequest.newBuilder(resolve(pathOrUrl)).header("Content-Type", "application/json")
+                .header("X-XSRF-TOKEN", csrfToken()).method(method, HttpRequest.BodyPublishers.ofString(json)));
+    }
+
+    /** As {@link #json}, without the CSRF token: what another site's page could send. */
+    public Page jsonWithoutToken(String method, String pathOrUrl, String json) {
+        return send(HttpRequest.newBuilder(resolve(pathOrUrl)).header("Content-Type", "application/json")
+                .method(method, HttpRequest.BodyPublishers.ofString(json)));
+    }
+
     /** A form post of {@code formBody}, already URL-encoded, as {@code a=1&b=2}. */
     public Page post(String pathOrUrl, String formBody) {
         return post(resolve(pathOrUrl), "application/x-www-form-urlencoded", formBody.getBytes(StandardCharsets.UTF_8));

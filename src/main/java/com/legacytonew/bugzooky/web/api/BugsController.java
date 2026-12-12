@@ -7,10 +7,17 @@ import com.legacytonew.bugzooky.bugs.application.BugSort;
 import com.legacytonew.bugzooky.bugs.domain.Priority;
 import com.legacytonew.bugzooky.bugs.domain.Status;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.legacytonew.bugzooky.bugs.domain.Bug;
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -29,11 +36,35 @@ import org.springframework.web.server.ResponseStatusException;
 class BugsController {
 
     private final BugService bugs;
+    private final BugInputs inputs;
     private final Clock clock;
 
-    BugsController(BugService bugs, Clock clock) {
+    BugsController(BugService bugs, BugInputs inputs, Clock clock) {
         this.bugs = bugs;
+        this.inputs = inputs;
         this.clock = clock;
+    }
+
+    /** Files a new bug (W6.S4): 201, its address, and the bug as stored, with today's open date and the next id. */
+    @PostMapping
+    ResponseEntity<BugDto> create(@RequestBody BugInput input, HttpServletRequest request) {
+        Bug bug = new Bug();
+        inputs.apply(input, bug, false, clock.getZone());
+        Bug saved = bugs.save(bug, null);
+        return ResponseEntity.created(URI.create(request.getContextPath() + ApiPaths.BASE + "/bugs/" + saved.getId()))
+                .body(BugDto.of(saved, clock.getZone()));
+    }
+
+    /**
+     * Replaces a bug's fields (W6.S4); its id, open date and attachments stay. The version sent must be the
+     * stored one, or someone else saved it since it was read: a 409 problem, nothing changed (DEV-036).
+     */
+    @PutMapping("/{id}")
+    BugDto replace(@PathVariable int id, @RequestBody BugInput input) {
+        Bug bug = bugs.find(id).orElseThrow(() -> notFound(id));
+        bugs.checkUnchanged(bug, input.version());
+        inputs.apply(input, bug, true, clock.getZone());
+        return BugDto.of(bugs.save(bug, null), clock.getZone());
     }
 
     @GetMapping
@@ -62,8 +93,11 @@ class BugsController {
 
     @GetMapping("/{id}")
     BugDto one(@PathVariable int id) {
-        return bugs.find(id).map(b -> BugDto.of(b, clock.getZone()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No bug has id " + id + "."));
+        return bugs.find(id).map(b -> BugDto.of(b, clock.getZone())).orElseThrow(() -> notFound(id));
+    }
+
+    private static ResponseStatusException notFound(int id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "No bug has id " + id + ".");
     }
 
     private static BugSort sortField(String name) {

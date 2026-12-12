@@ -96,10 +96,11 @@ then every slice ends by deploying it with Wrangler and checking the live copy (
 loop).
 
 Any other static host works too (GitHub Pages, S3, nginx). To check it the way a host will serve it,
-serve only that folder:
+serve only that folder, from the repository folder (`jwebserver` needs an absolute path, which
+`Resolve-Path` gives wherever the repository is):
 
 ```powershell
-jwebserver -d C:\Users\tom\Documents\legacytonew\bugzooky-boot\dist\docs-site -p 8001
+jwebserver -d (Resolve-Path dist\docs-site) -p 8001
 ```
 
 Diagrams still load Mermaid from its CDN, so viewers need a network connection to see them drawn.
@@ -126,10 +127,11 @@ from a pinned CDN version; offline, it shows the diagram's source text instead.
 ## Viewing the docs site
 
 The site loads the markdown with `fetch`, so it must be served over HTTP; opening the file directly
-won't work. The JDK ships a static server:
+won't work. The JDK ships a static server; run it from the repository folder (`jwebserver` needs an
+absolute path, which `Resolve-Path` gives wherever the repository is):
 
 ```powershell
-jwebserver -d C:\Users\tom\Documents\legacytonew\bugzooky-boot\docs -p 8000
+jwebserver -d (Resolve-Path docs) -p 8000
 ```
 
 Then open <http://localhost:8000/site/>. Any static host that serves the `docs/` folder works too
@@ -300,7 +302,10 @@ the API uses the pages' login session; the SPA's own login comes in W6.S8. Resou
 (`ReferenceDataController`, DTO records `ComponentDto` and `PersonDto`); `GET /api/v1/bugs` with
 `status` and `priority` (repeatable), `componentId`, `ownerId`, `q`, `sort=field[,desc]`, `page` (from 0)
 and `size` (1–100, default 20), and `GET /api/v1/bugs/{id}` (`BugsController`; the query itself is
-`bugs/application/BugSearch`, so PIT covers it).
+`bugs/application/BugSearch`, so PIT covers it). `POST /api/v1/bugs` and `PUT /api/v1/bugs/{id}` take a
+`BugInput` (W6.S4): a broken rule is a 400 problem listing each field under `errors`, and a change from an
+older version a 409 problem. Writes need the CSRF token in an `X-XSRF-TOKEN` header, so Swagger UI's "Try
+it out" can't send them yet; the SPA's token handling comes in W6.S8.
 
 ## Running the tests
 

@@ -46,6 +46,63 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S4: filing and changing bugs through the API
+
+- **Wave / slice:** W6.S4 — `POST /bugs`, `PUT /bugs/{id}` with validation
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`POST /api/v1/bugs`** files a bug from a `BugInput`. It answers 201, the new bug's address, and the
+    bug as stored, with today's open date and the next id, as the page's save gives.
+  - **`PUT /api/v1/bugs/{id}`** replaces a bug's fields; its id, open date and attachments stay. It
+    answers the bug with its new version.
+  - **Validation** (`BugInputs`), the pages' rules:
+    - both descriptions are required;
+    - a status and priority must be names the forms offer;
+    - a component and owner must exist and not be deleted, except the one the bug already has (BHV-040);
+    - the percent complete is a fraction from 0 to 1.
+    Every broken rule is listed in a 400 problem's `errors`, field by field, and nothing is changed.
+  - **Versions (DEV-036):** a change must send the version it read. Without one it's a 400; with an
+    older one it's a 409 problem (`ConcurrentEditException`, as the pages refuse it), and nothing is
+    changed.
+  - A body that isn't JSON, or a due date that isn't a day, is a 400 problem through `ApiProblems`.
+  - Writes need a login and the CSRF token in the `X-XSRF-TOKEN` header. Without the token it's a 403
+    problem, as a form post without it is refused.
+  - **Also, for the move to GitHub** (asked for by the maintainer): the two `jwebserver` commands in
+    `docs/README.md` named folders on one machine (`C:\Users\…`). They now resolve the folder from
+    the repository (`Resolve-Path docs`), so they work in any clone. No personal path is left in the
+    repository.
+- **Why this way:**
+  - **Every rule checked before anything changes:** the in-memory store hands out its own objects, so
+    applying half a request and then refusing it would leave the bug half-changed.
+  - **PUT replaces:** a field left out is cleared, so one request always means one state of the bug.
+    The descriptions are required, so a client can't blank a bug by accident.
+  - **The version is required on a change,** though the pages accept a form without one. An API client
+    always reads the bug first (`GET` gives the version), so it has no reason not to send it, and a
+    silent overwrite is what DEV-036 removed.
+  - **The validation is in `web.api`, not a domain rule:** the rules are the pages' form rules, which
+    the pages enforce in their own form classes. Moving both into one domain check is a candidate when
+    the pages retire (Wave 9).
+- **Learned:** `ConcurrentEditException` from the stores (W5.S5) needed only a handler to become a 409.
+  The race between the check and the save is covered the same way as on the pages.
+- **Bugs:** none new.
+- **Verified by:**
+  - `BugWritesApiTest`, 11 tests, was written before the code but not run without it; all 11 pass.
+  - The whole suite: 0 failures (3 min 49 s).
+  - Differential against `baseline/wave-0`: 137 scenarios, 69 match, 62 deviations, 6 known gaps,
+    0 unexplained, 0 stale (33 min 49 s).
+  - Deliberate breakage, 11 breaks, all caught (6 min 32 s):
+    - applying before every rule is checked, the short text not required, percent above 1 allowed;
+    - the version optional, the version not checked;
+    - a deleted component always or never allowed, the due date dropped;
+    - 200 instead of 201, 400 instead of 409, the field list left out.
+  - `./mvnw clean verify -Pmutation`: 1348 tests, 0 failures (15 skipped); GR-06 99.91 %; GR-18 OK;
+    PIT 202/202 (6 min 47 s).
+  - `./mvnw -Psecurity verify`: GR-08 111 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows W6.S4 Done; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change (Swagger UI lists the two new operations; it can't send them until W6.S8).
+- **Next:** W6.S5 — `POST /bugs/batch` for bulk add and edit.
+
 ### 2026-12-12 — W6.S3 follow-up: the server's root goes to the app
 
 - **Wave / slice:** W6.S3 (follow-up) — redirect addresses outside `/examples`, asked for by the maintainer
