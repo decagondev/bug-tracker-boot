@@ -32,6 +32,7 @@
           "action" : "/examples/bugzooky/Login.action",
           "method" : "post",
           "fields" : [
+            "_csrf (hidden) = <TOKEN>",
             "username (text) = ",
             "password (password) = ",
             "targetUrl (hidden) = ",

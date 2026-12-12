@@ -25,7 +25,9 @@ class DevDataSeederTest {
     private final InMemoryComponentRepository components = new InMemoryComponentRepository();
     private final InMemoryPersonRepository people = new InMemoryPersonRepository();
     private final InMemoryBugRepository bugs = new InMemoryBugRepository();
-    private final DevDataSeeder seeder = new DevDataSeeder(components, people, bugs);
+    private final org.springframework.security.crypto.password.PasswordEncoder passwords =
+            new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4);
+    private final DevDataSeeder seeder = new DevDataSeeder(components, people, bugs, passwords);
 
     @BeforeEach
     void seed() {
@@ -44,9 +46,12 @@ class DevDataSeederTest {
         assertThat(people.findAll()).hasSameSizeAs(seed.people());
         for (Person p : people.findAll()) {
             GoldenSeed.Person g = seed.person(p.getId());
-            assertThat(List.of(p.getUsername(), p.getPassword(), p.getFirstName(), p.getLastName(), p.getEmail()))
+            assertThat(List.of(p.getUsername(), p.getFirstName(), p.getLastName(), p.getEmail()))
                     .as("person " + p.getId())
-                    .containsExactly(g.username(), g.password(), g.firstName(), g.lastName(), g.email());
+                    .containsExactly(g.username(), g.firstName(), g.lastName(), g.email());
+            // Stored as a BCrypt hash of the original's password (RISK-001, W4.S5)
+            assertThat(passwords.matches(g.password(), p.getPassword())).as("person " + p.getId() + "'s password").isTrue();
+            assertThat(p.getPassword()).isNotEqualTo(g.password());
         }
     }
 

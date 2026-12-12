@@ -12,6 +12,7 @@ import com.legacytonew.bugzooky.components.domain.Component;
 import com.legacytonew.bugzooky.people.application.port.PersonRepository;
 import com.legacytonew.bugzooky.people.domain.Person;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 /**
@@ -29,11 +30,16 @@ public class DevDataSeeder implements InitializingBean {
     private final ComponentRepository components;
     private final PersonRepository people;
     private final BugRepository bugs;
+    private final PasswordEncoder passwords;
+    /** Each seed password's hash, made once: the tests reseed before every test (RISK-001, W4.S5). */
+    private final java.util.Map<String, String> hashes = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public DevDataSeeder(ComponentRepository components, PersonRepository people, BugRepository bugs) {
+    public DevDataSeeder(ComponentRepository components, PersonRepository people, BugRepository bugs,
+            PasswordEncoder passwords) {
         this.components = components;
         this.people = people;
         this.bugs = bugs;
+        this.passwords = passwords;
     }
 
     @Override
@@ -66,7 +72,9 @@ public class DevDataSeeder implements InitializingBean {
                 new String[] {"daphne", "Daphne", "Blake"},
                 new String[] {"velma", "Velma", "Dinkly"},
                 new String[] {"fred", "Fred", "Jones"})) {
-            people.save(new Person(p[0], p[0], p[1], p[2], p[0] + "@mystery.machine.tv"));
+            // The original's password is the username; it is stored as a BCrypt hash (RISK-001, W4.S5).
+            people.save(new Person(p[0], hashes.computeIfAbsent(p[0], passwords::encode), p[1], p[2],
+                    p[0] + "@mystery.machine.tv"));
         }
         bug("First ever bug in the system.", "This is a test bug, and is the first one ever made.",
                 Status.Resolved, Priority.High, 0, 3);

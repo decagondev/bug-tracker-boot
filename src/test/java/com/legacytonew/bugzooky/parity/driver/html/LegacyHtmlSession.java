@@ -306,6 +306,26 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     @Override
+    public Outcome loginGoingTo(String username, String password, String target) {
+        return land(on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN))).formFor("Login.action").set("targetUrl", target)
+                .set("username", username).set("password", password).submit("login"));
+    }
+
+    @Override
+    public Outcome loginWithoutTheFormsToken(String username, String password) {
+        return land(on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN))).formFor("Login.action").remove("_csrf")
+                .set("username", username).set("password", password).submit("login"));
+    }
+
+    @Override
+    public boolean loginChangesTheSessionId(String username, String password) {
+        Page loginPage = on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN)));
+        String before = web.cookie("JSESSIONID").orElseThrow(() -> new AssertionError("the login page started no session"));
+        land(loginPage.formFor("Login.action").set("username", username).set("password", password).submit("login"));
+        return !before.equals(web.cookie("JSESSIONID").orElse(before));
+    }
+
+    @Override
     public List<String> registrationStepTwoFields(Registration r) {
         return registrationStepOne(r).doc().select("form[action*=Register.action] input[name]").stream()
                 .map(i -> i.attr("name") + " (" + i.attr("type") + ")").collect(Collectors.toList());

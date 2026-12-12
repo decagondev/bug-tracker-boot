@@ -84,7 +84,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-047 — Logging in keeps the session id
 
-- **Status:** Open (kept as it is until W4.S5)
+- **Status:** Fixed (W4.S5, DEV-035)
 - **Severity:** Medium (session fixation: someone who planted a session id in a victim's browser, for
   example through a link carrying `;jsessionid=`, is logged in as the victim once the victim logs in)
 - **Found:** 2026-12-11 in W3.S11, reading what the login sets on the session
@@ -94,15 +94,19 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Root cause:** `LoginActionBean.login` puts the user in the existing session. The JSP's own text says
   "Logging in again will cause you to be logged out", but nothing ends the old session. A **legacy defect**.
   Registering logs the new user in the same way (`RegisterActionBean.register`, found again in W3.S13).
-- **Mitigation:** None yet: the Spring login (W3.S11) and registration (W3.S13) keep the behaviour, so
-  nothing a user sees changes.
-- **Verified by:** `LoginPageTest.theSessionIsKeptOnLoginUntilBug047IsFixed` and
-  `RegisterPageTest.theSessionIsKeptOnRegisteringUntilBug047IsFixed` (asserted as they are).
-- **Follow-up:** W4.S5: Spring Security's form login changes the session id on login. Upstream candidate.
+- **Mitigation:** W4.S5: logging in and registering go through one place (`Logins.logIn`), which gives the
+  session a new id (Spring Security's `ChangeSessionIdAuthenticationStrategy`), then a new CSRF token, then
+  stores the login. Pages still write the id into their addresses for a browser that refuses cookies.
+- **Verified by:** The tests below (both failed first, against the tests that had asserted the old
+  behaviour); the scenario "Logging in gives the session a new id".
+- **Regression test:** `LoginPageTest.BUG047_loggingInGivesTheSessionANewId`,
+  `RegisterPageTest.BUG047_registeringGivesTheSessionANewId`
+- **Parity:** BHV-006, BHV-012 (DEV-035, Implemented)
+- **Follow-up:** Upstream candidate.
 
 ### BUG-046 — A link can log in, with the password in the address
 
-- **Status:** Open (kept as it is until W4.S5, DEV-005)
+- **Status:** Fixed (W4.S5, DEV-034)
 - **Severity:** Medium (a password in an address ends up in browser history and server logs, and a page on
   another site can log a visitor in to an account of its choosing)
 - **Found:** 2026-12-11 in W3.S11, probing the login address with GET
@@ -111,11 +115,15 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Root cause:** Stripes runs an event named in any request, GET included, and `LoginActionBean` doesn't
   ask for a post. A **legacy defect**.
 - **Mitigation:** The 500 is gone: a wrong username or password on a link shows the reason (DEV-001), and
-  a link naming both buttons is refused (DEV-010). Logging in from a link still works, as on the original.
-- **Verified by:** `LoginPageTest.aLinkCanLogInUntilBug046IsFixed` (asserted as it is);
-  `LoginRegressionTest.RISK005_…` (two tests, both 500s first).
-- **Parity:** BHV-006 (scenario "A login link logs in", matching the original)
-- **Follow-up:** W4.S5: login by POST only, with a CSRF token (DEV-005). Upstream candidate.
+  a link naming both buttons is refused (DEV-010). W4.S5: only a post logs in, and it needs the form's CSRF
+  token (DEV-005). A link, or any GET, shows the login page with the username filled in, logs no one in and
+  checks nothing (DEV-034).
+- **Verified by:** `LoginRegressionTest.RISK005_…` (two tests, both 500s first); the scenarios "A login
+  link shows the login page and logs no one in" and "A login link naming an unknown username shows the
+  login page without an error".
+- **Regression test:** `LoginPageTest.BUG046_aLinkShowsTheLoginPageAndLogsNoOneIn` (failed first)
+- **Parity:** BHV-006, BHV-004 (DEV-034, Implemented)
+- **Follow-up:** Upstream candidate.
 
 ### BUG-045 — After a failed people save, the kept new row could never be saved
 
@@ -138,7 +146,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-044 — Two people could share a username, and the second could never log in
 
-- **Status:** Open (kept as it is until W4.S5, DEV-030)
+- **Status:** Fixed (W4.S5, DEV-030)
 - **Severity:** Medium (a person added or renamed on the admin page with someone else's username, in any
   case, can't log in, with no warning; renaming an earlier person to a later one's username locks the
   later one out instead)
@@ -147,12 +155,17 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   the first shaggy (id 1).
 - **Root cause:** Registration checks that a username is free (ignoring case); the admin save checks
   nothing, and login takes the first match by id. A **legacy defect**.
-- **Mitigation:** None yet. `PeopleSaveTest.twoPeopleCanShareAUsernameUntilBug044IsFixed` asserts it as it is.
-- **Verified by:** A probe on the W3.S9 build, then that test.
-- **Regression test:** none yet (to be written first in W4.S5)
-- **Parity:** BHV-039 (DEV-030, Proposed)
-- **Follow-up:** W4.S5, where Spring Security needs a username to name one person (DEV-030); W5.S1 adds a
-  unique index. Upstream candidate for the stretch list.
+- **Mitigation:** W4.S5: after a people save no two people share a username, ignoring case, as
+  registration already required. A row whose name someone else keeps gets registration's message ("The
+  Username 'SHAGGY' is already taken."), and nothing is saved. People being deleted in the same save free
+  their names; a person may change the case of their own; people keeping their name claim it first, so the
+  row that takes it is the one named.
+- **Verified by:** A probe on the W3.S9 build; the tests below (both failed first, against the test that
+  had asserted the old behaviour); the scenario "A username someone else has is refused, in any case".
+- **Regression test:** `PeopleSaveTest.BUG044_aUsernameSomeoneElseHasIsRefusedInAnyCase`,
+  `PeopleSaveTest.BUG044_renamingSomeoneToAnotherPersonsUsernameIsRefused`
+- **Parity:** BHV-039 (DEV-030, Implemented)
+- **Follow-up:** W5.S1 adds a unique index. Upstream candidate for the stretch list.
 
 ### BUG-043 — A link to the admin page renamed people or components, and could lock a user out
 
@@ -1176,7 +1189,7 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### RISK-005 — Malformed or partial form posts return HTTP 500 with stack traces
 
-- **Status:** Mitigated (crafted and undecodable posts fixed in W3.S2, bad attachment addresses in W3.S7, the bulk page's in W3.S8; `targetUrl` still open)
+- **Status:** Mitigated (crafted and undecodable posts fixed in W3.S2, bad attachment addresses in W3.S7, the bulk page's in W3.S8; `targetUrl` in W4.S5)
 - **Severity:** Medium
 - **Found:** 2026-12-10 in W0.S8 (curl probes without Stripes' hidden fields)
 - **Symptom:** A POST that fails validation but lacks `_sourcePage` throws
@@ -1218,19 +1231,30 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
   they are refused with a 400 (DEV-010) (`RegistrationRegressionTest.RISK005_…`, three tests). W4.S2: an upload
   over 10 MB, which the original answered with a 500 and a cut connection, is refused with a 400 naming the
   limit (`SingleBugPageTest.anAttachmentUpToTheLimitIsSavedAndOneOverItIsRefusedWithTheReason`). DEV-010 done in W3.S2. DEV-002 done in W3.S7: an attachment address that names no
-  attachment is 404 (`DownloadRegressionTest`, `RISK005_…`, 7 cases, each a 500 before). DEV-004 in
-  W4.S5 (validate `targetUrl`).
+  attachment is 404 (`DownloadRegressionTest`, `RISK005_…`, 7 cases, each a 500 before). DEV-004 done in
+  W4.S5: a login's `targetUrl` is followed only if it is a path in the app, anything else goes to the bug
+  list (`LoginPageTest.aTargetThatIsntAPathInThisAppGoesToTheBugList`, five targets).
 
 ### RISK-001 — Passwords stored and compared in plain text
 
-- **Status:** Open
+- **Status:** Fixed (W4.S5, DEV-005)
 - **Severity:** High
 - **Found:** 2026-12-10 in W0.S2 (code review of `PersonManager` / `LoginActionBean`)
 - **Symptom:** Seed users are created with plain-text passwords, and login compares strings directly.
+  Any form could also be posted from another site (no CSRF protection).
 - **Root cause:** Demo-quality legacy code.
-- **Mitigation:** None yet. Acceptable only while the app is local-only with seed data.
-- **Verified by:** n/a
-- **Follow-up:** W4.S5 (Spring Security with BCrypt password hashing).
+- **Mitigation:** W4.S5, Spring Security (ADR-012). `PersonService.save` stores every password as a BCrypt
+  hash (strength 10; 4 in tests) and the login checks it with `PasswordEncoder.matches`. The seed's people
+  are hashed when they are seeded. Every form that posts carries a CSRF token; a post a page would act on
+  without it, or with another browser's, is refused as not sent from a page (400). The custom login
+  interceptor is replaced by Spring Security's filter chain, with the same rule: an application handler
+  needs a login unless it is marked `@PublicEndpoint`.
+- **Verified by:** The tests below; the scenario "A login posted without the form's CSRF token is
+  refused"; GoldenSeedTest (each seed password matches its hash).
+- **Regression test:** `SecurityRegressionTest.RISK001_storedPasswordsAreBCryptHashes`,
+  `SecurityRegressionTest.RISK001_aPasswordGivenAtRegistrationIsStoredHashed` (both failed first),
+  plus the CSRF tests in the same class; `PersonServicePasswordsTest` (hashed once, none matches nothing)
+- **Follow-up:** none.
 
 ### RISK-002 — Running on an end-of-life Spring Boot line (2.7)
 

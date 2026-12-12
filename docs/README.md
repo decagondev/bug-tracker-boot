@@ -176,7 +176,7 @@ handlers call `BadRequestPage.write` directly.
 
 Downloads (`AttachmentController`, W3.S7) are the first Spring handler at an address that doesn't end
 in `.action`, so Stripes' filter never sees them: whatever it did to every response, the controller
-or `LoginRequiredInterceptor` now does itself (the response's character encoding, and the server's
+or (since W4.S5) `LoginPageEntryPoint` now does itself (the response's character encoding, and the server's
 language as Content-Language). A 404 goes through `response.sendError` and Spring's error
 page answers (until W4.S2 Stripes' `DynamicMappingFilter` looked for an action bean there first).
 The file name is built by `AttachmentController.contentDisposition`; `ContentDispositionTest` lists
@@ -224,7 +224,18 @@ page fixes it.
 The source viewer is retired (W3.S12, DEV-003): no footer offers "View this JSP" or the source menu, its
 `/bugzooky/view…` addresses are not found, and the build no longer copies sources into `WEB-INF/src`. With
 it went Stripes' own login check (`SecurityInterceptor`, `@Public`), which guarded nothing else; Spring's
-`LoginRequiredInterceptor` is the only one.
+`LoginRequiredInterceptor` was the only one until W4.S5.
+
+Spring Security (W4.S5, ADR-012, package `web/security`) decides who must log in:
+`PublicEndpointAuthorization` asks Spring MVC which handler will answer (`HandlerLookup`), and requires a
+login for an application handler not marked `@PublicEndpoint`. `LoginPageEntryPoint` sends the user to
+the login page with `targetUrl`. The pages keep their own login: `LoginController` and
+`RegisterController` check the password and call `Logins.logIn`, which gives the session a new id and a
+new CSRF token and stores the login. `Logins.current()` is the logged-in person (`loggedInUser` in the
+templates). Passwords are BCrypt hashes (`PersonService`, strength from `bugzooky.security.bcrypt-strength`,
+4 in tests). Every posting form carries `_csrf`, which Thymeleaf writes. `CsrfRequired` checks it only on
+a post a handler would act on, so 405s and login redirects come first. A test that posts without a page
+gets a token from `WebClient.csrfToken()`.
 
 ## Running the tests
 

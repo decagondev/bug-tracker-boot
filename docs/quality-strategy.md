@@ -113,7 +113,8 @@ seed and is saved as `src/test/resources/golden/http/<BHV>-<slug>.json`. An abri
 - The normalizer (`parity/oracle/Normalizer`, since W1.S4) masks `jsessionid` (URLs and cookies; the
   id alone, not the path Stripes writes after it, BUG-034),
   Stripes' encrypted `_sourcePage`/`__fp` values (either attribute order, and in form bodies),
-  Stripes-generated element ids (`stripes-<ID>`), CSRF tokens (from W4), and volatile headers
+  Stripes-generated element ids (`stripes-<ID>`), CSRF tokens (since W4.S5; a golden's extract masks
+  the `_csrf` field, and `SiteWideDeviations` adds it to the original's forms, DEV-005), and volatile headers
   (`Date`, `Content-Length`, …), and Stripes' flash-scope key (`__fsk=<FLASH>` on redirects that carry a
   message, added in W1.S11). Dates are recognised in every format the app emits:
   `Date.toString()`, en-GB medium and en-US medium (what a server in a US locale prints). A date the app generated (today or yesterday)
@@ -345,6 +346,11 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - The inventory listed pages, not the files they link, so the Tomcat 10.1 move changed the script's type
   unnoticed. A response nobody wrote down isn't checked: BHV-056 (W4.S4) now covers the layout's files,
   and the script's type is DEV-033.
+- A security layer changes the order of checks. Put it in, then run the tests that expect a 405, a login
+  redirect or a 400 for crafted posts: W4.S5's CSRF filter answered all three first, until it was told
+  to check only posts a page would act on.
+- Probe a new filter chain with a real client before trusting the test suite's diagnosis: 300 failures
+  were one firewall rule (`;jsessionid=` refused), found in one curl post.
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
   (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
   `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).

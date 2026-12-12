@@ -60,6 +60,15 @@ public interface HtmlDetailsDriver extends ParityDriver {
      */
     Outcome registerFromAnEarlierStepTwo(Registration first, Registration second);
 
+    /** Logs in with the login form's hidden {@code targetUrl} set to {@code target} (DEV-004). */
+    Outcome loginGoingTo(String username, String password, String target);
+
+    /** Posts the login form for this user without the CSRF token field it carries (DEV-005), if it has one. */
+    Outcome loginWithoutTheFormsToken(String username, String password);
+
+    /** Whether logging in as this user leaves the browser holding a session id other than the one it had (DEV-035). */
+    boolean loginChangesTheSessionId(String username, String password);
+
     /** The fields of the registration's step-two form, after step one for {@code r}, as "name (type)". */
     List<String> registrationStepTwoFields(Registration r);
 

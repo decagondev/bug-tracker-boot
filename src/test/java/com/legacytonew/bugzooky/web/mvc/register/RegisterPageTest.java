@@ -210,7 +210,7 @@ class RegisterPageTest extends BugzookyWebTest {
         assertThat(page.doc().select("form label").eachText()).containsExactly("Password", "Confirm Password");
         assertThat(input(page, "register").outerHtml()).isEqualTo("<input name=\"register\" type=\"submit\" value=\"Create Account\">");
         assertThat(page.doc().select("form input[type=hidden]").eachAttr("name")).as("step one waits in the session (DEV-031)")
-                .containsExactly("_sourcePage", "__fp");
+                .containsExactly("_csrf", "_sourcePage", "__fp");
         assertThat(listed(page)).isEmpty();
     }
 
@@ -257,11 +257,12 @@ class RegisterPageTest extends BugzookyWebTest {
         assertThat(list.doc().select("#loginInfo").text()).isEqualTo("Welcome: New Bie | Logout");
         assertThat(web.get("/bugzooky/BugList.action").doc().select("ul.messages")).as("shown once").isEmpty();
         Person person = people.findByUsername("newbie").orElseThrow();
-        assertThat(List.of(person.getFirstName(), person.getLastName(), person.getUsername(), person.getPassword()))
-                .containsExactly("New", "Bie", "newbie", "secret1");
+        assertThat(List.of(person.getFirstName(), person.getLastName(), person.getUsername()))
+                .containsExactly("New", "Bie", "newbie");
+        assertThat(people.passwordMatches(person, "secret1")).as("stored as a hash (RISK-001)").isTrue();
         assertThat(person.getEmail()).isNull();
-        assertThat(new WebClient(web.resolve("")).get("/bugzooky/Login.action?login=&username=NEWBIE&password=secret1").status())
-                .isEqualTo(302);
+        assertThat(new WebClient(web.resolve("")).get("/bugzooky/Login.action").formFor("Login.action")
+                .set("username", "NEWBIE").set("password", "secret1").submit("login").status()).isEqualTo(302);
     }
 
     @Test
@@ -282,10 +283,11 @@ class RegisterPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void theSessionIsKeptOnRegisteringUntilBug047IsFixed() {
+    void BUG047_registeringGivesTheSessionANewId() {
         Page stepTwo = stepOne("New", "Bie", "newbie");
 
-        assertThat(stepTwo(stepTwo, "secret1", "secret1").header("Set-Cookie")).as("no new session id").isEmpty();
+        assertThat(stepTwo(stepTwo, "secret1", "secret1").header("Set-Cookie"))
+                .hasValueSatisfying(c -> assertThat(c).startsWith("JSESSIONID="));
     }
 
     @Test
@@ -344,8 +346,12 @@ class RegisterPageTest extends BugzookyWebTest {
         Page stepTwo = stepOne("New", "Bie", "newbie");
         assertThat(stepTwo(stepTwo, "secret1", "secret1").status()).isEqualTo(302);
 
+        // The login that registering does gives the browser a new CSRF token (DEV-005, W4.S5), so the old
+        // step two is refused as not sent from a page; on the original it started registration again.
         Page again = stepTwo(stepTwo, "secret1", "secret1");
-        assertThat(again.doc().select("form p").eachText()).containsExactly("Please provide the following information:");
+        assertThat(again.status()).isEqualTo(400);
+        assertThat(again.doc().text()).contains(com.legacytonew.bugzooky.web.mvc.BadRequestPage.NOT_FROM_A_PAGE);
+        assertThat(people.findAll()).filteredOn(p -> "newbie".equals(p.getUsername())).hasSize(1);
     }
 
     @Test

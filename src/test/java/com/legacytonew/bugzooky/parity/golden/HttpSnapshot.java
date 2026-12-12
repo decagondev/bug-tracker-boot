@@ -35,6 +35,8 @@ public final class HttpSnapshot {
 
     /** Stripes' encrypted hidden fields: their values change on every request. */
     private static final Set<String> ENCRYPTED_FIELDS = Set.of("_sourcePage", "__fp");
+    /** Spring Security's CSRF token field (DEV-005, W4.S5): a new value on every page. */
+    private static final String CSRF_FIELD = "_csrf";
 
     /** Visible text longer than this is recorded as length, hash and start (source files). */
     private static final int MAX_TEXT = 3000;
@@ -170,7 +172,8 @@ public final class HttpSnapshot {
                 if (type.equals("file")) {
                     return name + " (file)";
                 }
-                String value = ENCRYPTED_FIELDS.contains(name) ? Normalizer.ENCRYPTED : e.attr("value");
+                String value = ENCRYPTED_FIELDS.contains(name) ? Normalizer.ENCRYPTED
+                        : CSRF_FIELD.equals(name) ? Normalizer.TOKEN : e.attr("value");
                 boolean checkable = type.equals("checkbox") || type.equals("radio");
                 return name + " (" + type + ") = " + value + (checkable && e.hasAttr("checked") ? " [checked]" : "");
             }

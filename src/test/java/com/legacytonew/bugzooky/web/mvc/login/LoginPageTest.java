@@ -9,6 +9,7 @@ import com.legacytonew.bugzooky.support.Page;
 import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.support.StripesForm;
+import com.legacytonew.bugzooky.support.WebClient;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -157,16 +158,17 @@ class LoginPageTest extends BugzookyWebTest {
         assertThat(in.location()).hasValue(web.resolve("/bugzooky/SingleBug.action?bug=1&x=%C3%A9").toString());
     }
 
+    /** DEV-004 (W4.S5): the original put the context path in front of anything, making broken addresses. */
     @Test
-    void aTargetThatIsntAPathStaysOnThisSite() {
-        Page absolute = filled("scooby", "scooby").set("targetUrl", "http://evil.example/x").submit("login");
-        Page protocolRelative = filled("scooby", "scooby").set("targetUrl", "//evil.example/x").submit("login");
-        Page relative = filled("scooby", "scooby").set("targetUrl", "BugList.action").submit("login");
-
-        String site = web.resolve("/").toString().replace("/examples/", "");
-        assertThat(absolute.location()).hasValue(site + "/exampleshttp://evil.example/x");
-        assertThat(protocolRelative.location()).hasValue(site + "/examples//evil.example/x");
-        assertThat(relative.location()).hasValue(site + "/examplesBugList.action");
+    void aTargetThatIsntAPathInThisAppGoesToTheBugList() {
+        String list = web.resolve("/bugzooky/BugList.action").toString();
+        for (String target : List.of("http://evil.example/x", "//evil.example/x", "/\\evil.example/x", "BugList.action",
+                "/bugzooky/x\r\nSet-Cookie: a=b")) {
+            WebClient browser = new WebClient(web.resolve(""));
+            Page in = browser.get("/bugzooky/Login.action").formFor("Login.action").set("username", "scooby")
+                    .set("password", "scooby").set("targetUrl", target).submit("login");
+            assertThat(in.location()).as(target).hasValue(list);
+        }
     }
 
     @Test
@@ -217,20 +219,22 @@ class LoginPageTest extends BugzookyWebTest {
     }
 
     @Test
-    void aLinkCanLogInUntilBug046IsFixed() {
-        Page in = web.get(LOGIN + "?login=&username=scooby&password=scooby");
+    void BUG046_aLinkShowsTheLoginPageAndLogsNoOneIn() {
+        Page page = web.get(LOGIN + "?login=&username=scooby&password=scooby");
 
-        assertThat(in.status()).isEqualTo(302);
-        assertThat(loggedIn()).isTrue();
-        assertThat(web.get(LOGIN + "?login=").doc().select("ol > li").eachText())
-                .containsExactly("Password is a required field", "Username is a required field");
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.doc().select("input[name=username]").attr("value")).isEqualTo("scooby");
+        assertThat(page.doc().select("input[name=password]").attr("value")).isEmpty();
+        assertThat(errors(page)).isEmpty();
+        assertThat(loggedIn()).isFalse();
     }
 
     @Test
-    void theSessionIsKeptOnLoginUntilBug047IsFixed() {
+    void BUG047_loggingInGivesTheSessionANewId() {
         StripesForm form = filled("scooby", "scooby");
 
-        assertThat(form.submit("login").header("Set-Cookie")).as("no new session id").isEmpty();
+        assertThat(form.submit("login").header("Set-Cookie")).hasValueSatisfying(c -> assertThat(c).startsWith("JSESSIONID="));
+        assertThat(loggedIn()).isTrue();
     }
 
     @Test

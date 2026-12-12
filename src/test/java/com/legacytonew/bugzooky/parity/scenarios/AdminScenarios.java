@@ -120,6 +120,16 @@ public final class AdminScenarios implements ScenarioCatalog {
                         .then(landedOn(Screen.ADMIN))
                         .and(fieldErrorsExactly(new FieldError(Field.EMAIL, "The value (new..bie@b.tv) entered is not a valid email address"))),
 
+                // DEV-030 (W4.S5): the original saved a second "shaggy", who could never log in (BUG-044).
+                scenario("BHV-039", "A username someone else has is refused, in any case")
+                        .implementsDeviation("DEV-030")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.admin().savePeople(PeopleEdits.none().adding(new PersonRow("SHAGGY", "New", "Bie", "new@bie.tv"), "secret1")))
+                        .then(landedOn(Screen.ADMIN))
+                        .and(fieldErrorsExactly(new FieldError(Field.USERNAME, "The Username 'SHAGGY' is already taken.")))
+                        .and(new Expectation<>("no one is added", (o, c) ->
+                                assertThat(c.admin().people()).extracting(PersonRow::username).doesNotContain("SHAGGY"))),
+
                 // DEV-009 (W3.S10): the page had no password box, so a person added there could never log in (BUG-009).
                 scenario("BHV-039", "A new person needs a password")
                         .implementsDeviation("DEV-009")

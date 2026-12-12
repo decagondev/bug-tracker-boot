@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import com.legacytonew.bugzooky.people.domain.Person;
+import com.legacytonew.bugzooky.web.mvc.register.RegisterController;
 import com.legacytonew.bugzooky.web.mvc.convert.EntityIdConverter;
 import com.legacytonew.bugzooky.web.mvc.convert.LegacyEmails;
 import com.legacytonew.bugzooky.web.mvc.convert.LegacyIntegers;
@@ -53,9 +54,11 @@ final class PeopleSave {
     private static final Pattern NAME = Pattern.compile("people\\[(\\d{1,9})\\](?:\\.([A-Za-z]+))?");
 
     private final EntityIdConverter<Person> personIds;
+    private final java.util.function.Supplier<List<Person>> everyone;
 
-    PeopleSave(EntityIdConverter<Person> personIds) {
+    PeopleSave(EntityIdConverter<Person> personIds, java.util.function.Supplier<List<Person>> everyone) {
         this.personIds = personIds;
+        this.everyone = everyone;
     }
 
     /**
@@ -152,6 +155,7 @@ final class PeopleSave {
                 errors.add(new Error(-1, "deleteIds", AdminForms.deleteIdMessage(box, read, locale), box, false));
             }
         }
+        checkUsernames(rows, deleteIds, errors);
         Comparator<Error> order = Comparator.comparing(Error::column).thenComparing(e -> !e.required()).thenComparing(Error::row);
         Set<List<String>> listed = new LinkedHashSet<>();
         List<String> messages = errors.stream().sorted(order)
@@ -161,6 +165,48 @@ final class PeopleSave {
         Set<String> fieldsInError = errors.stream().filter(e -> e.row() >= 0 || "deleteIds".equals(e.field()))
                 .map(e -> e.row() >= 0 ? fieldName(e.row(), e.field()) : e.field()).collect(Collectors.toSet());
         return new Result(rows, deleteIds.stream().mapToInt(Integer::intValue).toArray(), typedDeleteIds, messages, fieldsInError);
+    }
+
+    /**
+     * DEV-030 (BUG-044, W4.S5): after the save no two people may share a username, ignoring case, as
+     * registration already required; the original saved a second "shaggy", who could never log in. A row
+     * whose name someone else keeps (a person not on the form and not being deleted, or an earlier row) gets
+     * registration's message. People being deleted free their names; a person may change the case of theirs.
+     * A row that sends no username keeps its person's; a row whose id is refused is reported for that alone.
+     */
+    private void checkUsernames(List<Row> rows, List<Integer> deleteIds, List<Error> errors) {
+        Set<Integer> onTheForm = rows.stream().filter(r -> !r.isNew()).map(r -> r.person().getId()).collect(Collectors.toSet());
+        Set<String> held = new java.util.HashSet<>();
+        for (Person p : everyone.get()) {
+            if (!onTheForm.contains(p.getId()) && !deleteIds.contains(p.getId()) && p.getUsername() != null) {
+                held.add(p.getUsername().toLowerCase(Locale.ROOT));
+            }
+        }
+        Set<Integer> badIds = errors.stream().filter(e -> e.row() >= 0 && e.field().isEmpty()).map(Error::row)
+                .collect(Collectors.toSet());
+        // People keeping their own name claim it first, so the row that takes it from them is the one named.
+        List<Integer> order = new java.util.ArrayList<>();
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < rows.size(); i++) {
+                Row row = rows.get(i);
+                boolean keeps = !row.isNew() && (!row.read().containsKey("username")
+                        || row.person().getUsername() != null && row.person().getUsername().equalsIgnoreCase(row.read().get("username")));
+                if (keeps == (pass == 0)) {
+                    order.add(i);
+                }
+            }
+        }
+        for (int i : order) {
+            Row row = rows.get(i);
+            String username = row.read().containsKey("username") || row.isNew() ? row.read().get("username")
+                    : row.person().getUsername();
+            if (username == null || badIds.contains(i) || !row.isNew() && deleteIds.contains(row.person().getId())) {
+                continue;
+            }
+            if (!held.add(username.toLowerCase(Locale.ROOT))) {
+                errors.add(new Error(i, "username", RegisterController.taken(username), username, false));
+            }
+        }
     }
 
     /** The name of a row field on the page: {@code people[n]} or {@code people[n].field}. */

@@ -4,7 +4,7 @@
   "behaviours" : [
     "BHV-033"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-005 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "GET",
@@ -29,6 +29,7 @@
           "action" : "/examples/bugzooky/MultiBug.action",
           "method" : "post",
           "fields" : [
+            "_csrf (hidden) = <TOKEN>",
             "bugs[0] (hidden) = ",
             "bugs[0].component (select) = <none>; options: =Select One | 0=Component 0 | 1=Component 1 | 2=Component 2 | 3=Component 3 | 4=Component 4",
             "bugs[0].owner (select) = <none>; options: =Select One | 0=scooby | 1=shaggy | 2=scrappy | 3=daphne | 4=velma | 5=fred",

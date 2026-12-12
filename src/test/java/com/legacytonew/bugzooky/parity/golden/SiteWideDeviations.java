@@ -51,7 +51,12 @@ public final class SiteWideDeviations {
             new Change("DEV-009", "the people form has a Password column, with a password box on each new row",
                     SiteWideDeviations::addPasswordColumn),
             new Change("DEV-031", "registration's step two carries no hidden copy of step one's fields",
-                    SiteWideDeviations::removeStepOneCopies));
+                    SiteWideDeviations::removeStepOneCopies),
+            new Change("DEV-005", "every form that posts carries a CSRF token as its first field",
+                    SiteWideDeviations::addCsrfToken));
+
+    /** DEV-005 (W4.S5): the hidden field Spring Security's form support writes first in a posting form. */
+    static final String CSRF_FIELD = "_csrf (hidden) = " + com.legacytonew.bugzooky.parity.oracle.Normalizer.TOKEN;
 
     private SiteWideDeviations() {
     }
@@ -156,6 +161,19 @@ public final class SiteWideDeviations {
                     fields.remove(i);
                     changed = true;
                 }
+            }
+        }
+        return changed;
+    }
+
+    /** Adds the CSRF token field first to every form that posts; true if any form got one. */
+    static boolean addCsrfToken(ObjectNode snapshot) {
+        boolean changed = false;
+        for (JsonNode form : snapshot.path("response").path("page").path("forms")) {
+            if ("post".equalsIgnoreCase(form.path("method").asText()) && form.path("fields") instanceof ArrayNode fields
+                    && !fields.toString().contains("\"_csrf (hidden)")) {
+                fields.insert(0, CSRF_FIELD);
+                changed = true;
             }
         }
         return changed;

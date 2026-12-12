@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Logging in and registering. The rules are the legacy ones, odd parts included, until their
- * deviation slices: passwords are compared in plain text (RISK-001, DEV-005). A person with no password
+ * deviation slices; passwords are kept and checked as BCrypt hashes since W4.S5 (RISK-001, DEV-005). A person with no password
  * can't log in: the wrong password, where the original failed with a {@code NullPointerException}
  * (DEV-009, BUG-009).
  */
@@ -45,7 +45,7 @@ public class AuthService {
         if (person == null) {
             return new LoginResult(LoginResult.Outcome.UNKNOWN_USERNAME, null);
         }
-        if (person.getPassword() == null || !person.getPassword().equals(password)) {
+        if (!people.passwordMatches(person, password)) {
             return new LoginResult(LoginResult.Outcome.WRONG_PASSWORD, null);
         }
         return new LoginResult(LoginResult.Outcome.LOGGED_IN, person);

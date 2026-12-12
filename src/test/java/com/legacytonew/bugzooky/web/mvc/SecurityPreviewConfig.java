@@ -23,7 +23,7 @@ class SecurityPreviewConfig {
 
         @GetMapping(PROTECTED)
         String whoAmI(HttpServletRequest request) {
-            return "signed in as " + SessionUser.of(request).map(p -> p.getUsername()).orElse("nobody");
+            return "signed in as " + com.legacytonew.bugzooky.web.security.Logins.current().map(p -> p.getUsername()).orElse("nobody");
         }
 
         @PostMapping(PROTECTED)

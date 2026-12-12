@@ -100,7 +100,7 @@ class AdminPeopleRegressionTest extends BugzookyWebTest {
     void BUG038_aPostCantSetAnExistingPersonsPassword() {
         web.follow(peopleForm().add("people[1].password", "newpass1").submit("Save"));
 
-        assertThat(people.find(1).orElseThrow().getPassword()).as("the page has no such field").isEqualTo("shaggy");
+        assertThat(people.passwordMatches(people.find(1).orElseThrow(), "shaggy")).as("the page has no such field").isTrue();
     }
 
     @Test

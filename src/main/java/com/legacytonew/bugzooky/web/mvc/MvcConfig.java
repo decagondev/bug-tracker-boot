@@ -18,7 +18,6 @@ import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.web.mvc.convert.EntityIdConverter;
 import com.legacytonew.bugzooky.web.mvc.convert.PercentFormatterFactory;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.i18n.FixedLocaleResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -47,11 +46,6 @@ public class MvcConfig implements WebMvcConfigurer {
         addIdConverter(registry, Component.class, new EntityIdConverter<>("Component", components::find, Component::getId));
         addIdConverter(registry, Person.class, new EntityIdConverter<>("Person", people::find, Person::getId));
         registry.addFormatterForFieldAnnotation(new PercentFormatterFactory());
-    }
-
-    @Override
-    public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new LoginRequiredInterceptor());
     }
 
     private static <T> void addIdConverter(FormatterRegistry registry, Class<T> type, EntityIdConverter<T> converter) {

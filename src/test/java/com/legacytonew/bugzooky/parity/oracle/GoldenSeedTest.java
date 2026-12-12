@@ -52,9 +52,11 @@ class GoldenSeedTest extends BugzookyWebTest {
         assertThat(actual).hasSameSizeAs(seed.people());
         for (Person p : actual) {
             GoldenSeed.Person g = seed.person(p.getId());
-            assertThat(List.of(p.getUsername(), p.getPassword(), p.getFirstName(), p.getLastName(), p.getEmail()))
+            assertThat(List.of(p.getUsername(), p.getFirstName(), p.getLastName(), p.getEmail()))
                     .as("person " + p.getId())
-                    .containsExactly(g.username(), g.password(), g.firstName(), g.lastName(), g.email());
+                    .containsExactly(g.username(), g.firstName(), g.lastName(), g.email());
+            // Stored as a BCrypt hash since W4.S5 (RISK-001, DEV-005): the seed's password still logs in.
+            assertThat(people.passwordMatches(p, g.password())).as("person " + p.getId() + "'s password").isTrue();
         }
     }
 

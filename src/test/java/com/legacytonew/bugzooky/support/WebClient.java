@@ -26,12 +26,13 @@ public final class WebClient {
 
     private final URI contextRoot;
     private final HttpClient http;
+    private final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
     private String acceptLanguage = DEFAULT_ACCEPT_LANGUAGE;
 
     public WebClient(URI contextRoot) {
         this.contextRoot = contextRoot;
         this.http = HttpClient.newBuilder()
-                .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
+                .cookieHandler(cookies)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
@@ -59,6 +60,20 @@ public final class WebClient {
 
     public Page post(String pathOrUrl) {
         return send(HttpRequest.newBuilder(resolve(pathOrUrl)).POST(HttpRequest.BodyPublishers.noBody()));
+    }
+
+    /** The value of a cookie this client holds, if it holds one by that name. */
+    public java.util.Optional<String> cookie(String name) {
+        return cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals(name))
+                .map(java.net.HttpCookie::getValue).findFirst();
+    }
+
+    /**
+     * A CSRF token for this client's cookies (DEV-005, W4.S5), read from the login page's form, for a test
+     * that posts without a page.
+     */
+    public String csrfToken() {
+        return get("/bugzooky/Login.action").doc().select("input[name=_csrf]").attr("value");
     }
 
     /** A request with any method and no body, such as HEAD. */

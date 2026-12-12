@@ -12,9 +12,8 @@ import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.web.mvc.LegacyForms;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 /**
  * The bug list (BHV-017), replacing {@code BugListActionBean} and {@code BugList.jsp} (W3.S4). Its form
@@ -40,7 +39,8 @@ public class BugListController {
     public record Row(Bug bug, boolean selected) {
     }
 
-    @GetMapping(PATH)
+    // HEAD named too, so a post (no page sends one, DEV-021) is told "Allow: GET, HEAD", as before W4.S5.
+    @RequestMapping(path = PATH, method = {RequestMethod.GET, RequestMethod.HEAD})
     public String list(HttpServletRequest request, Model model) {
         return show(request, model, List.of(), false);
     }
@@ -64,12 +64,4 @@ public class BugListController {
         return "bugzooky/bug-list";
     }
 
-    /**
-     * No page posts here (DEV-021): 405. Not the BadRequestPage: Stripes' DynamicMappingFilter turns any
-     * error status from Spring into an error page.
-     */
-    @PostMapping(PATH)
-    public String post() throws HttpRequestMethodNotSupportedException {
-        throw new HttpRequestMethodNotSupportedException("POST", java.util.List.of("GET", "HEAD"));
-    }
 }

@@ -46,6 +46,83 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W4.S5: Spring Security
+
+- **Wave / slice:** W4.S5 — Spring Security: BCrypt passwords, CSRF, the login interceptor replaced; a
+  username names one person; login by POST only; a new session id on login
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Spring Security runs the login check** (`web/security`, ADR-012). `LoginRequiredInterceptor` and
+    `SessionUser` are gone. The rule is unchanged: a request that one of the application's handlers answers
+    needs a login unless the handler is `@PublicEndpoint`; anything else (the error page, the layout's
+    files, an address nothing answers) answers for itself. `LoginPageEntryPoint` sends the user to the login
+    page with `targetUrl`, as before.
+  - **Passwords are BCrypt hashes** (RISK-001, DEV-005): `PersonService.save` hashes them, and the login
+    checks with `PasswordEncoder.matches`. The seed is hashed as it is seeded. Strength 10, 4 in tests.
+  - **Every form that posts carries a CSRF token** (`_csrf`, its first field). A post a page would act on is
+    refused without it, or with another browser's, as not sent from a page (400). The token lives in an
+    HttpOnly cookie.
+  - **One place logs a person in** (`Logins.logIn`, from the login and from registering). It gives the
+    session a new id (BUG-047, DEV-035), then a new token, then stores the login.
+  - **Only a post logs in** (BUG-046, DEV-034). A link shows the login page with the username filled in.
+  - **A username names one person on the admin page too** (BUG-044, DEV-030), ignoring case, with
+    registration's message.
+  - **A login's `targetUrl` must be a path in the app** (DEV-004). Anything else goes to the bug list.
+  - The bug list's post handler went: it existed because Stripes turned Spring's error statuses into its
+    own page. The list now names GET and HEAD, so a post is still told "Allow: GET, HEAD".
+  - Four new scenarios (DEV-004, DEV-005, DEV-030, DEV-035); the two login-link scenarios now assert
+    DEV-034, and the step-two fields include the token. The goldens gain the token through a new site-wide change: the original's
+    snapshots get the field, and the extracts mask its value.
+- **Why this way:**
+  - The pages keep their own login, not `formLogin()`. Spring's filter would answer the login address
+    itself, with its own messages, and the original's page, messages and address are what the parity
+    harness checks.
+  - Authorization asks Spring MVC which handler will answer, so `@PublicEndpoint` keeps meaning what it
+    meant, and an address nothing answers is still "not found", not a login.
+  - The token is checked only where a handler would act on the post, and not for an anonymous post to a
+    page that needs a login. So the checks keep their old order: an unsupported method is still 405, and
+    a crafted anonymous post still goes to the login page.
+  - The token is kept in a cookie, not the session. A page left open past its session (a login, or
+    registration starting again) can still be posted, as on the original. Another site can't read the
+    cookie, so it can't copy the token into a form.
+- **Learned:**
+  - Spring Security's firewall refuses `;jsessionid=` in addresses (a bare 400). The pages write it for a
+    browser that refuses cookies, so the firewall allows semicolons.
+  - The token must be made when a request starts: by the time a Thymeleaf form asks for it, the page may
+    be partly sent, too late to set the cookie.
+  - The login rotates the token, so a page from before the login can't be posted after it. Registering
+    and then resending step two is now a 400, not step one again, which I accept as the price of the
+    rotation.
+  - Two of my flipped tests named the wrong row: rows are numbered by person id, from scooby = 0.
+- **Bugs:** BUG-044, BUG-046, BUG-047 and RISK-001 fixed; RISK-005's `targetUrl` part done (DEV-004).
+- **Verified by:**
+  - Failed first: the RISK001, BUG044, BUG046 and BUG047 regression tests, the CSRF tests, and the DEV-004
+    target test (`http://evil.example/x` went to `/exampleshttp://evil.example/x`).
+  - The jar on a spare port, probed with curl: the login page's token cookie and field, a login post
+    refused by the firewall (found there), then fixed.
+  - Differential run, unfiltered, against `baseline/wave-0`: 133 scenarios, 70 match, 58 by design, 5
+    listed gaps, 0 unexplained, 0 stale. 21 minutes 24 seconds.
+  - Deliberate breakage: 32 breaks (authorization, `@PublicEndpoint`, the lookup's own attributes, CSRF
+    off, before the login redirect, on every post or on GET, the firewall, URL rewriting, a lazy token,
+    tokens in the session, no new session id or token, the login not stored, the denial page, plain or
+    re-hashed passwords, link logins, each `targetUrl` rule, the username checks, the list's HEAD). 29
+    caught; three survived, each now caught by a new test: the lookup leaving attributes on the request
+    (`HandlerLookupTest`), a lazy token (`theTokenCookieIsSetEvenOnAResponseWithNoForm`), and a person
+    being deleted keeping their name (`aPersonBeingDeletedFreesTheirUsernameEvenWhenTheirRowIsntSent`).
+    20 minutes 22 seconds, then the three again.
+  - `./mvnw clean verify -Pmutation`: 959 tests, 0 failures (15 skipped); GR-06 99.88 % (floor raised to
+    99.87 %); PIT 126 of 126. The first run fell to 99.70 % and 123 of 128: the logout's own "not from a
+    page" check could no longer be reached (CSRF refuses first), so it went; the 403 branch got a unit
+    test; the password code got `PersonServicePasswordsTest`; and a null check BCrypt already makes went.
+    2 minutes 37 seconds.
+  - GR-08: 53 dependencies (Spring Security added 10), 4 advisories, the same as before; 2 suppressed, 0
+    failing.
+- **Docs site:** Plan shows W4.S5 Done and ADR-012; the parity matrix lists DEV-004, DEV-005, DEV-030,
+  DEV-034 and DEV-035 Implemented; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change (the token is a hidden field), so no new screenshots.
+- **Next:** W4.S6 — clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from `.action` URLs.
+
 ### 2026-12-12 — W4.S4: an executable jar
 
 - **Wave / slice:** W4.S4 — switch packaging from war to jar; drop the servlet initializer

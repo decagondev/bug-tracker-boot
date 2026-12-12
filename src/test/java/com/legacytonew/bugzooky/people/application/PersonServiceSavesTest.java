@@ -18,7 +18,7 @@ import org.mockito.InOrder;
 class PersonServiceSavesTest {
 
     private final PersonRepository repository = spy(new InMemoryPersonRepository());
-    private final PersonService people = new PersonService(repository);
+    private final PersonService people = new PersonService(repository, com.legacytonew.bugzooky.support.SeededModules.PASSWORDS);
 
     @Test
     void BUG030_everyRowOnTheAdminPageIsSavedThenTheTickedOnesDeleted() {

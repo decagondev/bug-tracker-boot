@@ -84,6 +84,11 @@
              Stripes' EmailTypeConverter needed javax.mail.internet; without it every save of the
              admin people form failed with NoClassDefFoundError (BUG-021). LegacyEmails checks
              addresses the same way since W3.S10. -->
+        <!-- W4.S5: Spring Security: the login check, BCrypt passwords and CSRF tokens -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
         <!-- W4.S3: Bean Validation (Hibernate Validator) for the bug form's rules -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

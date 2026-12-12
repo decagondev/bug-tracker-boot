@@ -21,6 +21,10 @@ public final class SeededModules {
 
     public static final Instant NOW = Instant.parse("2026-12-10T09:30:00Z");
 
+    /** BCrypt at its lowest work factor, as the test profile uses (W4.S5). */
+    public static final org.springframework.security.crypto.password.PasswordEncoder PASSWORDS =
+            new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4);
+
     public final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     public final ComponentService components;
     public final PersonService people;
@@ -31,9 +35,9 @@ public final class SeededModules {
         InMemoryComponentRepository componentRepository = new InMemoryComponentRepository();
         InMemoryPersonRepository personRepository = new InMemoryPersonRepository();
         InMemoryBugRepository bugRepository = new InMemoryBugRepository();
-        new DevDataSeeder(componentRepository, personRepository, bugRepository).afterPropertiesSet();
+        new DevDataSeeder(componentRepository, personRepository, bugRepository, PASSWORDS).afterPropertiesSet();
         components = new ComponentService(componentRepository);
-        people = new PersonService(personRepository);
+        people = new PersonService(personRepository, PASSWORDS);
         bugs = new BugService(bugRepository, clock);
         auth = new AuthService(people);
     }

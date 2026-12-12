@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Import;
 class BindingTest extends BugzookyWebTest {
 
     private String post(String query) {
-        return web.post(BindingPreviewConfig.PATH + "?" + query).body();
+        return web.post(BindingPreviewConfig.PATH + "?_csrf=" + web.csrfToken() + "&" + query).body();
     }
 
     private static String q(String value) {

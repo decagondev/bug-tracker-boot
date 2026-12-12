@@ -4,7 +4,7 @@
   "behaviours" : [
     "BHV-009"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-005 applied)",
   "request" : {
     "as" : null,
     "method" : "GET",
@@ -29,6 +29,7 @@
           "action" : "/examples/bugzooky/Register.action;jsessionid=<SESSION>",
           "method" : "post",
           "fields" : [
+            "_csrf (hidden) = <TOKEN>",
             "user.firstName (text) = ",
             "user.lastName (text) = ",
             "user.username (text) = ",

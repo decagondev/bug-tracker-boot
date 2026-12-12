@@ -37,7 +37,7 @@
 					</table>
 				<div style="display: none;"><input type="hidden" name="_sourcePage" th:value="${sourcePageField}" /><input type="hidden" name="__fp" th:value="${fieldsPresentField}" /></div></form></td>
 				<td style="vertical-align: top;">
-					<th:block th:if="${session.user == null}">
+					<th:block th:if="${loggedInUser == null}">
 						<div class="sectionTitle">Welcome</div>
 
 						<p>Welcome to Bugzooky, a Stripes demo application. If you haven't already created an account, you will need
@@ -55,8 +55,8 @@
 						JSP, and of other files that are part of the application.</p>
 					</th:block>
 
-					<th:block th:unless="${session.user == null}">
-						<p>You are already logged in as '<th:block th:text="${session.user.username}">user</th:block>'. Logging in again will cause you to be logged out, and then
+					<th:block th:unless="${loggedInUser == null}">
+						<p>You are already logged in as '<th:block th:text="${loggedInUser.username}">user</th:block>'. Logging in again will cause you to be logged out, and then
 						re-logged in with the username and password supplied.</p>
 					</th:block>
 				</td>

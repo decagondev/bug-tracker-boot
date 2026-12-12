@@ -20,7 +20,7 @@ import com.legacytonew.bugzooky.web.mvc.BadRequestPage;
 import com.legacytonew.bugzooky.web.mvc.LegacyEvents;
 import com.legacytonew.bugzooky.web.mvc.LegacyForms;
 import com.legacytonew.bugzooky.web.mvc.PublicEndpoint;
-import com.legacytonew.bugzooky.web.mvc.SessionUser;
+import com.legacytonew.bugzooky.web.security.Logins;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -52,15 +52,17 @@ public class RegisterController {
 
     private final AuthService auth;
     private final LegacyForms forms;
+    private final Logins logins;
     private final Random ids = new Random();
 
-    public RegisterController(AuthService auth, LegacyForms forms) {
+    public RegisterController(AuthService auth, LegacyForms forms, Logins logins) {
         this.auth = auth;
         this.forms = forms;
+        this.logins = logins;
     }
 
     /** Stripes' message for a username someone has, quoting it as given, escaped. */
-    static String taken(String username) {
+    public static String taken(String username) {
         return "The Username '" + HtmlUtils.htmlEscape(username) + "' is already taken.";
     }
 
@@ -138,9 +140,8 @@ public class RegisterController {
         }
         Person person = auth.register(new Person(stepOne.username(), RegistrationChecks.trimmed(password),
                 stepOne.firstName(), stepOne.lastName(), null));
-        HttpSession session = request.getSession();
-        session.setAttribute(SessionUser.ATTRIBUTE, person);
-        session.removeAttribute(STEP_ONE);
+        logins.logIn(person, request, response); // with a new session id (BUG-047, W4.S5)
+        request.getSession().removeAttribute(STEP_ONE);
         String flash = forms.keepForRedirect(request, thanks(stepOne));
         response.sendRedirect(response.encodeRedirectURL(request.getContextPath() + BUG_LIST + "?" + flash));
         return null;

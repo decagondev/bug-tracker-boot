@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import com.legacytonew.bugzooky.people.application.port.PersonRepository;
 import com.legacytonew.bugzooky.people.domain.Person;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 /** The people module's public face: listing and finding people, and the admin page's save. */
@@ -13,9 +14,19 @@ import org.springframework.stereotype.Service;
 public class PersonService {
 
     private final PersonRepository people;
+    private final PasswordEncoder passwords;
 
-    public PersonService(PersonRepository people) {
+    public PersonService(PersonRepository people, PasswordEncoder passwords) {
         this.people = people;
+        this.passwords = passwords;
+    }
+
+    /** A BCrypt hash, as {@link PasswordEncoder#encode} writes one. */
+    private static final java.util.regex.Pattern BCRYPT = java.util.regex.Pattern.compile("\\$2[aby]?\\$\\d{2}\\$[./A-Za-z0-9]{53}");
+
+    /** Whether a stored password is one: a password is kept only as a hash (RISK-001, W4.S5). */
+    public static boolean isHashed(String password) {
+        return password != null && BCRYPT.matcher(password).matches();
     }
 
     /** Everyone, sorted by id. */
@@ -32,9 +43,20 @@ public class PersonService {
         return people.findByUsername(username);
     }
 
-    /** Saves one person: a new one gets the next id, an existing one is replaced. */
+    /**
+     * Saves one person: a new one gets the next id, an existing one is replaced. A password that isn't a hash
+     * yet is replaced by its BCrypt hash, so the repository never holds one as typed (RISK-001, W4.S5).
+     */
     public Person save(Person person) {
+        if (person.getPassword() != null && !isHashed(person.getPassword())) {
+            person.setPassword(passwords.encode(person.getPassword()));
+        }
         return people.save(person);
+    }
+
+    /** Whether this password is the person's: false for a person with none (DEV-009, BUG-009). */
+    public boolean passwordMatches(Person person, String password) {
+        return password != null && passwords.matches(password, person.getPassword()); // no stored hash: false
     }
 
     /**
@@ -43,7 +65,7 @@ public class PersonService {
      * (DEV-009; it had no field for one, BUG-009). Unknown ids are ignored.
      */
     public void saveAndDelete(Collection<Person> changed, int[] deleteIds) {
-        changed.forEach(people::save);
+        changed.forEach(this::save);
         if (deleteIds != null) {
             for (int id : deleteIds) {
                 people.deleteById(id);

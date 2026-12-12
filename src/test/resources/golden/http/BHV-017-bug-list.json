@@ -8,7 +8,7 @@
     "BHV-044",
     "BHV-048"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-005 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "GET",
@@ -33,6 +33,7 @@
           "action" : "/examples/bugzooky/MultiBug.action",
           "method" : "post",
           "fields" : [
+            "_csrf (hidden) = <TOKEN>",
             "bugs (checkbox) = 0",
             "bugs (checkbox) = 1",
             "bugs (checkbox) = 2",

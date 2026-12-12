@@ -156,23 +156,47 @@ public final class IdentityScenarios implements ScenarioCatalog {
                         .then(landedOn(Screen.EXIT))
                         .and(notSignedIn()),
 
-                // As the original: a link logs in (BUG-047), until W4.S5.
-                scenario("BHV-006", "A login link logs in")
+                // DEV-034 (W4.S5): on the original a link logged in, with the password in the address (BUG-046).
+                scenario("BHV-006", "A login link shows the login page and logs no one in")
+                        .implementsDeviation("DEV-034")
                         .given(goldenSeed())
                         .when(c -> c.html().openAddress("/bugzooky/Login.action?login=&username=scooby&password=scooby"))
-                        .then(landedOn(Screen.BUG_LIST))
-                        .and(signedInAs("Scooby Doo")),
+                        .then(landedOn(Screen.LOGIN))
+                        .and(notSignedIn())
+                        .and(stillAnonymous()),
 
-                // DEV-001 (W3.S11): the original failed with a 500 when a login link's username or password was
-                // wrong (RISK-005).
-                scenario("BHV-004", "A login link naming an unknown username shows the reason")
-                        .implementsDeviation("DEV-001")
+                // DEV-034 (W4.S5): the original failed with a 500 here (RISK-005); from W3.S11 to W4.S5 the page
+                // named the unknown username (DEV-001). A link logs no one in, so it checks nothing now.
+                scenario("BHV-004", "A login link naming an unknown username shows the login page without an error")
+                        .implementsDeviation("DEV-034")
                         .given(goldenSeed())
                         .when(c -> c.html().openAddress("/bugzooky/Login.action?login=&username=nobody&password=x"))
                         .then(landedOn(Screen.LOGIN))
-                        .and(fieldErrorsExactly(new FieldError(Field.USERNAME,
-                                "The Username 'nobody' does not exist. Please check your Username and try again.")))
+                        .and(noFieldErrors())
                         .and(stillAnonymous()),
+
+                // DEV-004 (W4.S5): the original put the context path in front of it, a broken address (not found).
+                scenario("BHV-006", "A login whose target isn't a path in the app goes to the bug list")
+                        .implementsDeviation("DEV-004")
+                        .given(goldenSeed())
+                        .when(c -> c.html().loginGoingTo("scooby", "scooby", "BugList.action"))
+                        .then(landedOn(Screen.BUG_LIST))
+                        .and(signedInAs("Scooby Doo")),
+
+                // DEV-005 (W4.S5): the original took any post, from any site (RISK-001).
+                scenario("BHV-047", "A login posted without the form's CSRF token is refused")
+                        .implementsDeviation("DEV-005")
+                        .given(goldenSeed())
+                        .when(c -> c.html().loginWithoutTheFormsToken("scooby", "scooby"))
+                        .then(landedOn(Screen.BAD_REQUEST))
+                        .and(stillAnonymous()),
+
+                // DEV-035 (W4.S5): the original kept the session's id across the login (BUG-047).
+                scenario("BHV-006", "Logging in gives the session a new id")
+                        .implementsDeviation("DEV-035")
+                        .given(goldenSeed())
+                        .when(c -> c.html().loginChangesTheSessionId("scooby", "scooby"))
+                        .then(that("the session id changed", (Boolean changed) -> changed)),
 
                 // DEV-010 (W3.S11): the original failed with a 500 (RISK-005).
                 scenario("BHV-015", "A login naming both its buttons is refused")
@@ -247,13 +271,13 @@ public final class IdentityScenarios implements ScenarioCatalog {
                                         && p.lastName().equals("Bie")))),
 
                 // DEV-031 (W3.S13): the Stripes wizard wrote step one's values into step two's form as hidden fields;
-                // they wait in the session now.
+                // they wait in the session now. The CSRF token every posting form carries since W4.S5 (DEV-005) leads.
                 scenario("BHV-013", "Step two's form carries no copy of step one")
                         .implementsDeviation("DEV-031")
                         .given(goldenSeed())
                         .when(c -> c.html().registrationStepTwoFields(NEWBIE))
-                        .then(that("only the passwords, the button and Stripes' two fields", (List<String> fields) -> fields.equals(List.of(
-                                "user.password (password)", "confirmPassword (password)", "register (submit)",
+                        .then(that("only the token, the passwords, the button and Stripes' two fields", (List<String> fields) -> fields.equals(List.of(
+                                "_csrf (hidden)", "user.password (password)", "confirmPassword (password)", "register (submit)",
                                 "_sourcePage (hidden)", "__fp (hidden)")))),
 
                 // DEV-031 (W3.S13): each tab's step two carried its own step one; one registration waits per session now.

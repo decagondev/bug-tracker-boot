@@ -56,7 +56,7 @@ public class AdministerController {
         this.people = people;
         this.forms = forms;
         this.save = new ComponentSave(new EntityIdConverter<>("Component", components::find, Component::getId));
-        this.peopleSave = new PeopleSave(new EntityIdConverter<>("Person", people::find, Person::getId));
+        this.peopleSave = new PeopleSave(new EntityIdConverter<>("Person", people::find, Person::getId), people::findAll);
     }
 
     /** The page as stored; nothing in the address is read (BUG-043, DEV-023). */

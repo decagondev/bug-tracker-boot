@@ -33,7 +33,9 @@ class LoginRegressionTest extends BugzookyWebTest {
         Page page = web.get("/bugzooky/Login.action?login=&username=nobody&password=x");
 
         assertThat(page.status()).as("the original failed with a 500").isEqualTo(200);
-        assertThat(page.doc().select("ol > li").eachText()).containsExactly(NOBODY);
+        // Since W4.S5 a link logs no one in (DEV-034): it shows the login page, the username filled in.
+        assertThat(page.doc().select("ol > li").eachText()).doesNotContain(NOBODY);
+        assertThat(page.doc().select("input[name=username]").attr("value")).isEqualTo("nobody");
     }
 
     @Test

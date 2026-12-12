@@ -4,7 +4,7 @@
   "behaviours" : [
     "BHV-038"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-009 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-009, DEV-005 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "POST",
@@ -35,6 +35,7 @@
           "action" : "/examples/bugzooky/AdministerPeople.action",
           "method" : "post",
           "fields" : [
+            "_csrf (hidden) = <TOKEN>",
             "deleteIds (checkbox) = 0",
             "people[0] (hidden) = 0",
             "people[0].username (text) = scooby",
@@ -85,6 +86,7 @@
           "action" : "/examples/bugzooky/AdministerComponents.action",
           "method" : "post",
           "fields" : [
+            "_csrf (hidden) = <TOKEN>",
             "deleteIds (checkbox) = 0",
             "components[0] (hidden) = 0",
             "components[0].name (text) = ab",

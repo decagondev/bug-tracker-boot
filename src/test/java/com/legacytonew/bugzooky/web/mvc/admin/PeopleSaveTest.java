@@ -90,7 +90,7 @@ class PeopleSaveTest extends BugzookyWebTest {
                 "1=shaggy,Norville,Rogers,shaggy@mystery.machine.tv", "2=scrappy,Scrappy,Doo,scrappy@mystery.machine.tv",
                 "4=velma,Velma,Dinkly,velma@mystery.machine.tv", "5=fred,Fred,Jones,fred@mystery.machine.tv",
                 "6=newbie,New,Person,null");
-        assertThat(people.find(6).orElseThrow().getPassword()).isEqualTo("secret1");
+        assertThat(people.passwordMatches(people.find(6).orElseThrow(), "secret1")).isTrue();
     }
 
     @Test
@@ -107,8 +107,9 @@ class PeopleSaveTest extends BugzookyWebTest {
                 .set(NEW + ".email", " NEW@Bie.TV ").set(NEW + ".password", " secret1 ").submit("Save");
 
         Person added = people.find(6).orElseThrow();
-        assertThat(List.of(added.getUsername(), added.getFirstName(), added.getLastName(), added.getEmail(), added.getPassword()))
-                .containsExactly("newbie", "New", "Bie", "NEW@Bie.TV", "secret1");
+        assertThat(List.of(added.getUsername(), added.getFirstName(), added.getLastName(), added.getEmail()))
+                .containsExactly("newbie", "New", "Bie", "NEW@Bie.TV");
+        assertThat(people.passwordMatches(added, "secret1")).as("stored as a hash (RISK-001)").isTrue();
     }
 
     @Test
@@ -161,7 +162,7 @@ class PeopleSaveTest extends BugzookyWebTest {
         Page again = form().set("people[7].username", "pwmax").set("people[7].firstName", "P").set("people[7].lastName", "W")
                 .set("people[7].password", "p".repeat(20)).submit("Save");
         assertThat(again.status()).isEqualTo(302);
-        assertThat(people.find(7).orElseThrow().getPassword()).isEqualTo("p".repeat(20));
+        assertThat(people.passwordMatches(people.find(7).orElseThrow(), "p".repeat(20))).isTrue();
     }
 
     @Test
@@ -214,7 +215,7 @@ class PeopleSaveTest extends BugzookyWebTest {
     void anExistingPersonsPasswordIsKeptBySavingTheirRow() {
         form().set("people[1].firstName", "Norville").submit("Save");
 
-        assertThat(people.find(1).orElseThrow().getPassword()).isEqualTo("shaggy");
+        assertThat(people.passwordMatches(people.find(1).orElseThrow(), "shaggy")).isTrue();
     }
 
     @Test
@@ -286,9 +287,9 @@ class PeopleSaveTest extends BugzookyWebTest {
 
     @Test
     void anIdThatFindsNoOneAddsAPerson() {
-        form().set("people[5]", "77").set("people[5].password", "secret5").submit("Save");
+        form().set("people[5]", "77").set("people[5].username", "freddy").set("people[5].password", "secret5").submit("Save");
 
-        assertThat(stored()).contains("5=fred,Fred,Jones,fred@mystery.machine.tv", "6=fred,Fred,Jones,fred@mystery.machine.tv");
+        assertThat(stored()).contains("5=fred,Fred,Jones,fred@mystery.machine.tv", "6=freddy,Fred,Jones,fred@mystery.machine.tv");
         assertThat(people.find(77)).isEmpty();
     }
 
@@ -314,7 +315,7 @@ class PeopleSaveTest extends BugzookyWebTest {
 
         assertThat(saved.status()).isEqualTo(302);
         assertThat(people.findAll()).hasSize(6);
-        assertThat(people.find(1).orElseThrow().getPassword()).isEqualTo("shaggy");
+        assertThat(people.passwordMatches(people.find(1).orElseThrow(), "shaggy")).isTrue();
     }
 
     @Test
@@ -373,12 +374,39 @@ class PeopleSaveTest extends BugzookyWebTest {
     }
 
     @Test
-    void twoPeopleCanShareAUsernameUntilBug044IsFixed() {
+    void BUG044_aUsernameSomeoneElseHasIsRefusedInAnyCase() {
+        List<String> before = stored();
         Page saved = withNewPerson("SHAGGY").submit("Save");
 
-        assertThat(saved.status()).as("BUG-044: no check, as in the original").isEqualTo(302);
-        assertThat(people.findAll()).extracting(Person::getUsername).contains("shaggy", "SHAGGY");
-        assertThat(people.findByUsername("shaggy").orElseThrow().getId()).as("the first by id wins at login").isEqualTo(1);
+        assertThat(saved.status()).isEqualTo(200);
+        assertThat(errors(saved)).containsExactly("The Username 'SHAGGY' is already taken.");
+        assertThat(stored()).isEqualTo(before);
+    }
+
+    @Test
+    void BUG044_renamingSomeoneToAnotherPersonsUsernameIsRefused() {
+        Page saved = form().set("people[0].username", "Shaggy").submit("Save");
+
+        assertThat(errors(saved)).containsExactly("The Username 'Shaggy' is already taken.");
+    }
+
+    @Test
+    void aPersonBeingDeletedFreesTheirUsernameEvenWhenTheirRowIsntSent() {
+        StripesForm form = form();
+        for (String field : List.of("", ".username", ".firstName", ".lastName", ".email")) {
+            form.remove("people[5]" + field);
+        }
+        Page saved = form.add("deleteIds", "5").set("people[0].username", "fred").submit("Save");
+
+        assertThat(saved.status()).as(errors(saved).toString()).isEqualTo(302);
+        assertThat(people.find(0).orElseThrow().getUsername()).isEqualTo("fred");
+        assertThat(people.find(5)).isEmpty();
+    }
+
+    @Test
+    void aPersonMayChangeTheCaseOfTheirOwnUsername() {
+        assertThat(form().set("people[1].username", "SHAGGY").submit("Save").status()).isEqualTo(302);
+        assertThat(people.find(1).orElseThrow().getUsername()).isEqualTo("SHAGGY");
     }
 
     @Test

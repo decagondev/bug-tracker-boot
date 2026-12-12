@@ -17,7 +17,7 @@ class BehaviourInventoryTest {
             assertThat(b.area()).isEqualTo("Auth");
             assertThat(b.policy()).isEqualTo("Preserve");
         });
-        assertThat(inventory.deviations()).hasSize(33);
+        assertThat(inventory.deviations()).hasSize(35);
         assertThat(inventory.deviations().get(0)).satisfies(d -> {
             assertThat(d.id()).isEqualTo("DEV-001");
             assertThat(d.behaviours()).containsExactly("BHV-003", "BHV-004", "BHV-005", "BHV-014");
