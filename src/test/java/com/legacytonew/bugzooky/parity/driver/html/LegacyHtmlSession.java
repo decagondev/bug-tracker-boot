@@ -35,14 +35,6 @@ import org.jsoup.nodes.TextNode;
 /** One browser session against the legacy pages; implements every capability port. */
 final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver, HtmlDetailsDriver, LayoutDriver {
 
-    private static final Map<Screen, String> URLS = Map.of(
-            Screen.LOGIN, "/bugzooky/Login.action",
-            Screen.REGISTER, "/bugzooky/Register.action",
-            Screen.BUG_LIST, "/bugzooky/BugList.action",
-            Screen.BUG_FORM, "/bugzooky/SingleBug.action",
-            Screen.BULK_FORM, "/bugzooky/MultiBug.action",
-            Screen.ADMIN, "/bugzooky/AdministerComponents.action",
-            Screen.EXIT, "/bugzooky/Logout.action"); // opening it logs out
 
     private static final Pattern ATTACHMENT = Pattern.compile("(.*) \\((\\d+) bytes\\) -\\s*$", Pattern.DOTALL);
     private static final Pattern FILENAME = Pattern.compile("filename=\"([^\"]*)\"");
@@ -53,7 +45,10 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     /** The page the user is looking at, as of the last step. */
     private Page current;
 
-    LegacyHtmlSession(WebClient web) {
+    private final Routes routes;
+
+    LegacyHtmlSession(WebClient web, Routes routes) {
+        this.routes = routes;
         this.web = web;
     }
 
@@ -68,18 +63,18 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     @Override
     public Outcome login(String username, String password) {
         Page loginPage = current != null && current.status() == 200 && LegacyPages.screen(current) == Screen.LOGIN
-                ? current : on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN)));
+                ? current : on(Screen.LOGIN, web.get(routes.page(Screen.LOGIN)));
         return land(loginPage.formFor("Login.action").set("username", username).set("password", password).submit("login"));
     }
 
     @Override
     public Outcome logout() {
-        return land(web.get("/bugzooky/Logout.action"));
+        return land(web.get(routes.page(Screen.EXIT)));
     }
 
     @Override
     public Outcome register(Registration r) {
-        Outcome step1 = land(on(Screen.REGISTER, web.get(URLS.get(Screen.REGISTER))).formFor("Register.action")
+        Outcome step1 = land(on(Screen.REGISTER, web.get(routes.page(Screen.REGISTER))).formFor("Register.action")
                 .set("user.username", r.username()).set("user.firstName", r.firstName())
                 .set("user.lastName", r.lastName()).submit("gotoStep2"));
         if (step1.screen() != Screen.REGISTER || !step1.inputs().contains(Field.PASSWORD)) {
@@ -91,7 +86,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome open(Screen screen) {
-        String url = URLS.get(screen);
+        String url = routes.page(screen);
         if (url == null) {
             throw new IllegalArgumentException("No page opens " + screen + " directly");
         }
@@ -102,18 +97,17 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome visit(int bugId) {
-        return land(web.get(URLS.get(Screen.BUG_FORM) + "?bug=" + bugId));
+        return land(web.get(routes.bug(String.valueOf(bugId))));
     }
 
     @Override
     public Outcome visit(String typedBugId) {
-        return land(web.get(URLS.get(Screen.BUG_FORM) + "?bug="
-                + java.net.URLEncoder.encode(typedBugId, java.nio.charset.StandardCharsets.UTF_8)));
+        return land(web.get(routes.bug(typedBugId)));
     }
 
     @Override
     public List<BugRow> list() {
-        Page page = on(Screen.BUG_LIST, web.get(URLS.get(Screen.BUG_LIST)));
+        Page page = on(Screen.BUG_LIST, web.get(routes.page(Screen.BUG_LIST)));
         List<BugRow> rows = new ArrayList<>();
         for (Element tr : page.doc().select("table.display tr.even, table.display tr.odd")) {
             // Text as stored: whole text, so the double spaces in the seed survive (a browser would
@@ -161,7 +155,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome bulkEdit(List<Integer> bugIds) {
-        Page list = on(Screen.BUG_LIST, web.get(URLS.get(Screen.BUG_LIST)));
+        Page list = on(Screen.BUG_LIST, web.get(routes.page(Screen.BUG_LIST)));
         StripesForm form = list.formFor("MultiBug.action");
         bugIds.forEach(id -> form.add("bugs", String.valueOf(id)));
         return land(form.submit("view"));
@@ -169,7 +163,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome bulkAdd() {
-        Page list = on(Screen.BUG_LIST, web.get(URLS.get(Screen.BUG_LIST)));
+        Page list = on(Screen.BUG_LIST, web.get(routes.page(Screen.BUG_LIST)));
         Element link = list.doc().selectFirst("#navLinks a:containsOwn(Bulk Add)");
         if (link == null) {
             throw new AssertionError("No Bulk Add link in the navigation");
@@ -289,7 +283,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome openAddress(String path) {
-        return land(web.get(path));
+        return land(web.get(routes.address(path)));
     }
 
     @Override
@@ -313,19 +307,19 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public Outcome loginGoingTo(String username, String password, String target) {
-        return land(on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN))).formFor("Login.action").set("targetUrl", target)
+        return land(on(Screen.LOGIN, web.get(routes.page(Screen.LOGIN))).formFor("Login.action").set("targetUrl", target)
                 .set("username", username).set("password", password).submit("login"));
     }
 
     @Override
     public Outcome loginWithoutTheFormsToken(String username, String password) {
-        return land(on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN))).formFor("Login.action").remove("_csrf")
+        return land(on(Screen.LOGIN, web.get(routes.page(Screen.LOGIN))).formFor("Login.action").remove("_csrf")
                 .set("username", username).set("password", password).submit("login"));
     }
 
     @Override
     public boolean loginChangesTheSessionId(String username, String password) {
-        Page loginPage = on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN)));
+        Page loginPage = on(Screen.LOGIN, web.get(routes.page(Screen.LOGIN)));
         String before = web.cookie("JSESSIONID").orElseThrow(() -> new AssertionError("the login page started no session"));
         land(loginPage.formFor("Login.action").set("username", username).set("password", password).submit("login"));
         return !before.equals(web.cookie("JSESSIONID").orElse(before));
@@ -338,7 +332,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     private Page registrationStepOne(Registration r) {
-        Page page = web.get(URLS.get(Screen.REGISTER)).formFor("Register.action").set("user.username", r.username())
+        Page page = web.get(routes.page(Screen.REGISTER)).formFor("Register.action").set("user.username", r.username())
                 .set("user.firstName", r.firstName()).set("user.lastName", r.lastName()).submit("gotoStep2");
         return on(Screen.REGISTER, page);
     }
@@ -347,7 +341,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     public DateShown bugListDate(Optional<String> acceptLanguage) {
         web.acceptLanguage(acceptLanguage.orElse(null));
         try {
-            Page page = on(Screen.BUG_LIST, web.get(URLS.get(Screen.BUG_LIST)));
+            Page page = on(Screen.BUG_LIST, web.get(routes.page(Screen.BUG_LIST)));
             Element cell = page.doc().select("table.display tr.even td, table.display tr.odd td").get(2);
             return new DateShown(cell.text(), page.header("Content-Language"));
         } finally {
@@ -446,7 +440,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public List<PersonRow> people() {
-        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
+        Page page = on(Screen.ADMIN, web.get(routes.page(Screen.ADMIN)));
         return page.doc().select("input[type=hidden][name~=^people\\[\\d+\\]$]").stream()
                 .map(id -> id.attr("name"))
                 .map(p -> new PersonRow(value(page, p + ".username"), value(page, p + ".firstName"),
@@ -456,7 +450,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public List<String> components() {
-        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
+        Page page = on(Screen.ADMIN, web.get(routes.page(Screen.ADMIN)));
         return page.doc().select("input[type=hidden][name~=^components\\[\\d+\\]$]").stream()
                 .map(id -> value(page, id.attr("name") + ".name"))
                 .collect(Collectors.toList());
@@ -481,7 +475,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     private Page submitComponents(ComponentEdits edits) {
-        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
+        Page page = on(Screen.ADMIN, web.get(routes.page(Screen.ADMIN)));
         StripesForm form = page.formFor("AdministerComponents.action");
         Map<String, String> rows = adminRows(page, "components", "name");
         edits.rename().forEach((from, to) -> form.set(row(rows, from) + ".name", to));
@@ -530,7 +524,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     private StripesForm peopleForm(PeopleEdits edits) {
-        Page page = on(Screen.ADMIN, web.get(URLS.get(Screen.ADMIN)));
+        Page page = on(Screen.ADMIN, web.get(routes.page(Screen.ADMIN)));
         StripesForm form = page.formFor("AdministerPeople.action");
         Map<String, String> rows = adminRows(page, "people", "username");
         edits.change().forEach((username, p) -> setPerson(page, form, row(rows, username), p, null));
@@ -599,7 +593,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     // --- helpers ---
 
     private Page bugForm(Optional<Integer> bugId) {
-        String url = URLS.get(Screen.BUG_FORM) + bugId.map(id -> "?bug=" + id).orElse("");
+        String url = bugId.map(id -> routes.bug(String.valueOf(id))).orElseGet(() -> routes.page(Screen.BUG_FORM));
         return on(Screen.BUG_FORM, web.get(url));
     }
 

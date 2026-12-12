@@ -230,9 +230,14 @@ The pages are at clean addresses since W4.S6 (DEV-011, ADR-013): `/bugs`, `/bugs
 bug form posts to `/bugs/form`), `/bugs/bulk`, `/admin/components`, `/admin/people`, `/login`, `/logout`,
 `/register`. `web.legacy.LegacyAddresses` answers the original's `.action` addresses: a GET or HEAD gets a
 301 to the new address with the same query (`SingleBug.action?bug=2` → `/bugs/2`), any other method a
-308. The parity driver and the goldens still open the original's addresses, so they run unchanged
-against the baseline; their client follows a 301 on a read (`WebClient.followingMovedAddresses`), and
-the goldens' DEV-011 site-wide change moves the original's addresses (`SiteWideDeviations.moveAddresses`).
+308. Scenarios name pages as the original addressed them. The parity driver opens them through its
+target's route table (`parity/driver/html/Routes`, W4.S7): `Routes.ORIGINAL` for the baseline,
+`Routes.CLEAN` for this app, which opens the new addresses directly. The driver's client refuses any 301
+or 308 (`WebClient.refusingMovedAddresses`), so an old address in a scenario, a page or the table fails. `RoutesTest` checks the table against the app's own mapping. The
+goldens still open the original's addresses: their client follows a 301 on a read
+(`WebClient.followingMovedAddresses`), and their DEV-011 site-wide change moves the original's addresses
+(`SiteWideDeviations.moveAddresses`). The `BHV-048-moved-*` goldens record each legacy address's
+redirect, unfollowed.
 
 Spring Security (W4.S5, ADR-012, package `web/security`) decides who must log in:
 `PublicEndpointAuthorization` asks Spring MVC which handler will answer (`HandlerLookup`), and requires a

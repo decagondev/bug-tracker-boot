@@ -1,0 +1,20 @@
+{
+  "id" : "BHV-048-moved-head",
+  "title" : "A HEAD to BugList.action is sent on as a GET would be",
+  "behaviours" : [
+    "BHV-048"
+  ],
+  "recordedFrom" : "HEAD (deviates from baseline/wave-0: DEV-011)",
+  "request" : {
+    "as" : null,
+    "method" : "HEAD",
+    "path" : "/examples/bugzooky/BugList.action"
+  },
+  "response" : {
+    "status" : 301,
+    "redirect" : "/examples/bugs",
+    "headers" : {
+      "content-language" : "en-GB"
+    }
+  }
+}

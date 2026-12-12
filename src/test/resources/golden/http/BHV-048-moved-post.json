@@ -1,0 +1,20 @@
+{
+  "id" : "BHV-048-moved-post",
+  "title" : "A post to SingleBug.action is sent on with its method kept (308)",
+  "behaviours" : [
+    "BHV-048"
+  ],
+  "recordedFrom" : "HEAD (deviates from baseline/wave-0: DEV-011)",
+  "request" : {
+    "as" : null,
+    "method" : "POST",
+    "path" : "/examples/bugzooky/SingleBug.action?bug=2"
+  },
+  "response" : {
+    "status" : 308,
+    "redirect" : "/examples/bugs/form?bug=2",
+    "headers" : {
+      "content-language" : "en-GB"
+    }
+  }
+}

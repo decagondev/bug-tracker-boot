@@ -351,7 +351,10 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
   to check only posts a page would act on.
 - When addresses move, keep the harness on the old ones and let its client follow a 301, as a browser
   follows a bookmark: the same scenarios and goldens then run against the original and the new app, and
-  only a recorded mapping (DEV-011) says how their addresses relate (W4.S6).
+  only a recorded mapping (DEV-011) says how their addresses relate (W4.S6). Following a 301 hides a
+  link the app forgot to move, since the redirect still lands on the page: so the driver now opens each
+  app's own addresses from a route table written in the harness, not read from the app, and separate
+  goldens pin each redirect, unfollowed (W4.S7).
 - An address mapping needs the method: a form's action and a posted path move as posts (`/bugs/form`),
   a link as a GET (`/bugs/new`). Mapping everything as a GET passed the goldens for this app and failed
   six recorded from the baseline (W4.S6).

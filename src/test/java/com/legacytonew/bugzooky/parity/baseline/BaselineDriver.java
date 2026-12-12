@@ -22,7 +22,7 @@ public final class BaselineDriver implements DriverFactory {
 
     BaselineDriver(URI contextRoot, Runnable restart) {
         this.contextRoot = contextRoot;
-        this.html = new LegacyHtmlDriver(contextRoot, false);
+        this.html = new LegacyHtmlDriver(contextRoot, false, com.legacytonew.bugzooky.parity.driver.html.Routes.ORIGINAL);
         this.restart = restart;
     }
 

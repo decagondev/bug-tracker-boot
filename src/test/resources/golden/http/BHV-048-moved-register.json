@@ -1,0 +1,20 @@
+{
+  "id" : "BHV-048-moved-register",
+  "title" : "Register.action is sent on to its new address",
+  "behaviours" : [
+    "BHV-048"
+  ],
+  "recordedFrom" : "HEAD (deviates from baseline/wave-0: DEV-011)",
+  "request" : {
+    "as" : null,
+    "method" : "GET",
+    "path" : "/examples/bugzooky/Register.action"
+  },
+  "response" : {
+    "status" : 301,
+    "redirect" : "/examples/register",
+    "headers" : {
+      "content-language" : "en-GB"
+    }
+  }
+}

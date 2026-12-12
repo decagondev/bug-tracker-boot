@@ -22,11 +22,15 @@ public final class LegacyHtmlDriver implements DriverFactory {
     /**
      * @param contextRoot e.g. {@code http://localhost:8080/examples}
      * @param canReset whether the target has the test-profile reset hook ({@code POST /__test/reset})
+     * @param routes where the target keeps its pages (W4.S7)
      */
-    public LegacyHtmlDriver(URI contextRoot, boolean canReset) {
+    public LegacyHtmlDriver(URI contextRoot, boolean canReset, Routes routes) {
         this.contextRoot = contextRoot;
         this.canReset = canReset;
+        this.routes = routes;
     }
+
+    private final Routes routes;
 
     @Override
     public String name() {
@@ -45,7 +49,7 @@ public final class LegacyHtmlDriver implements DriverFactory {
 
     @Override
     public ParityDriver open() {
-        return new LegacyHtmlSession(new WebClient(contextRoot).followingMovedAddresses());
+        return new LegacyHtmlSession(new WebClient(contextRoot).refusingMovedAddresses(), routes);
     }
 
     @Override

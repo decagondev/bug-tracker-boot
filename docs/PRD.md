@@ -459,7 +459,7 @@ table; every legacy URL covered by a redirect golden; OWASP suppressions for Boo
 | W4.S4 | Switch packaging from war to jar; drop the servlet initializer; the layout's files move to `static/` and are served as before (BHV-056; the script's type changed in W4.S3, DEV-033) | E1 / US-03 | ✅ Done |
 | W4.S5 | Spring Security: form login, BCrypt passwords, CSRF; replaces the custom interceptor (RISK-001); a username names one person, ignoring case, on the admin page too (BUG-044, DEV-030); login by POST only (BUG-046, DEV-034) and a new session id on login and on registering (BUG-047, DEV-035); a login's `targetUrl` only a path in the app (DEV-004); ADR-012 | E6 / US-17 | ✅ Done |
 | W4.S6 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from `.action` URLs (308 for other methods; DEV-011, ADR-013) | E7 / US-19 | ✅ Done |
-| W4.S7 | Harness: HTML driver reads a route table; redirect goldens for every legacy URL (DEV-011). CSRF tokens and DEV-004/DEV-005 were done in W4.S5: forms carry their token, and the goldens mask it | E2 / US-26 | ⬜ Planned |
+| W4.S7 | Harness: HTML driver reads a route table; redirect goldens for every legacy URL (DEV-011). CSRF tokens and DEV-004/DEV-005 were done in W4.S5: forms carry their token, and the goldens mask it | E2 / US-26 | ✅ Done |
 | W4.S8 | Spring Boot 4 / Spring Framework 7: the last two GR-08 suppressions (spring-webmvc 6.2 has no fix, ADR-011) go | E1 / US-03 | ⬜ Planned |
 
 ### Wave 5 — Persistence

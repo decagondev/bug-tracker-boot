@@ -23,6 +23,6 @@ class LegacyHtmlDriverContractTest extends DriverContract {
 
     @Override
     protected DriverFactory factory() {
-        return new LegacyHtmlDriver(URI.create("http://localhost:" + port + contextPath), true);
+        return new LegacyHtmlDriver(URI.create("http://localhost:" + port + contextPath), true, Routes.CLEAN);
     }
 }

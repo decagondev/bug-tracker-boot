@@ -46,6 +46,53 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W4.S7: route table and redirect goldens
+
+- **Wave / slice:** W4.S7 — harness: the HTML driver reads a route table; redirect goldens for every
+  legacy URL (DEV-011)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Route table:** `parity/driver/html/Routes` says where each app keeps its pages. `Routes.ORIGINAL`
+    keeps the original's addresses; `Routes.CLEAN` moves them as ADR-013 does, a bug form's first `bug`
+    into its path. The HTML driver opens every screen, bug and scenario address through its target's
+    table: the baseline driver uses the original's, this app's driver the clean one.
+  - **No redirect-following in the driver:** against this app it opens the new addresses directly, so a
+    page the table or the app misses fails its scenarios instead of landing through a 301.
+  - **`RoutesTest`** checks the table against the app's `LegacyAddresses`: the same pages, and the same
+    new address for each of ten original addresses, queries included.
+  - **Redirect goldens:** 12 `BHV-048-moved-*` goldens, recorded from this app (DEV-011), unfollowed:
+    each of the eight legacy pages; BugList's query kept; `SingleBug.action?bug=2&x=1` → `/bugs/2?x=1`;
+    a HEAD; and a post, which gets a 308 to `/bugs/form?bug=2`.
+  - `WebClient.post(path, formBody)` for a form post without a page.
+  - The driver's client refuses a 301 or 308 (`WebClient.refusingMovedAddresses`), so an old address
+    anywhere in a scenario, a page or the table fails loudly rather than being followed.
+- **Why this way:**
+  - The table is written in the harness rather than read from `LegacyAddresses.MOVED`: read from the
+    app, a wrong mapping would move both sides and pass. `RoutesTest` makes the two agree.
+  - The goldens keep following 301s: they compare with snapshots recorded from the original, whose
+    request paths are the original's, and the redirect goldens now pin what the 301s are.
+  - The post golden carries a CSRF token. Without one the post is refused (400) before it is sent on,
+    which is right for an old page's form, but the golden is about the 308.
+- **Learned:** in W4.S6 every parity scenario passed with the driver following 301s. Following hid
+  whether the pages' own links and forms used the new addresses; only the goldens' links showed it.
+  Opening the new addresses directly now checks that on every scenario.
+- **Bugs:** none new.
+- **Verified by:**
+  - `RoutesTest` (4 tests) and the 12 redirect goldens, recorded from this app.
+  - Differential against `baseline/wave-0`: 134 scenarios, 69 match, 60 deviations, 5 known gaps,
+    0 unexplained, 0 stale (22 min 45 s), unchanged from W4.S6 with the driver opening this app's
+    addresses directly.
+  - Deliberate breakage (16 breaks in the route table, the driver, the app's links and forms and its
+    redirects): 15 caught at first. A scenario's address sent unmapped survived: `land` followed the
+    301 and the scenarios' checks held on the page it reached. The driver's client now refuses any 301
+    or 308 (`WebClient.refusingMovedAddresses`), and that break is caught (7 min 34 s).
+  - `./mvnw clean verify -Pmutation`: 983 tests, 0 failures (15 skipped); GR-06 99.88 % (floor 99.87 %);
+    PIT 126/126 (2 min 39 s). No dependency changed.
+- **Docs site:** Plan shows W4.S7 Done; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** W4.S8 — Spring Boot 4 / Spring Framework 7: the last two GR-08 suppressions go.
+
 ### 2026-12-12 — W4.S6: clean URLs
 
 - **Wave / slice:** W4.S6 — clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from

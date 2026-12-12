@@ -73,6 +73,18 @@ public final class WebClient {
         return this;
     }
 
+    /**
+     * Makes this client fail on any 301 or 308, the answers to an address that moved (DEV-011): the parity
+     * driver opens each app's own addresses from its route table (W4.S7), so one means the table or a page
+     * still names an old address. Returns this client.
+     */
+    public WebClient refusingMovedAddresses() {
+        this.refusesMovedAddresses = true;
+        return this;
+    }
+
+    private boolean refusesMovedAddresses;
+
     /** The value of a cookie this client holds, if it holds one by that name. */
     public java.util.Optional<String> cookie(String name) {
         return cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals(name))
@@ -85,6 +97,11 @@ public final class WebClient {
      */
     public String csrfToken() {
         return get("/login").doc().select("input[name=_csrf]").attr("value");
+    }
+
+    /** A form post of {@code formBody}, already URL-encoded, as {@code a=1&b=2}. */
+    public Page post(String pathOrUrl, String formBody) {
+        return post(resolve(pathOrUrl), "application/x-www-form-urlencoded", formBody.getBytes(StandardCharsets.UTF_8));
     }
 
     /** A request with any method and no body, such as HEAD. */
@@ -127,6 +144,10 @@ public final class WebClient {
                     && r.headers().firstValue("Location").isPresent()) {
                 return send(HttpRequest.newBuilder(built.uri().resolve(r.headers().firstValue("Location").get()))
                         .method(built.method(), HttpRequest.BodyPublishers.noBody()));
+            }
+            if (refusesMovedAddresses && (r.statusCode() == 301 || r.statusCode() == 308)) {
+                throw new IllegalStateException(built.method() + " " + built.uri() + " answered " + r.statusCode() + " to "
+                        + r.headers().firstValue("Location").orElse("?") + ": an address that moved, not in the route table");
             }
             return new Page(this, built.method(), built.uri(), r.statusCode(), r.headers(), r.body(), charsetOf(r));
         } catch (IOException e) {

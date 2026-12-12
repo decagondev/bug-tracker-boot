@@ -24,6 +24,42 @@ public final class GoldenExchanges {
     private GoldenExchanges() { }
 
     public static List<GoldenExchange> all() {
+        return java.util.stream.Stream.concat(pages().stream(), redirects().stream()).toList();
+    }
+
+    /**
+     * DEV-011 (W4.S7): what each of the original's page addresses answers now, not followed: a GET or HEAD
+     * is sent on for good to the page's new address with the same query, any other method with a 308. The
+     * original answered them with the pages, so these are recorded from this app only.
+     */
+    private static List<GoldenExchange> redirects() {
+        List<GoldenExchange> moved = new java.util.ArrayList<>();
+        for (String legacy : new java.util.TreeSet<>(com.legacytonew.bugzooky.web.legacy.LegacyAddresses.MOVED.keySet())) {
+            String name = legacy.replaceAll("^/bugzooky/|\\.action$", "");
+            moved.add(exchange("BHV-048", "moved-" + name.toLowerCase(java.util.Locale.ROOT), name + ".action is sent on to its new address")
+                    .deviation("DEV-011")
+                    .does(web -> unfollowed(web).get(legacy)));
+        }
+        moved.add(exchange("BHV-048", "moved-buglist-query", "BugList.action keeps its query when sent on")
+                .deviation("DEV-011").does(web -> unfollowed(web).get("/bugzooky/BugList.action?sort=id&x=%20y")));
+        moved.add(exchange("BHV-048", "moved-singlebug-bug", "SingleBug.action?bug=2 is sent on to the bug's own address")
+                .deviation("DEV-011").does(web -> unfollowed(web).get("/bugzooky/SingleBug.action?bug=2&x=1")));
+        moved.add(exchange("BHV-048", "moved-head", "A HEAD to BugList.action is sent on as a GET would be")
+                .deviation("DEV-011").does(web -> unfollowed(web).send("HEAD", "/bugzooky/BugList.action")));
+        moved.add(exchange("BHV-048", "moved-post", "A post to SingleBug.action is sent on with its method kept (308)")
+                .deviation("DEV-011").does(web -> {
+                    WebClient page = unfollowed(web);
+                    return page.post("/bugzooky/SingleBug.action?bug=2", "_csrf=" + page.csrfToken() + "&save=");
+                }));
+        return moved;
+    }
+
+    /** A client of the same app that shows a 301 rather than following it. */
+    private static WebClient unfollowed(WebClient web) {
+        return new WebClient(web.resolve(""));
+    }
+
+    private static List<GoldenExchange> pages() {
         return List.of(
                 // Identity and access
                 exchange("BHV-001", "protected-page-redirects-to-login", "A protected page without a session redirects to login")

@@ -16,6 +16,6 @@ public final class ActiveDrivers {
 
     /** @param contextRoot the app the build started, with the test-profile reset hook */
     public static List<DriverFactory> embedded(URI contextRoot) {
-        return List.of(new LegacyHtmlDriver(contextRoot, true));
+        return List.of(new LegacyHtmlDriver(contextRoot, true, com.legacytonew.bugzooky.parity.driver.html.Routes.CLEAN));
     }
 }
