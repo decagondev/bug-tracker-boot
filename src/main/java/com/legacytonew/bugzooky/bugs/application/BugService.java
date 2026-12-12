@@ -29,6 +29,11 @@ public class BugService {
         return bugs.findAll();
     }
 
+    /** The API's bug list: one page of the bugs this search matches (W6.S3). */
+    public BugPage search(BugSearch search) {
+        return search.apply(bugs.findAll());
+    }
+
     public Optional<Bug> find(int id) {
         return bugs.findById(id);
     }

@@ -291,7 +291,10 @@ controllers, `ApiFallbackController` for an address nothing answers (404), and
 `web/security/ApiProblemResponses` for Spring Security's refusals (401 not logged in, 403 refused). For now
 the API uses the pages' login session; the SPA's own login comes in W6.S8. Resources so far:
 `GET /api/v1/components`, `/people` (no passwords), `/statuses` and `/priorities`
-(`ReferenceDataController`, DTO records `ComponentDto` and `PersonDto`).
+(`ReferenceDataController`, DTO records `ComponentDto` and `PersonDto`); `GET /api/v1/bugs` with
+`status` and `priority` (repeatable), `componentId`, `ownerId`, `q`, `sort=field[,desc]`, `page` (from 0)
+and `size` (1–100, default 20), and `GET /api/v1/bugs/{id}` (`BugsController`; the query itself is
+`bugs/application/BugSearch`, so PIT covers it).
 
 ## Running the tests
 

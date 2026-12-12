@@ -46,6 +46,74 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S3: the bug list and one bug in the API
+
+- **Wave / slice:** W6.S3 — `GET /bugs` (paging, sorting, filters) and `GET /bugs/{id}`
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`GET /api/v1/bugs`** answers `BugPageDto`: `items`, `page`, `size`, `totalItems`, `totalPages`.
+    - Filters: any of `status`, any of `priority` (each may repeat), `componentId`, `ownerId`, and `q`,
+      text in the short description with case ignored.
+    - Sorting: `sort=field` or `sort=field,desc`. A bug without the value comes last either way, and
+      ties go by id.
+    - Paging: `page` counts from 0; `size` is 1 to 100, default 20.
+    - Each item is a `BugSummaryDto`: everything but the long text and the attachments.
+  - **`GET /api/v1/bugs/{id}`** answers `BugDto`, which adds the long text, the version (needed by
+    W6.S4's saves, DEV-036) and the attachments (`index`, `name`, `size`, `contentType`).
+  - **Errors:** a parameter it can't use (an unknown status, sort field or direction, a page or size out
+    of range, a number that isn't one) is a 400 problem naming it. An unknown bug is a 404 problem.
+  - **`bugs/application`:** `BugSearch`, `BugSort` and `BugPage` hold the query, with
+    `BugService.search` to run it.
+- **Why this way:**
+  - **The query is in the application layer:** PIT mutates it, and the React list (Wave 7) will use it
+    through the API alone.
+  - **Filtering in memory, over the repository's list:** the data is small and every store already
+    lists bugs by id. A database query can replace `apply` behind the same port when that changes.
+  - **Value formats:**
+    - The open date is an instant, as filed.
+    - The due date is a day in the server's zone, as the form takes it.
+    - The percent complete is the stored fraction from 0 to 1. The form takes a percentage: entering
+      25 stores 0.25, as found while writing the test.
+    - Statuses and priorities are names, sorted in the forms' order.
+  - **Ties by id, ascending, even in a descending sort:** pages stay stable while bugs are added.
+  - **A catch-all in `ApiProblems`:** anything else an API controller lets escape is a 500 problem whose
+    detail says nothing of the cause, which goes to the log. Before this, it was Spring Boot's own error
+    JSON, against ADR-016. The breakage run found it.
+- **Learned:**
+  - Spring MVC turns a status that isn't one into a 400 problem by itself, through `ApiProblems`
+    (W6.S1). Only the sort, the page and the size needed checks of their own.
+  - In the unit test, the due dates first had the same order as the open dates, so a mix-up between the
+    two fields would have passed. They now have orders of their own.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `BugSearchTest` and `BugsApiTest` (no `search`, and the 404 problem for `/bugs`).
+    One expectation was mine to fix: the form takes a percentage, so it expects 25, not 0.25.
+  - The whole suite: 0 failures (3 min 40 s).
+  - Differential against `baseline/wave-0`: 137 scenarios, 69 match, 62 deviations, 6 known gaps,
+    0 unexplained, 0 stale (25 min 59 s).
+  - Deliberate breakage, 13 breaks:
+    - A first run of 11 caught 10. It showed two gaps:
+      - the attachment's `index` was never checked;
+      - a search error let escape answered Spring Boot's `{"timestamp":…}` JSON, not a problem.
+    - Fixes: the check, and the catch-all problem. `ApiProblemsTest` covers it directly and
+      `ApiUnexpectedErrorTest` over HTTP: a nested test controller that throws, in that test's context
+      only.
+    - Two breaks added for the catch-all; all caught once the HTTP test existed (6 min 27 s, then
+      3 min 29 s).
+  - `./mvnw clean verify -Pmutation`: PIT first killed 202 of 205. The survivors:
+    - blank text was tried only on bugs with a description;
+    - sorting by text never met a bug without one;
+    - an equivalent boundary at a page's start, now a clamp with no condition.
+    Two tests were strengthened; PIT 202/202.
+    The final run: 1329 tests, 0 failures (15 skipped); GR-06 99.90 % (floor raised to it); GR-18 OK
+    (6 min 31 s).
+  - `./mvnw -Psecurity verify`: GR-08 108 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows W6.S3 Done; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change (the API has no page; whether to add an API viewer and its shots is up
+  to the maintainer).
+- **Next:** W6.S4 — `POST /bugs`, `PUT /bugs/{id}` with validation.
+
 ### 2026-12-12 — W6.S2: reference data in the API
 
 - **Wave / slice:** W6.S2 — Reference data: `GET /components`, `/people`, `/statuses`, `/priorities`

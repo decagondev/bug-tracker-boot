@@ -1,0 +1,140 @@
+package com.legacytonew.bugzooky.web.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.legacytonew.bugzooky.support.BugzookyWebTest;
+import com.legacytonew.bugzooky.support.Page;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** W6.S3: {@code GET /api/v1/bugs} (filtered, sorted, paged) and {@code GET /api/v1/bugs/{id}}. */
+class BugsApiTest extends BugzookyWebTest {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    private JsonNode get(String pathAndQuery) {
+        Page page = web.get(ApiPaths.BASE + pathAndQuery);
+        assertThat(page.status()).as(pathAndQuery + " " + page.body()).isEqualTo(200);
+        return JSON.readTree(page.body());
+    }
+
+    private static List<Integer> ids(JsonNode page) {
+        return page.get("items").valueStream().map(b -> b.get("id").asInt()).toList();
+    }
+
+    @Test
+    void theListGivesTheFirstPageOfEveryBugById() {
+        loginAsScooby();
+
+        JsonNode page = get("/bugs");
+
+        assertThat(ids(page)).containsExactly(0, 1, 2, 3, 4);
+        assertThat(page.get("page").asInt()).isZero();
+        assertThat(page.get("size").asInt()).isEqualTo(20);
+        assertThat(page.get("totalItems").asInt()).isEqualTo(5);
+        assertThat(page.get("totalPages").asInt()).isEqualTo(1);
+        JsonNode first = page.get("items").get(0);
+        assertThat(first.get("shortDescription").asString()).isEqualTo("First ever bug in the system.");
+        assertThat(first.get("status").asString()).isEqualTo("Resolved");
+        assertThat(first.get("priority").asString()).isEqualTo("High");
+        assertThat(first.get("component").get("name").asString()).isEqualTo("Component 0");
+        assertThat(first.get("owner").get("username").asString()).isEqualTo("daphne");
+        assertThat(first.get("openDate").asString()).matches("\\d{4}-\\d{2}-\\d{2}T.*Z");
+        assertThat(first.has("longDescription")).as("the list leaves the long text out").isFalse();
+    }
+
+    @Test
+    void filtersSortAndPagesAreTakenFromTheQuery() {
+        loginAsScooby();
+
+        assertThat(ids(get("/bugs?status=New"))).containsExactly(2, 3, 4);
+        assertThat(ids(get("/bugs?status=New&status=Resolved&priority=High"))).containsExactly(0, 2);
+        assertThat(ids(get("/bugs?componentId=2"))).containsExactly(1, 4);
+        assertThat(ids(get("/bugs?ownerId=4"))).containsExactly(1);
+        assertThat(ids(get("/bugs?q=BUG"))).containsExactly(0, 1, 2, 3);
+        assertThat(ids(get("/bugs?sort=priority"))).containsExactly(1, 4, 3, 0, 2);
+        assertThat(ids(get("/bugs?sort=id,desc"))).containsExactly(4, 3, 2, 1, 0);
+        assertThat(ids(get("/bugs?sort=id,asc"))).containsExactly(0, 1, 2, 3, 4);
+        JsonNode second = get("/bugs?size=2&page=1");
+        assertThat(ids(second)).containsExactly(2, 3);
+        assertThat(second.get("totalPages").asInt()).isEqualTo(3);
+    }
+
+    @Test
+    void aBadParameterIsA400Problem() {
+        loginAsScooby();
+
+        for (String query : List.of("status=Nope", "priority=Urgent", "sort=colour", "sort=id,sideways",
+                "page=-1", "size=0", "size=101", "page=x", "componentId=x")) {
+            Page refused = web.get(ApiPaths.BASE + "/bugs?" + query);
+            assertThat(refused.status()).as(query + " " + refused.body()).isEqualTo(400);
+            assertThat(refused.header("Content-Type")).as(query)
+                    .hasValueSatisfying(t -> assertThat(t).startsWith("application/problem+json"));
+        }
+        assertThat(web.get(ApiPaths.BASE + "/bugs?sort=colour").body()).contains("colour");
+    }
+
+    @Test
+    void oneBugHasItsLongTextVersionAndAttachments() {
+        loginAsScooby();
+
+        JsonNode bug = get("/bugs/1");
+
+        assertThat(bug.get("id").asInt()).isEqualTo(1);
+        assertThat(bug.get("shortDescription").asString()).isEqualTo("Another bug!  Oh no!.");
+        assertThat(bug.get("longDescription").asString()).isEqualTo("How terrible - I found another bug.");
+        assertThat(bug.get("version").isNumber()).isTrue();
+        assertThat(bug.get("owner").get("username").asString()).isEqualTo("velma");
+        assertThat(bug.get("attachments").isArray()).isTrue();
+        assertThat(bug.get("dueDate").isNull()).isTrue();
+        assertThat(bug.get("percentComplete").isNull()).isTrue();
+    }
+
+    @Test
+    void aBugSavedInThePagesShowsItsDueDatePercentAndAttachment() {
+        loginAsScooby();
+        Page saved = web.get("/bugs/2").formFor("SingleBug.action")
+                .set("bug.dueDate", "2027-03-15").set("bug.percentComplete", "25") // the form takes a percentage, the bug keeps a fraction
+                .file("newAttachment", "notes.txt", "text/plain", "hello".getBytes())
+                .submit("save");
+        assertThat(saved.status()).as(saved.body()).isIn(200, 302);
+
+        JsonNode bug = get("/bugs/2");
+
+        assertThat(bug.get("dueDate").asString()).isEqualTo("2027-03-15");
+        assertThat(bug.get("percentComplete").asDouble()).isEqualTo(0.25);
+        assertThat(bug.get("attachments").get(0).properties()).extracting(Map.Entry::getKey)
+                .containsExactly("index", "name", "size", "contentType");
+        assertThat(bug.get("attachments").get(0).get("index").asInt()).isZero();
+        assertThat(bug.get("attachments").get(0).get("name").asString()).isEqualTo("notes.txt");
+        assertThat(bug.get("attachments").get(0).get("size").asInt()).isEqualTo(5);
+    }
+
+    @Test
+    void anUnknownBugIsA404Problem() {
+        loginAsScooby();
+
+        Page missing = web.get(ApiPaths.BASE + "/bugs/999");
+
+        assertThat(missing.status()).isEqualTo(404);
+        assertThat(missing.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/problem+json"));
+        assertThat(missing.body()).contains("999");
+    }
+
+    @Test
+    void theBugsNeedALogin() {
+        assertThat(web.get(ApiPaths.BASE + "/bugs").status()).isEqualTo(401);
+        assertThat(web.get(ApiPaths.BASE + "/bugs/1").status()).isEqualTo(401);
+    }
+
+    @Test
+    void theContractDescribesTheBugs() {
+        String contract = web.get(ApiPaths.OPENAPI).body();
+
+        assertThat(contract).contains("\"/api/v1/bugs\"").contains("\"/api/v1/bugs/{id}\"")
+                .contains("\"BugPageDto\"").contains("\"BugDto\"").contains("\"BugSummaryDto\"");
+    }
+}
