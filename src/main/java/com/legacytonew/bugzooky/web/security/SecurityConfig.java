@@ -6,6 +6,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
@@ -55,13 +58,36 @@ public class SecurityConfig {
                 // As the original, a session's id goes into the pages' addresses for a browser that refuses
                 // cookies (BHV-002); a login gives the session a new one (BUG-047).
                 .sessionManagement(s -> s.enableSessionUrlRewriting(true))
-                .exceptionHandling(e -> e.authenticationEntryPoint(new LoginPageEntryPoint(locales))
-                        .accessDeniedHandler(new NotFromAPageHandler()))
+                // The API answers with problems, not the login page or the legacy refusal page (W6.S1).
+                .exceptionHandling(e -> e.authenticationEntryPoint(apiOr(new LoginPageEntryPoint(locales)))
+                        .accessDeniedHandler(apiOr(new NotFromAPageHandler())))
                 .requestCache(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .build();
+    }
+
+    /** An API request not logged in gets a 401 problem; any other goes to {@code pages}. */
+    private static AuthenticationEntryPoint apiOr(AuthenticationEntryPoint pages) {
+        return (request, response, e) -> {
+            if (ApiProblemResponses.isApi(request)) {
+                ApiProblemResponses.write(request, response, HttpStatus.UNAUTHORIZED, "Log in to use the API.");
+            } else {
+                pages.commence(request, response, e);
+            }
+        };
+    }
+
+    /** An API request refused, such as a post without the CSRF token, gets a 403 problem; any other goes to {@code pages}. */
+    private static AccessDeniedHandler apiOr(AccessDeniedHandler pages) {
+        return (request, response, e) -> {
+            if (ApiProblemResponses.isApi(request)) {
+                ApiProblemResponses.write(request, response, HttpStatus.FORBIDDEN, "This request was refused.");
+            } else {
+                pages.handle(request, response, e);
+            }
+        };
     }
 
     /**

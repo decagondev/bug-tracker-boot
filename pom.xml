@@ -120,6 +120,12 @@
             <groupId>org.eclipse.angus</groupId>
             <artifactId>angus-mail</artifactId>
         </dependency>
+        <!-- W6.S1: the API's OpenAPI contract, served at /api/v1/openapi.json (no UI). -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <version>3.0.3</version>
+        </dependency>
         <!-- The original JavaMail, for the tests only: Stripes' EmailTypeConverter, the oracle of
              LegacyEmailsParityTest, needs it (W4.S3 moved the app to Jakarta Mail). -->
         <dependency>

@@ -1,0 +1,76 @@
+package com.legacytonew.bugzooky.web.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.legacytonew.bugzooky.support.BugzookyWebTest;
+import com.legacytonew.bugzooky.support.Page;
+import com.legacytonew.bugzooky.testsupport.TestResetController;
+import org.junit.jupiter.api.Test;
+
+/**
+ * W6.S1: the API lives under {@code /api/v1}, answers JSON, reports every error as an RFC 9457 problem
+ * ({@code application/problem+json}) rather than a page or a redirect, and documents itself in OpenAPI.
+ */
+class ApiConventionsTest extends BugzookyWebTest {
+
+    @Test
+    void theIndexNamesTheVersionAndWhereTheContractIs() {
+        loginAsScooby();
+
+        Page index = web.get(ApiPaths.BASE);
+
+        assertThat(index.status()).isEqualTo(200);
+        assertThat(index.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/json"));
+        assertThat(index.body()).contains("\"version\":\"v1\"").contains("/examples" + ApiPaths.OPENAPI);
+    }
+
+    @Test
+    void someoneNotLoggedInGetsA401ProblemNotTheLoginPage() {
+        Page refused = web.get(ApiPaths.BASE);
+
+        assertThat(refused.status()).isEqualTo(401);
+        assertThat(refused.location()).isEmpty();
+        assertThat(refused.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/problem+json"));
+        assertThat(refused.body()).contains("\"status\":401").contains("\"title\":\"Unauthorized\"")
+                .contains("\"instance\":\"/examples" + ApiPaths.BASE + "\"");
+    }
+
+    @Test
+    void anAddressNothingAnswersIsA404Problem() {
+        loginAsScooby();
+
+        Page missing = web.get(ApiPaths.BASE + "/no-such-thing");
+
+        assertThat(missing.status()).isEqualTo(404);
+        assertThat(missing.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/problem+json"));
+        assertThat(missing.body()).contains("\"status\":404").contains("\"title\":\"Not Found\"");
+    }
+
+    @Test
+    void aMethodTheResourceDoesNotTakeIsA405Problem() {
+        loginAsScooby();
+
+        Page refused = web.post(ApiPaths.BASE);
+
+        assertThat(refused.status()).as(refused.body()).isIn(403, 405); // 403 until the API takes CSRF (W6.S8)
+        assertThat(refused.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/problem+json"));
+    }
+
+    @Test
+    void theOpenApiContractIsPublicAndDescribesOnlyTheApi() {
+        Page contract = web.get(ApiPaths.OPENAPI);
+
+        assertThat(contract.status()).isEqualTo(200);
+        assertThat(contract.body()).contains("\"openapi\":\"3.").contains("\"" + "/api/v1\"")
+                .doesNotContain("/bugs/form").doesNotContain("/login")
+                .doesNotContain(TestResetController.PATH); // the test profile's hook is JSON too, but not the API's
+    }
+
+    @Test
+    void theLegacyPagesStillSendSomeoneNotLoggedInToTheLoginPage() {
+        Page page = web.get("/bugs");
+
+        assertThat(page.status()).isEqualTo(302);
+        assertThat(page.location()).hasValueSatisfying(l -> assertThat(l).contains("/login"));
+    }
+}

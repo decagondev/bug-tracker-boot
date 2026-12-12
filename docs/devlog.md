@@ -46,6 +46,66 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S1: REST API conventions
+
+- **Wave / slice:** W6.S1 — API conventions: `/api/v1`, DTO records, `ProblemDetail` errors, springdoc OpenAPI
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **ADR-016** sets the API's conventions:
+    - everything under `/api/v1`;
+    - DTO records, never domain objects;
+    - every error an RFC 9457 problem;
+    - a public OpenAPI contract.
+  - **`web.api`:**
+    - `ApiPaths`: the base and the contract's address.
+    - `ApiIndexController`: `GET /api/v1` gives the version and a link to the contract.
+    - `ApiProblems`: Spring MVC's exceptions in the API's controllers become problems.
+    - `ApiFallbackController`: any other address under `/api/v1` is a 404 problem.
+  - **Security:** a request under `/api/` that isn't logged in gets a 401 problem instead of the login
+    redirect, and a refused one (such as a post without the CSRF token) gets a 403 problem instead of
+    the legacy refusal page (`ApiProblemResponses`). The pages are unchanged.
+  - **springdoc** (`springdoc-openapi-starter-webmvc-api` 3.0.3, no UI) serves the contract at
+    `/api/v1/openapi.json`, built from the API's package alone.
+- **Why this way:**
+  - **Problems for every error, Security's included:** a client of the API should never have to parse
+    the login page or an HTML error page to learn it was refused.
+  - **Security's handlers write the JSON by hand:** they run before Spring MVC, so its message
+    converters aren't there. The text is escaped.
+  - **The fallback controller is the most general mapping:** every real mapping under `/api/v1` is more
+    specific, so it answers only when nothing else does. Being in the app, it needs a login, so an
+    anonymous probe of the API gets 401 for any address.
+  - **No Swagger UI:** the contract is the artifact (openapi-diff guards it in W6.S10), and a UI would
+    add served scripts for no client.
+- **Learned:**
+  - Spring Security uses its default entry points only when none is set, so the pages' entry point and
+    the API's are chosen by one wrapper that looks at the path.
+  - springdoc's own controller isn't in the app's package, so the existing rule (only the app's handlers
+    need a login) leaves the contract public with no special case.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `ApiConventionsTest` (no `/api/v1`, the login redirect for an API request, the HTML
+    error page). Then 6 tests pass, plus `ApiProblemResponsesTest` for the escaping.
+  - The whole suite: 0 failures (3 min 45 s).
+  - Differential against `baseline/wave-0`: 137 scenarios, 69 match, 62 deviations, 6 known gaps,
+    0 unexplained, 0 stale (26 min 51 s). The pages are unchanged.
+  - Deliberate breakage, 8 breaks:
+    - Caught: the login redirect for the API, the refusal page for the API, every request treated as
+      the API's, the wrong content type, no escaping, the fallback answering 200, and the contract link
+      without the context path.
+    - Survived: dropping `springdoc.paths-to-match`, because `packages-to-scan` already limits the
+      contract to the API. The line was removed. Breaking `packages-to-scan` then also survived: without
+      it the contract would list the test profile's reset hook, which the test didn't check. The test
+      now does, and that break is caught.
+    - 8 of 8 caught (5 min 14 s).
+  - `./mvnw clean verify -Pmutation`: 1305 tests, 0 failures (15 skipped); GR-06 99.90 %; PIT 134/134
+    (6 min 55 s).
+  - `./mvnw -Psecurity verify`: GR-08 107 dependencies (springdoc and swagger-core added), 0 advisories,
+    0 suppressed, 0 failing.
+- **Docs site:** Plan shows W6.S1 Done; ADR-016 in the PRD; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** W6.S2 — reference data: `GET /components`, `/people`, `/statuses`, `/priorities`.
+
 ### 2026-12-12 — W5.S7: Wave 5 gate — persistence
 
 - **Wave / slice:** W5.S7 — Wave 5 gate (GR-16)
