@@ -46,6 +46,45 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W4.S1: no JSP engine, and Stripes fenced in
+
+- **Wave / slice:** W4.S1 — ArchUnit rule for Stripes; Jasper and JSTL removed
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Jasper and JSTL are gone** from the build. No JSP has existed since the Wave 3 gate; direct `.jsp`
+    addresses are still 404 and the entry address still shows the login page, as the goldens record.
+  - **`ArchitectureTest.onlyTheStripesBridgeUsesStripes`:** nothing may use `net.sourceforge.stripes`
+    except the three `web.legacy` classes that bridge to it (`StripesConfig`, `SpringBootVFS`,
+    `StripesLegacyForms`). W4.S2 deletes them with Stripes, and the rule then names none.
+  - **A correction to the Wave 3 gate entry:** it said Jasper and JSTL had to stay until Stripes went,
+    because Stripes' filter sets JSTL's locale. That was from memory, and wrong: `javap` over the Stripes
+    1.6.0 jar shows that only its own `DispatcherServlet` and its JSP expression validators use JSP
+    classes, and the app uses neither.
+- **Why this way:**
+  - The PRD's rule is "no Stripes anywhere", which can't hold until W4.S2. Naming the three classes that
+    may still use it stops anything new from leaning on Stripes in between, and turns into the full rule
+    by deleting three lines.
+  - `JspViewsOnlyFilter` stays for now: it answers the entry address and keeps `.jsp` addresses 404 the
+    same way as before. W4.S6's clean URLs decide what the entry address becomes.
+- **Learned:** Check a dependency claim against the jar before writing it down; the claim cost nothing
+  here only because the next slice checked it.
+- **Bugs:** none.
+- **Verified by:**
+  - `NoJspLeftTest.noJspEngineOrTagLibraryIsOnTheClasspath` (2 cases, both failing before the
+    dependencies went); `ArchitectureTest.onlyTheStripesBridgeUsesStripes`.
+  - All 902 tests pass unchanged otherwise, goldens included.
+  - Deliberate breakage: Jasper added back, JSTL added back, a Stripes annotation on a controller: all
+    caught. 55 seconds.
+  - `./mvnw -o clean verify -Pmutation`: 902 tests, 0 failures (5 skipped); GR-06 99.67 % (floor 99.67 %);
+    GR-03 html 51; PIT 113 of 113. 2 minutes 47 seconds.
+  - The executable war, run on 8080: the entry addresses, login, registration, the stylesheet and a
+    protected page answer as before; a direct `.jsp` address is 404; no exception in the log.
+- **Docs site:** Plan shows W4.S1 Done; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change in the app, so no new screenshots.
+- **Next:** W4.S2 — delete Stripes, `StripesConfig`, `SpringBootVFS` and commons-fileupload; Spring's own
+  multipart, flash attributes and form-field checks take over.
+
 ### 2026-12-12 — Wave 3 gate: every page is Spring MVC
 
 - **Wave / slice:** W3.S14 — Wave 3 gate (W3.S1–W3.S13)

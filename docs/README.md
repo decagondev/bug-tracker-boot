@@ -210,7 +210,9 @@ than in hidden fields. The thanks reaches the bug list through Stripes' flash sc
 (`LegacyForms.keepForRedirect`). No Stripes action bean or JSP is left: the JSP layout went with the
 last page, and since the Wave 3 gate the entry address `/bugzooky/index.jsp` is answered by
 `JspViewsOnlyFilter`, which forwards to the login page as the JSP did. Stripes stays for its filter (flash scope, the
-encrypted `_sourcePage` and `__fp` fields, file uploads) until Wave 4.
+encrypted `_sourcePage` and `__fp` fields, file uploads) until W4.S2; since W4.S1 only the three classes in
+`web.legacy` that bridge to it may use it (`ArchitectureTest.onlyTheStripesBridgeUsesStripes`), and there
+is no JSP engine or JSTL.
 
 The source viewer is retired (W3.S12, DEV-003): no footer offers "View this JSP" or the source menu, its
 `/bugzooky/view…` addresses are not found, and the build no longer copies sources into `WEB-INF/src`. With

@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–3 done (Wave 3 gate passed); Wave 4 (remove Stripes, upgrade the platform) next |
+| **Status** | Waves 0–3 done (Wave 3 gate passed); Wave 4 (remove Stripes, upgrade the platform) in progress: W4.S1 done |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -453,7 +453,7 @@ table; every legacy URL covered by a redirect golden; OWASP suppressions for Boo
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
-| W4.S1 | ArchUnit rule: no `net.sourceforge.stripes` anywhere; remove Jasper and JSTL (the last JSP went at the Wave 3 gate) | E2 / US-06 | ⬜ Planned |
+| W4.S1 | ArchUnit rule: no `net.sourceforge.stripes` outside the three bridge classes W4.S2 deletes (then nowhere); remove Jasper and JSTL (the last JSP went at the Wave 3 gate) | E2 / US-06 | ✅ Done |
 | W4.S2 | Delete Stripes, `StripesConfig`, `SpringBootVFS`, commons-fileupload; re-enable Spring multipart | E1 / US-03 | ⬜ Planned |
 | W4.S3 | Upgrade to Spring Boot 3.x and Java 21; `javax` → `jakarta` (OpenRewrite recipe); the bug form's save validates with Bean Validation (moved from W3.S6) | E1 / US-03 | ⬜ Planned |
 | W4.S4 | Switch packaging from war to jar; drop the servlet initializer | E1 / US-03 | ⬜ Planned |

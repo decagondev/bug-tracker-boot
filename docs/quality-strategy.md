@@ -65,8 +65,9 @@ state for every scenario. To keep runs deterministic:
   `AttachmentFixture` enum: `hello.txt`, `empty.txt` (0 bytes), `my résumé ü.txt` (Latin-1 name),
   `check ✓ 日本.txt` (name outside Latin-1, BUG-017), `pixel.png` (binary) and `large-300k.bin`
   (truncation check). `AttachmentFixtureTest` pins how each one uploads, lists and downloads.
-- **Locale:** test clients send an `Accept-Language` header like a browser, because without one JSTL
-  prints dates with `Date.toString()` (BHV-049). With one, the pages use the **server JVM's** default
+- **Locale:** test clients send an `Accept-Language` header like a browser, because without one the JSTL
+  pages printed dates with `Date.toString()`, and the Spring pages keep that (BHV-049; JSTL itself is gone
+  since W4.S1). With one, the pages use the **server JVM's** default
   locale, whatever the header asks for (BUG-019). So `pom.xml` pins the test JVM to en-GB
   (`-Duser.language=en -Duser.country=GB`), the locale the baseline was characterized in: the tests give
   the same results on a US-locale CI runner. Typed dates are parsed in that locale too.
@@ -324,6 +325,9 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - An exit criterion is checked as a test where it can be: Wave 3's "no ActionBean or JSP remains" is
   `ArchitectureTest.noActionBeanIsLeft`, `noLegacyCodeIsLeft` and `NoJspLeftTest`; writing them found the
   entry JSP still there.
+- Check a dependency claim against the jar before writing it down: the Wave 3 gate said Stripes' filter
+  needed JSTL; `javap` over the Stripes jar showed only its unused servlet and JSP expression validators
+  touch JSP classes, and W4.S1 removed Jasper and JSTL with every test passing.
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
   (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
   `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).
