@@ -22,9 +22,27 @@ under **Shots**, newest first:
 
 Use seed data (restart the app, or `POST /__test/reset` in the `test` profile) so shots compare
 like for like. Never include real personal data. Until Playwright exists (W7.S6), shots are taken by
-hand in a browser at about 1280×800.
+hand in a browser at about 1280×800, or, for screens that need steps first (W6.S3 on),
+`scripts/GalleryShot.java`: headless Edge or Chrome in a throwaway profile, with steps such as
+`login=…`, `go=…`, `js=…` and `until=…` (see the script's comment).
 
 ## Shots
+
+### Swagger UI: a request tried with the login session
+
+- **Slice:** W6.S3
+- **Date:** 2026-12-12
+- **Image:** gallery/w6-swagger-ui-try-bugs.jpg
+- **App version:** HEAD (W6.S3 follow-up), freshly seeded, logged in as scooby through the login page
+- **Shows:** `GET /api/v1/bugs` run from Swagger UI with "Execute": the curl and request address, the 200, and the first page of bugs as `BugSummaryDto` JSON (the seed's first bug, its component and owner, the open date as an instant, no due date). Taken with `scripts/GalleryShot.java`.
+
+### Swagger UI: the API's endpoints
+
+- **Slice:** W6.S3
+- **Date:** 2026-12-12
+- **Image:** gallery/w6-swagger-ui-endpoints.jpg
+- **App version:** HEAD (W6.S3 follow-up), freshly seeded, not logged in (the page and the contract are public)
+- **Shows:** `/examples/api-docs`: "Bugzooky API v1" from the OpenAPI contract, with its endpoints under named sections (API, Bugs, Reference data). The API's first visible screen: until now it could only be read as JSON. Taken with `scripts/GalleryShot.java`.
 
 ### Bug list with the source viewer retired
 

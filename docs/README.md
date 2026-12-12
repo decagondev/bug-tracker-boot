@@ -286,7 +286,8 @@ gets a token from `WebClient.csrfToken()`.
 
 **The REST API (Wave 6, ADR-016).** Under `/api/v1` (`web/api`, `ApiPaths`): `GET /api/v1` names the
 version and links the OpenAPI contract, served publicly at `/api/v1/openapi.json` (springdoc, the API's
-controllers only). Errors are RFC 9457 problems: `ApiProblems` for Spring MVC's exceptions in the API's
+controllers only). **Swagger UI** shows it at http://localhost:8080/examples/api-docs: log in through
+the app's login page first, then "Try it out" sends requests with that session. Errors are RFC 9457 problems: `ApiProblems` for Spring MVC's exceptions in the API's
 controllers, `ApiFallbackController` for an address nothing answers (404), and
 `web/security/ApiProblemResponses` for Spring Security's refusals (401 not logged in, 403 refused). For now
 the API uses the pages' login session; the SPA's own login comes in W6.S8. Resources so far:

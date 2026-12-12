@@ -6,6 +6,7 @@ import com.legacytonew.bugzooky.bugs.application.BugService;
 import com.legacytonew.bugzooky.bugs.application.BugSort;
 import com.legacytonew.bugzooky.bugs.domain.Priority;
 import com.legacytonew.bugzooky.bugs.domain.Status;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping(ApiPaths.BASE + "/bugs")
+@Tag(name = "Bugs", description = "The bug list, filtered, sorted and paged, and one bug")
 class BugsController {
 
     private final BugService bugs;

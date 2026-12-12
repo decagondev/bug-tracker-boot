@@ -4,6 +4,7 @@ import com.legacytonew.bugzooky.bugs.domain.Priority;
 import com.legacytonew.bugzooky.bugs.domain.Status;
 import com.legacytonew.bugzooky.components.application.ComponentService;
 import com.legacytonew.bugzooky.people.application.PersonService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping(ApiPaths.BASE)
+@Tag(name = "Reference data", description = "Components, people, statuses and priorities, to show and fill in a bug")
 class ReferenceDataController {
 
     private final ComponentService components;

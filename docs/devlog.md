@@ -46,6 +46,60 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S3 follow-up: Swagger UI for the API, and its first gallery shots
+
+- **Wave / slice:** W6.S3 (follow-up) — Swagger UI, asked for by the maintainer
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Swagger UI** at `/examples/api-docs`:
+    - springdoc's `-ui` starter (3.0.3, with the contract) replaces the `-api` one.
+    - It opens with the endpoints sorted and "Try it out" on.
+    - It is public, like the contract. Requests tried in it use the session of the app's login page.
+  - **The contract reads better:**
+    - It has a title and description ("Bugzooky API", v1, `ApiDocumentation`).
+    - Its sections are named API, Bugs and Reference data (`@Tag`), not "bugs-controller".
+    - `GET /api/v1` also links the UI.
+  - **GR-18** now also checks that the packaged jar serves Swagger UI's page.
+  - **`scripts/GalleryShot.java`** takes a gallery shot with headless Edge or Chrome over the DevTools
+    protocol. It uses the JDK's WebSocket client and a throwaway profile, so it downloads nothing and
+    never sees your own sign-ins. It can log in, open a page, run a script and wait for a condition.
+  - **Two gallery shots:** the endpoint list, and `GET /api/v1/bugs` run from the UI.
+  - **ADR-016 changed:** it had said "no UI".
+- **Why this way:**
+  - **The maintainer asked to see the API:** until now it could only be read as JSON. The UI costs one
+    starter swap, and the contract it reads is the same.
+  - **The UI is outside `/api/v1`:** springdoc puts the UI's files under the UI's own address. Under
+    `/api/v1/docs` they landed in the API's catch-all, which answered "log in" (401) for each of them. At
+    `/api-docs` the files are under `/swagger-ui/`, and the catch-all stays as it was.
+  - **A script for the shots:** "Execute" in Swagger UI needs clicks after a login, which a plain
+    screenshot can't do. The script can take any later shot that needs steps, until Playwright (W7.S6).
+- **Learned:**
+  - springdoc's UI starter needs `webjars-locator-lite`. Boot pins its version, which wasn't in the
+    offline cache yet, so it was fetched from Maven Central once.
+  - Setting a Swagger UI field from a script doesn't reach the page's own state (React), so the shot
+    runs the request with its defaults.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `SwaggerUiTest`:
+    - no UI, no title, generated section names;
+    - then a login asked for the UI's files under `/api/v1`, which moved the UI to `/api-docs`.
+    Then all 3 pass; GR-18 checks 3 addresses on the jar.
+  - Deliberate breakage, 5 breaks:
+    - Caught: the default UI address, "Try it out" off, the Bugs section untagged, no title.
+    - Survived: the index without the UI link. `ApiConventionsTest` now checks it; caught.
+    - 5 of 5 (2 min 32 s).
+  - The pages are unchanged and the API's answers too, so no differential run.
+  - `./mvnw clean verify -Pmutation`: 1332 tests, 0 failures (15 skipped); GR-06 99.90 %; GR-18 OK;
+    PIT 202/202 (7 min 18 s).
+  - `./mvnw -Psecurity verify`: GR-08 111 dependencies (swagger-ui and the webjars locator added),
+    0 advisories, 0 suppressed, 0 failing.
+  - Both shots looked at before committing; the second shows a 200 from a request run in the UI.
+- **Docs site:** the two shots on Gallery and on this entry; ADR-016 changed in the PRD; rebuilt
+  `dist/docs-site`.
+- **Gallery:** `w6-swagger-ui-endpoints.jpg`, `w6-swagger-ui-try-bugs.jpg`.
+- **Next:** W6.S4 — `POST /bugs`, `PUT /bugs/{id}` with validation.
+
 ### 2026-12-12 — W6.S3: the bug list and one bug in the API
 
 - **Wave / slice:** W6.S3 — `GET /bugs` (paging, sorting, filters) and `GET /bugs/{id}`

@@ -21,7 +21,8 @@ class ApiConventionsTest extends BugzookyWebTest {
 
         assertThat(index.status()).isEqualTo(200);
         assertThat(index.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/json"));
-        assertThat(index.body()).contains("\"version\":\"v1\"").contains("/examples" + ApiPaths.OPENAPI);
+        assertThat(index.body()).contains("\"version\":\"v1\"").contains("/examples" + ApiPaths.OPENAPI)
+                .contains("\"docs\":\"/examples" + ApiPaths.DOCS + "\"");
     }
 
     @Test

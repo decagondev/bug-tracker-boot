@@ -23,7 +23,8 @@ public class CheckPackagedJar {
     /** Addresses that must answer 200 under the context root, with text each body must contain. */
     static final List<String[]> CHECKS = List.of(
             new String[] {"/login", "<form"},
-            new String[] {"/api/v1/openapi.json", "\"openapi\":\"3."});
+            new String[] {"/api/v1/openapi.json", "\"openapi\":\"3."},
+            new String[] {"/swagger-ui/index.html", "swagger-ui"});
 
     public static void main(String[] args) throws Exception {
         Path jar = Path.of(args.length > 0 ? args[0] : "target/bugzooky-boot.jar");

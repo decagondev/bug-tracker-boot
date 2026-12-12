@@ -9,6 +9,16 @@ public final class ApiPaths {
     /** The OpenAPI 3 contract (springdoc), public like any API documentation. */
     public static final String OPENAPI = BASE + "/openapi.json";
 
+    /**
+     * Swagger UI over the contract (W6.S3 follow-up), public like the contract; it sends you on to springdoc's
+     * page under {@code /swagger-ui/}. Not under {@link #BASE}: the UI isn't part of the versioned API, and
+     * every other address there is the API's 404 problem.
+     */
+    public static final String DOCS = "/api-docs";
+
+    /** Swagger UI's page, where {@link #DOCS} leads. */
+    public static final String DOCS_PAGE = "/swagger-ui/index.html";
+
     private ApiPaths() {
     }
 }
