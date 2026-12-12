@@ -46,6 +46,53 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W5.S3: attachment contents behind a storage port
+
+- **Wave / slice:** W5.S3 — attachment storage port and adapter (ADR-006)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **ADR-006 decided:** an attachment's bytes stay in the database, in their own table.
+  - **New port:** `AttachmentStore` names a file by its bug and position. `JdbcAttachmentStore` keeps the
+    bytes in `attachment_content`. `V4__attachment_contents.sql` moves any bytes out of `attachment`
+    and drops the column.
+  - **Lazy reads:** a bug read from the database carries `StoredAttachment`s, which fetch their bytes on
+    the first `getData()`. So the bug list reads no file, and the bug form reads only the text files it
+    previews. `Attachment.getPreview` now goes through `getData()`.
+  - **Writes:** saving a bug writes only files it doesn't already hold; files are only added, as in the
+    legacy app. The test reset clears the store too.
+- **Why this way:**
+  - **The database, not files:** one transaction and one backup with the bug, nothing extra to run
+    (no shared volume, no object store), uploads capped at 10 MB, and the same on H2 and PostgreSQL.
+  - **Behind a port:** a filesystem or object store becomes another adapter if sizes or volume grow.
+  - **Keyed by bug and position:** the legacy download address already names a file that way
+    (`/attachment/{bug}/{index}`), and files are never removed, so the key never moves.
+- **Learned:**
+  - `@Repository` translates runtime exceptions from its methods: an `IllegalStateException` thrown in
+    the store reached the caller as `InvalidDataAccessApiUsageException`. The store returns `Optional`,
+    and the attachment raises the error in plain Java.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: four of the new `JpaBugRepositoryTest` tests (no `attachment_content` table yet).
+    `contentsAreReadWhenAskedFor` passed before and after, as a guard.
+  - The whole suite: 0 failures (2 min 30 s).
+  - Differential against `baseline/wave-0`: 136 scenarios, 70 match, 60 deviations, 6 known gaps,
+    0 unexplained, 0 stale (25 min 45 s).
+  - Deliberate breakage, 11 breaks: rewriting or skipping files on save, the wrong position or bug,
+    keeping files over a reset, reading eagerly, reading twice, a missing file read as empty, a wrong
+    store key, and a preview that skips the store. "Reading twice" would have survived, so
+    `aFileIsReadOnceThenKept` was written before the run. At first one break didn't compile (a runner
+    mistake, fixed) and one survived: ignoring the bug when deciding a file is already stored. The app
+    never moves a file between bugs, but the repository accepts any attachment, so the contract gained
+    `aFileCopiedFromAnotherBugIsKeptOnBoth`. Then all caught (9 min 1 s, plus reruns).
+  - `./mvnw clean verify -Pmutation`: the first run failed GR-06 (99.73 %). `StoredAttachment` overrode
+    `setData`, which nothing calls; it now fetches while it holds no bytes, and the override went.
+    Then 1069 tests, 0 failures (15 skipped); GR-06 99.89 %; PIT 126/126 (4 min 29 s).
+  - `./mvnw -Psecurity verify`: GR-08 95 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows W5.S3 Done; ADR-006 Accepted; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** W5.S4 — PostgreSQL via Docker Compose, Testcontainers integration tests, dev-profile seed.
+
 ### 2026-12-12 — W5.S2: bugs in the database
 
 - **Wave / slice:** W5.S2 — bugs table and adapter (status, priority, owner, component, dates, percent)

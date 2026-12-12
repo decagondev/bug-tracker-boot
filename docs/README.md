@@ -245,7 +245,9 @@ the legacy managers' rules on `SequencedStore`) and a JPA adapter (`*/adapter/jp
 (Flyway). `bugzooky.storage=jpa` (the default since W5.S2) or `memory` picks them; run the whole suite on
 the other with `-Dbugzooky.storage=memory`. A bug row names its component and owner by id, and
 `JpaBugRepository` reads them back through `ComponentService` and `PersonService`, deleted ones too
-(`findEvenIfDeleted`: a deleted row is only marked deleted, BHV-040). The repository contracts
+(`findEvenIfDeleted`: a deleted row is only marked deleted, BHV-040). Attachment bytes are kept apart
+behind `bugs/application/port/AttachmentStore` (ADR-006, table `attachment_content`): a bug read from
+the database carries `StoredAttachment`s, which fetch their bytes on the first `getData()`. The repository contracts
 (`*RepositoryContract`) run against both adapters. A JPA adapter hands out new objects on every read, so
 code must save what it changes and re-read what it holds (`PersonService.asStored` for the login's
 person).

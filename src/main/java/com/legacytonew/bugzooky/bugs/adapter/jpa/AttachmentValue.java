@@ -1,10 +1,11 @@
 package com.legacytonew.bugzooky.bugs.adapter.jpa;
 
+import com.legacytonew.bugzooky.bugs.application.port.AttachmentStore;
 import com.legacytonew.bugzooky.bugs.domain.Attachment;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
-/** One row of the {@code attachment} table, part of its bug's row (W5.S2). */
+/** One row of the {@code attachment} table, part of its bug's row (W5.S2); its bytes are in the store (W5.S3). */
 @Embeddable
 public class AttachmentValue {
 
@@ -15,8 +16,6 @@ public class AttachmentValue {
     @Column(name = "content_type")
     private String contentType;
 
-    private byte[] data;
-
     protected AttachmentValue() {
     }
 
@@ -25,16 +24,15 @@ public class AttachmentValue {
         value.name = attachment.getName();
         value.size = attachment.getSize();
         value.contentType = attachment.getContentType();
-        value.data = attachment.getData();
         return value;
     }
 
-    Attachment toAttachment() {
-        Attachment attachment = new Attachment();
+    /** The attachment, whose bytes are read from the store when asked for (ADR-006). */
+    Attachment toAttachment(AttachmentStore store, int bugId, int position) {
+        Attachment attachment = new StoredAttachment(store, bugId, position);
         attachment.setName(name);
         attachment.setSize(size);
         attachment.setContentType(contentType);
-        attachment.setData(data);
         return attachment;
     }
 }

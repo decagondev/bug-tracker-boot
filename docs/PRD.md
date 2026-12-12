@@ -473,7 +473,7 @@ the PostgreSQL profile; the golden seed is a Flyway dev/test migration.
 |---|---|---|---|
 | W5.S1 | Spring Data JPA + Flyway; components and people tables and adapters (behind `bugzooky.storage=jpa` until W5.S2, ADR-015) | E3 / US-08 | ✅ Done |
 | W5.S2 | Bugs table and adapter (status, priority, owner, component, dates, percent); bugs name their component and owner by id, deleted ones kept for them (BHV-040); `jpa` becomes the default store | E3 / US-08 | ✅ Done |
-| W5.S3 | Attachment storage port and adapter (decision: ADR-006) | E3 / US-08 | ⬜ Planned |
+| W5.S3 | Attachment storage port and adapter (decision: ADR-006): bytes in their own table behind `AttachmentStore`, read only when a file is shown or downloaded | E3 / US-08 | ✅ Done |
 | W5.S4 | PostgreSQL via Docker Compose; Testcontainers integration tests; dev-profile seed migration | E3 / US-08 | ⬜ Planned |
 | W5.S5 | Optimistic locking (`@Version`) and a conflict message on concurrent edits | E3 / US-08 | ⬜ Planned |
 | W5.S6 | Harness on PostgreSQL (Testcontainers); restart-survival scenario for DEV-006; settle BHV-040 (deleting referenced rows) | E2 / US-26 | ⬜ Planned |
@@ -558,7 +558,7 @@ against production.
 | ADR-003 | Thymeleaf as a transitional server-rendered UI before React | Accepted (W0) |
 | ADR-004 | Serve the SPA from the Spring Boot jar vs. a separate static host/CDN | Open (decide in W7.S2) |
 | ADR-005 | Final context path (`/` vs `/examples`) and URL scheme | Open (decide in W4.S6) |
-| ADR-006 | Attachment storage: database BLOB vs filesystem/object storage | Open (decide in W5.S3) |
+| ADR-006 | Attachment storage: the bytes stay in the database, in their own table (`attachment_content`, keyed by bug and position) behind the `AttachmentStore` port, apart from the name, size and type on the `attachment` rows. Reasons: one transaction and one backup with the bug, no shared volume or object store to run, uploads capped at 10 MB, and the same on H2 and PostgreSQL. A file is read only when shown (the text preview) or downloaded: the bug list reads none. Files are only added, never changed or removed one by one, as in the legacy app, so a re-saved bug writes only its new files. A filesystem or object store is a new adapter of the port if sizes or volume grow | Accepted (W5.S3) |
 | ADR-007 | SPA authentication: same-site session cookie + CSRF token (not JWT) | Proposed |
 | ADR-008 | Parity scenarios in a Java DSL (type-safe, refactorable) rather than YAML; one catalogue for all drivers | Accepted (W0.S8) |
 | ADR-009 | The tagged unchanged app (`baseline/wave-0`) is the oracle; behaviour changes only through the deviation ledger | Accepted (W0.S8) |

@@ -1,6 +1,8 @@
 package com.legacytonew.bugzooky.bugs.adapter.jpa;
 
+import com.legacytonew.bugzooky.bugs.application.port.AttachmentStore;
 import com.legacytonew.bugzooky.bugs.application.port.BugRepository;
+import com.legacytonew.bugzooky.bugs.domain.Attachment;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.components.application.ComponentService;
 import com.legacytonew.bugzooky.components.domain.Component;
@@ -26,12 +28,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class JpaBugRepository implements BugRepository {
 
     private final BugRows rows;
+    private final AttachmentStore files;
     private final IdSequence ids;
     private final ComponentService components;
     private final PersonService people;
 
-    JpaBugRepository(BugRows rows, JdbcClient jdbc, ComponentService components, PersonService people) {
+    JpaBugRepository(BugRows rows, AttachmentStore files, JdbcClient jdbc, ComponentService components,
+            PersonService people) {
         this.rows = rows;
+        this.files = files;
         this.ids = new IdSequence(jdbc, "bug");
         this.components = components;
         this.people = people;
@@ -57,17 +62,25 @@ public class JpaBugRepository implements BugRepository {
             ids.passed(bug.getId());
         }
         rows.save(BugRow.of(bug));
+        List<Attachment> attachments = bug.getAttachments();
+        for (int position = 0; position < attachments.size(); position++) {
+            Attachment file = attachments.get(position);
+            if (!(file instanceof StoredAttachment stored && stored.isStoredAt(bug.getId(), position))) {
+                files.put(bug.getId(), position, file.getData()); // files are only ever added (ADR-006)
+            }
+        }
         return bug;
     }
 
     @Override
     public void deleteAll() {
-        rows.deleteAll(); // one by one, so their attachments go too
+        rows.deleteAll(); // one by one, so their attachment rows go too
+        files.deleteAll();
         ids.restart();
     }
 
     private Bug toBug(BugRow row) {
-        Bug bug = row.toBug();
+        Bug bug = row.toBug(files);
         if (row.componentId() != null) {
             bug.setComponent(components.findEvenIfDeleted(row.componentId()).orElseGet(() -> {
                 Component unknown = new Component();

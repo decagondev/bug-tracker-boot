@@ -1,6 +1,6 @@
 package com.legacytonew.bugzooky.bugs.domain;
 
-/** A file attached to a bug, kept in memory with the bug (storage port: W5.S3). */
+/** A file attached to a bug. Its bytes may be read only when asked for (W5.S3, ADR-006): use {@link #getData}. */
 public class Attachment {
 
     private String name;
@@ -31,7 +31,8 @@ public class Attachment {
      */
     public String getPreview() {
         if (contentType.startsWith("text")) {
-            return new String(data, 0, Math.min(data.length, 30));
+            byte[] bytes = getData();
+            return new String(bytes, 0, Math.min(bytes.length, 30));
         }
         return "[Binary File]";
     }

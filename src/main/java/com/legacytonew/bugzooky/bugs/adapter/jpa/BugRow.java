@@ -1,5 +1,6 @@
 package com.legacytonew.bugzooky.bugs.adapter.jpa;
 
+import com.legacytonew.bugzooky.bugs.application.port.AttachmentStore;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.bugs.domain.Priority;
 import com.legacytonew.bugzooky.bugs.domain.Status;
@@ -87,8 +88,8 @@ public class BugRow {
         return ownerId;
     }
 
-    /** The bug without its component and owner, which the repository looks up. */
-    Bug toBug() {
+    /** The bug without its component and owner, which the repository looks up; files read lazily. */
+    Bug toBug(AttachmentStore store) {
         Bug bug = new Bug();
         bug.setId(id);
         bug.setOpenDate(openDate == null ? null : new Date(openDate.getTime()));
@@ -98,7 +99,9 @@ public class BugRow {
         bug.setStatus(status);
         bug.setDueDate(dueDate == null ? null : new Date(dueDate.getTime()));
         bug.setPercentComplete(percentComplete);
-        attachments.forEach(a -> bug.addAttachment(a.toAttachment()));
+        for (int position = 0; position < attachments.size(); position++) {
+            bug.addAttachment(attachments.get(position).toAttachment(store, id, position));
+        }
         return bug;
     }
 }

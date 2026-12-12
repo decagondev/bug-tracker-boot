@@ -100,6 +100,21 @@ public abstract class BugRepositoryContract extends RepositoryContract<Bug, BugR
                 a -> assertThat(a.getName()).isEqualTo("third.txt"));
     }
 
+    @Test
+    void aFileCopiedFromAnotherBugIsKeptOnBoth() {
+        Bug first = newEntity("First");
+        first.addAttachment(attachment("shared.txt", "text/plain", "shared"));
+        int firstId = save(first).getId();
+        Bug second = newEntity("Second");
+        second.addAttachment(repository.findById(firstId).orElseThrow().getAttachments().getFirst());
+        int secondId = save(second).getId();
+
+        assertThat(repository.findById(secondId).orElseThrow().getAttachments().getFirst().getData())
+                .isEqualTo("shared".getBytes());
+        assertThat(repository.findById(firstId).orElseThrow().getAttachments().getFirst().getData())
+                .isEqualTo("shared".getBytes());
+    }
+
     private static Attachment attachment(String name, String type, String content) {
         Attachment a = new Attachment();
         a.setName(name);
