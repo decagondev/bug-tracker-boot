@@ -461,6 +461,7 @@ table; every legacy URL covered by a redirect golden; OWASP suppressions for Boo
 | W4.S6 | Clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from `.action` URLs (308 for other methods; DEV-011, ADR-013) | E7 / US-19 | ✅ Done |
 | W4.S7 | Harness: HTML driver reads a route table; redirect goldens for every legacy URL (DEV-011). CSRF tokens and DEV-004/DEV-005 were done in W4.S5: forms carry their token, and the goldens mask it | E2 / US-26 | ✅ Done |
 | W4.S8 | Spring Boot 4 / Spring Framework 7 (4.2.0, ADR-014): the last two GR-08 suppressions (spring-webmvc 6.2 has no fix, ADR-011) go; RISK-002 closed | E1 / US-03 | ✅ Done |
+| W4.S9 | Wave gate: full harness + differential run vs baseline; scorecard committed; ledger reviewed; Stripes' unused message bundle removed (the exit criteria asked for no Stripes) | E2 / US-26 | ✅ Done |
 
 ### Wave 5 — Persistence
 

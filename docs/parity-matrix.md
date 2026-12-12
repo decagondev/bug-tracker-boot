@@ -164,6 +164,7 @@ Updated at each wave gate from the parity scorecard.
 
 | Wave gate | Behaviours | HTML driver | API driver | SPA driver | Deviations implemented |
 |---|---|---|---|---|---|
+| Wave 4 (2026-12-12) | 56 | 52 pass, 1 not covered, 3 ➖ (100 %) | ➖ | ➖ | 32 / 35 (all planned for Wave 4; DEV-006 and DEV-007 are planned for Waves 5–6, DEV-008 is under review) |
 | Wave 3 (2026-12-12) | 55 | 51 pass, 1 not covered, 3 ➖ (100 %) | ➖ | ➖ | 24 / 31 (all planned for Wave 3; the rest are planned for Waves 4–8) |
 | Wave 2 (2026-12-10) | 52 | 48 pass, 1 not covered, 3 ➖ (100 %) | ➖ | ➖ | 1 / 16 (DEV-001) |
 | Wave 1 (2026-12-10) | 50 | 47 pass, 1 not covered, 2 ➖ (100 %) | ➖ | ➖ | 1 / 15 (DEV-001) |

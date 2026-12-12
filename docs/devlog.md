@@ -46,6 +46,53 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — Wave 4 gate: no Stripes, Spring Boot 4
+
+- **Wave / slice:** W4.S9 — Wave 4 gate (W4.S1–W4.S8)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Exit criteria, one by one:**
+    - *No Stripes, JSP or `javax` left:* met at the gate, not before it.
+      - `ArchitectureTest.noStripesIsLeft`, `noJavaxServletOrMailIsLeft` and `NoJspLeftTest` held.
+      - They check classes and pages. A new `NoJspLeftTest.theAppShipsNoFileOfStripes` checks file names,
+        and found `StripesResources.properties`: Stripes' message bundle, which nothing had read since
+        W4.S2. It is removed.
+      - `javax.mail` stays as a test-only oracle for `LegacyEmailsParityTest`; nothing `javax` ships.
+    - *Spring Boot 3 / Java 21:* met and passed: Spring Boot 4.2 on Java 21 since W4.S8 (ADR-014).
+    - *Spring Security with hashed passwords:* met (W4.S5, ADR-012): BCrypt, CSRF tokens on every form,
+      a new session id on login.
+    - *Clean URLs with legacy redirects:* met (W4.S6, DEV-011, ADR-013).
+    - *HTML driver at 100 % with CSRF support and the route table:* met. 52 of 56 behaviours pass:
+      BHV-046 is covered only in the differential run, and 3 aren't applicable to HTML. The driver carries
+      each form's token and opens each app's own addresses from its route table (W4.S7).
+    - *Every legacy URL covered by a redirect golden:* met. The 12 `BHV-048-moved-*` goldens cover the
+      eight legacy page addresses, a query, a bug id, a HEAD and a post. The download and entry addresses
+      didn't move.
+    - *OWASP suppressions for Boot 2.7 removed:* met and passed. W4.S3 removed those; W4.S8 removed the
+      last two, so GR-08 runs with none.
+  - **Full differential run** against `baseline/wave-0`, unfiltered: passed first time.
+  - **Ledger reviewed:** 32 of 35 deviations implemented, every one planned for Wave 4 among them. Still
+    open: DEV-006 (W5.S4) and DEV-007 (W6.S3), proposed; DEV-008 (W8.S2), under review.
+  - **Scorecard** added to `docs/parity/scorecards.md`, and a Wave 4 row to the matrix's coverage summary.
+- **Why this way:** the criteria were checked by the tests that state them, as at the Wave 3 gate, and the
+  one written only for classes was widened to files rather than read as met.
+- **Learned:** an architecture rule over classes says nothing about resources. "No Stripes" was believed
+  met from W4.S2 to the gate, while a Stripes file shipped in every jar.
+- **Bugs:** none new.
+- **Verified by:**
+  - `NoJspLeftTest.theAppShipsNoFileOfStripes` failed first, on `StripesResources.properties`.
+  - Differential run, all 134 scenarios: 69 match, 60 differ by design (32 deviations), 5 listed gaps,
+    none unexplained or stale (24 min 44 s).
+  - `./mvnw clean verify -Pmutation`: 985 tests, 0 failures (15 skipped); GR-06 99.88 % (floor 99.87 %),
+    domain + application 100 %; GR-03 html 52; PIT 121/121 (2 min 38 s).
+  - GR-08 from W4.S8 stands (no dependency changed): 61 dependencies, 0 advisories, 0 suppressed.
+  - No breakage run of its own: the gate's one change is a deleted file, whose test failed first.
+- **Docs site:** Plan shows Wave 4 complete and W4.S9 Done; the Wave 4 scorecard leads the scorecard
+  history; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** Wave 5 — persistence, starting with W5.S1.
+
 ### 2026-12-12 — W4.S8: Spring Boot 4
 
 - **Wave / slice:** W4.S8 — Spring Boot 4 / Spring Framework 7: the last two GR-08 suppressions go
@@ -95,7 +142,7 @@ Copy this template to the top of **Entries**:
   - `./mvnw -Psecurity verify`: GR-08 61 dependencies, 0 advisories, 0 suppressed, 0 failing.
 - **Docs site:** Plan shows W4.S8 Done and ADR-014; RISK-002 Fixed; rebuilt `dist/docs-site`.
 - **Gallery:** no visible change.
-- **Next:** Wave 4 gate, then Wave 5 (persistence).
+- **Next:** W4.S9 — Wave 4 gate, then Wave 5 (persistence).
 
 ### 2026-12-12 — W4.S7: route table and redirect goldens
 

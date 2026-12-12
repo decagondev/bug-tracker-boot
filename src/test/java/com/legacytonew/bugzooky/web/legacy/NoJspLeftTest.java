@@ -28,6 +28,16 @@ class NoJspLeftTest {
         }
     }
 
+    @Test
+    void theAppShipsNoFileOfStripes() throws IOException {
+        // Wave 4 gate: ArchitectureTest.noStripesIsLeft checks classes; Stripes' message bundle, which
+        // nothing read after W4.S2, was a resource it couldn't see.
+        try (Stream<Path> files = Files.walk(Path.of("src/main"))) {
+            assertThat(files.map(p -> p.getFileName().toString())
+                    .filter(name -> name.toLowerCase(java.util.Locale.ROOT).contains("stripes"))).isEmpty();
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"org.apache.jasper.servlet.JspServlet", "jakarta.servlet.jsp.jstl.core.Config"})
     void noJspEngineOrTagLibraryIsOnTheClasspath(String className) {
