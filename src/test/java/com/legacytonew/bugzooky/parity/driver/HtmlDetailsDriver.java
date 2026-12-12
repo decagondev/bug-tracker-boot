@@ -72,6 +72,12 @@ public interface HtmlDetailsDriver extends ParityDriver {
     /** Posts the login form for this user without the CSRF token field it carries (DEV-005), if it has one. */
     Outcome loginWithoutTheFormsToken(String username, String password);
 
+    /**
+     * Opens the bug's form twice, saves the first with this short description, then the second with the
+     * other, and returns the short description the bug then has (DEV-036).
+     */
+    String keptOfTwoSavesFromFormsOpenedTogether(int bugId, String first, String second);
+
     /** Whether logging in as this user leaves the browser holding a session id other than the one it had (DEV-035). */
     boolean loginChangesTheSessionId(String username, String password);
 

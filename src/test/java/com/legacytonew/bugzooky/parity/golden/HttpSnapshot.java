@@ -38,6 +38,9 @@ public final class HttpSnapshot {
     /** Spring Security's CSRF token field (DEV-005, W4.S5): a new value on every page. */
     private static final String CSRF_FIELD = "_csrf";
 
+    /** DEV-036 (W5.S5): an edit form's hidden version field, which counts the scenario's saves. */
+    private static final java.util.regex.Pattern VERSION_FIELD = java.util.regex.Pattern.compile("bugs?(\\[\\d+\\])?\\.version");
+
     /** Visible text longer than this is recorded as length, hash and start (source files). */
     private static final int MAX_TEXT = 3000;
 
@@ -173,7 +176,8 @@ public final class HttpSnapshot {
                     return name + " (file)";
                 }
                 String value = ENCRYPTED_FIELDS.contains(name) ? Normalizer.ENCRYPTED
-                        : CSRF_FIELD.equals(name) ? Normalizer.TOKEN : e.attr("value");
+                        : CSRF_FIELD.equals(name) ? Normalizer.TOKEN
+                        : VERSION_FIELD.matcher(name).matches() ? Normalizer.VERSION : e.attr("value");
                 boolean checkable = type.equals("checkbox") || type.equals("radio");
                 return name + " (" + type + ") = " + value + (checkable && e.hasAttr("checked") ? " [checked]" : "");
             }

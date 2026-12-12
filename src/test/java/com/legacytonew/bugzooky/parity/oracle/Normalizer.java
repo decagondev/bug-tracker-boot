@@ -31,6 +31,9 @@ public final class Normalizer {
     public static final String SESSION = "<SESSION>";
     public static final String ENCRYPTED = "<ENC>";
     public static final String TOKEN = "<TOKEN>";
+
+    /** A bug's version in an edit form's hidden field (DEV-036, W5.S5): it counts saves, which scenarios vary. */
+    public static final String VERSION = "<VERSION>";
     public static final String DATE = "<DATE>";
     public static final String GENERATED_ID = "stripes-<ID>";
     public static final String FLASH_KEY = "<FLASH>";
@@ -75,6 +78,7 @@ public final class Normalizer {
         rules.add(replace("\\b(__fsk=)-?\\d+", "$1" + FLASH_KEY));
         // CSRF tokens (from Wave 4): hidden field, meta tag, or header value.
         rules.add(replace("(name=\"_csrf\"[^>]*?value=\")[^\"]*(\")", "$1" + TOKEN + "$2"));
+        rules.add(replace("(name=\"bugs?(?:\\[\\d+\\])?\\.version\"[^>]*?value=\")[^\"]*(\")", "$1" + VERSION + "$2"));
         rules.add(replace("(name=\"_csrf\"[^>]*?content=\")[^\"]*(\")", "$1" + TOKEN + "$2"));
         // Dates, longest format first so "Thu Dec 10 ... 2026" isn't half-matched as a medium date.
         rules.add(dates(DATE_TO_STRING, 1, 2, 3));

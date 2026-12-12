@@ -475,7 +475,7 @@ the PostgreSQL profile; the golden seed is a Flyway dev/test migration.
 | W5.S2 | Bugs table and adapter (status, priority, owner, component, dates, percent); bugs name their component and owner by id, deleted ones kept for them (BHV-040); `jpa` becomes the default store | E3 / US-08 | ✅ Done |
 | W5.S3 | Attachment storage port and adapter (decision: ADR-006): bytes in their own table behind `AttachmentStore`, read only when a file is shown or downloaded | E3 / US-08 | ✅ Done |
 | W5.S4 | PostgreSQL via Docker Compose; Testcontainers integration tests; the seed only in the `dev` profile (the default) and the tests' (kept in `DevDataSeeder`, not a migration: ADR-015) | E3 / US-08 | ✅ Done |
-| W5.S5 | Optimistic locking (`@Version`) and a conflict message on concurrent edits | E3 / US-08 | ⬜ Planned |
+| W5.S5 | Optimistic locking (`@Version`) and a conflict message on concurrent edits: single and bulk bug forms (DEV-036) | E3 / US-08 | ✅ Done |
 | W5.S6 | Harness on PostgreSQL (Testcontainers); restart-survival scenario for DEV-006; settle BHV-040 (deleting referenced rows) | E2 / US-26 | ⬜ Planned |
 
 ### Wave 6 — REST API

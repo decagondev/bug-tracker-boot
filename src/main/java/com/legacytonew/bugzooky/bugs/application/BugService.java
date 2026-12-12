@@ -9,6 +9,7 @@ import java.util.Optional;
 import com.legacytonew.bugzooky.bugs.application.port.BugRepository;
 import com.legacytonew.bugzooky.bugs.domain.Attachment;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.bugs.domain.ConcurrentEditException;
 import org.springframework.stereotype.Service;
 
 /** The bugs module's public face: listing, the single and bulk saves, and attachment downloads. */
@@ -30,6 +31,16 @@ public class BugService {
 
     public Optional<Bug> find(int id) {
         return bugs.findById(id);
+    }
+
+    /**
+     * Refuses a save from a form that showed an older version of this bug than the stored one: someone
+     * else saved it in between (W5.S5, DEV-036). A form that sent no version, or a new bug, isn't checked.
+     */
+    public void checkUnchanged(Bug stored, Integer formVersion) {
+        if (stored != null && formVersion != null && !formVersion.equals(stored.getVersion())) {
+            throw new ConcurrentEditException(stored.getId());
+        }
     }
 
     /**

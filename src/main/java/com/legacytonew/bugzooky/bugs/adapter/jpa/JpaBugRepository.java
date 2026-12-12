@@ -4,6 +4,7 @@ import com.legacytonew.bugzooky.bugs.application.port.AttachmentStore;
 import com.legacytonew.bugzooky.bugs.application.port.BugRepository;
 import com.legacytonew.bugzooky.bugs.domain.Attachment;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.bugs.domain.ConcurrentEditException;
 import com.legacytonew.bugzooky.components.application.ComponentService;
 import com.legacytonew.bugzooky.components.domain.Component;
 import com.legacytonew.bugzooky.people.application.PersonService;
@@ -12,6 +13,7 @@ import com.legacytonew.bugzooky.shared.jpa.IdSequence;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -61,7 +63,13 @@ public class JpaBugRepository implements BugRepository {
         } else {
             ids.passed(bug.getId());
         }
-        rows.save(BugRow.of(bug));
+        Integer version = bug.getVersion() != null ? bug.getVersion()
+                : rows.findById(bug.getId()).map(BugRow::version).orElse(null); // not checked (W5.S5)
+        try {
+            bug.setVersion(rows.saveAndFlush(BugRow.of(bug, version)).version());
+        } catch (OptimisticLockingFailureException e) {
+            throw new ConcurrentEditException(bug.getId());
+        }
         List<Attachment> attachments = bug.getAttachments();
         for (int position = 0; position < attachments.size(); position++) {
             Attachment file = attachments.get(position);

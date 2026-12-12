@@ -132,6 +132,13 @@ public final class BugScenarios implements ScenarioCatalog {
                                 o.messages().contains("The number abc is not a valid Bug ID")
                                         || o.fieldErrors().stream().anyMatch(e -> e.message().equals("The number abc is not a valid Bug ID")))),
 
+                // DEV-036 (W5.S5): the original kept whichever save came last, losing the first without a word.
+                scenario("BHV-026", "A save from a form opened before another save of the bug is refused")
+                        .implementsDeviation("DEV-036")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.html().keptOfTwoSavesFromFormsOpenedTogether(2, "Saved first", "Saved second"))
+                        .then(that("the first save is kept", (String kept) -> kept.equals("Saved first"))),
+
                 // DEV-023 (W3.S5): the original bound every field the address named to the stored bug (BUG-035).
                 scenario("BHV-054", "Fields in the form's address don't change the bug")
                         .implementsDeviation("DEV-023")

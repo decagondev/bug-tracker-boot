@@ -318,6 +318,15 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     @Override
+    public String keptOfTwoSavesFromFormsOpenedTogether(int bugId, String first, String second) {
+        StripesForm opened = bugForm(Optional.of(bugId)).formFor("SingleBug.action");
+        StripesForm openedToo = bugForm(Optional.of(bugId)).formFor("SingleBug.action");
+        land(opened.set("bug.shortDescription", first).submit("save"));
+        land(openedToo.set("bug.shortDescription", second).submit("save"));
+        return bugForm(Optional.of(bugId)).formFor("SingleBug.action").value("bug.shortDescription");
+    }
+
+    @Override
     public boolean loginChangesTheSessionId(String username, String password) {
         Page loginPage = on(Screen.LOGIN, web.get(routes.page(Screen.LOGIN)));
         String before = web.cookie("JSESSIONID").orElseThrow(() -> new AssertionError("the login page started no session"));

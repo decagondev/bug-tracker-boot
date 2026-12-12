@@ -66,6 +66,9 @@ public final class BulkPage {
         /** The hidden id field's value; never null, as Stripes always wrote one. */
         public String getIdValue() { String id = values.get(""); return id == null ? "" : id; }
 
+        /** DEV-036 (W5.S5): the version a row of a stored bug shows; null for a new row, or one posted without. */
+        public String getVersionValue() { return getIdValue().isEmpty() ? null : values.get("version"); }
+
         /** Whether a select shows "Select One" chosen: after a failed save left it blank. */
         public boolean noneSelected(String field) { return "".equals(values.get(field)); }
 
@@ -163,6 +166,8 @@ public final class BulkPage {
             read.put("priority", r.priority() == null ? null : r.priority().name());
             read.put("shortDescription", r.shortDescription());
             read.put("longDescription", r.longDescription());
+            read.put("version", r.typed().get("version") != null ? r.typed().get("version")
+                    : r.bug() == null || r.bug().getVersion() == null ? null : String.valueOf(r.bug().getVersion()));
             for (String field : BulkSave.FIELDS) {
                 if (result.fieldsInError().contains(BulkSave.fieldName(row, field))) {
                     read.put(field, r.typed().get(field));
@@ -174,6 +179,17 @@ public final class BulkPage {
         return new BulkPage(bugs, values, result.fieldsInError(), components, people);
     }
 
+    /** DEV-036: the page with these bugs' rows at their current version, so saving again replaces the other edit. */
+    static BulkPage withCurrentVersions(BulkPage page, Map<Integer, Integer> versions) {
+        for (Line line : page.lines) {
+            String id = line.getIdValue();
+            if (!id.isEmpty() && versions.containsKey(Integer.valueOf(id))) {
+                line.values.put("version", String.valueOf(versions.get(Integer.valueOf(id))));
+            }
+        }
+        return page;
+    }
+
     private static Map<String, String> stored(Bug bug) {
         Map<String, String> values = new java.util.HashMap<>();
         values.put("", bug.getId() == null ? null : String.valueOf(bug.getId()));
@@ -182,6 +198,7 @@ public final class BulkPage {
         values.put("priority", bug.getPriority() == null ? null : bug.getPriority().name());
         values.put("shortDescription", bug.getShortDescription());
         values.put("longDescription", bug.getLongDescription());
+        values.put("version", bug.getVersion() == null ? null : String.valueOf(bug.getVersion()));
         return values;
     }
 }

@@ -41,7 +41,8 @@ import org.springframework.web.util.HtmlUtils;
 final class BulkSave {
 
     /** The row fields, in page order; "" is the row's own hidden field, the bug's id. */
-    static final List<String> FIELDS = List.of("", "component", "owner", "priority", "shortDescription", "longDescription");
+    static final List<String> FIELDS = List.of("", "component", "owner", "priority", "shortDescription", "longDescription",
+            "version"); // version: the hidden field of an edited row (DEV-036, W5.S5), never in error
     static final int SHORT_MAX = 75;
     static final int LONG_MIN = 25;
     /** A row field; an index of more than nine digits is not a row any page writes. */

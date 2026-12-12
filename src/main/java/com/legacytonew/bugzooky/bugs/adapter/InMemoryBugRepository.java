@@ -5,6 +5,9 @@ import java.util.Optional;
 
 import com.legacytonew.bugzooky.bugs.application.port.BugRepository;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.bugs.domain.ConcurrentEditException;
+import java.util.HashMap;
+import java.util.Map;
 import com.legacytonew.bugzooky.shared.SequencedStore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
@@ -15,10 +18,13 @@ import org.springframework.stereotype.Repository;
 public class InMemoryBugRepository implements BugRepository {
 
     private final SequencedStore<Bug> store = new SequencedStore<>(Bug::getId, Bug::setId);
+    /** Each stored bug's version, apart from the objects, which the pages share and change (W5.S5). */
+    private final Map<Integer, Integer> versions = new HashMap<>();
 
     @Override
-    public void deleteAll() {
+    public synchronized void deleteAll() {
         store.clear();
+        versions.clear();
     }
 
     @Override
@@ -32,7 +38,15 @@ public class InMemoryBugRepository implements BugRepository {
     }
 
     @Override
-    public Bug save(Bug bug) {
-        return store.save(bug);
+    public synchronized Bug save(Bug bug) {
+        Integer current = bug.getId() == null ? null : versions.get(bug.getId());
+        if (current != null && bug.getVersion() != null && !current.equals(bug.getVersion())) {
+            throw new ConcurrentEditException(bug.getId());
+        }
+        store.save(bug);
+        int next = current == null ? 0 : current + 1;
+        bug.setVersion(next);
+        versions.put(bug.getId(), next);
+        return bug;
     }
 }

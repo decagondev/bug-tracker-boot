@@ -116,4 +116,12 @@ class NormalizerTest {
         assertThat(h.get("set-cookie")).isEqualTo("JSESSIONID=<SESSION>; Path=/examples; HttpOnly");
         assertThat(h.get("location")).endsWith("BugList.action;jsessionid=<SESSION>");
     }
+
+    @Test
+    void anEditFormsVersionIsReplaced() {
+        assertThat(n.normalize("<input name=\"bug.version\" type=\"hidden\" value=\"3\" />"
+                + "<input name=\"bugs[12].version\" type=\"hidden\" value=\"0\" /><input name=\"bug\" value=\"3\"/>"))
+                .isEqualTo("<input name=\"bug.version\" type=\"hidden\" value=\"<VERSION>\" />"
+                        + "<input name=\"bugs[12].version\" type=\"hidden\" value=\"<VERSION>\" /><input name=\"bug\" value=\"3\"/>");
+    }
 }

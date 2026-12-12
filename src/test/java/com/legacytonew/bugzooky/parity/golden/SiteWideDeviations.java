@@ -54,6 +54,8 @@ public final class SiteWideDeviations {
                     SiteWideDeviations::removeStepOneCopies),
             new Change("DEV-005", "every form that posts carries a CSRF token as its first field",
                     SiteWideDeviations::addCsrfToken),
+            new Change("DEV-036", "an edit form carries each stored bug's version after its id",
+                    SiteWideDeviations::addVersionFields),
             new Change("DEV-011", "the pages are at their new addresses, in links, forms, redirects and login targets",
                     SiteWideDeviations::moveAllAddresses));
 
@@ -176,6 +178,29 @@ public final class SiteWideDeviations {
                     && !fields.toString().contains("\"_csrf (hidden)")) {
                 fields.insert(0, CSRF_FIELD);
                 changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** DEV-036 (W5.S5): a stored bug's id field, on the single form or a bulk row. */
+    private static final java.util.regex.Pattern BUG_ID_FIELD = java.util.regex.Pattern.compile(
+            "^(bug|bugs\\[\\d+\\]) \\(hidden\\) = \\d+$");
+
+    /** Adds the hidden version field after every stored bug's id field in a posting form; true if any. */
+    static boolean addVersionFields(ObjectNode snapshot) {
+        boolean changed = false;
+        for (JsonNode form : snapshot.path("response").path("page").path("forms")) {
+            if ("post".equalsIgnoreCase(form.path("method").asText()) && form.path("fields") instanceof ArrayNode fields
+                    && !fields.toString().contains(".version (hidden)")) {
+                for (int i = fields.size() - 1; i >= 0; i--) {
+                    java.util.regex.Matcher m = BUG_ID_FIELD.matcher(fields.get(i).asText());
+                    if (m.matches()) {
+                        fields.insert(i + 1, m.group(1) + ".version (hidden) = "
+                                + com.legacytonew.bugzooky.parity.oracle.Normalizer.VERSION);
+                        changed = true;
+                    }
+                }
             }
         }
         return changed;

@@ -18,6 +18,8 @@ import com.legacytonew.bugzooky.people.domain.Person;
 public class Bug {
 
     private Integer id;
+    /** How many times it was saved after the first, set by the repository; null before (W5.S5, DEV-036). */
+    private Integer version;
     private Date openDate;
     private String shortDescription;
     private String longDescription;
@@ -32,6 +34,10 @@ public class Bug {
     public Integer getId() { return id; }
 
     public void setId(Integer id) { this.id = id; }
+
+    public Integer getVersion() { return version; }
+
+    public void setVersion(Integer version) { this.version = version; }
 
     public Date getOpenDate() { return openDate; }
 

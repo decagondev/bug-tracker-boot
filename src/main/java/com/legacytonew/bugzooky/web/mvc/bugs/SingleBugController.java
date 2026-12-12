@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import com.legacytonew.bugzooky.bugs.application.BugService;
 import com.legacytonew.bugzooky.bugs.domain.Attachment;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.bugs.domain.ConcurrentEditException;
 import com.legacytonew.bugzooky.components.application.ComponentService;
 import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.web.mvc.BadRequestPage;
@@ -46,6 +47,10 @@ public class SingleBugController {
 
     /** Where the form posts (DEV-011, W4.S6); it was {@code /bugzooky/SingleBug.action}. */
     public static final String PATH = "/bugs/form";
+
+    /** DEV-036 (W5.S5): the message when someone else saved the bug after the form was opened. */
+    public static final String CONFLICT = "This bug was saved by someone else after you opened it, so your changes "
+            + "were not saved. The form shows what you typed: save again to replace the other changes with yours.";
     /** The add form. */
     public static final String NEW = "/bugs/new";
     /** The edit form for a bug; any text may be its id, and one that isn't a bug's is refused as before. */
@@ -119,13 +124,35 @@ public class SingleBugController {
                     result.errors().keySet(), BugFormPage.firstValues(request)));
         }
         Bug bug = result.bug() != null ? result.bug() : new Bug();
-        result.form().applyTo(bug);
-        Bug saved = bugs.save(bug, attachment);
+        Bug saved;
+        try {
+            Integer opened = version(request.getParameter(VERSION));
+            bugs.checkUnchanged(result.bug(), opened);
+            result.form().applyTo(bug);
+            saved = bugs.save(bug, attachment);
+        } catch (ConcurrentEditException e) {
+            // DEV-036: shown again with what was typed and the current version, so saving again is a choice.
+            Map<String, String> typed = new java.util.HashMap<>(BugFormPage.firstValues(request));
+            typed.put(VERSION, String.valueOf(bugs.find(e.bugId()).orElseThrow().getVersion()));
+            return new ModelAndView(show(model, result.preview(), List.of(CONFLICT), Set.of(), typed));
+        }
         return new ModelAndView("saveAndAgain".equals(event)
                 ? "redirect:/bugs/" + saved.getId()
                 : "redirect:" + BugListController.PATH);
     }
 
+
+    /** The version the form was opened with (DEV-036); none if it sent none, or none a number. */
+    static Integer version(String posted) {
+        try {
+            return posted == null ? null : Integer.valueOf(posted.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** The form's hidden field naming the version it shows (DEV-036). */
+    static final String VERSION = "bug.version";
 
     private static Attachment attachment(LegacyForms.Upload upload) {
         Attachment attachment = new Attachment();

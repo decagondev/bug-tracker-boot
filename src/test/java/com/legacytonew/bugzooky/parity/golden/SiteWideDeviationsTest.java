@@ -191,4 +191,28 @@ class SiteWideDeviationsTest {
         assertThat(page.at("/response/page/forms/0/action").asText()).isEqualTo("/examples/bugs/form");
         assertThat(page.at("/response/page/links/0").asText()).isEqualTo("Add Bug -> /examples/bugs/new");
     }
+
+    @Test
+    void anEditFormGetsAVersionAfterEachStoredBugsIdOnly() throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode snapshot = (com.fasterxml.jackson.databind.node.ObjectNode)
+                new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
+                {"response": {"page": {"forms": [
+                  {"method": "post", "fields": ["bug (hidden) = 2", "bug.component (select) = 1"]},
+                  {"method": "post", "fields": ["bugs[0] (hidden) = 1", "bugs[0].owner (select) = 4",
+                                                "bugs[1] (hidden) = ", "bugs[2] (hidden) = 3"]},
+                  {"method": "post", "fields": ["bug (hidden) = "]},
+                  {"method": "get", "fields": ["bug (hidden) = 2"]}]}}}""");
+
+        assertThat(SiteWideDeviations.addVersionFields(snapshot)).isTrue();
+
+        var forms = snapshot.path("response").path("page").path("forms");
+        assertThat(forms.get(0).path("fields").toString()).isEqualTo(
+                "[\"bug (hidden) = 2\",\"bug.version (hidden) = <VERSION>\",\"bug.component (select) = 1\"]");
+        assertThat(forms.get(1).path("fields").toString()).isEqualTo("[\"bugs[0] (hidden) = 1\","
+                + "\"bugs[0].version (hidden) = <VERSION>\",\"bugs[0].owner (select) = 4\",\"bugs[1] (hidden) = \","
+                + "\"bugs[2] (hidden) = 3\",\"bugs[2].version (hidden) = <VERSION>\"]");
+        assertThat(forms.get(2).path("fields").toString()).as("a new bug has no version").doesNotContain("version");
+        assertThat(forms.get(3).path("fields").toString()).as("a form that doesn't post").doesNotContain("version");
+        assertThat(SiteWideDeviations.addVersionFields(snapshot)).as("added once").isFalse();
+    }
 }

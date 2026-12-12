@@ -23,7 +23,7 @@
 					<th><label>Long Description</label></th>
 				</tr>
 					<tr th:each="line : ${page.lines}">
-						<td><th:block th:text="${line.idText}">1</th:block> <input th:name="${line.name('')}" th:id="${line.focusId('')}" type="hidden" th:class="${line.error('')} ? 'error'" th:value="${line.idValue}" /><script type="text/javascript" th:if="${line.focusScript('') != null}" th:utext="${line.focusScript('')}"></script></td>
+						<td><th:block th:text="${line.idText}">1</th:block> <input th:name="${line.name('')}" th:id="${line.focusId('')}" type="hidden" th:class="${line.error('')} ? 'error'" th:value="${line.idValue}" /><input th:if="${line.versionValue != null}" th:name="${line.name('version')}" type="hidden" th:value="${line.versionValue}" /><script type="text/javascript" th:if="${line.focusScript('') != null}" th:utext="${line.focusScript('')}"></script></td>
 						<td><select th:name="${line.name('component')}" th:id="${line.focusId('component')}" th:class="${line.error('component')} ? 'error'">
 							<option value="" th:selected="${line.noneSelected('component')}">Select One</option>
 							<th:block><option th:each="o : ${line.components}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.label}">Component</option></th:block>

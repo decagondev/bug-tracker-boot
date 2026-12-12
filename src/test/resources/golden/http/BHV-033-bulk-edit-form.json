@@ -4,7 +4,7 @@
   "behaviours" : [
     "BHV-033"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-005, DEV-011 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-005, DEV-036, DEV-011 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "POST",
@@ -31,12 +31,14 @@
           "fields" : [
             "_csrf (hidden) = <TOKEN>",
             "bugs[0] (hidden) = 1",
+            "bugs[0].version (hidden) = <VERSION>",
             "bugs[0].component (select) = 2; options: =Select One | 0=Component 0 | 1=Component 1 | 2=Component 2 | 3=Component 3 | 4=Component 4",
             "bugs[0].owner (select) = 4; options: =Select One | 0=scooby | 1=shaggy | 2=scrappy | 3=daphne | 4=velma | 5=fred",
             "bugs[0].priority (select) = Blocker; options: =Select One | Blocker=Blocker | Critical=Critical | High=High | Medium=Medium | Low=Low | Trivial=Trivial",
             "bugs[0].shortDescription (textarea) = \nAnother bug!  Oh no!.",
             "bugs[0].longDescription (textarea) = \nHow terrible - I found another bug.",
             "bugs[1] (hidden) = 3",
+            "bugs[1].version (hidden) = <VERSION>",
             "bugs[1].component (select) = 3; options: =Select One | 0=Component 0 | 1=Component 1 | 2=Component 2 | 3=Component 3 | 4=Component 4",
             "bugs[1].owner (select) = 0; options: =Select One | 0=scooby | 1=shaggy | 2=scrappy | 3=daphne | 4=velma | 5=fred",
             "bugs[1].priority (select) = Critical; options: =Select One | Blocker=Blocker | Critical=Critical | High=High | Medium=Medium | Low=Low | Trivial=Trivial",

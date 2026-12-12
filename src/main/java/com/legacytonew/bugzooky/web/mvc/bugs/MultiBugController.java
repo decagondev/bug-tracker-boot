@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import com.legacytonew.bugzooky.bugs.application.BugService;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.bugs.domain.ConcurrentEditException;
 import com.legacytonew.bugzooky.components.application.ComponentService;
 import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.web.mvc.BadRequestPage;
@@ -48,6 +49,12 @@ import org.springframework.web.util.HtmlUtils;
 public class MultiBugController {
 
     public static final String PATH = "/bugs/bulk"; // was /bugzooky/MultiBug.action (DEV-011, W4.S6)
+
+    /** DEV-036 (W5.S5): the message for a row whose bug someone else saved after the page was opened. */
+    public static String conflict(int bugId) {
+        return "Bug " + bugId + " was saved by someone else after you opened this page, so nothing was saved. "
+                + "The rows show what you typed: save again to replace the other changes with yours.";
+    }
     static final String NONE_SELECTED = "You must select at least one bug to edit.";
     /** The legacy bean's events: its default {@code view} (the list's "Bulk Edit"), and the page's "Save". */
     private static final List<String> EVENTS = List.of("view", "save");
@@ -97,14 +104,32 @@ public class MultiBugController {
         if (!result.errors().isEmpty()) {
             return new ModelAndView(show(model, BulkPage.of(result, components.findAll(), people.findAll()), result.errors()));
         }
-        List<Bug> changed = new ArrayList<>();
+        // DEV-036: a row opened before someone else saved its bug stops the whole save, before any row changes.
+        Map<Integer, Integer> current = new java.util.TreeMap<>();
         for (BulkSave.Row row : result.rows()) {
-            Bug bug = row.bug() != null ? row.bug() : new Bug();
-            row.applyTo(bug);
-            changed.add(bug);
+            try {
+                bugs.checkUnchanged(row.bug(), SingleBugController.version(row.typed().get("version")));
+            } catch (ConcurrentEditException e) {
+                current.put(e.bugId(), row.bug().getVersion());
+            }
         }
-        bugs.saveAll(changed);
-        return new ModelAndView("redirect:" + BugListController.PATH);
+        if (current.isEmpty()) {
+            List<Bug> changed = new ArrayList<>();
+            for (BulkSave.Row row : result.rows()) {
+                Bug bug = row.bug() != null ? row.bug() : new Bug();
+                row.applyTo(bug);
+                changed.add(bug);
+            }
+            try {
+                bugs.saveAll(changed);
+                return new ModelAndView("redirect:" + BugListController.PATH);
+            } catch (ConcurrentEditException e) { // saved in between the check and the save
+                current.put(e.bugId(), bugs.find(e.bugId()).orElseThrow().getVersion());
+            }
+        }
+        return new ModelAndView(show(model, BulkPage.withCurrentVersions(
+                BulkPage.of(result, components.findAll(), people.findAll()), current),
+                current.keySet().stream().map(MultiBugController::conflict).toList()));
     }
 
     /**

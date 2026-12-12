@@ -1,6 +1,7 @@
 package com.legacytonew.bugzooky.bugs.application.port;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Date;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.Optional;
 
 import com.legacytonew.bugzooky.bugs.domain.Attachment;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
+import com.legacytonew.bugzooky.bugs.domain.ConcurrentEditException;
 import com.legacytonew.bugzooky.bugs.domain.Priority;
 import com.legacytonew.bugzooky.bugs.domain.Status;
 import com.legacytonew.bugzooky.components.domain.Component;
@@ -113,6 +115,50 @@ public abstract class BugRepositoryContract extends RepositoryContract<Bug, BugR
                 .isEqualTo("shared".getBytes());
         assertThat(repository.findById(firstId).orElseThrow().getAttachments().getFirst().getData())
                 .isEqualTo("shared".getBytes());
+    }
+
+    /** A second copy of a stored bug, as another user's form would post it (W5.S5). */
+    private static Bug copyOf(Bug stored, String label) {
+        Bug copy = new Bug();
+        copy.setId(stored.getId());
+        copy.setVersion(stored.getVersion());
+        copy.setShortDescription(label);
+        return copy;
+    }
+
+    @Test
+    void everySaveCountsUpTheVersion() {
+        Bug bug = save(newEntity("v"));
+        assertThat(bug.getVersion()).as("a new bug").isZero();
+        int id = bug.getId();
+        Bug again = save(copyOf(repository.findById(id).orElseThrow(), "v2"));
+
+        assertThat(again.getVersion()).isEqualTo(1);
+        assertThat(repository.findById(id).orElseThrow().getVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void aSaveOfAnOlderVersionIsRefusedAndChangesNothing() {
+        int id = save(newEntity("Original")).getId();
+        Bug stale = copyOf(repository.findById(id).orElseThrow(), "Stale");
+        save(copyOf(repository.findById(id).orElseThrow(), "Saved first"));
+
+        assertThatThrownBy(() -> save(stale)).isInstanceOf(ConcurrentEditException.class)
+                .hasMessageContaining(String.valueOf(id));
+        Bug stored = repository.findById(id).orElseThrow();
+        assertThat(stored.getShortDescription()).isEqualTo("Saved first");
+        assertThat(stored.getVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void aSaveWithNoVersionIsNotChecked() {
+        int id = save(newEntity("Original")).getId();
+        save(copyOf(repository.findById(id).orElseThrow(), "Saved first"));
+        Bug unversioned = copyOf(repository.findById(id).orElseThrow(), "No version");
+        unversioned.setVersion(null);
+
+        assertThat(save(unversioned).getVersion()).isEqualTo(2);
+        assertThat(repository.findById(id).orElseThrow().getShortDescription()).isEqualTo("No version");
     }
 
     private static Attachment attachment(String name, String type, String content) {

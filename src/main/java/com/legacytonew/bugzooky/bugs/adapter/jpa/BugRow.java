@@ -14,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -28,6 +29,10 @@ public class BugRow {
 
     @Id
     private Integer id;
+
+    /** Checked and counted up by Hibernate on every save (W5.S5, DEV-036). */
+    @Version
+    private Integer version;
 
     @Column(name = "open_date")
     private Date openDate;
@@ -64,9 +69,11 @@ public class BugRow {
     protected BugRow() {
     }
 
-    static BugRow of(Bug bug) {
+    /** The row for this bug, at this version: null for a new row. */
+    static BugRow of(Bug bug, Integer version) {
         BugRow row = new BugRow();
         row.id = bug.getId();
+        row.version = version;
         row.openDate = bug.getOpenDate();
         row.shortDescription = bug.getShortDescription();
         row.longDescription = bug.getLongDescription();
@@ -78,6 +85,10 @@ public class BugRow {
         row.percentComplete = bug.getPercentComplete();
         bug.getAttachments().forEach(a -> row.attachments.add(AttachmentValue.of(a)));
         return row;
+    }
+
+    Integer version() {
+        return version;
     }
 
     Integer componentId() {
@@ -92,6 +103,7 @@ public class BugRow {
     Bug toBug(AttachmentStore store) {
         Bug bug = new Bug();
         bug.setId(id);
+        bug.setVersion(version);
         bug.setOpenDate(openDate == null ? null : new Date(openDate.getTime()));
         bug.setShortDescription(shortDescription);
         bug.setLongDescription(longDescription);

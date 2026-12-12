@@ -32,6 +32,7 @@
           "fields" : [
             "_csrf (hidden) = <TOKEN>",
             "bug (hidden) = 1",
+            "bug.version (hidden) = <VERSION>",
             "bug.component (select) = 2; options: 0=Component 0 | 1=Component 1 | 2=Component 2 | 3=Component 3 | 4=Component 4",
             "bug.owner (select) = 4; options: 3=daphne | 5=fred | 0=scooby | 2=scrappy | 1=shaggy | 4=velma",
             "bug.priority (select) = Blocker; options: Blocker=Blocker | Critical=Critical | High=High | Medium=Medium | Low=Low | Trivial=Trivial",

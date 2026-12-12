@@ -17,7 +17,7 @@
 			<table class="leftRightForm">
 				<tr>
 					<th>Bug ID:</th>
-					<td><th:block th:text="${page.idText}">n/a</th:block> <input name="bug" th:id="${page.focusId('bug')}" type="hidden" th:class="${page.error('bug')} ? 'error'" th:value="${page.bugField}" /><script type="text/javascript" th:if="${page.focusScript('bug') != null}" th:utext="${page.focusScript('bug')}"></script></td>
+					<td><th:block th:text="${page.idText}">n/a</th:block> <input name="bug" th:id="${page.focusId('bug')}" type="hidden" th:class="${page.error('bug')} ? 'error'" th:value="${page.bugField}" /><input th:if="${page.versionField != null}" name="bug.version" type="hidden" th:value="${page.versionField}" /><script type="text/javascript" th:if="${page.focusScript('bug') != null}" th:utext="${page.focusScript('bug')}"></script></td>
 				</tr>
 				<tr>
 					<th>Opened On:</th>

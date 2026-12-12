@@ -7,6 +7,7 @@ import com.legacytonew.bugzooky.support.PostgresContainer;
 import java.sql.Connection;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIfSystemProperty;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +23,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @ActiveProfiles("postgres")
 @Import(PostgresContainer.class)
 @Testcontainers(disabledWithoutDocker = true)
+@DisabledIfSystemProperty(named = "bugzooky.storage", matches = ".+", disabledReason = "a run on a chosen store")
 class PostgresProfileTest {
 
     @Autowired

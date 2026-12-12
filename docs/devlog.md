@@ -46,6 +46,75 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W5.S5: optimistic locking on the bug forms (DEV-036)
+
+- **Wave / slice:** W5.S5 — optimistic locking (`@Version`) and a conflict message on concurrent edits
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Versions:** `Bug` has a version that every save counts up (0 for a new bug).
+    - The database adapter maps it to `@Version` (migration `V5__bug_version.sql`) and turns Hibernate's
+      optimistic-lock failure into `ConcurrentEditException`.
+    - The in-memory adapter keeps each bug's version in a map apart from the shared objects.
+    - The bug contract states the rules for both: counted up, a stale version refused with nothing
+      changed, no version not checked.
+  - **Forms:** the single bug edit form and each edited bulk row carry the version in a hidden field.
+    `BugService.checkUnchanged` compares it with the stored one before the form touches the bug.
+  - **On a conflict nothing is saved.** The form comes back with what was typed, a message, and the
+    current version, so saving again replaces the other edit knowingly. On the bulk page, one stale row
+    stops the whole save and each stale bug is named. A form shown again for errors keeps the version it
+    was opened with, so fixing an error doesn't hide another person's save.
+  - **DEV-036** in the ledger. In the harness:
+    - A site-wide golden change adds the field after each stored bug's id, and the snapshots and
+      normalizer show its value as `<VERSION>`.
+    - Five goldens were re-recorded from `baseline/wave-0` and two from HEAD.
+    - A new driver step, `keptOfTwoSavesFromFormsOpenedTogether`, backs the scenario "A save from a form
+      opened before another save of the bug is refused".
+- **Why this way:**
+  - **Checked before the form is applied:** the in-memory store hands out its own objects, so applying
+    first would change the stored bug even when the save is then refused. The repository check is the
+    atomic one for the database; the early check also covers the in-memory store.
+  - **A post with no version is saved as before:** the original's forms, and every recorded post, send
+    none. The field guards against lost updates; it is not an access control.
+  - **Bulk is all or nothing on a conflict found before saving,** like a rejected save (DEV-013). A
+    conflict that arrives between the check and the save is reported the same way, though rows saved
+    before it stay saved.
+  - **Admin pages are left out:** their saves post every row and already replace the whole list, as the
+    original did; the bug forms are where two people edit the same thing.
+- **Learned:**
+  - The golden snapshots don't run through the normalizer: like the CSRF token, the version field is
+    masked where the snapshot reads form fields (`HttpSnapshot`).
+  - `ParityTest` refuses an Implemented deviation that no scenario asserts, and the inventory test
+    counts the ledger's deviations. Both caught the missing pieces before the differential did.
+  - A `-D` setting outranks a profile's properties file, so `PostgresProfileTest` skips itself on a run
+    with `-Dbugzooky.storage`, like `StorageDefaultTest`.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `ConcurrentEditTest` (no version field), the three new bug contract tests (no
+    version), and then `ParityTest` and `BehaviourInventoryTest`, until DEV-036 had its scenario and the
+    ledger count was raised. Seven goldens of the edit forms changed, as expected.
+  - The whole suite on both stores: 0 failures.
+  - Differential against `baseline/wave-0`: 137 scenarios, 70 match, 61 deviations (the new scenario is
+    DEV-036: the original kept the second save), 6 known gaps, 0 unexplained, 0 stale (23 min 46 s).
+  - Deliberate breakage, 17 breaks across both stores, the service, both forms and their page models.
+    15 caught at first (16 min 15 s), 2 survived:
+    - Applying the form before the check survived because the web tests ran only on the database,
+      where each read is a copy. `ConcurrentEditInMemoryTest` now runs them on the in-memory store
+      too; caught.
+    - Dropping `preview.setVersion` mattered only for a post with no version, where it would have started
+      checking a form that asked for none. The line was redundant and went.
+  - `./mvnw clean verify -Pmutation`:
+    - The first run failed GR-06 (99.69 %): a version that isn't a number, and a bulk conflict found
+      between the check and the save, had no test. Added `ConcurrentEditRaceTest`.
+    - PIT then left `BugService.checkUnchanged` uncovered (only web tests reached it); added
+      `BugServiceVersionsTest`. One mutant survived because that test's bug had id 0, the value the
+      mutant returns; it now checks bug 1.
+    - Final run: 1159 tests, 0 failures (15 skipped); GR-06 99.90 %; PIT 134/134 (5 min 2 s).
+  - `./mvnw -Psecurity verify`: GR-08 98 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows W5.S5 Done; DEV-036 in the parity matrix; rebuilt `dist/docs-site`.
+- **Gallery:** no new shot; the field is hidden, and the conflict message uses the existing error box.
+- **Next:** W5.S6 — the harness on PostgreSQL, a restart-survival scenario for DEV-006, and settling BHV-040.
+
 ### 2026-12-12 — W5.S4: PostgreSQL, Testcontainers and a dev-only seed
 
 - **Wave / slice:** W5.S4 — PostgreSQL via Docker Compose; Testcontainers integration tests; dev-profile seed

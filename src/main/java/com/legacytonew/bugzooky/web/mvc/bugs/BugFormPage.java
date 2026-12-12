@@ -95,6 +95,18 @@ public final class BugFormPage {
     /** The hidden {@code bug} field. */
     public String getBugField() { return values.get("bug"); }
 
+    /**
+     * DEV-036 (W5.S5): the version the form shows, as it was posted if it was, else the stored bug's; null
+     * for a new bug, which has none to check.
+     */
+    public String getVersionField() {
+        if (bug == null || bug.getId() == null) {
+            return null;
+        }
+        String posted = values.get(SingleBugController.VERSION);
+        return posted != null ? posted : bug.getVersion() == null ? null : String.valueOf(bug.getVersion());
+    }
+
     public List<Choice> getComponents() { return components; }
 
     public List<Choice> getOwners() { return owners; }
@@ -168,6 +180,9 @@ public final class BugFormPage {
                     : new PercentFormatter().print(bug.getPercentComplete(), locale), null);
             put("bug.shortDescription", bug == null ? null : bug.getShortDescription(), null);
             put("bug.longDescription", bug == null ? null : bug.getLongDescription(), null);
+            if (typed.get(SingleBugController.VERSION) != null) { // DEV-036: shown again, the version it was opened with
+                values.put(SingleBugController.VERSION, typed.get(SingleBugController.VERSION));
+            }
         }
 
         /**
