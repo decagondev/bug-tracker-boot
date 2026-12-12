@@ -65,6 +65,19 @@ class DocsSiteBuildTest {
         assertThat(count).as("style.css, content.js, markdown.js, app.js").isEqualTo(4);
     }
 
+    /** Since the move to GitHub (after W6.S4): the site links the code, its issues and its board. */
+    @Test
+    void theSiteLinksTheRepositoryIssuesAndBoard() throws Exception {
+        String repo = "https://github.com/decagondev/bug-tracker-boot";
+        String html = Files.readString(out.resolve("index.html"), StandardCharsets.UTF_8);
+        String app = Files.readString(out.resolve("assets").resolve("app.js"), StandardCharsets.UTF_8);
+
+        assertThat(html).as("header and footer").contains("class=\"repo-link\" href=\"" + repo + "\"")
+                .contains("<a href=\"" + repo + "\"");
+        assertThat(app).as("home page links").contains("code: '" + repo + "'").contains("issues: '" + repo + "/issues'")
+                .contains("board: 'https://github.com/users/decagondev/projects/14'").contains("REPO.board");
+    }
+
     @Test
     void everyScreenshotIsCopied() throws Exception {
         try (var shots = Files.list(Path.of("docs", "gallery"))) {

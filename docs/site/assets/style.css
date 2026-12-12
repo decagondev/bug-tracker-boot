@@ -91,6 +91,17 @@ main:focus { outline: none; }
   border-radius: 8px; width: 36px; height: 36px; cursor: pointer; font-size: 16px;
 }
 .nav-toggle { display: none; margin-left: auto; }
+.repo-link {
+  color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+  font-weight: 500; white-space: nowrap; margin-left: 4px;
+}
+.repo-link:hover { background: var(--surface-2); text-decoration: none; }
+.repo-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.repo-links a {
+  border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-weight: 500;
+  background: var(--surface);
+}
+.repo-links a:hover { background: var(--surface-2); text-decoration: none; }
 
 /* ---------- typography ---------- */
 h1, h2, h3 { line-height: 1.25; }

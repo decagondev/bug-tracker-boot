@@ -46,6 +46,9 @@ If port 5432 is taken, set `BUGZOOKY_DB_PORT` (for Compose) and `BUGZOOKY_DB_URL
 | [docs/README.md](docs/README.md) | How we work, commit conventions, viewing the docs site |
 
 Docs site: `jwebserver -d <absolute path to docs> -p 8000`, then open <http://localhost:8000/site/>.
+Live docs site: <https://bugzooky-modernization.vortixwave.com/>. Work is tracked in
+[GitHub issues](https://github.com/decagondev/bug-tracker-boot/issues) (one per PRD slice, bug and decision)
+and on the [project board](https://github.com/users/decagondev/projects/14).
 
 ## Layout
 

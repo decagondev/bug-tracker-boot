@@ -46,11 +46,54 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S4 follow-up: the code, issues and board on GitHub
+
+- **Wave / slice:** W6.S4 (follow-up) — the move to GitHub, asked for by the maintainer
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The repository is on GitHub:** [decagondev/bug-tracker-boot](https://github.com/decagondev/bug-tracker-boot),
+    pushed after `5512ad1`. Its CI (`.github/workflows/ci.yml`) ran there for the first time: all 7 jobs green.
+  - **Issues:** one per PRD slice (97: 68 closed with their commits, 29 open), one per bug, environment
+    issue and risk in the bug log (58, BUG-019 open), and two decisions (DEV-008, upstream fixes).
+    - Titles start with the id (`W6.S5 …`, `BUG-048 …`); bodies follow the PRD row: epic, story, goal,
+      acceptance criteria (the slice loop), and the commits that delivered it.
+    - Milestones `W0`…`W9`, one per wave; W0–W5 closed.
+    - Labels: `P0`–`P3`, `type:*`, `bug`, `epic:*`, `area:*`, `critical-path`/`wave-gate`, and
+      `parity:preserved`, `parity:deviation`, `parity:harness`, `origin:legacy`, `origin:migration`,
+      `upstream-candidate`, `decision`, `stretch`.
+  - **Board:** [GitHub project 14](https://github.com/users/decagondev/projects/14), every issue on it with
+    its status (Todo, In Progress, Done).
+  - **The docs site links them:** a GitHub link in the header and footer, and code, issues and board
+    links under the home page's heading.
+  - **The Swagger UI writes gap** (blocked by the CSRF header until W6.S8) is a comment on W6.S8's issue.
+- **Why this way:**
+  - **The docs stay the source:** the issues were generated from the PRD, the bug log and the parity
+    ledger, so they match them. From now on each slice's commit closes its issue, and the PRD row,
+    devlog and bug log stay the record.
+  - **Shaped like the maintainer's other projects** (id-prefixed titles, wave milestones, priority and
+    type labels, a project board), plus labels for what matters here: parity and where a bug came from.
+- **Learned:** the board's layout (table or board) can't be set through GitHub's API; it is one choice in
+  the project's view menu.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `DocsSiteBuildTest.theSiteLinksTheRepositoryIssuesAndBoard` (no links). Then it passes.
+  - Deliberate breakage, 4 breaks, all caught: the header link pointing at the wrong repository, the
+    wrong board number, the home page's board link going to the issues, the footer link wrong.
+  - No differential run: nothing in the app changed.
+  - `./mvnw clean verify -Pmutation`: 1349 tests, 0 failures (15 skipped); GR-06 99.91 %; GR-18 OK;
+    PIT 202/202 (6 min 39 s).
+  - `./mvnw -Psecurity verify`: GR-08 111 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Home shows Code on GitHub, Issues and Board under the heading; the header has a GitHub
+  link; asset versions bumped to 9 (BUG-014); rebuilt `dist/docs-site`.
+- **Gallery:** no app change.
+- **Next:** W6.S5 — `POST /bugs/batch` for bulk add and edit.
+
 ### 2026-12-12 — W6.S4: filing and changing bugs through the API
 
 - **Wave / slice:** W6.S4 — `POST /bugs`, `PUT /bugs/{id}` with validation
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `5512ad1`
 - **What:**
   - **`POST /api/v1/bugs`** files a bug from a `BugInput`. It answers 201, the new bug's address, and the
     bug as stored, with today's open date and the next id, as the page's save gives.

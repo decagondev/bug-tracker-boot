@@ -18,6 +18,13 @@
     scorecards: '../parity/scorecards.md'
   };
   var LAYERS = ['Smoke', 'Golden', 'HTML', 'API', 'SPA'];
+
+  /** Where the code, its issues and its board live (since the W6.S4 move to GitHub). */
+  var REPO = {
+    code: 'https://github.com/decagondev/bug-tracker-boot',
+    issues: 'https://github.com/decagondev/bug-tracker-boot/issues',
+    board: 'https://github.com/users/decagondev/projects/14'
+  };
   var docs = {};
   var model = {};
   var main = document.getElementById('main');
@@ -305,6 +312,9 @@
         '<h1>Bugzooky: from Stripes to Spring Boot and React</h1>' +
         '<p class="lede">An incremental, strangler-fig migration of the Stripes framework\'s demo bug tracker to a ' +
         'Spring Boot REST API and a React (Vite) front end. Every step is a small slice that keeps the app working.</p>' +
+        '<p class="repo-links"><a href="' + REPO.code + '" target="_blank" rel="noopener">Code on GitHub ↗</a>' +
+        '<a href="' + REPO.issues + '" target="_blank" rel="noopener">Issues ↗</a>' +
+        '<a href="' + REPO.board + '" target="_blank" rel="noopener">Board ↗</a></p>' +
         '<ol class="pipeline">' + STAGES.map(function (st, idx) {
           var cls = idx < stageReached ? 'past' : idx === stageReached ? 'now' : 'next';
           return '<li class="' + cls + '"><span>' + esc(st.label) + '</span></li>';
