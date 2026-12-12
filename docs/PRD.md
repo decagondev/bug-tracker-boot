@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–2 done (Wave 2 gate passed); Wave 3 (Spring MVC + Thymeleaf) in progress: W3.S1–W3.S13 done |
+| **Status** | Waves 0–3 done (Wave 3 gate passed); Wave 4 (remove Stripes, upgrade the platform) next |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |
@@ -424,7 +424,9 @@ application code.
 
 *Exit criteria:* every legacy URL is served by Spring MVC; no ActionBean or JSP remains; the **same
 unchanged HTML driver** scores 100 % (Thymeleaf keeps legacy URLs and form field names); golden
-snapshots differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so.
+snapshots differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so. *(At the gate: the goldens
+differ under 14 implemented deviations, not 4; each was added to the ledger with its reason in the slice
+that needed it, and `GoldenMasterTest` refuses one that isn't implemented. See the Wave 3 scorecard.)*
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
@@ -441,7 +443,7 @@ snapshots differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so.
 | W3.S11 | Login and logout (removes hard-coded context path, BUG-004/BUG-006); `Login.jsp`, `Exit.jsp` and both beans retired; a login link no longer fails with a 500 (RISK-005) | E6 / US-15 | ✅ Done |
 | W3.S12 | Retire the source viewer (`ViewResourceActionBean`, `WEB-INF/src` copy, RISK-003, DEV-003); Stripes' own login check goes with the last page it guarded | E7 / US-18 | ✅ Done |
 | W3.S13 | Two-step registration with a session-scoped form (DEV-031); the last JSP page and Stripes action bean retired, with the JSP layout; registration links and two-button posts refused, not 500s (RISK-005); the second step prints the first name as text (BUG-048) | E6 / US-16 | ✅ Done |
-| W3.S14 | Wave gate: full harness + differential run vs baseline; scorecard committed; ledger reviewed | E2 / US-26 | ⬜ Planned |
+| W3.S14 | Wave gate: full harness + differential run vs baseline; scorecard committed; ledger reviewed; the entry JSP and the unused Stripes formatters retired (the exit criteria asked for no JSP); two stale baseline gaps removed (BUG-049) | E2 / US-26 | ✅ Done |
 
 ### Wave 4 — Remove Stripes and upgrade the platform
 
@@ -451,7 +453,7 @@ table; every legacy URL covered by a redirect golden; OWASP suppressions for Boo
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
-| W4.S1 | ArchUnit rule: no `net.sourceforge.stripes` anywhere; remove JSPs, Jasper, JSTL | E2 / US-06 | ⬜ Planned |
+| W4.S1 | ArchUnit rule: no `net.sourceforge.stripes` anywhere; remove Jasper and JSTL (the last JSP went at the Wave 3 gate) | E2 / US-06 | ⬜ Planned |
 | W4.S2 | Delete Stripes, `StripesConfig`, `SpringBootVFS`, commons-fileupload; re-enable Spring multipart | E1 / US-03 | ⬜ Planned |
 | W4.S3 | Upgrade to Spring Boot 3.x and Java 21; `javax` → `jakarta` (OpenRewrite recipe); the bug form's save validates with Bean Validation (moved from W3.S6) | E1 / US-03 | ⬜ Planned |
 | W4.S4 | Switch packaging from war to jar; drop the servlet initializer | E1 / US-03 | ⬜ Planned |

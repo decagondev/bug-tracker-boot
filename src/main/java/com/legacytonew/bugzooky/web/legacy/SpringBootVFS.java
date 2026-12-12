@@ -39,7 +39,7 @@ public class SpringBootVFS extends VFS {
     /**
      * @param url     a classpath root URL for {@code forPath}, e.g. {@code .../classes!/net/sourceforge/stripes/examples/bugzooky}
      * @param forPath the package path being scanned, e.g. {@code net/sourceforge/stripes/examples/bugzooky}
-     * @return resource paths under {@code forPath}, e.g. {@code net/.../bugzooky/ext/PersonTypeConverter.class}
+     * @return resource paths under {@code forPath}, e.g. {@code net/.../bugzooky/SomeActionBean.class}
      */
     @Override
     protected List<String> list(URL url, String forPath) throws IOException {

@@ -3,6 +3,145 @@
 The parity scorecard as it stood at each wave gate (GR-16), newest first. `ParityTest` writes the
 current one to `target/parity/scorecard.md` on every build; at a wave gate it is copied here.
 
+## Wave 3 gate — 2026-12-12
+
+At commit `0889e9e` (W3.S13) plus the gate's own changes. Still one driver, HTML, unchanged since Wave 1
+apart from new scenarios: 51 of 55 behaviours pass (100 %). BHV-046 (data lost on restart) is covered only
+in the differential run, which can restart the app; BHV-018, BHV-047 and BHV-052 aren't applicable to HTML.
+Every page is Spring MVC and Thymeleaf; no ActionBean or JSP is left. The differential run against
+`baseline/wave-0` (`ParityDifferentialTest`, unfiltered, 22 minutes 39 seconds): 125 scenarios, 70 match,
+51 differ by design under 24 implemented deviations, 4 are listed baseline gaps (BUG-021), none
+unexplained. The first full run failed on two stale gap entries (BUG-049); the second passed.
+
+Generated 2026-12-12T00:31:12Z from `docs/parity-matrix.md` and the scenario catalogue.
+
+✅ pass · ❌ fail · ⚖️ approved deviation (not scored) · ⬜ not covered · ➖ not applicable
+
+### Summary
+
+| Driver | Parity score | ✅ | ❌ | ⚖️ | ⬜ | ➖ | Scenarios run |
+|---|---|---|---|---|---|---|---|
+| html | 100.0 % | 51 | 0 | 0 | 1 | 3 | 124 / 125 |
+
+- **html**: legacy HTML forms over HTTP at the app the build starts (embedded)
+
+55 behaviours, 125 scenarios run.
+
+### Behaviours
+
+| Behaviour | Area | Policy | html | Scenarios |
+|---|---|---|---|---|
+| BHV-001 | Auth | Preserve | ✅ | 2 |
+| BHV-002 | Login | Preserve | ✅ | 1 |
+| BHV-003 | Login | DEV-001 | ✅ | 2 |
+| BHV-004 | Login | DEV-001 | ✅ | 2 |
+| BHV-005 | Login | DEV-001 | ✅ | 1 |
+| BHV-006 | Login | Preserve (validation added by DEV-004) | ✅ | 3 |
+| BHV-007 | Layout | Preserve (the name as text, DEV-018, DEV-020) | ✅ | 3 |
+| BHV-008 | Logout | Preserve | ✅ | 2 |
+| BHV-009 | Register | Preserve | ✅ | 2 |
+| BHV-010 | Register | Preserve | ✅ | 1 |
+| BHV-011 | Register | Preserve | ✅ | 2 |
+| BHV-012 | Register | Preserve | ✅ | 2 |
+| BHV-013 | Register | Preserve outcome (mechanism may change; DEV-031) | ✅ | 3 |
+| BHV-014 | Login | DEV-009 | ✅ | 1 |
+| BHV-015 | Robustness | DEV-010 | ✅ | 3 |
+| BHV-016 | Seed | Preserve (dev/test seed) | ✅ | 1 |
+| BHV-017 | List | Preserve (text as text, DEV-019) | ✅ | 2 |
+| BHV-018 | List | Preserve | ➖ | 0 |
+| BHV-019 | List | Preserve | ✅ | 1 |
+| BHV-020 | Form | Preserve (status New, DEV-014) | ✅ | 3 |
+| BHV-021 | Form | Preserve | ✅ | 2 |
+| BHV-022 | Form | Preserve in UI; DEV-007 in API | ✅ | 1 |
+| BHV-023 | Validate | Preserve | ✅ | 1 |
+| BHV-024 | Validate | Preserve | ✅ | 10 |
+| BHV-025 | Validate | Preserve | ✅ | 4 |
+| BHV-026 | Save | Preserve | ✅ | 1 |
+| BHV-027 | Save | Preserve (DEV-008 under review) | ✅ | 2 |
+| BHV-028 | Save | Preserve (text as text, DEV-019) | ✅ | 3 |
+| BHV-029 | Save | Preserve (nothing changed, DEV-013) | ✅ | 2 |
+| BHV-054 | Form | DEV-023 | ✅ | 7 |
+| BHV-055 | Save | DEV-024 | ✅ | 2 |
+| BHV-030 | Download | Preserve (names, DEV-012) | ✅ | 6 |
+| BHV-031 | Download | DEV-002 | ✅ | 2 |
+| BHV-050 | Download | DEV-012 | ✅ | 2 |
+| BHV-051 | Converters | Preserve (the value named, DEV-016) | ✅ | 1 |
+| BHV-052 | Converters | Preserve | ➖ | 0 |
+| BHV-032 | Download | Preserve | ✅ | 1 |
+| BHV-033 | Bulk | Preserve | ✅ | 2 |
+| BHV-034 | Bulk | Preserve (order within a column, DEV-026; nothing saved on errors, DEV-013) | ✅ | 4 |
+| BHV-035 | Bulk | Preserve (blank rows anywhere, DEV-025) | ✅ | 2 |
+| BHV-036 | Bulk | Preserve | ✅ | 2 |
+| BHV-037 | Admin | Preserve (each form's own ticks and errors, DEV-028) | ✅ | 3 |
+| BHV-038 | Admin | Preserve (blank row first when empty, DEV-027; nothing saved on errors, DEV-013; order, DEV-026) | ✅ | 7 |
+| BHV-039 | Admin | Preserve (DEV-009 password on create; DEV-013, DEV-026, DEV-029) | ✅ | 6 |
+| BHV-040 | Admin | Preserve (*decide in W5.S2*; kept on save, DEV-015) | ✅ | 5 |
+| BHV-041 | Admin | Preserve in HTML waves; internal detail afterwards | ✅ | 1 |
+| BHV-042 | Admin | Preserve | ✅ | 2 |
+| BHV-043 | Errors | Preserve | ✅ | 2 |
+| BHV-044 | Layout | Preserve (minus the BUG-005 link, DEV-017) | ✅ | 1 |
+| BHV-045 | Source viewer | Retire (DEV-003; DEV-021 for moved pages) | ✅ | 4 |
+| BHV-046 | Data | DEV-006 | ⬜ | 1 |
+| BHV-047 | Security | DEV-005 | ➖ | 0 |
+| BHV-048 | URLs | Preserve until DEV-011 | ✅ | 2 |
+| BHV-049 | Locale | Preserve | ✅ | 4 |
+| BHV-053 | URLs | DEV-022 | ✅ | 1 |
+
+### Deviations implemented (these differ from baseline/wave-0 on purpose)
+
+- DEV-001: BHV-003 Blank username and password are refused, naming both fields [html] ✅
+- DEV-001: BHV-003 A blank password is refused, naming the password [html] ✅
+- DEV-001: BHV-004 An unknown username is refused with the reason [html] ✅
+- DEV-001: BHV-005 A wrong password is refused with the reason [html] ✅
+- DEV-018: BHV-007 A name with markup in it is shown as typed [html] ✅
+- DEV-020: BHV-007 A name with a dollar sign is shown as typed [html] ✅
+- DEV-001: BHV-004 A login link naming an unknown username shows the reason [html] ✅
+- DEV-010: BHV-015 A login naming both its buttons is refused [html] ✅
+- DEV-031: BHV-013 Step two's form carries no copy of step one [html] ✅
+- DEV-031: BHV-013 A step one sent later replaces the one waiting [html] ✅
+- DEV-009: BHV-014 A person added on the admin page with a password can log in [html] ✅
+- DEV-010: BHV-015 A bug form posted without _sourcePage and with errors is a bad request [html] ✅
+- DEV-010: BHV-015 A bug form posted without _sourcePage is refused even without errors [html] ✅
+- DEV-019: BHV-017 A description with markup in it is listed as typed [html] ✅
+- DEV-014: BHV-020 The add form defaults priority to Medium and status to New [html] ✅
+- DEV-014: BHV-020 A bug saved from the add form as it comes is New [html] ✅
+- DEV-016: BHV-051 A typed bug id that isn't a number is an error naming the value [html] ✅
+- DEV-023: BHV-054 Fields in the form's address don't change the bug [html] ✅
+- DEV-024: BHV-055 A save can't change the bug's id [html] ✅
+- DEV-013: BHV-029 A rejected save changes nothing [html] ✅
+- DEV-019: BHV-028 A file's name and preview are listed as typed [html] ✅
+- DEV-012: BHV-050 A non-Latin-1 file name round-trips, download included [html] ✅
+- DEV-012: BHV-050 An HTML file with a non-Latin-1 name is saved, not shown [html] ✅
+- DEV-002: BHV-031 Downloading from a bug with no attachments is not found [html] ✅
+- DEV-002: BHV-031 Downloading past the last attachment is not found [html] ✅
+- DEV-025: BHV-035 A blank row above a filled one is skipped too [html] ✅
+- DEV-026: BHV-034 In one column, "is a required field" comes first, then the rest by row [html] ✅
+- DEV-013: BHV-034 A rejected bulk save changes no bug [html] ✅
+- DEV-023: BHV-054 Fields in the bulk page's address don't change a bug [html] ✅
+- DEV-023: BHV-054 A link to the bulk page can't save a bug [html] ✅
+- DEV-015: BHV-040 Bulk Edit keeps a deleted component and owner [html] ✅
+- DEV-009: BHV-039 A new person needs a password [html] ✅
+- DEV-013: BHV-039 A rejected people save renames no one [html] ✅
+- DEV-028: BHV-037 A failed people save ticks no component [html] ✅
+- DEV-023: BHV-054 A failed people save renames no component [html] ✅
+- DEV-024: BHV-055 A people save can't set a password the page doesn't ask for [html] ✅
+- DEV-029: BHV-039 A new person kept by a failed save is added once corrected [html] ✅
+- DEV-015: BHV-040 Saving a bug whose component was deleted keeps it [html] ✅
+- DEV-015: BHV-040 Saving a bug whose owner was deleted keeps them [html] ✅
+- DEV-027: BHV-038 With no components left, a new one can be added [html] ✅
+- DEV-028: BHV-037 A failed component save ticks no one in the people form [html] ✅
+- DEV-013: BHV-038 A rejected component save renames nothing [html] ✅
+- DEV-026: BHV-038 Component name errors: "is a required field" first, then the rest by row [html] ✅
+- DEV-023: BHV-054 A link to the admin page renames no one [html] ✅
+- DEV-023: BHV-054 A link to the people address renames no component [html] ✅
+- DEV-023: BHV-054 A link can't rename or delete components [html] ✅
+- DEV-017: BHV-044 Every screen shares the same navigation [html] ✅
+- DEV-003: BHV-045 No screen offers the source viewer [html] ✅
+- DEV-003: BHV-045 The source viewer's addresses are not found [html] ✅
+- DEV-003: BHV-045 The source viewer's addresses are not found without a login either [html] ✅
+- DEV-021: BHV-045 The JSPs replaced by Spring pages can't be shown [html] ✅
+- DEV-022: BHV-053 A JSP asked for directly is not found [html] ✅
+
 ## Wave 2 gate — 2026-12-10
 
 At commit `9f26b31` (W2.S7) plus the gate's own changes. Still one driver, HTML. 48 of 52 behaviours

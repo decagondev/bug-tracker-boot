@@ -207,8 +207,9 @@ to keep every legacy URL.
 Registration is Spring's too (`web.mvc.register.RegisterController`, `register.html`, `register2.html`, W3.S13):
 the same two steps, checks and messages, with step one waiting in the session for step two (DEV-031) rather
 than in hidden fields. The thanks reaches the bug list through Stripes' flash scope (`?__fsk=`), as before
-(`LegacyForms.keepForRedirect`). No Stripes action bean or JSP page is left: the JSP layout went with the
-last page, and `index.jsp` only forwards to the login page. Stripes stays for its filter (flash scope, the
+(`LegacyForms.keepForRedirect`). No Stripes action bean or JSP is left: the JSP layout went with the
+last page, and since the Wave 3 gate the entry address `/bugzooky/index.jsp` is answered by
+`JspViewsOnlyFilter`, which forwards to the login page as the JSP did. Stripes stays for its filter (flash scope, the
 encrypted `_sourcePage` and `__fp` fields, file uploads) until Wave 4.
 
 The source viewer is retired (W3.S12, DEV-003): no footer offers "View this JSP" or the source menu, its

@@ -4,7 +4,6 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import java.util.Arrays;
-import java.util.stream.Stream;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -20,9 +19,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Architecture guardrails. GR-12: test-only beans exist only in the test profile. GR-05: how the legacy
- * Stripes code and the new modules may meet (baseline W1.S12, rewritten in W2.S4 when the legacy code
- * started calling the services); the module rules themselves are in {@code ModuleRulesTest}.
+ * Architecture guardrails. GR-12: test-only beans exist only in the test profile. GR-05: the legacy
+ * Stripes code is gone (it met the new modules only through their services from W2.S4 to Wave 3's end);
+ * the module rules themselves are in {@code ModuleRulesTest}.
  */
 @AnalyzeClasses(packages = {"com.legacytonew.bugzooky", "net.sourceforge.stripes.examples.bugzooky"},
         importOptions = ImportOption.DoNotIncludeTests.class)
@@ -45,20 +44,17 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAPackage(TEST_SUPPORT)
             .because("GR-12: production code must not reach the test-only reset code");
 
-    /** The packages the legacy code may use since W2.S4: each feature's services and domain types. */
-    private static final String[] SERVICES_AND_DOMAIN = Stream.of("bugs", "components", "people", "identity")
-            .flatMap(m -> Stream.of("com.legacytonew.bugzooky." + m + ".application",
-                    "com.legacytonew.bugzooky." + m + ".domain"))
-            .toArray(String[]::new);
+    @ArchTest
+    static final ArchRule noLegacyCodeIsLeft = noClasses()
+            .should().resideInAPackage(LEGACY)
+            .because("Wave 3's exit: Spring MVC serves every page (W3.S13 retired the last ActionBean; the Wave 3 "
+                    + "gate the Stripes formatters and converters, which no page used any more). Until then GR-05 "
+                    + "let the Stripes code reach the new modules only through their services and domain types");
 
     @ArchTest
-    static final ArchRule legacyCodeUsesOnlyServicesAndDomainTypes = noClasses()
-            .that().resideInAPackage(LEGACY)
-            .should().dependOnClassesThat(DescribedPredicate.and(
-                    JavaClass.Predicates.resideInAPackage(HOSTING),
-                    DescribedPredicate.not(JavaClass.Predicates.resideInAnyPackage(SERVICES_AND_DOMAIN))))
-            .because("GR-05 (W2.S4): the Stripes code reaches the new modules only through their services and "
-                    + "domain types, never ports, adapters, the composition root or the hosting code");
+    static final ArchRule noActionBeanIsLeft = noClasses()
+            .should().implement("net.sourceforge.stripes.action.ActionBean")
+            .because("Wave 3's exit: no ActionBean remains");
 
     @ArchTest
     static final ArchRule theLegacyDomainIsNoLongerBuilt = noClasses()

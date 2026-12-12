@@ -46,6 +46,61 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — Wave 3 gate: every page is Spring MVC
+
+- **Wave / slice:** W3.S14 — Wave 3 gate (W3.S1–W3.S13)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Exit criteria, one by one:**
+    - *Every legacy URL is served by Spring MVC:* met. All nine Stripes action addresses are controller
+      mappings (bug list, single and bulk bug, download, both admin forms, login, logout, registration);
+      the source viewer's was retired on purpose (DEV-003). An unknown `.action` is 404.
+    - *No ActionBean or JSP remains:* met at the gate, not before it. Writing the criterion as tests
+      (`ArchitectureTest.noActionBeanIsLeft`, `noLegacyCodeIsLeft`, `NoJspLeftTest`) found `index.jsp`, the
+      entry page that only forwarded to the login page, its `taglibs.jsp`, and the four Stripes formatters
+      and converters that no page used after W3.S13. The entry address is now answered by
+      `JspViewsOnlyFilter`, which forwards as the JSP did; the formatters moved to the test sources,
+      unchanged, as oracles for the conversion tests.
+    - *The same unchanged HTML driver scores 100 %:* met. 51 of 55 behaviours pass; BHV-046 is covered
+      only by the differential run (it restarts the app); 3 are not applicable to HTML.
+    - *Goldens differ only where DEV-002, DEV-003, DEV-009 and DEV-010 say so:* met in substance, not as
+      worded. They differ under 14 implemented deviations, because Wave 3 found more to fix than the PRD
+      foresaw; each was added to the ledger with its reason in its slice, and `GoldenMasterTest` refuses a
+      deviation that isn't implemented. The PRD now says so beside the criterion.
+  - **Full differential run** against `baseline/wave-0`, unfiltered: the first failed on two stale gap
+    entries (BUG-049), removed; the second passed.
+  - **Ledger reviewed:** 24 of 31 deviations implemented, every one planned for Wave 3; the other 7 are
+    planned for Waves 4–8 (DEV-008 still under review, for W8.S2).
+  - **Scorecard** added to `docs/parity/scorecards.md`, and a Wave 3 row to the matrix's coverage summary.
+- **Why this way:**
+  - Jasper and JSTL stay until W4.S1, which removes them with Stripes: `StripesFilter` sets JSTL's locale
+    on every request, so the jars can't go before the filter does.
+  - The formatters were kept as test oracles, as the JSP layout was in W3.S13: the conversion tests keep
+    comparing against the original code, and nothing of it ships.
+  - The criterion naming four deviations was left in place with a note, not rewritten, so the plan still
+    shows what was expected.
+- **Learned:** A criterion written as prose was believed met for three slices; as a test it failed at once.
+  And the check for stale gap entries runs only on full differential runs, so the slices' filtered runs
+  couldn't see BUG-049.
+- **Bugs:** BUG-049 found and fixed.
+- **Verified by:**
+  - Differential run, all 125 scenarios: 70 match, 51 differ by design (24 deviations), 4 listed gaps
+    (BUG-021), none unexplained or stale. 22 minutes 39 seconds (the failed first run: 21 minutes 41).
+  - `ArchitectureTest` (2 new rules) and `NoJspLeftTest`, both failing before the files went;
+    `DirectJspRequestRegressionTest` and `LoginPageTest` for the entry address; the entry-page goldens
+    unchanged.
+  - Deliberate breakage: 7 breaks (the entry address passed through, sent elsewhere, redirected or
+    missed; a JSP, a Stripes example class or an ActionBean added back), all caught. 3 minutes 14 seconds.
+  - `./mvnw -o clean verify -Pmutation`: 899 tests, 0 failures (5 skipped: the opt-in baseline tests);
+    GR-06 99.67 % (floor 99.62 %, raised), domain + application 100 %; GR-03 html 51; PIT 113 of 113.
+    2 minutes 52 seconds.
+- **Docs site:** Plan shows Wave 3 complete and W3.S14 Done; BUG-049 opens from its link; the Wave 3
+  scorecard leads the scorecard history; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change in the app, so no new screenshots.
+- **Next:** Wave 4 — remove Stripes and upgrade the platform, starting with W4.S1 (the ArchUnit rule for
+  no Stripes, and Jasper and JSTL removed).
+
 ### 2026-12-11 — W3.S13: registration on Spring; no Stripes page is left
 
 - **Wave / slice:** W3.S13 — two-step registration with a session-scoped form

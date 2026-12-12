@@ -318,6 +318,12 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - Thymeleaf's `th:attr` leaves out an attribute whose value is null or empty, and `th:value` is applied
   before it; to write Stripes' attributes in Stripes' order, with `value=""` when sent empty, the template
   holds the order with empty attributes that the expressions replace (W3.S13).
+- A wave gate runs the differential unfiltered. Only a full run checks that every listed baseline gap still
+  names a scenario; the Wave 3 gate's first run found two that a slice had renamed eight slices earlier
+  (BUG-049).
+- An exit criterion is checked as a test where it can be: Wave 3's "no ActionBean or JSP remains" is
+  `ArchitectureTest.noActionBeanIsLeft`, `noLegacyCodeIsLeft` and `NoJspLeftTest`; writing them found the
+  entry JSP still there.
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales
   (`LegacyIntegersParityTest`: Stripes' `IntegerTypeConverter`, 46 inputs, 10 locales;
   `LegacyEmailsParityTest`: its `EmailTypeConverter`, 51 inputs, W3.S10).

@@ -51,6 +51,21 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-049 — Two baseline gaps outlived the scenarios they excused
+
+- **Status:** Fixed (Wave 3 gate)
+- **Severity:** Low (the harness only: the full differential run failed, so nothing was hidden)
+- **Found:** 2026-12-12 at the Wave 3 gate, in the first full differential run since Wave 2
+- **Symptom:** The run failed with "gaps listed for scenarios that didn't run": two BHV-031 entries, the
+  downloads the original answered by cutting the connection (RISK-005).
+- **Root cause:** W3.S7 renamed those scenarios when DEV-002 made the downloads a 404, and they now run as
+  DEV-002 deviations. The gap list kept the old names. The check for stale entries runs only on unfiltered
+  runs, and every slice since ran a filtered one, so nothing noticed until the gate.
+- **Mitigation:** The two entries, and the reason only they used, are removed.
+- **Verified by:** the gate's second full differential run, which passes.
+- **Follow-up:** a wave gate runs the differential unfiltered, as this one did; the slices keep their
+  filtered runs for speed.
+
 ### BUG-048 — Registration's second step prints the first name as markup
 
 - **Status:** Fixed (W3.S13)
