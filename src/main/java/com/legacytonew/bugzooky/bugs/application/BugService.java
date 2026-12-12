@@ -11,6 +11,7 @@ import com.legacytonew.bugzooky.bugs.domain.Attachment;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.bugs.domain.ConcurrentEditException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** The bugs module's public face: listing, the single and bulk saves, and attachment downloads. */
 @Service
@@ -65,8 +66,10 @@ public class BugService {
 
     /**
      * The bulk form's save: saves each bug as it is. Unlike the single form it sets no open date, so a
-     * bug added here has none (BHV-036: the list shows a blank open date).
+     * bug added here has none (BHV-036: the list shows a blank open date). One transaction (W6.S5): a bug
+     * that someone else saved since it was read stops the whole save, the rows before it included.
      */
+    @Transactional
     public void saveAll(Collection<Bug> changed) {
         changed.forEach(bugs::save);
     }

@@ -46,11 +46,61 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S5: adding and editing bugs in bulk through the API
+
+- **Wave / slice:** W6.S5 — `POST /bugs/batch` for bulk add/edit
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`POST /api/v1/bugs/batch`** takes `{"bugs": [...]}`, 1 to 100 `BulkBugInput` rows, and answers 200
+    with each bug as saved, in row order. A row with an `id` and the `version` it read edits that bug; a
+    row without an id adds one.
+  - **The Bulk page's rules** (BHV-034): every row needs a component, owner and priority, a short
+    description of at most 75 characters and a long one of at least 25. Only those five fields change
+    (BUG-038); a bug added here gets no open date and no status, as on the page (BHV-036).
+  - **API-only rules:** an id that finds no bug is an error (the page treats it as a new bug), the same
+    bug in two rows is an error, and an edited row must send its version.
+  - **All or nothing:** a broken rule in any row is a 400 problem naming each as `bugs[n].field`; a stale
+    version in any row is a 409 problem (DEV-036); either way no row is saved.
+  - **`BugService.saveAll` is one transaction**, for the page as well: a bug someone saves between the
+    version check and the save now undoes the rows before it too. Before, those rows stayed saved.
+- **Why this way:**
+  - **The page's rules, not the single form's:** W6.S10's REST driver runs the same scenarios as the HTML
+    driver, so the batch must give the same results as the Bulk page, odd ones (no open date, no status)
+    included. Changing those would be a deviation for both doors at once.
+  - **One request, not many PUTs:** triage edits several bugs together, and the page saves them together.
+  - **Stricter about ids:** an API client that sends an id means a bug; silently filing a new one, as
+    the page did with a stale id, would hide the mistake.
+- **Learned:** a version conflict found while saving (not by the check before) used to leave the rows
+  already saved. Each repository save was its own transaction; only `saveAll` itself could join them.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `BugBatchApiTest` (6 of 7 tests; the CSRF one passed, refused before reaching any
+    controller) and `BugServiceBulkTransactionTest` (the rows before the conflict stayed). Then all pass.
+  - Added after the breakage run planning: exact limits (75 and 25 characters), a null row, a blank long
+    description that is only "is required".
+  - The whole suite: 0 failures (3 min 44 s).
+  - Differential against `baseline/wave-0`: 137 scenarios, 69 match, 62 deviations, 6 known gaps,
+    0 unexplained, 0 stale (26 min 24 s).
+  - Deliberate breakage, 20 breaks, all caught (about 11 min):
+    - the 100-row limit off by one or gone, an empty batch allowed;
+    - an unknown id or a repeated bug allowed, the version optional or not checked;
+    - component, owner or priority optional; the 75 and 25 limits off by one, the 25 one gone;
+    - rows applied before every rule is checked, an edit clearing the status, a deleted component never kept;
+    - the rows not saved, the save not one transaction, a null row unchecked, a blank long description
+      reported twice.
+  - First `./mvnw clean verify -Pmutation`: GR-06 failed at 99.73 % (the null row untested); the test
+    above added. Then: 1359 tests, 0 failures (15 skipped); GR-06 99.91 %; GR-18 OK; PIT 202/202 (7 min 39 s).
+  - `./mvnw -Psecurity verify`: GR-08 111 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan: W6.S5 Done; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change in the pages; the endpoint shows in Swagger UI under Bugs.
+- **Next:** W6.S6 — attachments: `POST /bugs/{id}/attachments` (multipart), `GET …/{attachmentId}`.
+
 ### 2026-12-12 — W6.S4 follow-up: the code, issues and board on GitHub
 
 - **Wave / slice:** W6.S4 (follow-up) — the move to GitHub, asked for by the maintainer
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `adff39e`
 - **What:**
   - **The repository is on GitHub:** [decagondev/bug-tracker-boot](https://github.com/decagondev/bug-tracker-boot),
     pushed after `5512ad1`. Its CI (`.github/workflows/ci.yml`) ran there for the first time: all 7 jobs green.

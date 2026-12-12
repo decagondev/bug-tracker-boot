@@ -32,7 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping(ApiPaths.BASE + "/bugs")
-@Tag(name = "Bugs", description = "The bug list, filtered, sorted and paged, and one bug")
+@Tag(name = "Bugs", description = "The bug list, filtered, sorted and paged; one bug; filing, changing and bulk saves")
 class BugsController {
 
     private final BugService bugs;
@@ -65,6 +65,18 @@ class BugsController {
         bugs.checkUnchanged(bug, input.version());
         inputs.apply(input, bug, true, clock.getZone());
         return BugDto.of(bugs.save(bug, null), clock.getZone());
+    }
+
+    /**
+     * Adds and edits several bugs at once with the Bulk page's rules (W6.S5, BHV-034, BHV-036). All or
+     * nothing: a broken rule in any row is a 400 problem naming each as {@code bugs[n].field}, a stale version
+     * in any row a 409 problem (DEV-036), and either way no row is saved.
+     */
+    @PostMapping("/batch")
+    BugBatchDto batch(@RequestBody BugBatchInput input) {
+        List<Bug> changed = inputs.applyBulk(input.bugs(), bugs::find, bugs::checkUnchanged);
+        bugs.saveAll(changed);
+        return new BugBatchDto(changed.stream().map(b -> BugDto.of(b, clock.getZone())).toList());
     }
 
     @GetMapping
