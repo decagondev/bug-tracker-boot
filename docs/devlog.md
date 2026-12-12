@@ -46,6 +46,48 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S3 follow-up: the server's root goes to the app
+
+- **Wave / slice:** W6.S3 (follow-up) — redirect addresses outside `/examples`, asked for by the maintainer
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The problem:** `http://localhost:8080/`, and any address without the `/examples` prefix such as
+    `/api-docs`, answered Tomcat's bare 404. The app looked broken from the server's root.
+  - **The fix:** a GET or HEAD outside the app now redirects (302) to the same path and query inside it:
+    - `/` goes to `/examples/`;
+    - `/api-docs` goes to `/examples/api-docs`.
+  - Other methods, and every address inside the app (its own 404s included), are unchanged.
+- **Why this way:**
+  - **A Tomcat engine valve** (`OutsideTheAppRedirect`), registered through Boot's
+    `ConfigurableTomcatWebServerFactory.addEngineValves`. Tomcat answers a request that matches no
+    web app with a 404 before any servlet or Spring filter runs. An engine valve runs before that, and
+    acts only when no app matched.
+  - **The context path stays:** whether to keep `/examples` is still Wave 9's decision. This only stops
+    the root from being a dead end.
+  - **Reads only:** a redirected POST would lose its body or be resent as a GET; a 404 is clearer.
+  - **The path keeps its address:** leading slashes become one, so `//host/x` becomes
+    `/examples/host/x`, never another host.
+- **Learned:** the redirect can't be a Spring controller, because requests outside the context path
+  never reach Spring. The 404 users saw came from Tomcat itself.
+- **Bugs:** none new (a usability gap, not a defect: the original also lived only at `/examples`).
+- **Verified by:**
+  - Failed first: `RootRedirectTest` (3 of 5 tests: Tomcat's 404 for `/`, `/api-docs` and `//host/x`).
+    Then all 5 pass.
+  - Deliberate breakage, 7 breaks:
+    - Caught: the valve not registered, every address redirected, every method redirected, HEAD left
+      out, the query dropped, everything sent to the root.
+    - Survived: keeping a double slash, which was harmless (the prefix comes first) but untested. The
+      test now pins the exact address; caught.
+    - 7 of 7 (4 min 4 s).
+  - No differential run: nothing inside `/examples` changed, and the scenarios use only addresses there.
+  - `./mvnw clean verify -Pmutation`: 1337 tests, 0 failures (15 skipped); GR-06 99.90 %; GR-18 OK;
+    PIT 202/202 (7 min 29 s).
+  - `./mvnw -Psecurity verify`: GR-08 111 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** README section on the context path; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change (a redirect).
+- **Next:** W6.S4 — `POST /bugs`, `PUT /bugs/{id}` with validation.
+
 ### 2026-12-12 — W6.S3 follow-up: Swagger UI for the API, and its first gallery shots
 
 - **Wave / slice:** W6.S3 (follow-up) — Swagger UI, asked for by the maintainer
