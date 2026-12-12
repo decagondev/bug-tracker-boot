@@ -12,6 +12,7 @@ import com.legacytonew.bugzooky.components.domain.Component;
 import com.legacytonew.bugzooky.people.application.port.PersonRepository;
 import com.legacytonew.bugzooky.people.domain.Person;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -23,8 +24,12 @@ import org.springframework.stereotype.Service;
  * <p>Runs while the context starts, before the web server accepts a request, and only into empty
  * repositories. Since W2.S4 this is the only copy of the data: the legacy pages read and write it
  * through the services.
+ *
+ * <p>Only in the {@code dev} profile, the default, and the tests' (W5.S4, US-08): any other profile, such
+ * as a production one on PostgreSQL, starts with what its database holds.
  */
 @Service
+@Profile({"dev", "test"}) // "test" is TestResetController.PROFILE, which production code must not name (GR-12)
 public class DevDataSeeder implements InitializingBean {
 
     private final ComponentRepository components;

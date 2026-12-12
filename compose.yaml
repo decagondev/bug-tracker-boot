@@ -1,0 +1,17 @@
+# W5.S4: PostgreSQL for local development. Start it with "docker compose up -d", then run the app with
+# --spring.profiles.active=postgres,dev (see application-postgres.properties). The data stays in the
+# bugzooky-data volume; "docker compose down -v" removes it. If port 5432 is taken, set BUGZOOKY_DB_PORT
+# and BUGZOOKY_DB_URL (for example 55432 and jdbc:postgresql://localhost:55432/bugzooky).
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: bugzooky
+      POSTGRES_USER: bugzooky
+      POSTGRES_PASSWORD: ${BUGZOOKY_DB_PASSWORD:-local-dev-only}
+    ports:
+      - "127.0.0.1:${BUGZOOKY_DB_PORT:-5432}:5432"
+    volumes:
+      - bugzooky-data:/var/lib/postgresql
+volumes:
+  bugzooky-data:

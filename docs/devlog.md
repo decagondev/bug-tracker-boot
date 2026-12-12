@@ -46,6 +46,63 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W5.S4: PostgreSQL, Testcontainers and a dev-only seed
+
+- **Wave / slice:** W5.S4 — PostgreSQL via Docker Compose; Testcontainers integration tests; dev-profile seed
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **PostgreSQL:** the `postgres` profile (`application-postgres.properties`, overridable with
+    `BUGZOOKY_DB_*`) and `compose.yaml` running `postgres:18`, bound to localhost (port
+    `BUGZOOKY_DB_PORT`, default 5432), data in a volume.
+    Added the PostgreSQL driver and Flyway's PostgreSQL module.
+  - **Testcontainers:** `support/PostgresContainer` starts the same image as a `@ServiceConnection`.
+    `storage/postgres` runs the bug, component and person repository contracts and two app checks on it
+    (the seed read back with its component and owner; a file's bytes kept exactly). They skip themselves
+    without Docker. Ryuk is off, so there is no extra image to pull; Spring stops the container.
+  - **Seed only in dev and the tests:** `DevDataSeeder` is `@Profile({"dev", "test"})`, and
+    `spring.profiles.default=dev`, so `java -jar` still starts with the original's data. Any other
+    profile starts with what its database holds; `SeedProfileTest` checks both.
+- **Why this way:**
+  - **The seed stays in Java, not a migration (recorded in ADR-015):** the test reset reseeds from
+    `DevDataSeeder` after every scenario, so a seed migration would be a second copy that could drift,
+    and it would carry password hashes in SQL.
+  - **`dev` as the default profile:** the quick start and every script keep working unchanged. Choosing
+    any profile drops it, so production never gets the seed by accident.
+  - **Known limit:** an empty production database has no one to log in. Creating the first user belongs
+    to the identity work in a later wave; it is noted in ADR-015.
+- **Learned:**
+  - The four migrations and Hibernate's schema check passed on PostgreSQL 18 as written for H2, once
+    Flyway had its separate PostgreSQL module ("Unsupported Database: PostgreSQL 18.7" without it).
+  - Production code may not name `TestResetController.PROFILE` (GR-12's architecture rule), so the
+    seeder names the profile `"test"` with a comment.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `SeedProfileTest` (both: the seed ran in every profile, and no default profile was
+    set). The PostgreSQL tests first failed on Flyway's missing PostgreSQL module, then passed: 61
+    contract tests and 2 app checks (47 s, the container start included).
+  - The whole suite: 1132 tests, 0 failures (2 min 42 s), no container left running.
+  - Differential against `baseline/wave-0`: 136 scenarios, 70 match, 60 deviations, 6 known gaps,
+    0 unexplained, 0 stale (24 min 24 s).
+  - Deliberate breakage, 5 breaks: seeding in every profile, seeding only in dev, no default profile,
+    the postgres profile on memory storage, and no Flyway PostgreSQL module. "Postgres on memory" would
+    have survived, as no test loaded the profile file, so `PostgresProfileTest` was written first. All
+    5 caught (4 min 44 s).
+  - `./mvnw clean verify -Pmutation`: 1133 tests, 0 failures (15 skipped); GR-06 99.89 %; PIT 126/126
+    (5 min 7 s).
+  - `./mvnw -Psecurity verify`: GR-08 98 dependencies, 0 advisories, 0 suppressed, 0 failing.
+  - By hand with `compose.yaml` and the jar:
+    - Port 5432 was taken on this machine, so the Compose port became `BUGZOOKY_DB_PORT`; the run
+      used 55432.
+    - First start with `postgres,dev`: 4 migrations, then the seed (5 bugs, 6 people, 5 components).
+    - A component renamed in the database, then a restart: no migration, no second seed, the rename
+      kept.
+    - A start with `postgres` alone: the same data, no seed.
+    - Then `docker compose down -v`.
+- **Docs site:** Plan shows W5.S4 Done; ADR-015 updated; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** W5.S5 — optimistic locking (`@Version`) and a conflict message on concurrent edits.
+
 ### 2026-12-12 — W5.S3: attachment contents behind a storage port
 
 - **Wave / slice:** W5.S3 — attachment storage port and adapter (ADR-006)

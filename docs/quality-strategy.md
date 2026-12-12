@@ -349,6 +349,9 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - A security layer changes the order of checks. Put it in, then run the tests that expect a 405, a login
   redirect or a 400 for crafted posts: W4.S5's CSRF filter answered all three first, until it was told
   to check only posts a page would act on.
+- Run the contracts on the production database, not only on the fast one: the H2 schema and SQL passing
+  says little about PostgreSQL until the same tests pass there (W5.S4, Testcontainers). Make them skip
+  where Docker isn't running rather than fail, and say so in the run's count.
 - Keep the old adapter runnable and run the whole suite on it as well as the new default
   (`-Dbugzooky.storage=memory`): the rules that differ between them, such as a deleted row still named
   by bugs, then have to hold in both, and the contract states them (W5.S2).

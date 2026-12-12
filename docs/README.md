@@ -144,6 +144,14 @@ Then open <http://localhost:8000/site/>. Any static host that serves the `docs/`
 Open <http://localhost:8080/examples/> and log in as `scooby` / `scooby` (seed data). Only a JDK is
 needed: `mvnw` downloads the pinned Maven 3.9.9 (SHA-256 verified) on first use.
 
+**Profiles (W5.S4).** No profile means `dev` (`spring.profiles.default`): H2 in memory and the seed from
+`bootstrap/DevDataSeeder`. `postgres` (`application-postgres.properties`) uses PostgreSQL: `docker compose
+up -d` runs `postgres:18` from `compose.yaml`, then add `--spring.profiles.active=postgres,dev` for the
+seed too, or `postgres` alone for only what the database holds (`BUGZOOKY_DB_URL`, `_USER`, `_PASSWORD`
+point it elsewhere). The tests run in `test`, which also seeds. The `storage/postgres` tests run the
+repository contracts and a few app checks on PostgreSQL through Testcontainers (`support/PostgresContainer`,
+the same image); they skip themselves when Docker isn't running.
+
 **Where the pages live.** The JSPs are gone (Wave 3); the original CSS, script and images are in
 `src/main/resources/static/bugzooky/` since the app became a jar (W4.S4, BHV-056). Pages are Thymeleaf templates in `src/main/resources/templates/`, with controllers in
 `web.mvc`; they all use `templates/layout/standard.html`, the twin of the JSP layout, and start with
