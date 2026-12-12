@@ -349,6 +349,12 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - A security layer changes the order of checks. Put it in, then run the tests that expect a 405, a login
   redirect or a 400 for crafted posts: W4.S5's CSRF filter answered all three first, until it was told
   to check only posts a page would act on.
+- When addresses move, keep the harness on the old ones and let its client follow a 301, as a browser
+  follows a bookmark: the same scenarios and goldens then run against the original and the new app, and
+  only a recorded mapping (DEV-011) says how their addresses relate (W4.S6).
+- An address mapping needs the method: a form's action and a posted path move as posts (`/bugs/form`),
+  a link as a GET (`/bugs/new`). Mapping everything as a GET passed the goldens for this app and failed
+  six recorded from the baseline (W4.S6).
 - Probe a new filter chain with a real client before trusting the test suite's diagnosis: 300 failures
   were one firewall rule (`;jsessionid=` refused), found in one curl post.
 - Where a legacy converter is reproduced, compare the two directly over many inputs and locales

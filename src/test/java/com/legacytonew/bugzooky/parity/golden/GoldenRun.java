@@ -51,7 +51,8 @@ public final class GoldenRun {
             target.reset();
         }
         dirty = true; // until the exchange is known to have finished cleanly
-        WebClient web = new WebClient(target.contextRoot());
+        // The exchanges open the original's addresses; this app sends them on (DEV-011), as to a browser.
+        WebClient web = new WebClient(target.contextRoot()).followingMovedAddresses();
         exchange.as().ifPresent(user -> login(web, user));
         Page page = exchange.perform(web);
         ObjectNode snapshot = HttpSnapshot.of(exchange, page, Normalizer.standard());

@@ -4,11 +4,11 @@
   "behaviours" : [
     "BHV-013"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-031, DEV-005 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-031, DEV-005, DEV-011 applied)",
   "request" : {
     "as" : null,
     "method" : "POST",
-    "path" : "/examples/bugzooky/Register.action;jsessionid=<SESSION>"
+    "path" : "/examples/register;jsessionid=<SESSION>"
   },
   "response" : {
     "status" : 200,
@@ -26,7 +26,7 @@
       "messages" : [ ],
       "forms" : [
         {
-          "action" : "/examples/bugzooky/Register.action",
+          "action" : "/examples/register",
           "method" : "post",
           "fields" : [
             "_csrf (hidden) = <TOKEN>",
@@ -49,10 +49,10 @@
         ]
       ],
       "links" : [
-        "Bug List -> /examples/bugzooky/BugList.action",
-        "Add Bug -> /examples/bugzooky/SingleBug.action",
-        "Bulk Add -> /examples/bugzooky/MultiBug.action",
-        "Administer -> /examples/bugzooky/AdministerComponents.action",
+        "Bug List -> /examples/bugs",
+        "Add Bug -> /examples/bugs/new",
+        "Bulk Add -> /examples/bugs/bulk",
+        "Administer -> /examples/admin/components",
         "Stripes -> http://www.stripesframework.org"
       ],
       "text" : "Register Welcome New, please pick a password: Password: Confirm Password:"

@@ -26,15 +26,15 @@
                         <td id="loginInfo"><th:block th:if="${loggedInUser != null}">
                             Welcome: <th:block th:text="${@personNames.full(loggedInUser, '%F %L')}">First Last</th:block>
                             |
-                            <a th:href="@{/bugzooky/Logout.action}">Logout</a></th:block>
+                            <a th:href="@{/logout}">Logout</a></th:block>
                         </td>
                     </tr>
                 </table>
                 <div id="navLinks">
-                    <a th:href="@{/bugzooky/BugList.action}">Bug List</a>
-                    <a th:href="@{/bugzooky/SingleBug.action}">Add Bug</a>
-                    <a th:href="@{/bugzooky/MultiBug.action}">Bulk Add</a>
-                    <a th:href="@{/bugzooky/AdministerComponents.action}">Administer</a>
+                    <a th:href="@{/bugs}">Bug List</a>
+                    <a th:href="@{/bugs/new}">Add Bug</a>
+                    <a th:href="@{/bugs/bulk}">Bulk Add</a>
+                    <a th:href="@{/admin/components}">Administer</a>
                 </div>
             </div>
 

@@ -8,7 +8,7 @@
   "request" : {
     "as" : null,
     "method" : "POST",
-    "path" : "/examples/bugzooky/Login.action;jsessionid=<SESSION>"
+    "path" : "/examples/login;jsessionid=<SESSION>"
   },
   "response" : {
     "status" : 200,
@@ -29,7 +29,7 @@
       "messages" : [ ],
       "forms" : [
         {
-          "action" : "/examples/bugzooky/Login.action",
+          "action" : "/examples/login",
           "method" : "post",
           "fields" : [
             "_csrf (hidden) = <TOKEN>",
@@ -59,11 +59,11 @@
         ]
       ],
       "links" : [
-        "Bug List -> /examples/bugzooky/BugList.action",
-        "Add Bug -> /examples/bugzooky/SingleBug.action",
-        "Bulk Add -> /examples/bugzooky/MultiBug.action",
-        "Administer -> /examples/bugzooky/AdministerComponents.action",
-        "register -> /examples/bugzooky/Register.action",
+        "Bug List -> /examples/bugs",
+        "Add Bug -> /examples/bugs/new",
+        "Bulk Add -> /examples/bugs/bulk",
+        "Administer -> /examples/admin/components",
+        "register -> /examples/register",
         "Stripes -> http://stripesframework.org",
         "Stripes -> http://www.stripesframework.org"
       ],

@@ -23,7 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class AdminPeopleRegressionTest extends BugzookyWebTest {
 
-    private static final String ADMIN = "/bugzooky/AdministerComponents.action";
+    private static final String ADMIN = "/admin/components";
     /** The people form's blank row, after the seed's six people. */
     private static final String NEW = "people[6]";
 
@@ -39,7 +39,7 @@ class AdminPeopleRegressionTest extends BugzookyWebTest {
     }
 
     private StripesForm peopleForm() {
-        return web.get(ADMIN).formFor("AdministerPeople.action");
+        return web.get(ADMIN).formFor("/admin/people");
     }
 
     private static List<String> ticked(Document doc, String form) {
@@ -62,8 +62,8 @@ class AdminPeopleRegressionTest extends BugzookyWebTest {
     void BUG042_aFailedPeopleSaveTicksNoComponent() {
         Page back = web.follow(peopleForm().set("people[0].username", "ab").add("deleteIds", "1").add("deleteIds", "4").submit("Save"));
 
-        assertThat(ticked(back.doc(), "AdministerPeople.action")).containsExactly("1", "4");
-        assertThat(ticked(back.doc(), "AdministerComponents.action")).as("one click from deletion").isEmpty();
+        assertThat(ticked(back.doc(), "/admin/people")).containsExactly("1", "4");
+        assertThat(ticked(back.doc(), "/admin/components")).as("one click from deletion").isEmpty();
     }
 
     @Test
@@ -71,10 +71,10 @@ class AdminPeopleRegressionTest extends BugzookyWebTest {
         Page back = web.follow(peopleForm().add("deleteIds", "abc").submit("Save"));
 
         Document doc = back.doc();
-        assertThat(doc.select("form[action$=AdministerPeople.action] ol > li").eachText())
+        assertThat(doc.select("form[action$=/admin/people] ol > li").eachText())
                 .containsExactly("The value (abc) entered in field Delete Ids must be a valid number");
-        assertThat(doc.select("form[action$=AdministerComponents.action] ol > li")).isEmpty();
-        assertThat(doc.select("form[action$=AdministerComponents.action] .error")).isEmpty();
+        assertThat(doc.select("form[action$=/admin/components] ol > li")).isEmpty();
+        assertThat(doc.select("form[action$=/admin/components] .error")).isEmpty();
     }
 
     @Test
@@ -124,7 +124,7 @@ class AdminPeopleRegressionTest extends BugzookyWebTest {
                 .set(NEW + ".lastName", "Pass").submit("Save"));
 
         assertThat(back.status()).isEqualTo(200);
-        assertThat(back.doc().select("form[action$=AdministerPeople.action] ol > li").eachText())
+        assertThat(back.doc().select("form[action$=/admin/people] ol > li").eachText())
                 .containsExactly("People Password is a required field");
         assertThat(usernames()).doesNotContain("nopass");
     }
@@ -135,14 +135,14 @@ class AdminPeopleRegressionTest extends BugzookyWebTest {
         assertThat(admin.doc().select("input[type=password][name=\"" + NEW + ".password\"]"))
                 .as("the blank row asks for a password").hasSize(1);
 
-        Page saved = admin.formFor("AdministerPeople.action").set(NEW + ".username", "adminmade").set(NEW + ".firstName", "Admin")
+        Page saved = admin.formFor("/admin/people").set(NEW + ".username", "adminmade").set(NEW + ".firstName", "Admin")
                 .set(NEW + ".lastName", "Made").set(NEW + ".password", "secret1").submit("Save");
         assertThat(saved.status()).isEqualTo(302);
 
         web = new WebClient(web.resolve(""));
         Page in = loginAs("adminmade", "secret1");
         assertThat(in.status()).isEqualTo(302);
-        assertThat(in.header("Location")).hasValueSatisfying(l -> assertThat(l).endsWith("/bugzooky/BugList.action"));
+        assertThat(in.header("Location")).hasValueSatisfying(l -> assertThat(l).endsWith("/bugs"));
     }
 
     @Test
@@ -162,7 +162,7 @@ class AdminPeopleRegressionTest extends BugzookyWebTest {
                 .set(NEW + ".password", "secret1").submit("Save"));
         assertThat(back.doc().select("input[type=hidden][name=\"people[6]\"]").eachAttr("value")).as("was \"null\"").containsExactly("");
 
-        Page saved = back.formFor("AdministerPeople.action").set(NEW + ".lastName", "Person").set(NEW + ".password", "secret1")
+        Page saved = back.formFor("/admin/people").set(NEW + ".lastName", "Person").set(NEW + ".password", "secret1")
                 .submit("Save");
 
         assertThat(saved.status()).as("was 200: The number null is not a valid Person ID").isEqualTo(302);

@@ -45,7 +45,7 @@ public final class LegacyHtmlDriver implements DriverFactory {
 
     @Override
     public ParityDriver open() {
-        return new LegacyHtmlSession(new WebClient(contextRoot));
+        return new LegacyHtmlSession(new WebClient(contextRoot).followingMovedAddresses());
     }
 
     @Override

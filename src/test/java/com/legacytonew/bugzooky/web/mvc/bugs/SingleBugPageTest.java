@@ -87,11 +87,11 @@ class SingleBugPageTest extends BugzookyWebTest {
     @Test
     void anAttachmentUpToTheLimitIsSavedAndOneOverItIsRefusedWithTheReason() {
         // Stripes' limit, kept since W4.S2: 10 MB for the whole post. The original failed with a 500 over it.
-        Page under = form(FORM + "?bug=1").file("newAttachment", "nine.bin", "application/octet-stream",
+        Page under = form("/bugs/1").file("newAttachment", "nine.bin", "application/octet-stream",
                 new byte[9 * 1024 * 1024]).submit("save");
         assertThat(under.status()).isEqualTo(302);
 
-        Page over = form(FORM + "?bug=1").set("bug.shortDescription", "changed")
+        Page over = form("/bugs/1").set("bug.shortDescription", "changed")
                 .file("newAttachment", "eleven.bin", "application/octet-stream", new byte[11 * 1024 * 1024]).submit("save");
         assertThat(over.status()).isEqualTo(400);
         assertThat(over.doc().select("p.message").text()).isEqualTo(BadRequestPage.TOO_LARGE);
@@ -104,7 +104,7 @@ class SingleBugPageTest extends BugzookyWebTest {
         Document doc = web.get(FORM).doc();
 
         Element form = doc.selectFirst("form");
-        assertThat(form.attr("action")).isEqualTo("/examples/bugzooky/SingleBug.action");
+        assertThat(form.attr("action")).isEqualTo("/examples/bugs/form");
         assertThat(form.attr("enctype")).isEqualTo("multipart/form-data");
         assertThat(form.attr("method")).isEqualTo("post");
         assertThat(opened(doc.select("input[name=_sourcePage]").val())).isEqualTo(FORM);
@@ -175,7 +175,7 @@ class SingleBugPageTest extends BugzookyWebTest {
 
     @Test
     void theEditFormShowsTheBug() {
-        Document doc = web.get(FORM + "?bug=1").doc();
+        Document doc = web.get("/bugs/1").doc();
 
         assertThat(rowValue(doc, "Bug ID:")).isEqualTo("1");
         assertThat(field(doc, "bug").val()).isEqualTo("1");
@@ -192,8 +192,8 @@ class SingleBugPageTest extends BugzookyWebTest {
         Bug bug = bugs.find(1).orElseThrow();
         String medium = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(bug.getOpenDate());
 
-        assertThat(rowValue(web.get(FORM + "?bug=1").doc(), "Opened On:")).isEqualTo(medium);
-        assertThat(rowValue(web.acceptLanguage(null).get(FORM + "?bug=1").doc(), "Opened On:"))
+        assertThat(rowValue(web.get("/bugs/1").doc(), "Opened On:")).isEqualTo(medium);
+        assertThat(rowValue(web.acceptLanguage(null).get("/bugs/1").doc(), "Opened On:"))
                 .isEqualTo(bug.getOpenDate().toString());
     }
 
@@ -205,7 +205,7 @@ class SingleBugPageTest extends BugzookyWebTest {
         bugs.save(bug, null);
 
         for (String language : Arrays.asList("en-US", "de-DE", null)) {
-            Document doc = web.acceptLanguage(language).get(FORM + "?bug=3").doc();
+            Document doc = web.acceptLanguage(language).get("/bugs/3").doc();
             assertThat(field(doc, "bug.dueDate").val()).as(language).isEqualTo("31 Dec 2026");
             assertThat(field(doc, "bug.percentComplete").val()).as(language).isEqualTo("50%");
         }
@@ -217,7 +217,7 @@ class SingleBugPageTest extends BugzookyWebTest {
         bug.setLongDescription("\nsecond line");
         bugs.save(bug, null);
 
-        Page page = web.get(FORM + "?bug=1");
+        Page page = web.get("/bugs/1");
 
         assertThat(page.body()).contains(">\n\nsecond line</textarea>");
         assertThat(StripesForm.textareaValue(field(page.doc(), "bug.longDescription"))).isEqualTo("\nsecond line");
@@ -229,23 +229,23 @@ class SingleBugPageTest extends BugzookyWebTest {
         bug.setStatus(null);
         bugs.save(bug, null);
 
-        assertThat(checkedStatus(web.get(FORM + "?bug=2").doc())).as("DEV-014").isEqualTo("New");
+        assertThat(checkedStatus(web.get("/bugs/2").doc())).as("DEV-014").isEqualTo("New");
     }
 
     @Test
     void anUnknownIdIsTheAddForm() {
-        Document doc = web.get(FORM + "?bug=999").doc();
+        Document doc = web.get("/bugs/999").doc();
 
         assertThat(rowValue(doc, "Bug ID:")).isEqualTo("n/a");
         assertThat(field(doc, "bug").val()).as("not echoed").isEmpty();
         assertThat(doc.select("#pageContent > ol")).isEmpty();
-        assertThat(web.get(FORM + "?bug=").doc().select("#pageContent > ol")).isEmpty();
-        assertThat(field(web.get(FORM + "?bug=%201%20").doc(), "bug").val()).as("trimmed, as Stripes did").isEqualTo("1");
+        assertThat(web.get("/bugs/").doc().select("#pageContent > ol")).isEmpty();
+        assertThat(field(web.get("/bugs/%201%20").doc(), "bug").val()).as("trimmed, as Stripes did").isEqualTo("1");
     }
 
     @Test
     void aBadIdPutsTheCursorInTheHiddenFieldWithoutSelectingIt() {
-        Document doc = web.get(FORM + "?bug=abc").doc();
+        Document doc = web.get("/bugs/abc").doc();
 
         Element id = field(doc, "bug");
         assertThat(id.id()).matches("stripes--?\\d+");
@@ -258,7 +258,7 @@ class SingleBugPageTest extends BugzookyWebTest {
 
     @Test
     void aFailedSaveShowsWhatWasTypedWithTheErrorsInFieldOrder() {
-        Page back = form(FORM + "?bug=2").set("bug.component", "1").set("bug.owner", "0").set("bug.priority", "Low")
+        Page back = form("/bugs/2").set("bug.component", "1").set("bug.owner", "0").set("bug.priority", "Low")
                 .set("bug.status", "Closed").set("bug.dueDate", "garbage").set("bug.percentComplete", "abc")
                 .set("bug.shortDescription", "").set("bug.longDescription", "<b>x</b>").submit("save");
 
@@ -300,12 +300,12 @@ class SingleBugPageTest extends BugzookyWebTest {
     @Test
     void withSeveralFieldsInErrorTheCursorGoesToTheFirstOnThePage() {
         // Stripes focuses the first field the form registered that has errors: page order, not error order.
-        Document selectFirst = form(FORM + "?bug=2").set("bug.shortDescription", "").set("bug.dueDate", "z")
+        Document selectFirst = form("/bugs/2").set("bug.shortDescription", "").set("bug.dueDate", "z")
                 .set("bug.owner", "x").submit("save").doc();
         assertThat(focused(selectFirst)).containsExactly("setTimeout(function(){try{var z=document.getElementById('"
                 + field(selectFirst, "bug.owner").id() + "');z.focus();}catch(e){}},1);");
 
-        Document textFirst = form(FORM + "?bug=2").set("bug.shortDescription", "").set("bug.percentComplete", "p")
+        Document textFirst = form("/bugs/2").set("bug.shortDescription", "").set("bug.percentComplete", "p")
                 .set("bug.dueDate", "z").submit("save").doc();
         assertThat(focused(textFirst)).containsExactly("setTimeout(function(){try{var z=document.getElementById('"
                 + field(textFirst, "bug.dueDate").id() + "');z.focus();z.select();}catch(e){}},1);");
@@ -334,7 +334,7 @@ class SingleBugPageTest extends BugzookyWebTest {
 
     @Test
     void aFieldInErrorThatIsNotTextGetsTheCursorWithoutASelection() {
-        Page back = form(FORM + "?bug=2").set("bug.priority", "Bogus").submit("save");
+        Page back = form("/bugs/2").set("bug.priority", "Bogus").submit("save");
 
         Document doc = back.doc();
         assertThat(errors(back)).isEqualTo("The value \"Bogus\" is not a valid value for field Priority");
@@ -347,7 +347,7 @@ class SingleBugPageTest extends BugzookyWebTest {
 
     @Test
     void aBadStatusPutsTheCursorOnTheFirstRadio() {
-        Page back = form(FORM + "?bug=2").set("bug.status", "Bogus").submit("save");
+        Page back = form("/bugs/2").set("bug.status", "Bogus").submit("save");
 
         Document doc = back.doc();
         assertThat(checkedStatus(doc)).isEmpty();
@@ -358,25 +358,25 @@ class SingleBugPageTest extends BugzookyWebTest {
 
     @Test
     void aGoodSaveStillGoesThroughStripesToTheList() {
-        Page saved = form(FORM + "?bug=1").set("bug.shortDescription", "Changed").submit("save");
+        Page saved = form("/bugs/1").set("bug.shortDescription", "Changed").submit("save");
 
         assertThat(saved.status()).isEqualTo(302);
-        assertThat(saved.location()).hasValueSatisfying(l -> assertThat(l).endsWith("/examples/bugzooky/BugList.action"));
+        assertThat(saved.location()).hasValueSatisfying(l -> assertThat(l).endsWith("/examples/bugs"));
         assertThat(bugs.find(1).orElseThrow().getShortDescription()).isEqualTo("Changed");
     }
 
     @Test
     void saveAndAddAnotherReopensTheBugHere() {
-        Page saved = form(FORM + "?bug=1").set("bug.shortDescription", "Again").submit("saveAndAgain");
+        Page saved = form("/bugs/1").set("bug.shortDescription", "Again").submit("saveAndAgain");
 
         Page reopened = web.follow(saved);
-        assertThat(reopened.uri().toString()).endsWith(FORM + "?bug=1");
+        assertThat(reopened.uri().toString()).endsWith("/bugs/1");
         assertThat(field(reopened.doc(), "bug.shortDescription").val()).isEqualTo("Again");
     }
 
     @Test
     void aPostNamingNoEventShowsTheFormAsBefore() {
-        Page shown = form(FORM + "?bug=1").submitWithoutButton();
+        Page shown = form("/bugs/1").submitWithoutButton();
 
         assertThat(shown.status()).isEqualTo(200);
         assertThat(shown.doc().title()).isEqualTo("Bugzooky - Add/Edit Bug");
@@ -396,10 +396,10 @@ class SingleBugPageTest extends BugzookyWebTest {
     void theFormNeedsALogin() {
         web = new com.legacytonew.bugzooky.support.WebClient(URI.create(web.resolve("/").toString().replaceAll("/$", "")));
 
-        Page page = web.get(FORM + "?bug=1");
+        Page page = web.get("/bugs/1");
 
         assertThat(page.status()).isEqualTo(302);
         assertThat(page.location()).hasValueSatisfying(l -> assertThat(l)
-                .contains("/examples/bugzooky/Login.action").endsWith("?targetUrl=%2Fbugzooky%2FSingleBug.action%3Fbug%3D1"));
+                .contains("/examples/login").endsWith("?targetUrl=%2Fbugs%2F1"));
     }
 }

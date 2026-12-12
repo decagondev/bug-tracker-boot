@@ -10,7 +10,7 @@
 <body>
 <th:block th:fragment="contents">
 
-		<form method="post" th:action="@{/bugzooky/Register.action}">
+		<form method="post" th:action="@{/register}">
 			<th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>
 
 			<p>Welcome <th:block th:text="${firstName}">name</th:block>, please pick a password:</p>

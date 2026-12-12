@@ -26,8 +26,8 @@ class NameFormattingRegressionTest extends BugzookyWebTest {
         people.save(new Person("cash", "cash", "Ca$h", "Back\\slash", "c@example.com"));
         assertThat(loginAs("cash", "cash").status()).isEqualTo(302);
 
-        for (String path : List.of("/bugzooky/BugList.action", "/bugzooky/SingleBug.action", "/bugzooky/MultiBug.action",
-                "/bugzooky/AdministerComponents.action")) {
+        for (String path : List.of("/bugs", "/bugs/form", "/bugs/bulk",
+                "/admin/components")) {
             Page page = web.get(path);
             assertThat(page.status()).as(path).isEqualTo(200);
             assertThat(page.doc().select("#loginInfo").text()).as(path).isEqualTo("Welcome: Ca$h Back\\slash | Logout");

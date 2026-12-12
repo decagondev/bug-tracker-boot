@@ -6,11 +6,11 @@
     "BHV-041",
     "BHV-042"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-009, DEV-005 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-009, DEV-005, DEV-011 applied)",
   "request" : {
     "as" : "fred",
     "method" : "GET",
-    "path" : "/examples/bugzooky/AdministerComponents.action"
+    "path" : "/examples/admin/components"
   },
   "response" : {
     "status" : 200,
@@ -28,7 +28,7 @@
       "messages" : [ ],
       "forms" : [
         {
-          "action" : "/examples/bugzooky/AdministerPeople.action",
+          "action" : "/examples/admin/people",
           "method" : "post",
           "fields" : [
             "_csrf (hidden) = <TOKEN>",
@@ -79,7 +79,7 @@
           ]
         },
         {
-          "action" : "/examples/bugzooky/AdministerComponents.action",
+          "action" : "/examples/admin/components",
           "method" : "post",
           "fields" : [
             "_csrf (hidden) = <TOKEN>",
@@ -131,11 +131,11 @@
         ]
       ],
       "links" : [
-        "Logout -> /examples/bugzooky/Logout.action",
-        "Bug List -> /examples/bugzooky/BugList.action",
-        "Add Bug -> /examples/bugzooky/SingleBug.action",
-        "Bulk Add -> /examples/bugzooky/MultiBug.action",
-        "Administer -> /examples/bugzooky/AdministerComponents.action",
+        "Logout -> /examples/logout",
+        "Bug List -> /examples/bugs",
+        "Add Bug -> /examples/bugs/new",
+        "Bulk Add -> /examples/bugs/bulk",
+        "Administer -> /examples/admin/components",
         "Stripes -> http://www.stripesframework.org"
       ],
       "text" : "Administer Bugzooky People ID Username First Name Last Name Email Password 0 1 2 3 4 5 Components ID Component Name 0 1 2 3 4"

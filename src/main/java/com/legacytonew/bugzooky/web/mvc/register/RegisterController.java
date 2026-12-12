@@ -39,8 +39,8 @@ import org.springframework.web.util.HtmlUtils;
 @PublicEndpoint
 public class RegisterController {
 
-    public static final String REGISTER = "/bugzooky/Register.action";
-    static final String BUG_LIST = "/bugzooky/BugList.action";
+    public static final String REGISTER = "/register"; // was Register.action (DEV-011, W4.S6)
+    static final String BUG_LIST = com.legacytonew.bugzooky.web.mvc.bugs.BugListController.PATH;
     /** The session attribute holding step one's values between the steps. */
     static final String STEP_ONE = RegisterController.class.getName() + ".stepOne";
     private static final List<String> EVENTS = List.of("start", "gotoStep2", "register");

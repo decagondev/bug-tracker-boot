@@ -22,7 +22,7 @@ class DownloadRegressionTest extends BugzookyWebTest {
     }
 
     private void upload(int bug, String name, String type, byte[] data) {
-        Page saved = web.get("/bugzooky/SingleBug.action?bug=" + bug).formFor("SingleBug.action")
+        Page saved = web.get("/bugs/" + bug).formFor("SingleBug.action")
                 .file("newAttachment", name, type, data)
                 .submit("save");
         assertThat(saved.status()).as(saved.toString()).isEqualTo(302);

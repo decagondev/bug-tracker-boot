@@ -5,15 +5,15 @@
     "BHV-036",
     "BHV-035"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "baseline/wave-0 (with DEV-011 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "POST",
-    "path" : "/examples/bugzooky/MultiBug.action"
+    "path" : "/examples/bugs/bulk"
   },
   "response" : {
     "status" : 302,
-    "redirect" : "/examples/bugzooky/BugList.action",
+    "redirect" : "/examples/bugs",
     "headers" : {
       "content-language" : "en-GB"
     }

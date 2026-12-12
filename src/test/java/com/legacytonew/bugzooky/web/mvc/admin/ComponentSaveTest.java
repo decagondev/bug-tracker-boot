@@ -44,11 +44,11 @@ class ComponentSaveTest extends BugzookyWebTest {
     }
 
     private static List<String> errors(Page page) {
-        return page.doc().select("form[action$=AdministerComponents.action] ol > li").eachText();
+        return page.doc().select("form[action$=/admin/components] ol > li").eachText();
     }
 
     private static Element comps(Document doc) {
-        return doc.selectFirst("form[action$=AdministerComponents.action]");
+        return doc.selectFirst("form[action$=/admin/components]");
     }
 
     /** Each row of the components form as "id|hidden|box|name", ticked boxes marked with "x". */
@@ -268,7 +268,7 @@ class ComponentSaveTest extends BugzookyWebTest {
     void aFailedSaveShowsThePeopleAsStored() {
         Page back = form().set("components[0].name", "ab").add("deleteIds", "1").submit("save");
 
-        Element people = back.doc().selectFirst("form[action$=AdministerPeople.action]");
+        Element people = back.doc().selectFirst("form[action$=/admin/people]");
         assertThat(people.select("input[name=people[1].username]").val()).isEqualTo("shaggy");
         assertThat(people.select("[checked], .error, ol")).isEmpty();
     }

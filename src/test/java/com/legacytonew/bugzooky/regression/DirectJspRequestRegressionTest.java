@@ -36,9 +36,9 @@ class DirectJspRequestRegressionTest extends BugzookyWebTest {
     void BUG033_theEntryPageAndTheActionsStillWork() {
         assertThat(web.get("/bugzooky/index.jsp").doc().title()).isEqualTo("Bugzooky - Login");
         loginAs("scooby", "scooby");
-        assertThat(web.get("/bugzooky/AdministerComponents.action").doc().select("input[value=scooby@mystery.machine.tv]"))
+        assertThat(web.get("/admin/components").doc().select("input[value=scooby@mystery.machine.tv]"))
                 .isNotEmpty();
-        assertThat(web.get("/bugzooky/Register.action").doc().title()).isEqualTo("Bugzooky - Register");
-        assertThat(web.get("/bugzooky/Logout.action").doc().title()).isEqualTo("Bugzooky - Thank You For Using Bugzooky");
+        assertThat(web.get("/register").doc().title()).isEqualTo("Bugzooky - Register");
+        assertThat(web.get("/logout").doc().title()).isEqualTo("Bugzooky - Thank You For Using Bugzooky");
     }
 }

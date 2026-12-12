@@ -14,16 +14,16 @@ class TestFoundationTest extends BugzookyWebTest {
 
     @Test
     void anonymousVisitorIsSentToLoginWithTheTargetPage() {
-        Page list = web.get("/bugzooky/BugList.action");
+        Page list = web.get("/bugs");
 
         assertThat(list.status()).isEqualTo(302);
         assertThat(list.location()).hasValueSatisfying(l -> assertThat(l)
-                .endsWith("/examples/bugzooky/Login.action?targetUrl=%2Fbugzooky%2FBugList.action"));
+                .endsWith("/examples/login?targetUrl=%2Fbugs"));
     }
 
     @Test
     void loginFormCarriesStripesHiddenFields() {
-        var form = web.get("/bugzooky/Login.action").formFor("Login.action");
+        var form = web.get("/login").formFor("Login.action");
 
         assertThat(form.value("_sourcePage")).isNotBlank();
         assertThat(form.value("__fp")).isNotBlank();
@@ -34,7 +34,7 @@ class TestFoundationTest extends BugzookyWebTest {
         Page login = loginAs("scooby", "scooby");
 
         assertThat(login.status()).isEqualTo(302);
-        assertThat(login.location()).hasValueSatisfying(l -> assertThat(l).endsWith("/bugzooky/BugList.action"));
+        assertThat(login.location()).hasValueSatisfying(l -> assertThat(l).endsWith("/bugs"));
         assertThat(bugListRows()).extracting(row -> row.get(0)).containsExactly("0", "1", "2", "3", "4");
     }
 
@@ -44,7 +44,7 @@ class TestFoundationTest extends BugzookyWebTest {
 
         // BHV-005: no redirect; the reason is shown since DEV-001 (smoke S03 and the parity scenarios check it).
         assertThat(login.status()).isEqualTo(200);
-        assertThat(login.doc().select("form[action*=Login.action]")).hasSize(1);
-        assertThat(web.get("/bugzooky/BugList.action").status()).as("still logged out").isEqualTo(302);
+        assertThat(login.doc().select("form[action*=/login]")).hasSize(1);
+        assertThat(web.get("/bugs").status()).as("still logged out").isEqualTo(302);
     }
 }

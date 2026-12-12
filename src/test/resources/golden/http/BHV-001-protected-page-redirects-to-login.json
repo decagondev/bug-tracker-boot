@@ -5,15 +5,15 @@
     "BHV-001",
     "BHV-048"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "baseline/wave-0 (with DEV-011 applied)",
   "request" : {
     "as" : null,
     "method" : "GET",
-    "path" : "/examples/bugzooky/BugList.action?sort=id"
+    "path" : "/examples/bugs?sort=id"
   },
   "response" : {
     "status" : 302,
-    "redirect" : "/examples/bugzooky/Login.action;jsessionid=<SESSION>?targetUrl=%2Fbugzooky%2FBugList.action%3Fsort%3Did",
+    "redirect" : "/examples/login;jsessionid=<SESSION>?targetUrl=%2Fbugs%3Fsort%3Did",
     "headers" : {
       "content-language" : "en-GB"
     }

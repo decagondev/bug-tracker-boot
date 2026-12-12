@@ -49,7 +49,7 @@ class BugListPageTest extends BugzookyWebTest {
     void theFormCarriesStripesHiddenFieldsForThisPage() {
         Document doc = list().doc();
 
-        assertThat(doc.select("form").attr("action")).isEqualTo("/examples/bugzooky/MultiBug.action");
+        assertThat(doc.select("form").attr("action")).isEqualTo("/examples/bugs/bulk");
         assertThat(opened(doc.select("input[name=_sourcePage]").val())).isEqualTo(BugListController.PATH);
         assertThat(opened(doc.select("input[name=__fp]").val())).as("as BugList.jsp wrote it").isEqualTo("bugs||");
     }
@@ -103,19 +103,19 @@ class BugListPageTest extends BugzookyWebTest {
     @Test
     void theEditLinksOpenEachBug() {
         assertThat(list().doc().select("table.display a").eachAttr("href")).containsExactly(
-                "/examples/bugzooky/SingleBug.action?bug=0", "/examples/bugzooky/SingleBug.action?bug=1",
-                "/examples/bugzooky/SingleBug.action?bug=2", "/examples/bugzooky/SingleBug.action?bug=3",
-                "/examples/bugzooky/SingleBug.action?bug=4");
+                "/examples/bugs/0", "/examples/bugs/1",
+                "/examples/bugs/2", "/examples/bugs/3",
+                "/examples/bugs/4");
     }
 
     @Test
     void registeringShowsTheWelcomeOnTheListWithTheNameAsText() {
-        Page step2 = web.get("/bugzooky/Register.action").formFor("Register.action")
+        Page step2 = web.get("/register").formFor("Register.action")
                 .set("user.username", "markup1").set("user.firstName", "<b>Mark</b>").set("user.lastName", "Up")
                 .submit("gotoStep2");
         Page done = step2.formFor("Register.action").set("user.password", "secret1").set("confirmPassword", "secret1")
                 .submit("register");
-        assertThat(done.location()).hasValueSatisfying(l -> assertThat(l).contains("/bugzooky/BugList.action?__fsk="));
+        assertThat(done.location()).hasValueSatisfying(l -> assertThat(l).contains("/bugs?__fsk="));
 
         Page landed = web.follow(done);
 

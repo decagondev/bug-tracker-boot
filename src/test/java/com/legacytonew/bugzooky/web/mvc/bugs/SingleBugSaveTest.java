@@ -36,7 +36,9 @@ class SingleBugSaveTest extends BugzookyWebTest {
     }
 
     private StripesForm form(String query) {
-        return web.get(FORM + query).formFor("SingleBug.action");
+        // "?bug=<id>" opens that bug's page, /bugs/<id>, since W4.S6 (DEV-011); "" the add form.
+        return web.get(query.startsWith("?bug=") ? "/bugs/" + query.substring(5) : SingleBugController.NEW + query)
+                .formFor("SingleBug.action");
     }
 
     private StripesForm newBug() {
@@ -56,7 +58,7 @@ class SingleBugSaveTest extends BugzookyWebTest {
         Page saved = form("?bug=2").set("bug.priority", "Low").submit("save");
 
         assertThat(saved.status()).isEqualTo(302);
-        assertThat(saved.location()).hasValue(web.resolve("/bugzooky/BugList.action").toString());
+        assertThat(saved.location()).hasValue(web.resolve("/bugs").toString());
         assertThat(bugs.find(2).orElseThrow().getPriority()).isEqualTo(Priority.Low);
     }
 
@@ -77,15 +79,15 @@ class SingleBugSaveTest extends BugzookyWebTest {
     void saveAndAddAnotherReopensTheSavedBug() {
         // BHV-027: the same bug, not a blank form.
         assertThat(form("?bug=2").submit("saveAndAgain").location())
-                .hasValue(web.resolve(FORM + "?bug=2").toString());
+                .hasValue(web.resolve("/bugs/2").toString());
         assertThat(newBug().submit("saveAndAgain").location())
-                .hasValue(web.resolve(FORM + "?bug=" + lastId()).toString());
+                .hasValue(web.resolve("/bugs/" + lastId()).toString());
     }
 
     @Test
     void theEventCanBeNamedAsStripesAllowed() {
         assertThat(form("?bug=2").set("bug.priority", "Critical").add("_eventName", "saveAndAgain").submitWithoutButton()
-                .location()).hasValue(web.resolve(FORM + "?bug=2").toString());
+                .location()).hasValue(web.resolve("/bugs/2").toString());
         assertThat(bugs.find(2).orElseThrow().getPriority()).isEqualTo(Priority.Critical);
 
         assertThat(form("?bug=2").set("bug.priority", "Low").add("save.x", "4").submitWithoutButton().status())

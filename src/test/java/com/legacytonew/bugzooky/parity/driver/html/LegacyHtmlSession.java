@@ -146,7 +146,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public List<String> choices(Field field) {
-        Element form = bugForm(Optional.empty()).doc().selectFirst("form[action*=SingleBug.action]");
+        Element form = bugForm(Optional.empty()).doc().selectFirst(Page.formSelector("SingleBug.action", ""));
         String name = LegacyPages.bugFormName(field);
         Element select = form.selectFirst("select[name=" + name + "]");
         if (select != null) {
@@ -184,7 +184,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     public List<BugForm> bulkRowsShown() {
         Page page = on(Screen.BULK_FORM, current);
         List<BugForm> rows = new ArrayList<>();
-        for (Element tr : page.doc().select("form[action*=MultiBug.action] tr:has(input[type=hidden][name~=^bugs\\[\\d+\\]$])")) {
+        for (Element tr : page.doc().select(Page.formSelector("MultiBug.action", "tr:has(input[type=hidden][name~=^bugs\\[\\d+\\]$])"))) {
             String id = tr.selectFirst("td").ownText().strip();
             BugForm row = id.isEmpty() ? BugForm.create() : BugForm.edit(Integer.parseInt(id));
             String prefix = tr.selectFirst("input[type=hidden][name~=^bugs\\[\\d+\\]$]").attr("name") + ".";
@@ -199,7 +199,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     @Override
     public Outcome saveBulk(List<BugForm> rows) {
         Page page = on(Screen.BULK_FORM, current);
-        Element html = page.doc().selectFirst("form[action*=MultiBug.action]");
+        Element html = page.doc().selectFirst(Page.formSelector("MultiBug.action", ""));
         StripesForm form = page.formFor("MultiBug.action");
         for (int i = 0; i < rows.size(); i++) {
             for (Map.Entry<Field, String> e : rows.get(i).values().entrySet()) {
@@ -227,7 +227,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     /** The bug form on a page, every field as the user sees it; the bug id from its hidden field. */
     private BugForm readForm(Page page) {
-        Element form = page.doc().selectFirst("form[action*=SingleBug.action]");
+        Element form = page.doc().selectFirst(Page.formSelector("SingleBug.action", ""));
         Optional<Integer> id = LegacyPages.outcome(page).bugId();
         BugForm shown = id.map(BugForm::edit).orElseGet(BugForm::create);
         for (Field field : List.of(Field.SHORT_DESCRIPTION, Field.LONG_DESCRIPTION, Field.COMPONENT, Field.OWNER,
@@ -251,7 +251,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     private StripesForm filled(BugForm form) {
         Page page = bugForm(form.bugId());
         StripesForm submit = page.formFor("SingleBug.action");
-        Element html = page.doc().selectFirst("form[action*=SingleBug.action]");
+        Element html = page.doc().selectFirst(Page.formSelector("SingleBug.action", ""));
         form.values().forEach((field, value) -> {
             String name = LegacyPages.bugFormName(field);
             submit.set(name, submittedValue(html, name, value));
@@ -306,6 +306,12 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     @Override
+    public String answerTo(String path) {
+        Page page = new WebClient(web.resolve("")).get(path);
+        return page.status() + page.location().map(l -> " -> " + l).orElse("");
+    }
+
+    @Override
     public Outcome loginGoingTo(String username, String password, String target) {
         return land(on(Screen.LOGIN, web.get(URLS.get(Screen.LOGIN))).formFor("Login.action").set("targetUrl", target)
                 .set("username", username).set("password", password).submit("login"));
@@ -327,7 +333,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     @Override
     public List<String> registrationStepTwoFields(Registration r) {
-        return registrationStepOne(r).doc().select("form[action*=Register.action] input[name]").stream()
+        return registrationStepOne(r).doc().select(Page.formSelector("Register.action", "input[name]")).stream()
                 .map(i -> i.attr("name") + " (" + i.attr("type") + ")").collect(Collectors.toList());
     }
 
@@ -353,7 +359,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     public Outcome saveBugWithoutSourcePage(BugForm form) {
         Page page = bugForm(form.bugId());
         StripesForm submit = page.formFor("SingleBug.action").remove("_sourcePage");
-        Element html = page.doc().selectFirst("form[action*=SingleBug.action]");
+        Element html = page.doc().selectFirst(Page.formSelector("SingleBug.action", ""));
         form.values().forEach((field, value) -> {
             String name = LegacyPages.bugFormName(field);
             submit.set(name, submittedValue(html, name, value));
@@ -365,7 +371,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     public Outcome saveBugWithExtraFields(BugForm form, java.util.Map<String, String> extra) {
         Page page = bugForm(form.bugId());
         StripesForm submit = page.formFor("SingleBug.action");
-        Element html = page.doc().selectFirst("form[action*=SingleBug.action]");
+        Element html = page.doc().selectFirst(Page.formSelector("SingleBug.action", ""));
         form.values().forEach((field, value) -> {
             String name = LegacyPages.bugFormName(field);
             submit.set(name, submittedValue(html, name, value));
@@ -469,7 +475,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     @Override
     public List<String> peopleTickedAfterSavingComponents(ComponentEdits edits) {
         land(submitComponents(edits));
-        return current.doc().select("form[action$=AdministerPeople.action] input[name=deleteIds][checked]").stream()
+        return current.doc().select(Page.formSelector("AdministerPeople.action", "input[name=deleteIds][checked]")).stream()
                 .map(box -> value(current, box.parent().parent().selectFirst("input[type=hidden]").attr("name") + ".username"))
                 .collect(Collectors.toList());
     }
@@ -488,7 +494,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
 
     /** The name of a form's last text field, its blank row's: as a browser would fill it in, whatever its number. */
     private static String blankRow(Page page, String action) {
-        return page.doc().select("form[action$=" + action + "] input[type=text]").last().attr("name");
+        return page.doc().select(Page.formSelector(action, "input[type=text]")).last().attr("name");
     }
 
     @Override
@@ -499,7 +505,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     @Override
     public List<String> componentsTickedAfterSavingPeople(PeopleEdits edits) {
         land(web.follow(peopleForm(edits).submit("Save")));
-        return current.doc().select("form[action$=AdministerComponents.action] input[name=deleteIds][checked]").stream()
+        return current.doc().select(Page.formSelector("AdministerComponents.action", "input[name=deleteIds][checked]")).stream()
                 .map(box -> value(current, box.parent().parent().selectFirst("input[type=hidden]").attr("name") + ".name"))
                 .collect(Collectors.toList());
     }
@@ -515,7 +521,7 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     public Outcome savePeopleThenFixTheNewRow(PeopleEdits edits, PersonRow fixed, String password) {
         Page back = web.follow(peopleForm(edits).submit("Save"));
         // The kept new row: a person's row whose hidden id isn't a stored person's ("" on Spring, "null" on the original).
-        Element kept = back.doc().select("form[action$=AdministerPeople.action] input[type=hidden][name~=^people\\[\\d+\\]$]")
+        Element kept = back.doc().select(Page.formSelector("AdministerPeople.action", "input[type=hidden][name~=^people\\[\\d+\\]$]"))
                 .stream().filter(h -> !h.val().matches("\\d+")).findFirst()
                 .orElseThrow(() -> new AssertionError("No new row came back kept"));
         StripesForm form = back.formFor("AdministerPeople.action");

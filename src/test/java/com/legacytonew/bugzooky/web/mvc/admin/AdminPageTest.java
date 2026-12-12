@@ -46,7 +46,7 @@ class AdminPageTest extends BugzookyWebTest {
     }
 
     private static Element form(Document doc, String action) {
-        return doc.selectFirst("form[action=/examples/bugzooky/" + action + "]");
+        return doc.selectFirst("form[action=/examples" + action + "]");
     }
 
     @Test
@@ -57,7 +57,7 @@ class AdminPageTest extends BugzookyWebTest {
         assertThat(page.doc().title()).isEqualTo("Bugzooky - Administer Bugzooky");
         assertThat(page.doc().select(".subtitle").eachText()).containsExactly("People", "Components");
         assertThat(page.doc().select("form").eachAttr("action"))
-                .containsExactly("/examples/bugzooky/AdministerPeople.action", "/examples/bugzooky/AdministerComponents.action");
+                .containsExactly("/examples/admin/people", "/examples/admin/components");
         assertThat(page.doc().select("form").eachAttr("method")).containsOnly("post");
     }
 
@@ -72,7 +72,7 @@ class AdminPageTest extends BugzookyWebTest {
 
     @Test
     void thePeopleFormListsEveryoneWithABlankRowLast() {
-        Element people = form(web.get(ADMIN).doc(), "AdministerPeople.action");
+        Element people = form(web.get(ADMIN).doc(), "/admin/people");
 
         assertThat(people.select("th").stream().map(Element::text).toList()).containsExactly("", "ID", "Username", "First Name", "Last Name", "Email", "Password");
         assertThat(people.select("input[name=deleteIds]").eachAttr("value")).containsExactly("0", "1", "2", "3", "4", "5");
@@ -91,8 +91,8 @@ class AdminPageTest extends BugzookyWebTest {
 
     @Test
     void theFieldsCarryTheLegacyMaximumLengths() {
-        Element people = form(web.get(ADMIN).doc(), "AdministerPeople.action");
-        Element comps = form(web.get(ADMIN).doc(), "AdministerComponents.action");
+        Element people = form(web.get(ADMIN).doc(), "/admin/people");
+        Element comps = form(web.get(ADMIN).doc(), "/admin/components");
 
         assertThat(people.select("input[name=people[0].username]").attr("maxlength")).isEqualTo("15");
         assertThat(people.select("input[name=people[0].firstName]").attr("maxlength")).isEqualTo("25");
@@ -103,7 +103,7 @@ class AdminPageTest extends BugzookyWebTest {
 
     @Test
     void theComponentsFormListsEveryComponentWithABlankRowLast() {
-        Element comps = form(web.get(ADMIN).doc(), "AdministerComponents.action");
+        Element comps = form(web.get(ADMIN).doc(), "/admin/components");
 
         assertThat(comps.select("table").attr("style")).isEqualTo("width: auto;");
         assertThat(comps.select("th").stream().map(Element::text).toList()).containsExactly("", "ID", "Component Name");
@@ -165,7 +165,7 @@ class AdminPageTest extends BugzookyWebTest {
     void withNoComponentsTheBlankRowIsTheFirst() {
         components.saveAndDelete(List.of(), components.findAll().stream().mapToInt(Component::getId).toArray());
 
-        Element comps = form(web.get(ADMIN).doc(), "AdministerComponents.action");
+        Element comps = form(web.get(ADMIN).doc(), "/admin/components");
 
         assertThat(comps.select("input[type=text]").eachAttr("name")).as("DEV-027: was components[6]").containsExactly("components[0].name");
         assertThat(comps.select("input[name=deleteIds]")).isEmpty();
@@ -184,12 +184,12 @@ class AdminPageTest extends BugzookyWebTest {
 
     @Test
     void thePageNeedsALogin() {
-        web.get("/bugzooky/Logout.action");
+        web.get("/logout");
 
         Page page = web.get(ADMIN);
 
         assertThat(page.status()).isEqualTo(302);
-        assertThat(page.location()).hasValueSatisfying(l -> assertThat(l).contains("/bugzooky/Login.action?targetUrl="));
+        assertThat(page.location()).hasValueSatisfying(l -> assertThat(l).contains("/login?targetUrl="));
     }
 
     @Test
@@ -210,7 +210,7 @@ class AdminPageTest extends BugzookyWebTest {
 
     @Test
     void aPeoplePostNamingNoButtonShowsThePageUnchanged() {
-        StripesForm form = web.get(ADMIN).formFor("AdministerPeople.action").set("people[0].firstName", "Changed");
+        StripesForm form = web.get(ADMIN).formFor("/admin/people").set("people[0].firstName", "Changed");
 
         Page shown = form.submitWithoutButton();
 

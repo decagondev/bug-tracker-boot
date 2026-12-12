@@ -34,10 +34,10 @@ import org.springframework.web.util.HtmlUtils;
 @PublicEndpoint
 public class LoginController {
 
-    public static final String LOGIN = "/bugzooky/Login.action";
-    public static final String LOGOUT = "/bugzooky/Logout.action";
+    public static final String LOGIN = "/login"; // were Login.action and Logout.action (DEV-011, W4.S6)
+    public static final String LOGOUT = "/logout";
     /** Where a login goes when it wasn't sent from a page that needed one. */
-    static final String BUG_LIST = "/bugzooky/BugList.action";
+    static final String BUG_LIST = com.legacytonew.bugzooky.web.mvc.bugs.BugListController.PATH;
     private static final List<String> EVENTS = List.of("view", "login");
     static final String PASSWORD_REQUIRED = "Password is a required field";
     static final String USERNAME_REQUIRED = "Username is a required field";

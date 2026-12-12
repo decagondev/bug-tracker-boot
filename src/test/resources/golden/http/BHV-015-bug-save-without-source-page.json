@@ -8,7 +8,7 @@
   "request" : {
     "as" : "scooby",
     "method" : "POST",
-    "path" : "/examples/bugzooky/SingleBug.action"
+    "path" : "/examples/bugs/form"
   },
   "response" : {
     "status" : 400,

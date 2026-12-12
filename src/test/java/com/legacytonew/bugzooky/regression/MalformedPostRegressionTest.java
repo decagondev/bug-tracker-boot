@@ -22,7 +22,7 @@ class MalformedPostRegressionTest extends BugzookyWebTest {
     BugService bugs;
 
     private StripesForm bugForm(int id) {
-        return web.get("/bugzooky/SingleBug.action?bug=" + id).formFor("SingleBug.action");
+        return web.get("/bugs/" + id).formFor("SingleBug.action");
     }
 
     private static void assertBadRequest(Page page, String message) {
@@ -91,7 +91,7 @@ class MalformedPostRegressionTest extends BugzookyWebTest {
 
     @Test
     void RISK005_aLoginWithoutItsSourcePageIsABadRequestNotAServerError() {
-        Page page = web.get("/bugzooky/Login.action").formFor("Login.action")
+        Page page = web.get("/login").formFor("Login.action")
                 .set("username", "nobody").set("password", "x").remove("_sourcePage").submit("login");
 
         assertBadRequest(page, "This form was not sent from a Bugzooky page, so it can't be processed.");
@@ -99,13 +99,13 @@ class MalformedPostRegressionTest extends BugzookyWebTest {
 
     @Test
     void RISK005_anAnonymousCraftedPostStillGoesToLoginFirst() {
-        Page form = web.get("/bugzooky/Login.action");
+        Page form = web.get("/login");
         Page page = form.formFor("Login.action").remove("_sourcePage").set("username", "").submit("login");
         assertThat(page.status()).isEqualTo(400);
 
-        Page protectedPost = web.post("/bugzooky/SingleBug.action");
+        Page protectedPost = web.post("/bugs/form");
         assertThat(protectedPost.status()).as("a protected page without a session").isEqualTo(302);
-        assertThat(protectedPost.location()).hasValueSatisfying(l -> assertThat(l).contains("Login.action"));
+        assertThat(protectedPost.location()).hasValueSatisfying(l -> assertThat(l).contains("/login"));
     }
 
     @Test

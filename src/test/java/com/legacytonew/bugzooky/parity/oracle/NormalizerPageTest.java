@@ -18,8 +18,8 @@ class NormalizerPageTest extends BugzookyWebTest {
 
     @Test
     void twoSessionsSeeTheSameNormalizedPages() {
-        for (String path : new String[] {"/bugzooky/BugList.action", "/bugzooky/SingleBug.action?bug=1",
-                "/bugzooky/AdministerPeople.action", "/bugzooky/MultiBug.action"}) {
+        for (String path : new String[] {"/bugs", "/bugs/1",
+                "/admin/people", "/bugs/bulk"}) {
             String first = normalizer.normalize(loggedIn("en-US").get(path).body());
             String second = normalizer.normalize(loggedIn("en-US").get(path).body());
 
@@ -31,8 +31,8 @@ class NormalizerPageTest extends BugzookyWebTest {
     @Test
     void theBugListNormalizesTheSameWithAndWithoutAcceptLanguage() {
         // With the header: medium style in the server's locale; without: Date.toString() (BHV-049).
-        String withHeader = normalizer.normalize(loggedIn("en-US").get("/bugzooky/BugList.action").body());
-        String without = normalizer.normalize(loggedIn(null).get("/bugzooky/BugList.action").body());
+        String withHeader = normalizer.normalize(loggedIn("en-US").get("/bugs").body());
+        String without = normalizer.normalize(loggedIn(null).get("/bugs").body());
 
         assertThat(without).isEqualTo(withHeader);
         assertThat(withHeader).contains("<td><DATE></td>");
@@ -41,10 +41,10 @@ class NormalizerPageTest extends BugzookyWebTest {
     @Test
     void realDifferencesSurvive() {
         WebClient a = loggedIn("en-US");
-        String before = normalizer.normalize(a.get("/bugzooky/BugList.action").body());
-        a.get("/bugzooky/SingleBug.action?bug=2").formFor("SingleBug.action")
+        String before = normalizer.normalize(a.get("/bugs").body());
+        a.get("/bugs/2").formFor("SingleBug.action")
                 .set("bug.shortDescription", "Changed").submit("save");
-        String after = normalizer.normalize(a.get("/bugzooky/BugList.action").body());
+        String after = normalizer.normalize(a.get("/bugs").body());
 
         assertThat(after).isNotEqualTo(before).contains("Changed");
     }
@@ -53,7 +53,7 @@ class NormalizerPageTest extends BugzookyWebTest {
     private WebClient loggedIn(String acceptLanguage) {
         WebClient client = new WebClient(URI.create(web.resolve("/").toString().replaceAll("/$", "")))
                 .acceptLanguage(acceptLanguage);
-        int status = client.get("/bugzooky/Login.action").formFor("Login.action")
+        int status = client.get("/login").formFor("Login.action")
                 .set("username", "scooby").set("password", "scooby").submit("login").status();
         assertThat(status).isEqualTo(302);
         return client;

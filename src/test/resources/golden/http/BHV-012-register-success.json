@@ -4,15 +4,15 @@
   "behaviours" : [
     "BHV-012"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "baseline/wave-0 (with DEV-011 applied)",
   "request" : {
     "as" : null,
     "method" : "POST",
-    "path" : "/examples/bugzooky/Register.action"
+    "path" : "/examples/register"
   },
   "response" : {
     "status" : 302,
-    "redirect" : "/examples/bugzooky/BugList.action?__fsk=<FLASH>",
+    "redirect" : "/examples/bugs?__fsk=<FLASH>",
     "headers" : {
       "content-language" : "en-GB"
     }

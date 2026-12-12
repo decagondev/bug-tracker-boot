@@ -71,7 +71,7 @@ public final class GoldenExchanges {
                                     .set("people[6].lastName", "Made").set("people[6].email", "admin@made.tv")
                                     .set("people[6].password", "secret1");
                             people.submit("Save");
-                            return login(new WebClient(web.resolve("")), "adminmade", "secret1");
+                            return login(new WebClient(web.resolve("")).followingMovedAddresses(), "adminmade", "secret1");
                         }),
                 exchange("BHV-015", "bug-save-without-source-page", "A bug form post without _sourcePage and with errors")
                         .as("scooby")

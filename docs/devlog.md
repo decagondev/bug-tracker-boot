@@ -46,6 +46,67 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W4.S6: clean URLs
+
+- **Wave / slice:** W4.S6 — clean URLs (`/bugs`, `/bugs/{id}`, `/admin/...`) with 301 redirects from
+  `.action` URLs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The pages moved** (DEV-011, ADR-013):
+
+    | Legacy address | New address |
+    |---|---|
+    | `BugList.action` | `/bugs` |
+    | `SingleBug.action` (add) | `/bugs/new` |
+    | `SingleBug.action?bug=N` (edit) | `/bugs/N` |
+    | bug form posts | `/bugs/form` |
+    | `MultiBug.action` | `/bugs/bulk` |
+    | `AdministerComponents.action` / `AdministerPeople.action` | `/admin/components` / `/admin/people` |
+    | `Login.action`, `Logout.action`, `Register.action` | `/login`, `/logout`, `/register` |
+
+    The context path stays `/examples`; attachments keep `/attachment/{bug}/{index}`.
+  - **`LegacyAddresses` keeps every old address working:** a GET or HEAD gets a 301 to the new address
+    with the same query, any other method a 308. No login is needed, so a bookmark reaches its page, which
+    asks for one where it did.
+  - The controllers, the templates' links and forms, the redirects and the login's targets use the new
+    addresses; the language filter covers them.
+  - **Tests:** this app's tests use the new addresses; `formFor("X.action")` also finds a page's form at
+    its new address. The parity driver and the goldens still open the original's addresses, so they run
+    unchanged against the baseline: their client follows a 301 on a read, and the goldens' DEV-011
+    site-wide change moves the original's addresses, login targets included. BHV-048's scenario became two
+    DEV-011 scenarios (the pages' addresses; the 301s); `LegacyAddressesTest` covers the redirects.
+- **Why this way:**
+  - One address for the bug form's posts: a post names its bug in its fields, as the original's did, so
+    a path naming a bug would be a second, ignored, source of the same fact.
+  - `/bugs/{id}` takes any text, so a typed id that isn't a number is still refused by name (BHV-051).
+  - 308 rather than 301 for posts: a 301 lets a browser resend a post as a GET, losing the form.
+  - The harness keeps the original's addresses rather than a route table for each app: one mapping, in
+    the app (`LegacyAddresses.MOVED`), is what the goldens and the form helper read. W4.S7 adds a redirect
+    golden for each legacy address.
+- **Learned:**
+  - A `;` in a bug id has to be sent on encoded (`%3B`): in a path it starts a parameter, which Tomcat
+    drops, so `?bug=<i>x&amp;` lost its last character until the redirect encoded it.
+  - The goldens' address mapping first moved every address as a GET, so the bug form's action became
+    `/bugs/new`. The goldens recorded from this app passed; the six recorded from the baseline failed and
+    showed it. Form actions and posted paths now move as posts.
+  - Scripting the tests' rewrite (39 files) worked for literal addresses; the bug form's `?bug=` queries
+    built in code needed a second pass.
+- **Bugs:** none new.
+- **Verified by:**
+  - Differential against `baseline/wave-0`: 134 scenarios, 69 match, 60 deviations, 5 known gaps,
+    0 unexplained, 0 stale (22 min 52 s).
+  - Deliberate breakage (22 breaks in the redirects, the controllers, the templates, the language
+    filter and the entry page): 21 caught at first. The entry page's forward to the login's old
+    address survived, since the old address sends a browser on to the same page; `LoginPageTest` now
+    checks the entry page is shown where it was asked for, and catches it (12 min 25 s).
+  - `./mvnw clean verify -Pmutation`: 967 tests, 0 failures (15 skipped); GR-06 99.88 % (floor 99.87 %);
+    PIT 126/126 (2 min 39 s). No dependency changed, so no GR-08 run.
+- **Docs site:** Plan shows W4.S6 Done and ADR-013; the parity matrix lists DEV-011 Implemented; rebuilt
+  `dist/docs-site`.
+- **Gallery:** the address bar is the only visible change, so no new screenshots.
+- **Next:** W4.S7 — harness: a redirect golden for every legacy URL; the HTML driver at 100 %.
+
 ### 2026-12-12 — W4.S5: Spring Security
 
 - **Wave / slice:** W4.S5 — Spring Security: BCrypt passwords, CSRF, the login interceptor replaced; a

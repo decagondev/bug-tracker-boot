@@ -8,7 +8,7 @@
   "request" : {
     "as" : "scooby",
     "method" : "GET",
-    "path" : "/examples/bugzooky/BugList.action"
+    "path" : "/examples/bugs"
   },
   "response" : {
     "status" : 200,
@@ -26,7 +26,7 @@
       "messages" : [ ],
       "forms" : [
         {
-          "action" : "/examples/bugzooky/MultiBug.action",
+          "action" : "/examples/bugs/bulk",
           "method" : "post",
           "fields" : [
             "_csrf (hidden) = <TOKEN>",
@@ -56,16 +56,16 @@
         ]
       ],
       "links" : [
-        "Logout -> /examples/bugzooky/Logout.action",
-        "Bug List -> /examples/bugzooky/BugList.action",
-        "Add Bug -> /examples/bugzooky/SingleBug.action",
-        "Bulk Add -> /examples/bugzooky/MultiBug.action",
-        "Administer -> /examples/bugzooky/AdministerComponents.action",
-        "Edit -> /examples/bugzooky/SingleBug.action?bug=0",
-        "Edit -> /examples/bugzooky/SingleBug.action?bug=1",
-        "Edit -> /examples/bugzooky/SingleBug.action?bug=2",
-        "Edit -> /examples/bugzooky/SingleBug.action?bug=3",
-        "Edit -> /examples/bugzooky/SingleBug.action?bug=4",
+        "Logout -> /examples/logout",
+        "Bug List -> /examples/bugs",
+        "Add Bug -> /examples/bugs/new",
+        "Bulk Add -> /examples/bugs/bulk",
+        "Administer -> /examples/admin/components",
+        "Edit -> /examples/bugs/0",
+        "Edit -> /examples/bugs/1",
+        "Edit -> /examples/bugs/2",
+        "Edit -> /examples/bugs/3",
+        "Edit -> /examples/bugs/4",
         "Stripes -> http://www.stripesframework.org"
       ],
       "text" : "Bug List ID Opened On Description Component Priority Status Owner 0 <DATE> First ever bug in the system. Component 0 High Resolved daphne Edit 1 <DATE> Another bug! Oh no!. Component 2 Blocker Assigned velma Edit 2 <DATE> Three bugs? This is just getting out of hand. Component 0 High New shaggy Edit 3 <DATE> Oh good lord - I found a fourth bug. Component 3 Critical New scooby Edit 4 <DATE> Development team gone missing. Component 2 Blocker New fred Edit"

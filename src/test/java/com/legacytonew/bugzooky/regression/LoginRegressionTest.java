@@ -20,7 +20,7 @@ class LoginRegressionTest extends BugzookyWebTest {
 
     @Test
     void BUG006_showingTheLoginPageLogsNoError(CapturedOutput output) {
-        Page page = web.get("/bugzooky/Login.action");
+        Page page = web.get("/login");
         Page failed = loginAs("nobody", "x");
 
         assertThat(page.status()).isEqualTo(200);
@@ -30,7 +30,7 @@ class LoginRegressionTest extends BugzookyWebTest {
 
     @Test
     void RISK005_aLoginLinkNamingAnUnknownUserShowsTheErrorInsteadOfFailing() {
-        Page page = web.get("/bugzooky/Login.action?login=&username=nobody&password=x");
+        Page page = web.get("/login?login=&username=nobody&password=x");
 
         assertThat(page.status()).as("the original failed with a 500").isEqualTo(200);
         // Since W4.S5 a link logs no one in (DEV-034): it shows the login page, the username filled in.
@@ -40,7 +40,7 @@ class LoginRegressionTest extends BugzookyWebTest {
 
     @Test
     void RISK005_aLoginNamingBothEventsIsRefusedInsteadOfFailing() {
-        Page page = web.get("/bugzooky/Login.action?login=&view=&username=scooby&password=scooby");
+        Page page = web.get("/login?login=&view=&username=scooby&password=scooby");
 
         assertThat(page.status()).as("the original failed with a 500").isEqualTo(400);
     }

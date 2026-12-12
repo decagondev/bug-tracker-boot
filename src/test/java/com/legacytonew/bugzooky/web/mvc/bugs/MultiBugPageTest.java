@@ -105,7 +105,7 @@ class MultiBugPageTest extends BugzookyWebTest {
     void theFormCarriesStripesHiddenFieldsForThisPage() {
         Document doc = web.get(BULK).doc();
 
-        assertThat(doc.select("form").attr("action")).isEqualTo("/examples/bugzooky/MultiBug.action");
+        assertThat(doc.select("form").attr("action")).isEqualTo("/examples/bugs/bulk");
         assertThat(doc.select("form").attr("method")).isEqualTo("post");
         assertThat(opened(doc.select("input[name=_sourcePage]").val())).isEqualTo(BULK);
         String selects = IntStream.range(0, 5).mapToObj(i -> "bugs[" + i + "].component||bugs[" + i + "].owner||bugs[" + i + "].priority")
@@ -199,19 +199,19 @@ class MultiBugPageTest extends BugzookyWebTest {
 
     @Test
     void thePageNeedsALogin() {
-        web.get("/bugzooky/Logout.action");
+        web.get("/logout");
 
         Page page = web.get(BULK + "?bugs=1");
 
         assertThat(page.status()).isEqualTo(302);
-        assertThat(page.location()).hasValueSatisfying(l -> assertThat(l).contains("/bugzooky/Login.action?targetUrl="));
+        assertThat(page.location()).hasValueSatisfying(l -> assertThat(l).contains("/login?targetUrl="));
     }
 
     @Test
     void theHeaderLinksHereAsBefore() {
         assertThat(web.get(BugListController.PATH).doc().select("#navLinks a:containsOwn(Bulk Add)").attr("href"))
                 .isEqualTo("/examples" + BULK);
-        assertThat(web.get("/bugzooky/AdministerComponents.action").doc().select("#navLinks a:containsOwn(Bulk Add)").attr("href"))
+        assertThat(web.get("/admin/components").doc().select("#navLinks a:containsOwn(Bulk Add)").attr("href"))
                 .as("the JSP header too").isEqualTo("/examples" + BULK);
     }
 

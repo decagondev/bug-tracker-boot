@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 @Controller
 public class BugListController {
 
-    public static final String PATH = "/bugzooky/BugList.action";
+    public static final String PATH = "/bugs"; // was /bugzooky/BugList.action (DEV-011, W4.S6)
     static final String BULK_EDIT_FIELD = "bugs";
 
     private final BugService bugs;

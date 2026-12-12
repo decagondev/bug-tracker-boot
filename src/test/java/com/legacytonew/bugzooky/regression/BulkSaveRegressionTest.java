@@ -24,7 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class BulkSaveRegressionTest extends BugzookyWebTest {
 
-    private static final String BULK = "/bugzooky/MultiBug.action";
+    private static final String BULK = "/bugs/bulk";
     private static final String LONG = "A long description of 25+ characters";
 
     @Autowired
@@ -46,7 +46,7 @@ class BulkSaveRegressionTest extends BugzookyWebTest {
     }
 
     private StripesForm bulkEdit(int... ids) {
-        StripesForm list = web.get("/bugzooky/BugList.action").formFor("MultiBug.action");
+        StripesForm list = web.get("/bugs").formFor("MultiBug.action");
         for (int id : ids) {
             list.add("bugs", String.valueOf(id));
         }

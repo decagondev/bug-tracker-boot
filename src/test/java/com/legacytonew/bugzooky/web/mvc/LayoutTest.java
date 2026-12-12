@@ -38,7 +38,12 @@ class LayoutTest extends BugzookyWebTest {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> jspLayout(String which) throws java.io.IOException {
         try (var in = LayoutTest.class.getResourceAsStream("/golden/layout/jsp-layout.json")) {
-            return (Map<String, Object>) new com.fasterxml.jackson.databind.ObjectMapper().readValue(in, Map.class).get(which);
+            Map<String, Object> layout = (Map<String, Object>) new com.fasterxml.jackson.databind.ObjectMapper()
+                    .readValue(in, Map.class).get(which);
+            // The pages moved to their new addresses in W4.S6 (DEV-011).
+            layout.put("links", ((java.util.List<String>) layout.get("links")).stream()
+                    .map(com.legacytonew.bugzooky.parity.golden.SiteWideDeviations::moveAddresses).toList());
+            return layout;
         }
     }
 
@@ -64,7 +69,7 @@ class LayoutTest extends BugzookyWebTest {
     void theRegistrationPagesUseTheLayout() throws java.io.IOException {
         Map<String, Object> expected = jspLayout("anonymous");
 
-        assertThat(layout(web.get("/bugzooky/Register.action").doc())).isEqualTo(expected);
+        assertThat(layout(web.get("/register").doc())).isEqualTo(expected);
     }
 
     @Test

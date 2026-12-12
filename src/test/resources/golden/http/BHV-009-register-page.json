@@ -4,11 +4,11 @@
   "behaviours" : [
     "BHV-009"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-005 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-005, DEV-011 applied)",
   "request" : {
     "as" : null,
     "method" : "GET",
-    "path" : "/examples/bugzooky/Register.action"
+    "path" : "/examples/register"
   },
   "response" : {
     "status" : 200,
@@ -26,7 +26,7 @@
       "messages" : [ ],
       "forms" : [
         {
-          "action" : "/examples/bugzooky/Register.action;jsessionid=<SESSION>",
+          "action" : "/examples/register;jsessionid=<SESSION>",
           "method" : "post",
           "fields" : [
             "_csrf (hidden) = <TOKEN>",
@@ -51,10 +51,10 @@
         ]
       ],
       "links" : [
-        "Bug List -> /examples/bugzooky/BugList.action;jsessionid=<SESSION>",
-        "Add Bug -> /examples/bugzooky/SingleBug.action;jsessionid=<SESSION>",
-        "Bulk Add -> /examples/bugzooky/MultiBug.action;jsessionid=<SESSION>",
-        "Administer -> /examples/bugzooky/AdministerComponents.action;jsessionid=<SESSION>",
+        "Bug List -> /examples/bugs;jsessionid=<SESSION>",
+        "Add Bug -> /examples/bugs/new;jsessionid=<SESSION>",
+        "Bulk Add -> /examples/bugs/bulk;jsessionid=<SESSION>",
+        "Administer -> /examples/admin/components;jsessionid=<SESSION>",
         "Stripes -> http://www.stripesframework.org"
       ],
       "text" : "Register Please provide the following information: First Name: Last Name: Username:"

@@ -20,10 +20,10 @@ class SealedLegacyFormsTest {
 
     @Test
     void aSealedValueOpensToWhatWasSealedAndIsDifferentEachTime() {
-        String once = forms.sourcePage("/bugzooky/BugList.action");
-        String twice = forms.sourcePage("/bugzooky/BugList.action");
+        String once = forms.sourcePage("/bugs");
+        String twice = forms.sourcePage("/bugs");
 
-        assertThat(forms.open(once)).contains("/bugzooky/BugList.action");
+        assertThat(forms.open(once)).contains("/bugs");
         assertThat(once).isNotEqualTo(twice).matches("[A-Za-z0-9_-]+");
         assertThat(forms.open(forms.fieldsPresent(List.of("bugs", "bugIds")))).contains("bugs||bugIds||");
         assertThat(forms.open(forms.fieldsPresent(List.of()))).contains("");
@@ -32,7 +32,7 @@ class SealedLegacyFormsTest {
 
     @Test
     void aValueNotSealedHereDoesNotOpen() {
-        String sealed = forms.seal("/bugzooky/BugList.action");
+        String sealed = forms.seal("/bugs");
         byte[] bytes = Base64.getUrlDecoder().decode(sealed);
         bytes[bytes.length - 1] ^= 1;
 
@@ -48,9 +48,9 @@ class SealedLegacyFormsTest {
     void onlyASealedNonBlankSourcePageIsFromAPage() {
         assertThat(forms.sentFromAPage(withSourcePage(null))).isFalse();
         assertThat(forms.sentFromAPage(withSourcePage(""))).isFalse();
-        assertThat(forms.sentFromAPage(withSourcePage("/bugzooky/BugList.action"))).as("in clear").isFalse();
+        assertThat(forms.sentFromAPage(withSourcePage("/bugs"))).as("in clear").isFalse();
         assertThat(forms.sentFromAPage(withSourcePage(forms.seal(" ")))).as("sealed but blank").isFalse();
-        assertThat(forms.sentFromAPage(withSourcePage(forms.sourcePage("/bugzooky/BugList.action")))).isTrue();
+        assertThat(forms.sentFromAPage(withSourcePage(forms.sourcePage("/bugs")))).isTrue();
     }
 
     private static MockHttpServletRequest withSourcePage(String value) {

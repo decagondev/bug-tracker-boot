@@ -40,12 +40,12 @@ class RetiredSourceViewerTest extends BugzookyWebTest {
 
     @Test
     void noPageOffersIt() {
-        Page register = web.get("/bugzooky/Register.action");
-        Page login = web.get("/bugzooky/Login.action");
+        Page register = web.get("/register");
+        Page login = web.get("/login");
         loginAsScooby();
-        for (Page page : List.of(register, login, web.get("/bugzooky/BugList.action"),
-                web.get("/bugzooky/SingleBug.action"), web.get("/bugzooky/MultiBug.action?addBugs="),
-                web.get("/bugzooky/AdministerComponents.action"))) {
+        for (Page page : List.of(register, login, web.get("/bugs"),
+                web.get("/bugs/new"), web.get("/bugs/bulk?addBugs="),
+                web.get("/admin/components"))) {
             assertThat(page.doc().select("#footer").text()).as(page.toString()).isEqualTo("Built on Stripes");
             assertThat(page.doc().select("#footer select, a[href*=/bugzooky/view]")).as(page.toString()).isEmpty();
         }

@@ -42,7 +42,7 @@ public abstract class BugzookyWebTest {
 
     /** Logs in through the real login form and returns the page it redirects to (not followed). */
     protected Page loginAs(String username, String password) {
-        return web.get("/bugzooky/Login.action").formFor("Login.action")
+        return web.get("/login").formFor("Login.action")
                 .set("username", username)
                 .set("password", password)
                 .submit("login");
@@ -56,7 +56,7 @@ public abstract class BugzookyWebTest {
 
     /** The bug list's rows as text cells, one list per bug: id, date, description, ... */
     protected List<List<String>> bugListRows() {
-        Page list = web.get("/bugzooky/BugList.action");
+        Page list = web.get("/bugs");
         assertThat(list.status()).as(list.toString()).isEqualTo(200);
         return bugListRows(list);
     }

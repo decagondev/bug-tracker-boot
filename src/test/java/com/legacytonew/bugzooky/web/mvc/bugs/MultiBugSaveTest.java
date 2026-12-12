@@ -329,7 +329,7 @@ class MultiBugSaveTest extends BugzookyWebTest {
         int before = bugs.findAll().size();
 
         Page noSourcePage = row(bulkAdd(), 0, "x").remove("_sourcePage").submit("save");
-        Page forged = row(bulkAdd(), 0, "x").set("_sourcePage", "/bugzooky/MultiBug.action").submit("save");
+        Page forged = row(bulkAdd(), 0, "x").set("_sourcePage", "/bugs/bulk").submit("save");
         Page unknownEvent = row(bulkAdd(), 0, "x").add("_eventName", "delete").submit("save");
 
         assertThat(List.of(noSourcePage.status(), forged.status(), unknownEvent.status())).containsOnly(400);

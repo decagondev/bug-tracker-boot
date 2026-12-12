@@ -16,7 +16,7 @@ class ResetHookTest extends BugzookyWebTest {
     @Test
     void resetUndoesAnEditToASeedBug() {
         loginAsScooby();
-        Page saved = web.get("/bugzooky/SingleBug.action?bug=1").formFor("SingleBug.action")
+        Page saved = web.get("/bugs/1").formFor("SingleBug.action")
                 .set("bug.shortDescription", "Edited by a test")
                 .submit("save");
         assertThat(saved.status()).as(saved.toString()).isEqualTo(302);
@@ -48,7 +48,7 @@ class ResetHookTest extends BugzookyWebTest {
         // same person the people admin page shows, not a stray copy.
         List<String> bug0 = bugListRows().get(0);
         assertThat(bug0).contains("daphne");
-        assertThat(web.get("/bugzooky/AdministerPeople.action").body()).contains("daphne");
+        assertThat(web.get("/admin/people").body()).contains("daphne");
     }
 
     @Test
@@ -58,7 +58,7 @@ class ResetHookTest extends BugzookyWebTest {
 
     /** Adds a bug through the real form and returns the new bug's id as shown in the list. */
     private String addBug(String shortDescription) {
-        Page saved = web.get("/bugzooky/SingleBug.action").formFor("SingleBug.action")
+        Page saved = web.get("/bugs/new").formFor("SingleBug.action")
                 .set("bug.shortDescription", shortDescription)
                 .set("bug.longDescription", "Added by ResetHookTest")
                 .submit("save");

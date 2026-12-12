@@ -24,8 +24,8 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class StoredMarkupRegressionTest extends BugzookyWebTest {
 
-    private static final List<String> PAGES = List.of("/bugzooky/BugList.action", "/bugzooky/SingleBug.action?bug=1",
-            "/bugzooky/MultiBug.action", "/bugzooky/AdministerComponents.action");
+    private static final List<String> PAGES = List.of("/bugs", "/bugs/1",
+            "/bugs/bulk", "/admin/components");
 
     @Autowired
     PersonService people;
@@ -69,10 +69,10 @@ class StoredMarkupRegressionTest extends BugzookyWebTest {
     @Test
     void BUG031_theBugListShowsStoredTextAsText() {
         // DEV-019 (W3.S4): the original printed these three cells as markup.
-        Document list = web.get("/bugzooky/BugList.action").doc();
+        Document list = web.get("/bugs").doc();
 
         assertThat(list.select("#pageContent u, #pageContent s, #pageContent em")).isEmpty();
-        assertThat(bugListRows(web.get("/bugzooky/BugList.action")).get(1))
+        assertThat(bugListRows(web.get("/bugs")).get(1))
                 .containsSequence("<em>short</em>", "<s>Comp</s>").contains("<u>user</u>");
     }
 }

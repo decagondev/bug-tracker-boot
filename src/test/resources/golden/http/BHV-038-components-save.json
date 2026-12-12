@@ -4,15 +4,15 @@
   "behaviours" : [
     "BHV-038"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "baseline/wave-0 (with DEV-011 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "POST",
-    "path" : "/examples/bugzooky/AdministerComponents.action"
+    "path" : "/examples/admin/components"
   },
   "response" : {
     "status" : 302,
-    "redirect" : "/examples/bugzooky/AdministerComponents.action",
+    "redirect" : "/examples/admin/components",
     "headers" : {
       "content-language" : "en-GB"
     }

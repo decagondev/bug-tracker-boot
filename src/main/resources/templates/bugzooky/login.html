@@ -14,7 +14,7 @@
 			<tr>
 				<td style="width: 25%; vertical-align: top;">
 				<th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>
-				<form method="post" th:action="@{/bugzooky/Login.action}">
+				<form method="post" th:action="@{/login}">
 					<table>
 						<tr>
 							<td style="font-weight: bold;"><label for="username">Username</label>:</td>
@@ -41,7 +41,7 @@
 						<div class="sectionTitle">Welcome</div>
 
 						<p>Welcome to Bugzooky, a Stripes demo application. If you haven't already created an account, you will need
-						to <a th:href="@{/bugzooky/Register.action}">register</a>
+						to <a th:href="@{/register}">register</a>
 						in order to log in.</p>
 
 						<div class="sectionTitle">Intuitive development</div>

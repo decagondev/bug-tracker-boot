@@ -16,7 +16,7 @@ import java.time.Duration;
  * A minimal browser for tests: keeps cookies (so the Stripes session survives between requests) and
  * never follows redirects on its own, so tests can assert them. Use {@link #follow(Page)} to go on.
  *
- * <p>Paths are relative to the app's context root, for example {@code "/bugzooky/BugList.action"}.
+ * <p>Paths are relative to the app's context root, for example {@code "/bugs"}.
  * Absolute URLs (as found in pages and redirects) are used as they are.
  */
 public final class WebClient {
@@ -28,6 +28,7 @@ public final class WebClient {
     private final HttpClient http;
     private final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
     private String acceptLanguage = DEFAULT_ACCEPT_LANGUAGE;
+    private boolean followsMovedAddresses;
 
     public WebClient(URI contextRoot) {
         this.contextRoot = contextRoot;
@@ -62,6 +63,16 @@ public final class WebClient {
         return send(HttpRequest.newBuilder(resolve(pathOrUrl)).POST(HttpRequest.BodyPublishers.noBody()));
     }
 
+    /**
+     * Makes this client follow a page that moved for good (301) on a GET or HEAD, as a browser follows an
+     * old bookmark: the parity driver opens the original's addresses on both apps, and this app moved them
+     * (DEV-011, W4.S6). Returns this client.
+     */
+    public WebClient followingMovedAddresses() {
+        this.followsMovedAddresses = true;
+        return this;
+    }
+
     /** The value of a cookie this client holds, if it holds one by that name. */
     public java.util.Optional<String> cookie(String name) {
         return cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals(name))
@@ -73,7 +84,7 @@ public final class WebClient {
      * that posts without a page.
      */
     public String csrfToken() {
-        return get("/bugzooky/Login.action").doc().select("input[name=_csrf]").attr("value");
+        return get("/login").doc().select("input[name=_csrf]").attr("value");
     }
 
     /** A request with any method and no body, such as HEAD. */
@@ -112,6 +123,11 @@ public final class WebClient {
         HttpRequest built = request.timeout(Duration.ofSeconds(30)).build();
         try {
             HttpResponse<byte[]> r = http.send(built, HttpResponse.BodyHandlers.ofByteArray());
+            if (followsMovedAddresses && r.statusCode() == 301 && ("GET".equals(built.method()) || "HEAD".equals(built.method()))
+                    && r.headers().firstValue("Location").isPresent()) {
+                return send(HttpRequest.newBuilder(built.uri().resolve(r.headers().firstValue("Location").get()))
+                        .method(built.method(), HttpRequest.BodyPublishers.noBody()));
+            }
             return new Page(this, built.method(), built.uri(), r.statusCode(), r.headers(), r.body(), charsetOf(r));
         } catch (IOException e) {
             throw new UncheckedIOException("Request failed: " + built.method() + " " + built.uri(), e);

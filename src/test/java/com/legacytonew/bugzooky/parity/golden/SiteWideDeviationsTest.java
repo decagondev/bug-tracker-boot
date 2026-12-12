@@ -108,7 +108,7 @@ class SiteWideDeviationsTest {
                   "text": "People ID Username First Name Last Name Email 0 Components"}}}
                 """);
 
-        assertThat(SiteWideDeviations.applyToBaseline(page)).containsExactly("DEV-009");
+        assertThat(SiteWideDeviations.applyToBaseline(page)).contains("DEV-009");
         JsonNode p = page.path("response").path("page");
         assertThat(p.path("forms").get(0).path("fields").toString()).isEqualTo("[\"people[0] (hidden) = 0\","
                 + "\"people[0].username (text) = scooby\",\"people[0].email (text) = s@m.tv\",\"people[1].username (text) = ab\","
@@ -129,7 +129,7 @@ class SiteWideDeviationsTest {
                   "user.lastName (hidden) = Bie", "__fp (hidden) = <ENC>"]}]}}}
                 """);
 
-        assertThat(SiteWideDeviations.applyToBaseline(page)).containsExactly("DEV-031");
+        assertThat(SiteWideDeviations.applyToBaseline(page)).contains("DEV-031");
         assertThat(page.path("response").path("page").path("forms").get(0).path("fields").toString()).isEqualTo(
                 "[\"user.password (password) = \",\"confirmPassword (password) = \",\"register (submit) = Create Account\","
                         + "\"_sourcePage (hidden) = <ENC>\",\"__fp (hidden) = <ENC>\"]");
@@ -147,7 +147,7 @@ class SiteWideDeviationsTest {
                 """);
         ObjectNode before = page.deepCopy();
 
-        assertThat(SiteWideDeviations.applyToBaseline(page)).isEmpty();
+        assertThat(SiteWideDeviations.removeStepOneCopies(page)).isFalse();
         assertThat(page).isEqualTo(before);
     }
 
@@ -159,7 +159,36 @@ class SiteWideDeviationsTest {
                 """);
         ObjectNode before = page.deepCopy();
 
-        assertThat(SiteWideDeviations.applyToBaseline(page)).isEmpty();
+        assertThat(SiteWideDeviations.addPasswordColumn(page)).isFalse();
         assertThat(page).isEqualTo(before);
+    }
+
+    @Test
+    void theOriginalsAddressesMoveToTheNewOnesAsAGetOrAPostWouldBeSent() {
+        assertThat(SiteWideDeviations.moveAddresses("Bug List -> /examples/bugzooky/BugList.action"))
+                .isEqualTo("Bug List -> /examples/bugs");
+        assertThat(SiteWideDeviations.moveAddresses("/examples/bugzooky/SingleBug.action?bug=3&x=1"))
+                .isEqualTo("/examples/bugs/3?x=1");
+        assertThat(SiteWideDeviations.moveAddresses("/examples/bugzooky/Login.action;jsessionid=<SESSION>?targetUrl=x"))
+                .isEqualTo("/examples/login;jsessionid=<SESSION>?targetUrl=x");
+        assertThat(SiteWideDeviations.moveAddresses("/examples/bugzooky/SingleBug.action", false)).isEqualTo("/examples/bugs/form");
+        assertThat(SiteWideDeviations.moveAddresses("/examples/bugzooky/Nope.action")).isEqualTo("/examples/bugzooky/Nope.action");
+        assertThat(SiteWideDeviations.moveTargets("?targetUrl=%2Fbugzooky%2FBugList.action%3Fsort%3Did"))
+                .isEqualTo("?targetUrl=%2Fbugs%3Fsort%3Did");
+        assertThat(SiteWideDeviations.moveTargets("?targetUrl=%2Fattachment%2F1%2F0")).isEqualTo("?targetUrl=%2Fattachment%2F1%2F0");
+    }
+
+    @Test
+    void aSnapshotsFormActionsAndPostedPathMoveAsPosts() throws Exception {
+        ObjectNode page = (ObjectNode) new com.fasterxml.jackson.databind.ObjectMapper().readTree(
+                "{\"request\":{\"method\":\"POST\",\"path\":\"/examples/bugzooky/SingleBug.action\"},"
+                + "\"response\":{\"redirect\":\"/examples/bugzooky/SingleBug.action?bug=4\",\"page\":{\"forms\":"
+                + "[{\"action\":\"/examples/bugzooky/SingleBug.action\"}],\"links\":[\"Add Bug -> /examples/bugzooky/SingleBug.action\"]}}}");
+
+        assertThat(SiteWideDeviations.applyToBaseline(page)).containsExactly("DEV-011");
+        assertThat(page.at("/request/path").asText()).isEqualTo("/examples/bugs/form");
+        assertThat(page.at("/response/redirect").asText()).isEqualTo("/examples/bugs/4");
+        assertThat(page.at("/response/page/forms/0/action").asText()).isEqualTo("/examples/bugs/form");
+        assertThat(page.at("/response/page/links/0").asText()).isEqualTo("Add Bug -> /examples/bugs/new");
     }
 }

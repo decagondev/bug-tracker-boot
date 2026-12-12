@@ -60,6 +60,12 @@ public interface HtmlDetailsDriver extends ParityDriver {
      */
     Outcome registerFromAnEarlierStepTwo(Registration first, Registration second);
 
+    /**
+     * What a GET to {@code path} (from the context root) answers, not followed, as "status" or
+     * "status -> location"; the location without any {@code ;jsessionid=}.
+     */
+    String answerTo(String path);
+
     /** Logs in with the login form's hidden {@code targetUrl} set to {@code target} (DEV-004). */
     Outcome loginGoingTo(String username, String password, String target);
 

@@ -21,7 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JspViewsOnlyFilter extends OncePerRequestFilter {
 
     static final String ENTRY_PAGE = "/bugzooky/index.jsp";
-    static final String LOGIN = "/bugzooky/Login.action";
+    static final String LOGIN = com.legacytonew.bugzooky.web.mvc.login.LoginController.LOGIN;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

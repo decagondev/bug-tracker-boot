@@ -4,11 +4,11 @@
   "behaviours" : [
     "BHV-008"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-011 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "GET",
-    "path" : "/examples/bugzooky/Logout.action"
+    "path" : "/examples/logout"
   },
   "response" : {
     "status" : 200,
@@ -32,10 +32,10 @@
         ]
       ],
       "links" : [
-        "Bug List -> /examples/bugzooky/BugList.action",
-        "Add Bug -> /examples/bugzooky/SingleBug.action",
-        "Bulk Add -> /examples/bugzooky/MultiBug.action",
-        "Administer -> /examples/bugzooky/AdministerComponents.action",
+        "Bug List -> /examples/bugs",
+        "Add Bug -> /examples/bugs/new",
+        "Bulk Add -> /examples/bugs/bulk",
+        "Administer -> /examples/admin/components",
         "http://www.stripesframework.org -> http://www.stripesframework.org",
         "Github -> https://github.com/StripesFramework/stripes/releases",
         "Stripes -> http://www.stripesframework.org"

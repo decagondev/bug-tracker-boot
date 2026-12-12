@@ -47,7 +47,7 @@ import org.springframework.web.util.HtmlUtils;
 @Controller
 public class MultiBugController {
 
-    public static final String PATH = "/bugzooky/MultiBug.action";
+    public static final String PATH = "/bugs/bulk"; // was /bugzooky/MultiBug.action (DEV-011, W4.S6)
     static final String NONE_SELECTED = "You must select at least one bug to edit.";
     /** The legacy bean's events: its default {@code view} (the list's "Bulk Edit"), and the page's "Save". */
     private static final List<String> EVENTS = List.of("view", "save");

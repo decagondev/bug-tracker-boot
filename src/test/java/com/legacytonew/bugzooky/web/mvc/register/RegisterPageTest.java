@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class RegisterPageTest extends BugzookyWebTest {
 
-    private static final String REGISTER = "/bugzooky/Register.action";
+    private static final String REGISTER = "/register";
     private static final String FOCUS = "setTimeout(function(){try{var z=document.getElementById('%s');z.focus();z.select();}catch(e){}},1);";
 
     @Autowired
@@ -94,7 +94,7 @@ class RegisterPageTest extends BugzookyWebTest {
         assertThat(page.doc().select("form p").eachText()).containsExactly("Please provide the following information:");
         assertThat(input(page, "gotoStep2").outerHtml()).isEqualTo("<input name=\"gotoStep2\" type=\"submit\" value=\"Next\">");
         assertThat(page.doc().select("form input[name=_sourcePage], form input[name=__fp]")).hasSize(2);
-        assertThat(page.doc().select("form").attr("action")).startsWith("/examples/bugzooky/Register.action");
+        assertThat(page.doc().select("form").attr("action")).startsWith("/examples/register");
         assertThat(besideFields(page)).isEmpty();
         assertThat(flagged(page)).isEmpty();
         assertThat(page.header("Set-Cookie")).as("the page starts a session, as the JSP did").isPresent();
@@ -250,18 +250,18 @@ class RegisterPageTest extends BugzookyWebTest {
         Page done = stepTwo(stepOne(" New ", " Bie ", " newbie "), " secret1 ", "secret1");
 
         assertThat(done.status()).isEqualTo(302);
-        assertThat(done.location()).hasValueSatisfying(l -> assertThat(l).matches(".*/examples/bugzooky/BugList.action\\?__fsk=-?\\d+"));
+        assertThat(done.location()).hasValueSatisfying(l -> assertThat(l).matches(".*/examples/bugs\\?__fsk=-?\\d+"));
         Page list = web.follow(done);
         assertThat(list.doc().select("ul.messages > li").eachText())
                 .containsExactly("Thank you for registering, New. Your account has been created with username 'newbie'.");
         assertThat(list.doc().select("#loginInfo").text()).isEqualTo("Welcome: New Bie | Logout");
-        assertThat(web.get("/bugzooky/BugList.action").doc().select("ul.messages")).as("shown once").isEmpty();
+        assertThat(web.get("/bugs").doc().select("ul.messages")).as("shown once").isEmpty();
         Person person = people.findByUsername("newbie").orElseThrow();
         assertThat(List.of(person.getFirstName(), person.getLastName(), person.getUsername()))
                 .containsExactly("New", "Bie", "newbie");
         assertThat(people.passwordMatches(person, "secret1")).as("stored as a hash (RISK-001)").isTrue();
         assertThat(person.getEmail()).isNull();
-        assertThat(new WebClient(web.resolve("")).get("/bugzooky/Login.action").formFor("Login.action")
+        assertThat(new WebClient(web.resolve("")).get("/login").formFor("Login.action")
                 .set("username", "NEWBIE").set("password", "secret1").submit("login").status()).isEqualTo(302);
     }
 
@@ -279,7 +279,7 @@ class RegisterPageTest extends BugzookyWebTest {
         loginAsScooby();
         web.follow(stepTwo(stepOne("New", "Bie", "newbie"), "secret1", "secret1"));
 
-        assertThat(web.get("/bugzooky/BugList.action").doc().select("#loginInfo").text()).isEqualTo("Welcome: New Bie | Logout");
+        assertThat(web.get("/bugs").doc().select("#loginInfo").text()).isEqualTo("Welcome: New Bie | Logout");
     }
 
     @Test
@@ -313,7 +313,7 @@ class RegisterPageTest extends BugzookyWebTest {
     @Test
     void stepTwoAfterTheSessionEndedStartsAgain() {
         Page stepTwo = stepOne("New", "Bie", "newbie");
-        web.get("/bugzooky/Logout.action");
+        web.get("/logout");
 
         Page again = stepTwo(stepTwo, "secret1", "secret1");
         assertThat(again.status()).isEqualTo(200);

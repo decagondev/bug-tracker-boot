@@ -18,26 +18,26 @@ class LoginRequiredTest extends BugzookyWebTest {
 
     @Test
     void anAnonymousRequestIsSentToLoginLikeALegacyPage() {
-        Page legacy = web.get("/bugzooky/BugList.action" + QUERY);
+        Page legacy = web.get("/bugs" + QUERY);
         Page spring = web.get(SecurityPreviewConfig.PROTECTED + QUERY);
 
         assertThat(legacy.status()).isEqualTo(302);
         assertThat(spring.status()).isEqualTo(302);
         assertThat(spring.location().orElseThrow())
-                .isEqualTo(legacy.location().orElseThrow().replace("BugList.action", "ProtectedPreview.action"));
-        assertThat(spring.location().orElseThrow()).contains("Login.action?targetUrl=");
+                .isEqualTo(legacy.location().orElseThrow().replace("%2Fbugs", "%2Fbugzooky%2FProtectedPreview.action"));
+        assertThat(spring.location().orElseThrow()).contains("/login?targetUrl=");
     }
 
     @Test
     void theLegacyLoginAddressShowsTheFormEmptyOrCarryingWhereTheUserWasGoing() {
         // Where Stripes' own login check sent people, until W3.S10 moved the last page it guarded.
-        Page empty = web.get("/bugzooky/Login.action");
-        Page carrying = web.get("/bugzooky/Login.action?targetUrl=/bugzooky/BugList.action");
+        Page empty = web.get("/login");
+        Page carrying = web.get("/login?targetUrl=/bugs");
 
         assertThat(empty.status()).isEqualTo(200);
         assertThat(empty.doc().select("input[name=username]").attr("value")).isEmpty();
         assertThat(empty.doc().select("input[name=targetUrl]").attr("value")).isEmpty();
-        assertThat(carrying.doc().select("input[name=targetUrl]").attr("value")).isEqualTo("/bugzooky/BugList.action");
+        assertThat(carrying.doc().select("input[name=targetUrl]").attr("value")).isEqualTo("/bugs");
     }
 
     @Test
@@ -45,7 +45,7 @@ class LoginRequiredTest extends BugzookyWebTest {
         Page spring = web.post(SecurityPreviewConfig.PROTECTED);
 
         assertThat(spring.status()).isEqualTo(302);
-        assertThat(spring.location().orElseThrow()).endsWith("/bugzooky/Login.action?targetUrl=%2Fbugzooky%2FProtectedPreview.action");
+        assertThat(spring.location().orElseThrow()).endsWith("/login?targetUrl=%2Fbugzooky%2FProtectedPreview.action");
     }
 
     @Test
@@ -71,7 +71,7 @@ class LoginRequiredTest extends BugzookyWebTest {
     @Test
     void aLegacyLogoutClosesSpringPagesAgain() {
         loginAsScooby();
-        web.get("/bugzooky/Logout.action");
+        web.get("/logout");
 
         assertThat(web.get(SecurityPreviewConfig.PROTECTED).status()).isEqualTo(302);
     }

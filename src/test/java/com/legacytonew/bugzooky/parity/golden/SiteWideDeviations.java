@@ -53,7 +53,9 @@ public final class SiteWideDeviations {
             new Change("DEV-031", "registration's step two carries no hidden copy of step one's fields",
                     SiteWideDeviations::removeStepOneCopies),
             new Change("DEV-005", "every form that posts carries a CSRF token as its first field",
-                    SiteWideDeviations::addCsrfToken));
+                    SiteWideDeviations::addCsrfToken),
+            new Change("DEV-011", "the pages are at their new addresses, in links, forms, redirects and login targets",
+                    SiteWideDeviations::moveAllAddresses));
 
     /** DEV-005 (W4.S5): the hidden field Spring Security's form support writes first in a posting form. */
     static final String CSRF_FIELD = "_csrf (hidden) = " + com.legacytonew.bugzooky.parity.oracle.Normalizer.TOKEN;
@@ -177,6 +179,98 @@ public final class SiteWideDeviations {
             }
         }
         return changed;
+    }
+
+    /** A page address of the original, as in {@code /examples/bugzooky/BugList.action;jsessionid=…?…}. */
+    private static final java.util.regex.Pattern LEGACY_ADDRESS = java.util.regex.Pattern.compile(
+            "/examples(/bugzooky/[A-Za-z]+\\.action)(;jsessionid=[^?#\"\\s]*)?(?:\\?([^#\"\\s]*))?");
+
+    /**
+     * DEV-011 (W4.S6): every page address of the original in {@code text} written as the page's new one, as
+     * a GET to it would be sent on ({@code LegacyAddresses}); an address that names no page is left alone.
+     */
+    public static String moveAddresses(String text) {
+        return moveAddresses(text, true);
+    }
+
+    /** As {@link #moveAddresses(String)}, for a post when {@code read} is false (a form's action). */
+    static String moveAddresses(String text, boolean read) {
+        java.util.regex.Matcher m = LEGACY_ADDRESS.matcher(text);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            String moved = com.legacytonew.bugzooky.web.legacy.LegacyAddresses.MOVED.containsKey(m.group(1))
+                    ? "/examples" + com.legacytonew.bugzooky.web.legacy.LegacyAddresses.newAddress(m.group(1), m.group(3), read)
+                    : m.group();
+            if (m.group(2) != null && !moved.equals(m.group())) {
+                int query = moved.indexOf('?');
+                moved = query < 0 ? moved + m.group(2) : moved.substring(0, query) + m.group(2) + moved.substring(query);
+            }
+            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(moved));
+        }
+        return m.appendTail(out).toString();
+    }
+
+    /** A login page's target, as the login redirect writes it: the path and query, URL-encoded. */
+    private static final java.util.regex.Pattern TARGET = java.util.regex.Pattern.compile("(targetUrl=)([^&#\"\\s]*)");
+
+    /** DEV-011: {@link #moveAddresses} on every text in the snapshot, the login targets too; true if any moved. */
+    static boolean moveAllAddresses(ObjectNode snapshot) {
+        boolean changed = false;
+        // A posted request went to the form's action, which is where a post is sent on.
+        if (snapshot.path("request") instanceof ObjectNode request && request.path("path").isTextual()) {
+            boolean read = List.of("GET", "HEAD").contains(request.path("method").asText());
+            String moved = moveAddresses(request.path("path").asText(), read);
+            changed = !moved.equals(request.path("path").asText());
+            request.put("path", moved);
+        }
+        return moveIn(snapshot) | changed;
+    }
+
+    private static boolean moveIn(JsonNode node) {
+        boolean changed = false;
+        if (node instanceof ObjectNode object) {
+            for (var e : (Iterable<java.util.Map.Entry<String, JsonNode>>) object::fields) {
+                if (e.getValue().isTextual()) {
+                    String moved = moveTargets(moveAddresses(e.getValue().asText(), !"action".equals(e.getKey())));
+                    if (!moved.equals(e.getValue().asText())) {
+                        e.setValue(com.fasterxml.jackson.databind.node.TextNode.valueOf(moved));
+                        changed = true;
+                    }
+                } else {
+                    changed |= moveIn(e.getValue());
+                }
+            }
+        } else if (node instanceof ArrayNode array) {
+            for (int i = 0; i < array.size(); i++) {
+                if (array.get(i).isTextual()) {
+                    String moved = moveTargets(moveAddresses(array.get(i).asText()));
+                    if (!moved.equals(array.get(i).asText())) {
+                        array.set(i, com.fasterxml.jackson.databind.node.TextNode.valueOf(moved));
+                        changed = true;
+                    }
+                } else {
+                    changed |= moveIn(array.get(i));
+                }
+            }
+        }
+        return changed;
+    }
+
+    /** The legacy page a login target names, as its new address, encoded as the login redirect encodes it. */
+    static String moveTargets(String text) {
+        java.util.regex.Matcher m = TARGET.matcher(text);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            String target = java.net.URLDecoder.decode(m.group(2), java.nio.charset.StandardCharsets.UTF_8);
+            int query = target.indexOf('?');
+            String path = query < 0 ? target : target.substring(0, query);
+            String moved = com.legacytonew.bugzooky.web.legacy.LegacyAddresses.MOVED.containsKey(path)
+                    ? m.group(1) + java.net.URLEncoder.encode(com.legacytonew.bugzooky.web.legacy.LegacyAddresses.newAddress(
+                            path, query < 0 ? null : target.substring(query + 1), true), java.nio.charset.StandardCharsets.UTF_8)
+                    : m.group();
+            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(moved));
+        }
+        return m.appendTail(out).toString();
     }
 
     /** Removes one entry from the page's links; true if it was there. */

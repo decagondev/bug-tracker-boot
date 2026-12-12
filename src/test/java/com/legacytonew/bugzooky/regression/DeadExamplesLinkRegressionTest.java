@@ -14,12 +14,12 @@ import org.junit.jupiter.api.Test;
  */
 class DeadExamplesLinkRegressionTest extends BugzookyWebTest {
 
-    private static final List<String> PAGES = List.of("/bugzooky/BugList.action", "/bugzooky/SingleBug.action",
-            "/bugzooky/MultiBug.action", "/bugzooky/AdministerComponents.action");
+    private static final List<String> PAGES = List.of("/bugs", "/bugs/form",
+            "/bugs/bulk", "/admin/components");
 
     @Test
     void BUG005_noPageLinksToTheMissingExamplesIndex() {
-        assertThat(web.get("/bugzooky/Login.action").doc().select("a[href$=index.html]")).as("login page").isEmpty();
+        assertThat(web.get("/login").doc().select("a[href$=index.html]")).as("login page").isEmpty();
         loginAsScooby();
         for (String path : PAGES) {
             Page page = web.get(path);

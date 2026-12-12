@@ -10,7 +10,7 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/standard :: page(title='Bulk Add/Edit Bugs', contents=~{::contents})}">
 <body>
-<form th:fragment="contents" method="post" th:action="@{/bugzooky/MultiBug.action}">
+<form th:fragment="contents" method="post" th:action="@{/bugs/bulk}">
 			<th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>
 
 			<table class="display">

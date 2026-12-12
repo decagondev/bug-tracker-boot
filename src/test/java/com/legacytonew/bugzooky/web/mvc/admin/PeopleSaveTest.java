@@ -55,11 +55,11 @@ class PeopleSaveTest extends BugzookyWebTest {
     }
 
     private static List<String> errors(Page page) {
-        return page.doc().select("form[action$=AdministerPeople.action] ol > li").eachText();
+        return page.doc().select("form[action$=/admin/people] ol > li").eachText();
     }
 
     private static Element peopleForm(Document doc) {
-        return doc.selectFirst("form[action$=AdministerPeople.action]");
+        return doc.selectFirst("form[action$=/admin/people]");
     }
 
     /**
@@ -350,7 +350,7 @@ class PeopleSaveTest extends BugzookyWebTest {
         assertThat(saved.status()).isEqualTo(302);
         assertThat(people.find(0)).isEmpty();
         assertThat(people.find(2)).isEmpty();
-        assertThat(web.get("/bugzooky/BugList.action").status()).as("the session keeps its user").isEqualTo(200);
+        assertThat(web.get("/bugs").status()).as("the session keeps its user").isEqualTo(200);
     }
 
     @Test
@@ -434,7 +434,7 @@ class PeopleSaveTest extends BugzookyWebTest {
         components.find(1).orElseThrow();
         Page back = form().set("people[0].username", "ab").submit("Save");
 
-        Element comps = back.doc().selectFirst("form[action$=AdministerComponents.action]");
+        Element comps = back.doc().selectFirst("form[action$=/admin/components]");
         assertThat(comps.select("input[type=text]").eachAttr("value")).startsWith("Component 0", "Component 1");
         assertThat(comps.select(".error")).isEmpty();
     }

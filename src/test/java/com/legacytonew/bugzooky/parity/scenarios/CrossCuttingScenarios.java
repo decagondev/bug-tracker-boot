@@ -72,12 +72,14 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
     private static final Map<Screen, String> PATHS = new LinkedHashMap<>();
 
     static {
-        PATHS.put(Screen.LOGIN, "/examples/bugzooky/Login.action");
-        PATHS.put(Screen.REGISTER, "/examples/bugzooky/Register.action");
-        PATHS.put(Screen.BUG_LIST, "/examples/bugzooky/BugList.action");
-        PATHS.put(Screen.BUG_FORM, "/examples/bugzooky/SingleBug.action");
-        PATHS.put(Screen.BULK_FORM, "/examples/bugzooky/MultiBug.action");
-        PATHS.put(Screen.ADMIN, "/examples/bugzooky/AdministerComponents.action");
+        // DEV-011 (W4.S6): the original's were /examples/bugzooky/Login.action, Register.action,
+        // BugList.action, SingleBug.action, MultiBug.action and AdministerComponents.action.
+        PATHS.put(Screen.LOGIN, "/examples/login");
+        PATHS.put(Screen.REGISTER, "/examples/register");
+        PATHS.put(Screen.BUG_LIST, "/examples/bugs");
+        PATHS.put(Screen.BUG_FORM, "/examples/bugs/new");
+        PATHS.put(Screen.BULK_FORM, "/examples/bugs/bulk");
+        PATHS.put(Screen.ADMIN, "/examples/admin/components");
     }
 
     @Override
@@ -171,12 +173,26 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .when(c -> c.layout().staticFile("nothere.css").status())
                         .then(new Expectation<Integer>("404", (status, c) -> assertThat(status).isEqualTo(404))),
 
-                scenario("BHV-048", "Pages live at /examples/bugzooky/*.action")
+                // DEV-011 (W4.S6): the original's pages were at /examples/bugzooky/*.action.
+                scenario("BHV-048", "Pages are at clean addresses")
+                        .implementsDeviation("DEV-011")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> PATHS.keySet().stream()
                                 .collect(Collectors.toMap(s -> s, s -> c.html().pathOf(s), (a, b) -> a, LinkedHashMap::new)))
                         .then(new Expectation<Map<Screen, String>>("paths " + PATHS, (paths, c) ->
                                 assertThat(paths).containsExactlyEntriesOf(PATHS))),
+
+                // DEV-011 (W4.S6): a bookmark of the original's still works, sent on for good, the query kept.
+                scenario("BHV-048", "A legacy address is sent on to its page for good, the query kept")
+                        .implementsDeviation("DEV-011")
+                        .given(goldenSeed())
+                        .when(c -> List.of(c.html().answerTo("/bugzooky/BugList.action?sort=id"),
+                                c.html().answerTo("/bugzooky/SingleBug.action?bug=2"),
+                                c.html().answerTo("/bugzooky/SingleBug.action"),
+                                c.html().answerTo("/bugzooky/AdministerPeople.action")))
+                        .then(new Expectation<List<String>>("each a 301 to the new address", (answers, c) ->
+                                assertThat(answers).containsExactly("301 -> /examples/bugs?sort=id", "301 -> /examples/bugs/2",
+                                        "301 -> /examples/bugs/new", "301 -> /examples/admin/people"))),
 
                 scenario("BHV-048", "Attachments are linked at /examples/attachment/{bug}/{index}")
                         .given(goldenSeed(), loggedInAs("scooby"))

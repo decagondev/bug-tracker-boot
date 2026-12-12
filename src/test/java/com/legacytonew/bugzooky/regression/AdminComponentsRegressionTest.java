@@ -22,8 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class AdminComponentsRegressionTest extends BugzookyWebTest {
 
-    private static final String ADMIN = "/bugzooky/AdministerComponents.action";
-    private static final String PEOPLE = "/bugzooky/AdministerPeople.action";
+    private static final String ADMIN = "/admin/components";
+    private static final String PEOPLE = "/admin/people";
 
     @Autowired
     ComponentService components;
@@ -37,11 +37,11 @@ class AdminComponentsRegressionTest extends BugzookyWebTest {
     }
 
     private StripesForm componentsForm() {
-        return web.get(ADMIN).formFor("AdministerComponents.action");
+        return web.get(ADMIN).formFor("/admin/components");
     }
 
     private static String newRow(Document admin) {
-        return admin.select("form[action$=AdministerComponents.action] input[type=text]").last().attr("name");
+        return admin.select("form[action$=/admin/components] input[type=text]").last().attr("name");
     }
 
     private List<String> names() {
@@ -61,7 +61,7 @@ class AdminComponentsRegressionTest extends BugzookyWebTest {
         deleteEveryComponent();
         Page admin = web.get(ADMIN);
 
-        Page saved = admin.formFor("AdministerComponents.action").set(newRow(admin.doc()), "The only one").submit("save");
+        Page saved = admin.formFor("/admin/components").set(newRow(admin.doc()), "The only one").submit("save");
 
         assertThat(saved.status()).as("was 500: the new row was components[6], after the people").isEqualTo(302);
         assertThat(names()).containsExactly("The only one");
@@ -82,8 +82,8 @@ class AdminComponentsRegressionTest extends BugzookyWebTest {
         Page back = componentsForm().set("components[0].name", "ab").add("deleteIds", "1").add("deleteIds", "4").submit("save");
 
         assertThat(back.status()).isEqualTo(200);
-        assertThat(ticked(back.doc(), "AdministerComponents.action")).containsExactly("1", "4");
-        assertThat(ticked(back.doc(), "AdministerPeople.action")).as("shaggy and velma, one click from deletion").isEmpty();
+        assertThat(ticked(back.doc(), "/admin/components")).containsExactly("1", "4");
+        assertThat(ticked(back.doc(), "/admin/people")).as("shaggy and velma, one click from deletion").isEmpty();
     }
 
     @Test
@@ -91,10 +91,10 @@ class AdminComponentsRegressionTest extends BugzookyWebTest {
         Page back = componentsForm().add("deleteIds", "abc").submit("save");
 
         Document doc = back.doc();
-        assertThat(doc.select("form[action$=AdministerComponents.action] ol > li").eachText())
+        assertThat(doc.select("form[action$=/admin/components] ol > li").eachText())
                 .containsExactly("The value (abc) entered in field Delete Ids must be a valid number");
-        assertThat(doc.select("form[action$=AdministerPeople.action] ol > li")).isEmpty();
-        assertThat(doc.select("form[action$=AdministerPeople.action] .error")).isEmpty();
+        assertThat(doc.select("form[action$=/admin/people] ol > li")).isEmpty();
+        assertThat(doc.select("form[action$=/admin/people] .error")).isEmpty();
     }
 
     @Test

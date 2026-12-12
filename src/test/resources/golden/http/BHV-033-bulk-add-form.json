@@ -4,11 +4,11 @@
   "behaviours" : [
     "BHV-033"
   ],
-  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-005 applied)",
+  "recordedFrom" : "baseline/wave-0 (with DEV-017, DEV-003, DEV-005, DEV-011 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "GET",
-    "path" : "/examples/bugzooky/MultiBug.action"
+    "path" : "/examples/bugs/bulk"
   },
   "response" : {
     "status" : 200,
@@ -26,7 +26,7 @@
       "messages" : [ ],
       "forms" : [
         {
-          "action" : "/examples/bugzooky/MultiBug.action",
+          "action" : "/examples/bugs/bulk",
           "method" : "post",
           "fields" : [
             "_csrf (hidden) = <TOKEN>",
@@ -81,11 +81,11 @@
         ]
       ],
       "links" : [
-        "Logout -> /examples/bugzooky/Logout.action",
-        "Bug List -> /examples/bugzooky/BugList.action",
-        "Add Bug -> /examples/bugzooky/SingleBug.action",
-        "Bulk Add -> /examples/bugzooky/MultiBug.action",
-        "Administer -> /examples/bugzooky/AdministerComponents.action",
+        "Logout -> /examples/logout",
+        "Bug List -> /examples/bugs",
+        "Add Bug -> /examples/bugs/new",
+        "Bulk Add -> /examples/bugs/bulk",
+        "Administer -> /examples/admin/components",
         "Stripes -> http://www.stripesframework.org"
       ],
       "text" : "Bulk Add/Edit Bugs ID Component Assigned To Priority Short Description Long Description Select One Component 0Component 1Component 2Component 3Component 4 Select One scoobyshaggyscrappydaphnevelmafred Select One BlockerCriticalHighMediumLowTrivial Select One Component 0Component 1Component 2Component 3Component 4 Select One scoobyshaggyscrappydaphnevelmafred Select One BlockerCriticalHighMediumLowTrivial Select One Component 0Component 1Component 2Component 3Component 4 Select One scoobyshaggyscrappydaphnevelmafred Select One BlockerCriticalHighMediumLowTrivial Select One Component 0Component 1Component 2Component 3Component 4 Select One scoobyshaggyscrappydaphnevelmafred Select One BlockerCriticalHighMediumLowTrivial Select One Component 0Component 1Component 2Component 3Component 4 Select One scoobyshaggyscrappydaphnevelmafred Select One BlockerCriticalHighMediumLowTrivial"

@@ -16,7 +16,7 @@ class AdminPeopleSaveRegressionTest extends BugzookyWebTest {
     @Test
     void BUG021_savingTheAdminPeopleFormWithANewPersonWorks() {
         loginAsScooby();
-        Page admin = web.get("/bugzooky/AdministerComponents.action");
+        Page admin = web.get("/admin/components");
         String row = "people[" + admin.doc().select("input[type=hidden][name~=^people\\[\\d+\\]$]").size() + "]";
 
         Page saved = web.follow(admin.formFor("AdministerPeople.action")
@@ -24,14 +24,14 @@ class AdminPeopleSaveRegressionTest extends BugzookyWebTest {
                 .set(row + ".email", "no@pass.tv").set(row + ".password", "secret1").submit("Save"));
 
         assertThat(saved.status()).isEqualTo(200);
-        assertThat(web.get("/bugzooky/AdministerComponents.action").doc()
+        assertThat(web.get("/admin/components").doc()
                 .select("input[name~=^people\\[\\d+\\]\\.username$]").eachAttr("value")).contains("nopass");
     }
 
     @Test
     void BUG021_aBadEmailIsAValidationErrorNotAServerError() {
         loginAsScooby();
-        Page admin = web.get("/bugzooky/AdministerComponents.action");
+        Page admin = web.get("/admin/components");
         String row = "people[" + admin.doc().select("input[type=hidden][name~=^people\\[\\d+\\]$]").size() + "]";
 
         Page saved = web.follow(admin.formFor("AdministerPeople.action")

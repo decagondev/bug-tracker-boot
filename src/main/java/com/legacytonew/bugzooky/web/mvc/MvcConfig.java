@@ -62,12 +62,15 @@ public class MvcConfig implements WebMvcConfigurer {
         return new FixedLocaleResolver(Locale.getDefault());
     }
 
-    /** Where Stripes' filter ran: requests (not forwards) to {@code .action} addresses, after the checks above. */
+    /**
+     * Where Stripes' filter ran: requests (not forwards) to the pages, after the checks above. They were
+     * the {@code .action} addresses, which now redirect (DEV-011, W4.S6) and still declare the language.
+     */
     @Bean
     public FilterRegistrationBean<LegacyLanguageFilter> legacyLanguageFilter(LocaleResolver localeResolver) {
         FilterRegistrationBean<LegacyLanguageFilter> reg = new FilterRegistrationBean<>(new LegacyLanguageFilter(localeResolver));
         reg.setName("LegacyLanguageFilter");
-        reg.addUrlPatterns("*.action");
+        reg.addUrlPatterns("*.action", "/bugs", "/bugs/*", "/admin/*", "/login", "/logout", "/register");
         reg.setDispatcherTypes(DispatcherType.REQUEST);
         reg.setOrder(Ordered.HIGHEST_PRECEDENCE + 100);
         return reg;

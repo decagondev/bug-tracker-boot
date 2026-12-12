@@ -13,8 +13,8 @@ class LegacyLanguageFilterTest extends BugzookyWebTest {
 
     @Test
     void responsesThatRenderNothingStillDeclareTheServersLanguage() {
-        assertThat(web.get("/bugzooky/BugList.action").header("Content-Language")).as("redirect to login").contains("en-GB");
-        assertThat(web.post("/bugzooky/SingleBug.action").header("Content-Language")).as("refused").contains("en-GB");
+        assertThat(web.get("/bugs").header("Content-Language")).as("redirect to login").contains("en-GB");
+        assertThat(web.post("/bugs/form").header("Content-Language")).as("refused").contains("en-GB");
         assertThat(web.get("/bugzooky/Nope.action").header("Content-Language")).as("not found").contains("en-GB");
         assertThat(loginAs("scooby", "scooby").header("Content-Language")).as("login's redirect").contains("en-GB");
     }

@@ -38,8 +38,8 @@ import org.springframework.web.servlet.support.RequestContextUtils;
 @Controller
 public class AdministerController {
 
-    public static final String COMPONENTS = "/bugzooky/AdministerComponents.action";
-    public static final String PEOPLE = "/bugzooky/AdministerPeople.action";
+    public static final String COMPONENTS = "/admin/components"; // were AdministerComponents.action and
+    public static final String PEOPLE = "/admin/people"; // AdministerPeople.action (DEV-011, W4.S6)
     /** The legacy components bean's events: its default {@code view}, and "Save Changes". */
     private static final List<String> EVENTS = List.of("view", "save");
     /** The legacy people bean's events: its default {@code view}, and "Save Changes" (named "Save"). */

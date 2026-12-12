@@ -22,7 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class BugFormRegressionTest extends BugzookyWebTest {
 
-    private static final String FORM = "/bugzooky/SingleBug.action";
+    private static final String FORM = "/bugs/form";
 
     @Autowired
     BugService bugs;
@@ -58,7 +58,7 @@ class BugFormRegressionTest extends BugzookyWebTest {
     @Test
     void BUG027_aTypedBugIdThatIsNotANumberIsNamedInTheError() {
         // DEV-016: the original said "The number Bug is not a valid Bug ID".
-        Page form = web.get(FORM + "?bug=abc");
+        Page form = web.get("/bugs/abc");
 
         assertThat(errors(form)).isEqualTo("The number abc is not a valid Bug ID");
         Element id = form.doc().selectFirst("input[name=bug]");
@@ -68,7 +68,7 @@ class BugFormRegressionTest extends BugzookyWebTest {
 
     @Test
     void BUG027_markupInATypedIdIsShownAsTyped() {
-        Page form = web.get(FORM + "?bug=%3Ci%3Ex%26amp;");
+        Page form = web.get("/bugs/%3Ci%3Ex%26amp%3B");
 
         assertThat(errors(form)).isEqualTo("The number <i>x&amp; is not a valid Bug ID");
         assertThat(form.doc().select("#pageContent ol i")).isEmpty();
@@ -76,7 +76,7 @@ class BugFormRegressionTest extends BugzookyWebTest {
 
     @Test
     void BUG027_aSaveWithBadComponentAndOwnerIdsNamesTheValues() {
-        Page back = web.get(FORM + "?bug=2").formFor("SingleBug.action")
+        Page back = web.get("/bugs/2").formFor("SingleBug.action")
                 .set("bug.component", "<i>c").set("bug.owner", "<b>x").submit("save");
 
         assertThat(back.status()).isEqualTo(200);
@@ -89,7 +89,7 @@ class BugFormRegressionTest extends BugzookyWebTest {
         // DEV-023: the original bound every field the address named to the stored bug, with no save.
         String before = bugs.find(3).orElseThrow().getShortDescription();
 
-        Page form = web.get(FORM + "?bug=3&bug.shortDescription=HACKED&bug.priority=Trivial&bug.dueDate=2026-12-31");
+        Page form = web.get("/bugs/3?bug.shortDescription=HACKED&bug.priority=Trivial&bug.dueDate=2026-12-31");
 
         Bug after = bugs.find(3).orElseThrow();
         assertThat(after.getShortDescription()).isEqualTo(before);
@@ -108,7 +108,7 @@ class BugFormRegressionTest extends BugzookyWebTest {
         file.setSize(data.length);
         bugs.save(bugs.find(1).orElseThrow(), file);
 
-        Document form = web.get(FORM + "?bug=1").doc();
+        Document form = web.get("/bugs/1").doc();
 
         Element cell = form.select("table.leftRightForm tr").last().selectFirst("td");
         assertThat(cell.select("i, b, script")).isEmpty();
@@ -120,7 +120,7 @@ class BugFormRegressionTest extends BugzookyWebTest {
     @Test
     void BUG037_errorsForwardedFromStripesAreListedByFieldNameAsStripesDid() {
         // W3.S4's LegacyForms listed them in hash order: owner before component here.
-        Page back = web.get(FORM + "?bug=2").formFor("SingleBug.action")
+        Page back = web.get("/bugs/2").formFor("SingleBug.action")
                 .set("bug.owner", "x").set("bug.component", "y").set("bug.dueDate", "z").set("bug.shortDescription", "")
                 .submit("save");
 

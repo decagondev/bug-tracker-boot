@@ -26,10 +26,10 @@ class DateFormatCharacterizationTest extends BugzookyWebTest {
     void datesFollowTheServerLocaleNotTheBrowser(String acceptLanguage) {
         WebClient client = new WebClient(URI.create(web.resolve("/").toString().replaceAll("/$", "")))
                 .acceptLanguage(acceptLanguage);
-        client.get("/bugzooky/Login.action").formFor("Login.action").set("username", "scooby").set("password", "scooby")
+        client.get("/login").formFor("Login.action").set("username", "scooby").set("password", "scooby")
                 .submit("login");
 
-        Page list = client.get("/bugzooky/BugList.action");
+        Page list = client.get("/bugs");
 
         String today = LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.UK));
         assertThat(Locale.getDefault()).as("test JVM locale (pom.xml argLine)").isEqualTo(Locale.UK);

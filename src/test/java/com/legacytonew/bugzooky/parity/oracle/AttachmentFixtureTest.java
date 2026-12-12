@@ -79,7 +79,7 @@ class AttachmentFixtureTest extends BugzookyWebTest {
 
     private void upload(AttachmentFixture fixture) {
         loginAsScooby();
-        Page saved = web.get("/bugzooky/SingleBug.action?bug=0").formFor("SingleBug.action")
+        Page saved = web.get("/bugs/0").formFor("SingleBug.action")
                 .file("newAttachment", fixture.fileName(), fixture.contentType(), fixture.bytes())
                 .submit("save");
         assertThat(saved.status()).as(saved.toString()).isEqualTo(302);
@@ -87,7 +87,7 @@ class AttachmentFixtureTest extends BugzookyWebTest {
 
     /** The edit page's attachment cell: "name (size bytes) - preview...". */
     private Element attachmentLine() {
-        Page edit = web.get("/bugzooky/SingleBug.action?bug=0");
+        Page edit = web.get("/bugs/0");
         Element link = edit.doc().selectFirst("a[href$=/attachment/0/0]");
         assertThat(link).as("download link on the edit page").isNotNull();
         return link.parent();

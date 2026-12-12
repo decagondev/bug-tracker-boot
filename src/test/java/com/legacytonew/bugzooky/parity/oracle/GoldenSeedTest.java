@@ -109,7 +109,7 @@ class GoldenSeedTest extends BugzookyWebTest {
     @Test
     void adminPageShowsTheSeedPeopleAndComponents() {
         loginAsScooby();
-        Page admin = web.get("/bugzooky/AdministerPeople.action");
+        Page admin = web.get("/admin/people");
 
         List<String> usernames = admin.doc().select("input[name~=^people\\[\\d+\\]\\.username$]").stream()
                 .map(e -> e.attr("value")).filter(v -> !v.isEmpty()) // the blank "add" row

@@ -39,8 +39,8 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(value = 10, unit = TimeUnit.SECONDS)
 public abstract class SmokeChecks {
 
-    private static final String LOGIN = "/bugzooky/Login.action";
-    private static final String BUG_LIST = "/bugzooky/BugList.action";
+    private static final String LOGIN = "/login";
+    private static final String BUG_LIST = "/bugs";
     private static final byte[] ATTACHMENT = "smoke check attachment\n".getBytes(StandardCharsets.UTF_8);
 
     protected WebClient web;
@@ -69,12 +69,12 @@ public abstract class SmokeChecks {
     @Test
     @DisplayName("S02 protected page without a session redirects to login with targetUrl")
     void s02ProtectedPageRedirectsToLogin() {
-        Page page = web.get("/bugzooky/SingleBug.action?bug=1");
+        Page page = web.get("/bugs/1");
 
         assertThat(page.status()).as(page.toString()).isEqualTo(302);
         assertThat(page.location()).hasValueSatisfying(location -> assertThat(location)
                 .contains(LOGIN)
-                .contains("targetUrl=%2Fbugzooky%2FSingleBug.action%3Fbug%3D1"));
+                .contains("targetUrl=%2Fbugs%2F1"));
     }
 
     @Test
@@ -105,7 +105,7 @@ public abstract class SmokeChecks {
     @DisplayName("S05 edit form renders with component, owner and priority options")
     void s05EditFormHasOptions() {
         loginAsScooby();
-        Page form = web.get("/bugzooky/SingleBug.action?bug=1");
+        Page form = web.get("/bugs/1");
 
         assertThat(form.status()).as(form.toString()).isEqualTo(200);
         GoldenSeed seed = GoldenSeed.load();
@@ -153,7 +153,7 @@ public abstract class SmokeChecks {
     void s08AttachmentRoundTrip() {
         assumeTrue(writesAllowed(), "read-only smoke run");
         loginAsScooby();
-        int index = web.get("/bugzooky/SingleBug.action?bug=0").doc().select("a[href*=/attachment/0/]").size();
+        int index = web.get("/bugs/0").doc().select("a[href*=/attachment/0/]").size();
 
         Page saved = editForm(0).file("newAttachment", "smoke.txt", "text/plain", ATTACHMENT).submit("save");
         assertThat(saved.status()).as(saved.toString()).isEqualTo(302);
@@ -167,7 +167,7 @@ public abstract class SmokeChecks {
     @DisplayName("S09 admin page renders the people and components forms")
     void s09AdminPageRendersBothForms() {
         loginAsScooby();
-        Page admin = web.get("/bugzooky/AdministerPeople.action");
+        Page admin = web.get("/admin/people");
 
         assertThat(admin.status()).as(admin.toString()).isEqualTo(200);
         assertThat(admin.doc().select("input[name^=people][name$=.username]").eachAttr("value"))
@@ -181,7 +181,7 @@ public abstract class SmokeChecks {
         loginAsScooby();
         assertThat(web.get(BUG_LIST).status()).as("logged in").isEqualTo(200);
 
-        Page exit = web.get("/bugzooky/Logout.action");
+        Page exit = web.get("/logout");
         assertThat(exit.status()).as(exit.toString()).isEqualTo(200);
         assertThat(exit.body()).contains("Thank you for taking the time");
         assertThat(web.get(BUG_LIST).status()).as("logged out").isEqualTo(302);
@@ -197,7 +197,7 @@ public abstract class SmokeChecks {
     }
 
     private StripesForm editForm(int bug) {
-        return web.get("/bugzooky/SingleBug.action?bug=" + bug).formFor("SingleBug.action");
+        return web.get("/bugs/" + bug).formFor("SingleBug.action");
     }
 
     private static List<String> options(Page page, String select) {

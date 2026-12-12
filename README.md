@@ -3,8 +3,9 @@
 An incremental migration of **Bugzooky**, the Stripes framework's demo bug tracker, from
 Stripes/JSP to a **Spring Boot REST API** and a **React (Vite)** front end, one small slice at a time.
 
-**Current state (W4.S5 done):** Stripes and the JSPs are gone; the same pages, at the same addresses, are
-Spring MVC controllers with Thymeleaf templates on Spring Boot 3.5 and Java 21, run from an executable jar.
+**Current state (W4.S6 done):** Stripes and the JSPs are gone; the same pages are Spring MVC controllers
+with Thymeleaf templates on Spring Boot 3.5 and Java 21, run from an executable jar, at clean addresses
+(`/examples/bugs`, `/examples/bugs/42`, …); the old `.action` addresses still work, sent on with a 301.
 Spring Security keeps passwords as BCrypt hashes and puts a CSRF token on every form. Every difference from the
 original is listed in [docs/parity-matrix.md](docs/parity-matrix.md).
 

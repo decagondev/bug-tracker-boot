@@ -40,7 +40,7 @@ class LegacyPagesUseTheServicesTest extends BugzookyWebTest {
     void aBugSavedOnThePageIsWhatTheServiceHolds() {
         loginAsScooby();
 
-        Page saved = web.get("/bugzooky/SingleBug.action?bug=2").formFor("SingleBug.action")
+        Page saved = web.get("/bugs/2").formFor("SingleBug.action")
                 .set("bug.shortDescription", "Edited on the page")
                 .file("newAttachment", "notes.txt", "text/plain", "hello".getBytes(StandardCharsets.UTF_8))
                 .submit("save");
@@ -55,7 +55,7 @@ class LegacyPagesUseTheServicesTest extends BugzookyWebTest {
     void aNewBugFromThePageGetsTheServicesNextIdAndOpenDate() {
         loginAsScooby();
 
-        Page saved = web.get("/bugzooky/SingleBug.action").formFor("SingleBug.action")
+        Page saved = web.get("/bugs/new").formFor("SingleBug.action")
                 .set("bug.shortDescription", "New from the page")
                 .set("bug.longDescription", "Saved through BugService")
                 .submit("save");
@@ -72,7 +72,7 @@ class LegacyPagesUseTheServicesTest extends BugzookyWebTest {
         components.saveAndDelete(List.of(new Component("Made by a service")), new int[] {4});
         loginAsScooby();
 
-        Page form = web.get("/bugzooky/SingleBug.action");
+        Page form = web.get("/bugs/new");
         List<String> offered = form.doc().select("select[name=bug.component] option").stream()
                 .map(o -> o.text()).collect(Collectors.toList());
 
@@ -82,7 +82,7 @@ class LegacyPagesUseTheServicesTest extends BugzookyWebTest {
 
     @Test
     void registeringOnThePageCreatesThePersonInTheService() {
-        Page step2 = web.get("/bugzooky/Register.action").formFor("Register.action")
+        Page step2 = web.get("/register").formFor("Register.action")
                 .set("user.firstName", "Mystery")
                 .set("user.lastName", "Inc")
                 .set("user.username", "mysteryinc")
@@ -112,7 +112,7 @@ class LegacyPagesUseTheServicesTest extends BugzookyWebTest {
 
     @Test
     void aRequestCannotReachIntoAnInjectedService() {
-        Page result = web.get("/bugzooky/Login.action").formFor("Login.action")
+        Page result = web.get("/login").formFor("Login.action")
                 .set("username", "scooby")
                 .set("password", "scooby")
                 .add("authService", "x")

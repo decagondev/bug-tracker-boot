@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
  */
 class RegistrationRegressionTest extends BugzookyWebTest {
 
-    private static final String REGISTER = "/bugzooky/Register.action";
+    private static final String REGISTER = "/register";
 
     private Page step1(String first, String last, String username) {
         return web.get(REGISTER).formFor("Register.action").set("user.firstName", first).set("user.lastName", last)

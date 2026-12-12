@@ -23,6 +23,7 @@ import org.springframework.core.convert.ConversionService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.util.HtmlUtils;
@@ -43,7 +44,12 @@ import org.springframework.web.util.HtmlUtils;
 @Controller
 public class SingleBugController {
 
-    public static final String PATH = "/bugzooky/SingleBug.action";
+    /** Where the form posts (DEV-011, W4.S6); it was {@code /bugzooky/SingleBug.action}. */
+    public static final String PATH = "/bugs/form";
+    /** The add form. */
+    public static final String NEW = "/bugs/new";
+    /** The edit form for a bug; any text may be its id, and one that isn't a bug's is refused as before. */
+    public static final String EDIT = "/bugs/{id}";
     static final String BUG = "bug";
     /** The legacy bean's events: its default {@code view}, and the two buttons. */
     private static final List<String> EVENTS = List.of("view", "save", "saveAndAgain");
@@ -68,10 +74,15 @@ public class SingleBugController {
         this.save = new BugSave(conversions, bugIds, components, people, validator);
     }
 
-    /** The add form, or the edit form for {@code ?bug=<id>}; an unknown id is the add form (BHV-022). */
-    @GetMapping(PATH)
-    public String open(HttpServletRequest request, Model model) {
-        String typed = request.getParameter(BUG);
+    /** The add form; nothing in the address is read. */
+    @GetMapping({NEW, PATH})
+    public String open(Model model) {
+        return open(null, model);
+    }
+
+    /** The edit form for the bug the address names; an unknown id is the add form (BHV-022). */
+    @GetMapping(EDIT)
+    public String open(@PathVariable("id") String typed, Model model) {
         Bug bug = null;
         List<String> errors = List.of();
         Set<String> fieldsInError = Set.of();
@@ -99,7 +110,7 @@ public class SingleBugController {
             return null;
         }
         if ("view".equals(event)) {
-            return new ModelAndView(open(request, model));
+            return new ModelAndView(open(request.getParameter(BUG), model));
         }
         BugSave.Result result = save.read(request.getParameterMap());
         Attachment attachment = forms.upload(request, "newAttachment").map(SingleBugController::attachment).orElse(null);
@@ -111,7 +122,7 @@ public class SingleBugController {
         result.form().applyTo(bug);
         Bug saved = bugs.save(bug, attachment);
         return new ModelAndView("saveAndAgain".equals(event)
-                ? "redirect:" + PATH + "?bug=" + saved.getId()
+                ? "redirect:/bugs/" + saved.getId()
                 : "redirect:" + BugListController.PATH);
     }
 

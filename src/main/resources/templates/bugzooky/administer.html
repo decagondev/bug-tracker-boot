@@ -11,7 +11,7 @@
 <th:block th:fragment="contents">
 
 		<div class="subtitle">People</div>
-		<form method="post" th:action="@{/bugzooky/AdministerPeople.action}">
+		<form method="post" th:action="@{/admin/people}">
 			<th:block th:replace="~{layout/errors :: errors(${peopleErrors})}"></th:block>
 
 			<table class="display">
@@ -43,7 +43,7 @@
 		<div style="display: none;"><input type="hidden" name="_sourcePage" th:value="${peopleSourcePageField}" /><input type="hidden" name="__fp" th:value="${peopleFieldsPresent}" /></div></form>
 
 		<div class="subtitle">Components</div>
-		<form method="post" th:action="@{/bugzooky/AdministerComponents.action}">
+		<form method="post" th:action="@{/admin/components}">
 			<th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>
 
 			<table class="display" style="width: auto;">

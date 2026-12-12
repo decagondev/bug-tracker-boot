@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class AttachmentDownloadTest extends BugzookyWebTest {
 
     private void upload(int bug, String name, String type, byte[] data) {
-        Page saved = web.get("/bugzooky/SingleBug.action?bug=" + bug).formFor("SingleBug.action")
+        Page saved = web.get("/bugs/" + bug).formFor("SingleBug.action")
                 .file("newAttachment", name, type, data)
                 .submit("save");
         assertThat(saved.status()).as(saved.toString()).isEqualTo(302);
@@ -140,7 +140,7 @@ class AttachmentDownloadTest extends BugzookyWebTest {
 
         assertThat(download.status()).isEqualTo(302);
         assertThat(download.location()).hasValueSatisfying(to -> assertThat(to)
-                .contains("/bugzooky/Login.action").endsWith("?targetUrl=%2Fattachment%2F0%2F0%3Fx%3D1"));
+                .contains("/login").endsWith("?targetUrl=%2Fattachment%2F0%2F0%3Fx%3D1"));
         // Stripes' filter declared the server's language on every response it saw (BHV-049).
         assertThat(download.header("Content-Language")).hasValue(Locale.getDefault().toLanguageTag());
     }

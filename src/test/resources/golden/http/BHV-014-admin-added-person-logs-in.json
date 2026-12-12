@@ -8,11 +8,11 @@
   "request" : {
     "as" : null,
     "method" : "POST",
-    "path" : "/examples/bugzooky/Login.action;jsessionid=<SESSION>"
+    "path" : "/examples/login;jsessionid=<SESSION>"
   },
   "response" : {
     "status" : 302,
-    "redirect" : "/examples/bugzooky/BugList.action",
+    "redirect" : "/examples/bugs",
     "headers" : {
       "content-language" : "en-GB"
     }

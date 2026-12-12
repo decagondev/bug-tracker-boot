@@ -4,15 +4,15 @@
   "behaviours" : [
     "BHV-026"
   ],
-  "recordedFrom" : "baseline/wave-0",
+  "recordedFrom" : "baseline/wave-0 (with DEV-011 applied)",
   "request" : {
     "as" : "scooby",
     "method" : "POST",
-    "path" : "/examples/bugzooky/SingleBug.action"
+    "path" : "/examples/bugs/form"
   },
   "response" : {
     "status" : 302,
-    "redirect" : "/examples/bugzooky/BugList.action",
+    "redirect" : "/examples/bugs",
     "headers" : {
       "content-language" : "en-GB"
     }

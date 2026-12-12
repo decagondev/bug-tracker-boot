@@ -25,7 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class BugSaveRegressionTest extends BugzookyWebTest {
 
-    private static final String FORM = "/bugzooky/SingleBug.action";
+    private static final String FORM = "/bugs/form";
 
     @Autowired
     BugService bugs;
@@ -42,7 +42,7 @@ class BugSaveRegressionTest extends BugzookyWebTest {
     }
 
     private StripesForm form(int id) {
-        return web.get(FORM + "?bug=" + id).formFor("SingleBug.action");
+        return web.get("/bugs/" + id).formFor("SingleBug.action");
     }
 
     private static String errors(Page page) {
@@ -98,7 +98,7 @@ class BugSaveRegressionTest extends BugzookyWebTest {
         components.saveAndDelete(List.of(), new int[] {2});
         people.saveAndDelete(List.of(), new int[] {4});
 
-        Document doc = web.get(FORM + "?bug=1").doc();
+        Document doc = web.get("/bugs/1").doc();
 
         assertThat(selectedOption(doc, "bug.component")).isNotNull().extracting(e -> e.val(), Element::text)
                 .containsExactly("2", "Component 2");

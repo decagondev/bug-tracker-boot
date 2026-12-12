@@ -192,8 +192,8 @@ viewer-only sources, and
 `ArchitectureTest` now checks that nothing in the legacy domain package is built at all.
 
 The admin page (`AdministerController`, `templates/bugzooky/administer.html`, W3.S9 and W3.S10) is
-Spring's at both addresses, `AdministerComponents.action` and `AdministerPeople.action`, and reads nothing
-from the address. Both forms save here: `ComponentSave` and `PeopleSave` read the rows by number and check
+Spring's at both addresses, `/admin/components` and `/admin/people` (`AdministerComponents.action` and
+`AdministerPeople.action` until W4.S6), and reads nothing from the address. Both forms save here: `ComponentSave` and `PeopleSave` read the rows by number and check
 them with Stripes' rules, `LegacyIntegers` reads the delete boxes as Stripes read whole numbers,
 `LegacyEmails` reads an email as Stripes' JavaMail converter did (with Jakarta Mail since W4.S3, which
 refuses stray dots and takes non-ASCII letters, DEV-032), and `AdminPage` picks what a failed save
@@ -217,7 +217,7 @@ originals). `web.legacy.SealedLegacyForms` does what its filter did for the page
 addresses: `_sourcePage` and `__fp` are sealed with AES-GCM under `bugzooky.forms.key` (environment
 `BUGZOOKY_FORMS_KEY`; the old `STRIPES_ENCRYPTION_KEY` is still read), registration's thanks waits in the
 session under the `__fsk` number its redirect carries, and Spring reads uploads. `LegacyLanguageFilter`
-declares the server's language on every `.action` response, as Stripes' filter did. A page opened before
+declares the server's language on every page's response, as Stripes' filter did on `.action` ones. A page opened before
 an upgrade to W4.S2 carries a Stripes-encrypted `_sourcePage`, so posting it is refused (400); reopening the
 page fixes it.
 
@@ -225,6 +225,14 @@ The source viewer is retired (W3.S12, DEV-003): no footer offers "View this JSP"
 `/bugzooky/view…` addresses are not found, and the build no longer copies sources into `WEB-INF/src`. With
 it went Stripes' own login check (`SecurityInterceptor`, `@Public`), which guarded nothing else; Spring's
 `LoginRequiredInterceptor` was the only one until W4.S5.
+
+The pages are at clean addresses since W4.S6 (DEV-011, ADR-013): `/bugs`, `/bugs/new`, `/bugs/{id}` (the
+bug form posts to `/bugs/form`), `/bugs/bulk`, `/admin/components`, `/admin/people`, `/login`, `/logout`,
+`/register`. `web.legacy.LegacyAddresses` answers the original's `.action` addresses: a GET or HEAD gets a
+301 to the new address with the same query (`SingleBug.action?bug=2` → `/bugs/2`), any other method a
+308. The parity driver and the goldens still open the original's addresses, so they run unchanged
+against the baseline; their client follows a 301 on a read (`WebClient.followingMovedAddresses`), and
+the goldens' DEV-011 site-wide change moves the original's addresses (`SiteWideDeviations.moveAddresses`).
 
 Spring Security (W4.S5, ADR-012, package `web/security`) decides who must log in:
 `PublicEndpointAuthorization` asks Spring MVC which handler will answer (`HandlerLookup`), and requires a
@@ -246,7 +254,8 @@ gets a token from `WebClient.csrfToken()`.
 Tests that drive the app extend `BugzookyWebTest` (in `src/test/java/.../support/`). It starts the
 whole app on a random port in the `test` profile, gives each test a fresh session, and resets the
 seed data first. Use `web.get(...)`, then `page.formFor("Login.action").set(...).submit("login")`:
-the form helper carries Stripes' hidden `_sourcePage`/`__fp` fields, as a browser would. Run tests
+the form helper carries the hidden `_sourcePage`/`__fp`/`_csrf` fields, as a browser would, and finds a
+page's form by its legacy name at its new address too. Run tests
 through Maven, not only from an IDE: the build step that copies sources to `/WEB-INF/src` must run
 first (BUG-015).
 

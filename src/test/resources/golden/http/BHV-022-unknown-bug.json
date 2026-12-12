@@ -8,7 +8,7 @@
   "request" : {
     "as" : "scooby",
     "method" : "GET",
-    "path" : "/examples/bugzooky/SingleBug.action?bug=99"
+    "path" : "/examples/bugs/99"
   },
   "response" : {
     "status" : 200,
@@ -26,7 +26,7 @@
       "messages" : [ ],
       "forms" : [
         {
-          "action" : "/examples/bugzooky/SingleBug.action",
+          "action" : "/examples/bugs/form",
           "method" : "post",
           "enctype" : "multipart/form-data",
           "fields" : [
@@ -71,11 +71,11 @@
         ]
       ],
       "links" : [
-        "Logout -> /examples/bugzooky/Logout.action",
-        "Bug List -> /examples/bugzooky/BugList.action",
-        "Add Bug -> /examples/bugzooky/SingleBug.action",
-        "Bulk Add -> /examples/bugzooky/MultiBug.action",
-        "Administer -> /examples/bugzooky/AdministerComponents.action",
+        "Logout -> /examples/logout",
+        "Bug List -> /examples/bugs",
+        "Add Bug -> /examples/bugs/new",
+        "Bulk Add -> /examples/bugs/bulk",
+        "Administer -> /examples/admin/components",
         "Stripes -> http://www.stripesframework.org"
       ],
       "text" : "Add/Edit Bug Bug ID: n/a Opened On: Component: Component 0Component 1Component 2Component 3Component 4 Assigned To: daphnefredscoobyscrappyshaggyvelma Priority: BlockerCriticalHighMediumLowTrivial Status: New Assigned Resolved Closed Due Date: Percent Complete: Short Description: Long Description: Attachments: Add a new attachment:"

@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <!--/*
   The single bug form (BHV-020…BHV-022, BHV-029), the Thymeleaf twin of AddEditBug.jsp. Values, selections,
-  error flags and the cursor come from BugFormPage. The form posts to Stripes' SingleBug.action, so it
+  error flags and the cursor come from BugFormPage. The form posts to /bugs/form (SingleBug.action until W4.S6), so it
   carries Stripes' hidden fields. Stored text is printed as text, the attachment list included (DEV-019,
   BUG-036). No "View this JSP" link: there is no JSP (DEV-021). A text input has no value attribute
   when there is no value, and value="" when the value is empty, as Stripes wrote them (textInput). Options are written with nothing
@@ -13,7 +13,7 @@
 <th:block th:fragment="contents">
 		<th:block th:replace="~{layout/errors :: errors(${errors})}"></th:block>
 
-		<form enctype="multipart/form-data" method="post" th:action="@{/bugzooky/SingleBug.action}">
+		<form enctype="multipart/form-data" method="post" th:action="@{/bugs/form}">
 			<table class="leftRightForm">
 				<tr>
 					<th>Bug ID:</th>

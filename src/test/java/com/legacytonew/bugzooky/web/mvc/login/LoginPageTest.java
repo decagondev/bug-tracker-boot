@@ -44,7 +44,7 @@ class LoginPageTest extends BugzookyWebTest {
     }
 
     private boolean loggedIn() {
-        return web.get("/bugzooky/BugList.action").status() == 200;
+        return web.get("/bugs").status() == 200;
     }
 
     @Test
@@ -55,7 +55,7 @@ class LoginPageTest extends BugzookyWebTest {
         assertThat(page.doc().title()).isEqualTo("Bugzooky - Login");
         Element form = page.doc().selectFirst("form");
         assertThat(form.attr("method")).isEqualTo("post");
-        assertThat(form.attr("action")).startsWith("/examples/bugzooky/Login.action");
+        assertThat(form.attr("action")).startsWith("/examples/login");
         Element username = field(page, "username");
         assertThat(username.attributes().asList()).extracting(a -> a.getKey()).containsExactly("name", "id", "type");
         assertThat(username.id()).matches("stripes--?\\d+");
@@ -67,7 +67,7 @@ class LoginPageTest extends BugzookyWebTest {
         assertThat(form.select("label").eachAttr("for")).containsExactly("username", "password");
         assertThat(form.select("input[name=_sourcePage], input[name=__fp]")).hasSize(2);
         assertThat(page.doc().select(".sectionTitle").eachText()).containsExactly("Login", "Welcome", "Intuitive development");
-        assertThat(page.doc().select("a:contains(register)").attr("href")).startsWith("/examples/bugzooky/Register.action");
+        assertThat(page.doc().select("a:contains(register)").attr("href")).startsWith("/examples/register");
         assertThat(page.doc().select("#loginInfo").text()).isEmpty();
         assertThat(page.body()).doesNotContain("View this JSP").doesNotContain("Login.jsp").doesNotContain("Exit.jsp");
         assertThat(page.header("Set-Cookie")).as("the page starts a session, as the JSP did").isPresent();
@@ -77,8 +77,8 @@ class LoginPageTest extends BugzookyWebTest {
     void onAFirstVisitTheAddressesCarryTheNewSession() {
         Page first = web.get(LOGIN);
 
-        assertThat(first.doc().selectFirst("form").attr("action")).matches("/examples/bugzooky/Login.action;jsessionid=[0-9A-F]+");
-        assertThat(first.doc().select("a:contains(register)").attr("href")).matches("/examples/bugzooky/Register.action;jsessionid=[0-9A-F]+");
+        assertThat(first.doc().selectFirst("form").attr("action")).matches("/examples/login;jsessionid=[0-9A-F]+");
+        assertThat(first.doc().select("a:contains(register)").attr("href")).matches("/examples/register;jsessionid=[0-9A-F]+");
     }
 
     @Test
@@ -141,31 +141,31 @@ class LoginPageTest extends BugzookyWebTest {
         Page in = filled("scooby", "scooby").submit("login");
 
         assertThat(in.status()).isEqualTo(302);
-        assertThat(in.location()).hasValue(web.resolve("/bugzooky/BugList.action").toString());
+        assertThat(in.location()).hasValue(web.resolve("/bugs").toString());
         assertThat(loggedIn()).isTrue();
     }
 
     @Test
     void theUsernameIsTrimmedAndAnyCaseAndThePasswordTrimmed() {
         assertThat(filled(" SCOOBY ", " scooby ").submit("login").status()).isEqualTo(302);
-        assertThat(web.get("/bugzooky/BugList.action").doc().select("#loginInfo").text()).startsWith("Welcome: Scooby Doo");
+        assertThat(web.get("/bugs").doc().select("#loginInfo").text()).startsWith("Welcome: Scooby Doo");
     }
 
     @Test
     void aLoginGoesWhereTheUserWasGoingTrimmedAndAsWritten() {
-        Page in = filled("scooby", "scooby").set("targetUrl", " /bugzooky/SingleBug.action?bug=1&x=%C3%A9 ").submit("login");
+        Page in = filled("scooby", "scooby").set("targetUrl", " /bugs/1?x=%C3%A9 ").submit("login");
 
-        assertThat(in.location()).hasValue(web.resolve("/bugzooky/SingleBug.action?bug=1&x=%C3%A9").toString());
+        assertThat(in.location()).hasValue(web.resolve("/bugs/1?x=%C3%A9").toString());
     }
 
     /** DEV-004 (W4.S5): the original put the context path in front of anything, making broken addresses. */
     @Test
     void aTargetThatIsntAPathInThisAppGoesToTheBugList() {
-        String list = web.resolve("/bugzooky/BugList.action").toString();
+        String list = web.resolve("/bugs").toString();
         for (String target : List.of("http://evil.example/x", "//evil.example/x", "/\\evil.example/x", "BugList.action",
                 "/bugzooky/x\r\nSet-Cookie: a=b")) {
             WebClient browser = new WebClient(web.resolve(""));
-            Page in = browser.get("/bugzooky/Login.action").formFor("Login.action").set("username", "scooby")
+            Page in = browser.get("/login").formFor("Login.action").set("username", "scooby")
                     .set("password", "scooby").set("targetUrl", target).submit("login");
             assertThat(in.location()).as(target).hasValue(list);
         }
@@ -173,12 +173,12 @@ class LoginPageTest extends BugzookyWebTest {
 
     @Test
     void theWholeTripFromAPageThatNeedsALoginGoesBackToIt() {
-        Page sent = web.get("/bugzooky/SingleBug.action?bug=2");
+        Page sent = web.get("/bugs/2");
         Page login = web.follow(sent);
 
-        assertThat(field(login, "targetUrl").val()).isEqualTo("/bugzooky/SingleBug.action?bug=2");
+        assertThat(field(login, "targetUrl").val()).isEqualTo("/bugs/2");
         Page in = login.formFor("Login.action").set("username", "fred").set("password", "fred").submit("login");
-        assertThat(in.location()).hasValueSatisfying(l -> assertThat(l).endsWith("/bugzooky/SingleBug.action?bug=2"));
+        assertThat(in.location()).hasValueSatisfying(l -> assertThat(l).endsWith("/bugs/2"));
         assertThat(web.follow(in).status()).isEqualTo(200);
     }
 
@@ -251,10 +251,10 @@ class LoginPageTest extends BugzookyWebTest {
     void loggingInAgainSwitchesUserAndAFailedLoginKeepsTheUser() {
         loginAsScooby();
         filled("fred", "wrong").submit("login");
-        assertThat(web.get("/bugzooky/BugList.action").doc().select("#loginInfo").text()).startsWith("Welcome: Scooby Doo");
+        assertThat(web.get("/bugs").doc().select("#loginInfo").text()).startsWith("Welcome: Scooby Doo");
 
         filled("fred", "fred").submit("login");
-        assertThat(web.get("/bugzooky/BugList.action").doc().select("#loginInfo").text()).startsWith("Welcome: Fred Jones");
+        assertThat(web.get("/bugs").doc().select("#loginInfo").text()).startsWith("Welcome: Fred Jones");
     }
 
     @Test
@@ -284,7 +284,10 @@ class LoginPageTest extends BugzookyWebTest {
     void theEntryPageIsTheLoginPage() {
         Page entry = web.get("/bugzooky/index.jsp");
 
+        // Shown there, as the original's forward did: not sent on to another address (W4.S6).
+        assertThat(entry.status()).isEqualTo(200);
+        assertThat(entry.uri().getPath()).isEqualTo("/examples/bugzooky/index.jsp");
         assertThat(entry.doc().title()).isEqualTo("Bugzooky - Login");
-        assertThat(entry.doc().selectFirst("form").attr("action")).startsWith("/examples/bugzooky/Login.action");
+        assertThat(entry.doc().selectFirst("form").attr("action")).startsWith("/examples/login");
     }
 }
