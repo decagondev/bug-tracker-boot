@@ -150,7 +150,10 @@ up -d` runs `postgres:18` from `compose.yaml`, then add `--spring.profiles.activ
 seed too, or `postgres` alone for only what the database holds (`BUGZOOKY_DB_URL`, `_USER`, `_PASSWORD`
 point it elsewhere). The tests run in `test`, which also seeds. The `storage/postgres` tests run the
 repository contracts and a few app checks on PostgreSQL through Testcontainers (`support/PostgresContainer`,
-the same image); they skip themselves when Docker isn't running.
+the same image); they skip themselves when Docker isn't running. `parity/postgres/PostgresParityTest` runs the whole
+parity catalogue through the HTML driver against the app started on PostgreSQL (`PostgresApp`, on one
+port, so `PostgresHtmlDriver.restart()` can stop and start it): the restart scenario (BHV-046, DEV-006)
+runs there, and in the embedded build it shows ⬜.
 
 **Where the pages live.** The JSPs are gone (Wave 3); the original CSS, script and images are in
 `src/main/resources/static/bugzooky/` since the app became a jar (W4.S4, BHV-056). Pages are Thymeleaf templates in `src/main/resources/templates/`, with controllers in

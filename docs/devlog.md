@@ -46,6 +46,52 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W5.S6: the parity harness on PostgreSQL, data kept across restarts (DEV-006)
+
+- **Wave / slice:** W5.S6 — harness on PostgreSQL; restart-survival scenario for DEV-006; settle BHV-040
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Parity run on PostgreSQL:** `PostgresParityTest` runs the whole catalogue through the HTML driver
+    against the app on PostgreSQL 18 in a container. `PostgresApp` starts the app itself (test profile,
+    one free port, settings as command-line arguments), and `PostgresHtmlDriver` can restart it.
+  - **DEV-006 Implemented:** the restart scenario now reads "Changes are kept when the app restarts":
+    it saves a bug, restarts, logs in again and finds the change. The run asserts the scenario ran and
+    passed, since a driver that can't restart reports it as not covered.
+  - **BHV-040 settled** in the matrix: a deleted component or person stays as a row marked deleted,
+    still named by its bugs and left out of every list, with no foreign keys (the W5.S2 design). The
+    BHV-040 scenarios now pass on PostgreSQL too.
+- **Why this way:**
+  - **The app started by the test, not by Spring's test support:** a restart has to stop the app and
+    start it again on the same database and port, which a cached test context can't do.
+  - **Command-line arguments:** they outrank a `-D` setting, so a run with `-Dbugzooky.storage=memory`
+    can't send this one to the in-memory store.
+  - **The same scenarios, a second driver,** rather than PostgreSQL-only tests: what passes on H2 is
+    shown to pass on the production database.
+- **Learned:**
+  - The whole catalogue passed on PostgreSQL first time (138 tests in 34 s). The contracts and app checks
+    from W5.S4 had already found what differs.
+  - `ParityTest` refused the scenario while DEV-006 was still Proposed in the ledger.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `ParityTest` (the scenario named DEV-006 while the ledger still had it Proposed).
+    `PostgresParityTest` then passed: 138 scenarios in 34 s, the restart scenario included.
+  - The whole suite: 1297 tests, 0 failures (3 min 6 s), no container left running.
+  - Differential against `baseline/wave-0`: 137 scenarios, 69 match, 62 deviations (the restart
+    scenario moved from match to DEV-006: the original lost the change), 6 known gaps, 0 unexplained,
+    0 stale (27 min 53 s).
+  - Deliberate breakage, 4 breaks: a driver that can't restart, a restart that does nothing, a seed that
+    replaces the data on every start, and the app on the in-memory store. "A restart that does nothing"
+    would have passed, as the data is then kept anyway, so the run first gained "the app was really
+    restarted" (it counts the app's starts). All 4 caught (4 min 36 s).
+  - `./mvnw clean verify -Pmutation`: 1298 tests, 0 failures (15 skipped); GR-06 99.90 %; PIT 134/134
+    (6 min 36 s).
+  - `./mvnw -Psecurity verify`: GR-08 98 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows W5.S6 Done; DEV-006 Implemented, BHV-040 settled in the parity matrix;
+  rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** the Wave 5 gate.
+
 ### 2026-12-12 — W5.S5: optimistic locking on the bug forms (DEV-036)
 
 - **Wave / slice:** W5.S5 — optimistic locking (`@Version`) and a conflict message on concurrent edits

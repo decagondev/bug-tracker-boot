@@ -141,7 +141,10 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .when(c -> c.html().openAddress("/bugzooky/AdministerBugzooky.jsp"))
                         .then(landedOn(Screen.NOT_FOUND)),
 
-                scenario("BHV-046", "Changes are lost when the app restarts")
+                // DEV-006 (W5.S6): the original kept everything in memory, so a restart lost every change.
+                // Only a driver that can restart the app runs it: the PostgreSQL run, and the baseline's.
+                scenario("BHV-046", "Changes are kept when the app restarts")
+                        .implementsDeviation("DEV-006")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> {
                             c.bugs().save(BugForm.edit(1).shortDescription("Before the restart"));
@@ -149,8 +152,8 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                             c.identity().login("scooby", "scooby");
                             return c.bugs().list();
                         })
-                        .then(listRow(1, "is back to the seed", r ->
-                                assertThat(r.shortDescription()).isEqualTo("Another bug!  Oh no!."))),
+                        .then(listRow(1, "keeps the change", r ->
+                                assertThat(r.shortDescription()).isEqualTo("Before the restart"))),
 
                 scenario("BHV-056", "The stylesheet and images are served as shipped")
                         .given(goldenSeed())

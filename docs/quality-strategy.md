@@ -349,6 +349,10 @@ scenario("BHV-024", "Percent complete above 100% is rejected")
 - A security layer changes the order of checks. Put it in, then run the tests that expect a 405, a login
   redirect or a 400 for crafted posts: W4.S5's CSRF filter answered all three first, until it was told
   to check only posts a page would act on.
+- Give the harness a driver that can restart the app when a behaviour is about restarts: the
+  PostgreSQL run starts the app itself on one port, so the restart scenario runs as a scenario, not a
+  manual check (W5.S6). Assert that it ran: a driver that can't restart reports "not covered", which a
+  green run would hide.
 - Run the contracts on the production database, not only on the fast one: the H2 schema and SQL passing
   says little about PostgreSQL until the same tests pass there (W5.S4, Testcontainers). Make them skip
   where Docker isn't running rather than fail, and say so in the run's count.
