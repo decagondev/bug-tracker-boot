@@ -46,6 +46,61 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W5.S7: Wave 5 gate — persistence
+
+- **Wave / slice:** W5.S7 — Wave 5 gate (GR-16)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The wave in one line:** bugs, components, people and attachments moved from memory into a
+    database behind the existing repository ports. JPA adapters with their own row classes, a Flyway
+    schema (five migrations), H2 by default, PostgreSQL with the `postgres` profile, and attachment
+    bytes behind their own port (ADR-006).
+  - **What changed for users:**
+    - Data survives a restart (DEV-006).
+    - A save from a form opened before someone else's save is refused instead of silently
+      overwriting it (DEV-036).
+    - Everything else behaves as before: the in-memory store still passes the whole suite.
+  - **The gate:**
+    - `PostgresParityTest` now also writes its scorecard (`target/parity/postgres`).
+    - The Wave 5 scorecard in `docs/parity/scorecards.md` holds both runs.
+    - The parity matrix coverage row: 34 of 36 deviations implemented.
+    - The PRD records the one exit criterion met differently: the seed is not a Flyway migration
+      (ADR-015, W5.S4).
+- **Why this way:**
+  - **Exit criteria, one by one:**
+    - Data lives in PostgreSQL, with H2 for fast tests, and Flyway manages the schema.
+    - The repository contracts pass on the in-memory, H2 and PostgreSQL adapters.
+    - The full harness passes on PostgreSQL.
+    - The seed criterion was changed on purpose and recorded.
+  - **The differential is the W5.S6 run, at `03d2e97`.** The gate changes only a test's report and the
+    docs, so the app it compared is the app this gate ships.
+- **Learned:**
+  - Each slice's run of the whole suite on the new store found its problems before the differential
+    did. Every differential in this wave had 0 unexplained once the one baseline gap (BUG-021, W5.S1)
+    was listed.
+  - The deliberate breakage runs found a gap in five of the six slices, found during the run or while
+    writing it:
+    - an id that depended on test order (S2);
+    - a file copied between bugs (S3);
+    - a profile no test loaded (S4);
+    - web tests on one store only (S5);
+    - a restart nobody checked happened (S6).
+    PIT found one more: a test whose bug had the id a mutant returns.
+- **Bugs:** none new in the wave.
+- **Verified by:**
+  - `ParityTest` (embedded): 52 of 56 behaviours pass, 1 not covered (BHV-046, restart), 3 ➖; 136 of
+    137 scenarios run.
+  - `PostgresParityTest`: 53 pass, 0 not covered, 3 ➖; 137 of 137 scenarios run.
+  - Differential against `baseline/wave-0`: 137 scenarios, 69 match, 62 deviations, 6 known gaps,
+    0 unexplained, 0 stale (W5.S6, 27 min 53 s).
+  - `./mvnw clean verify -Pmutation`: 1298 tests, 0 failures (15 skipped); GR-06 99.90 %; GR-03 52
+    behaviours; PIT 134/134 (6 min 8 s).
+  - `./mvnw -Psecurity verify`: GR-08 98 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan shows Wave 5 done; Parity shows the Wave 5 scorecard; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** Wave 6 — the REST API.
+
 ### 2026-12-12 — W5.S6: the parity harness on PostgreSQL, data kept across restarts (DEV-006)
 
 - **Wave / slice:** W5.S6 — harness on PostgreSQL; restart-survival scenario for DEV-006; settle BHV-040

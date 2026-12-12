@@ -2,11 +2,16 @@ package com.legacytonew.bugzooky.parity.postgres;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.legacytonew.bugzooky.parity.report.BehaviourInventory;
+import com.legacytonew.bugzooky.parity.report.Scorecard;
+import com.legacytonew.bugzooky.parity.report.ScorecardWriter;
 import com.legacytonew.bugzooky.parity.runner.ParityRunner;
 import com.legacytonew.bugzooky.parity.runner.ScenarioResult;
 import com.legacytonew.bugzooky.parity.runner.Verdict;
 import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalogs;
 import com.legacytonew.bugzooky.support.PostgresContainer;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -43,9 +48,15 @@ class PostgresParityTest {
     @AfterAll
     static void stopTheApp() {
         if (app != null) {
+            Scorecard card = Scorecard.build(BehaviourInventory.load(), List.of(new PostgresHtmlDriver(app)),
+                    ScenarioCatalogs.all(), List.copyOf(RESULTS), Clock.systemUTC());
+            ScorecardWriter.write(card, SCORECARD_DIR);
             app.close();
         }
     }
+
+    /** Where this run's scorecard goes, beside the embedded run's in {@code target/parity} (the wave gates read both). */
+    static final Path SCORECARD_DIR = ScorecardWriter.DEFAULT_DIR.resolve("postgres");
 
     @TestFactory
     Stream<DynamicNode> scenarios() {

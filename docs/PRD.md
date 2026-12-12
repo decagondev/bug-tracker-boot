@@ -467,7 +467,9 @@ table; every legacy URL covered by a redirect golden; OWASP suppressions for Boo
 
 *Exit criteria:* data lives in PostgreSQL (H2 for fast tests), with schema managed by Flyway and
 repository contract tests green against both in-memory and JPA adapters; the full harness passes on
-the PostgreSQL profile; the golden seed is a Flyway dev/test migration.
+the PostgreSQL profile; the golden seed is a Flyway dev/test migration. *Changed at W5.S4 (ADR-015):*
+the seed stays in `DevDataSeeder`, loaded only in the `dev` and `test` profiles, because the test reset
+reseeds from it after every scenario and a migration would be a second copy that could drift.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
@@ -477,6 +479,7 @@ the PostgreSQL profile; the golden seed is a Flyway dev/test migration.
 | W5.S4 | PostgreSQL via Docker Compose; Testcontainers integration tests; the seed only in the `dev` profile (the default) and the tests' (kept in `DevDataSeeder`, not a migration: ADR-015) | E3 / US-08 | ✅ Done |
 | W5.S5 | Optimistic locking (`@Version`) and a conflict message on concurrent edits: single and bulk bug forms (DEV-036) | E3 / US-08 | ✅ Done |
 | W5.S6 | Harness on PostgreSQL (Testcontainers, `PostgresParityTest`); restart-survival scenario for DEV-006 (Implemented); settle BHV-040 (deleting referenced rows: marked deleted, still named by their bugs) | E2 / US-26 | ✅ Done |
+| W5.S7 | Wave gate: full harness on H2 and PostgreSQL + differential run vs baseline; scorecards committed; ledger reviewed; the seed criterion recorded as changed (ADR-015) | E2 / US-26 | ✅ Done |
 
 ### Wave 6 — REST API
 
