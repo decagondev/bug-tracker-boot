@@ -326,7 +326,10 @@ behaviours the matrix marks ➖ for it. The harness design is in quality-strateg
 ### Guardrails
 
 `.\mvnw verify` runs the tests, then the coverage ratchet (GR-06): if coverage rose,
-`quality/coverage-ratchet.properties` gets the new floor, so commit it with the slice. Add `-Psecurity`
+`quality/coverage-ratchet.properties` gets the new floor, so commit it with the slice. It then starts the
+packaged jar on a free port and checks that it answers (GR-18, `scripts/CheckPackagedJar.java`, about
+15 seconds), because the tests run from the test classpath, which can hold a library the jar lacks
+(BUG-050). Stop any app you're running from `target/bugzooky-boot.jar` first: on Windows it locks the jar. Add `-Psecurity`
 for the dependency vulnerability check (GR-08, report in `target/dependency-check/osv-report.md`), and
 `-Pmutation` for the mutation gate (GR-07): PIT mutates the modules' domain and application code, runs
 their unit tests, and fails below `pit.threshold` (70 %) in `pom.xml`. It adds about 1.5 minutes; the

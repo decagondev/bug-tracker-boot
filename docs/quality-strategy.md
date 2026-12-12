@@ -576,6 +576,7 @@ flowchart LR
 | GR-15 | No serious axe violations; visual diffs approved | Playwright | W8 |
 | GR-16 | Wave gate: every slice Done, all drivers run, differential run clean or explained, scorecard committed | Wave checklist in PRD | W1 |
 | GR-17 | Living docs stay renderable and consistent: every slice row, devlog entry, bug entry, `BHV` and `DEV` row matches the format the docs site parses; every referenced ID (`W<n>.S<n>`, `BUG/ENV/RISK`, `BHV`, `DEV`) exists; links between docs resolve; the latest devlog entry names the slice being committed. Diagrams are `mermaid` code blocks: no fenced block outside `mermaid` contains box-drawing characters or arrow art. Later, the site's pages load in a headless browser with no console errors | `DocsConventionsTest` (JUnit, part of `./mvnw verify`); Playwright site check | W1.S12 (conventions), W7.S6 (headless site check) |
+| GR-18 | The packaged jar starts and answers: the tests run from the test classpath, which can hold a library the jar lacks (BUG-050) | `scripts/CheckPackagedJar.java` on `./mvnw verify`: `java -jar` on a free port, then the login page and `/api/v1/openapi.json` must answer 200 | W6 |
 
 ## 8. Ownership of living documents
 

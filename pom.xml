@@ -162,12 +162,15 @@
             <artifactId>testcontainers-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Test only: the golden files and docs-site checks read and write JSON with Jackson 2, which Boot 4
-             (Jackson 3) still manages; keeping it keeps every golden file's bytes as recorded (ADR-014). -->
+        <!-- Jackson 2, which Boot 4 (Jackson 3) still manages. The golden files and docs-site checks read and
+             write JSON with it, keeping every golden file's bytes as recorded (ADR-014), and springdoc's
+             swagger-core needs it at run time (W6.S1). Runtime, not test: a direct test-scope declaration
+             would win over swagger-core's and leave it out of the jar (BUG-050). Main code can't compile
+             against it. -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <scope>test</scope>
+            <scope>runtime</scope>
         </dependency>
 
         <!-- Test only: parses the JSP pages so tests can read forms, tables and messages (W1.S3) -->
@@ -244,6 +247,23 @@
                                 <argument>scripts/CoverageRatchet.java</argument>
                                 <argument>${project.build.directory}/site/jacoco/jacoco.xml</argument>
                                 <argument>quality/coverage-ratchet.properties</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- GR-18 (BUG-050): the packaged jar starts and answers; the tests run from the test
+                         classpath, which holds libraries the jar doesn't. -->
+                    <execution>
+                        <id>packaged-jar-starts</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <executable>java</executable>
+                            <arguments>
+                                <argument>scripts/CheckPackagedJar.java</argument>
+                                <argument>${project.build.directory}/${project.build.finalName}.jar</argument>
                             </arguments>
                         </configuration>
                     </execution>

@@ -51,6 +51,25 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-050 — The packaged jar didn't start after springdoc was added
+
+- **Status:** Fixed (W6.S1 follow-up)
+- **Severity:** High (the jar built at W6.S1, commit `e01452b`, couldn't start; every test and gate passed)
+- **Found:** 2026-12-12, restarting the app on port 8080 from the new jar after the W6.S1 deploy
+- **Symptom:** `java -jar target/bugzooky-boot.jar` stops at startup with
+  `NoClassDefFoundError: com/fasterxml/jackson/databind/exc/InvalidDefinitionException`.
+- **Root cause:** springdoc 3.0.3 still needs Jackson 2 at run time, through swagger-core. The pom
+  declared Jackson 2's `jackson-databind` directly, with test scope, for the golden files (ADR-014). In
+  Maven a direct declaration wins over a transitive one, scope included, so swagger-core's compile-scope
+  `jackson-databind` became test-only and stayed out of the jar. The tests run the app from the test
+  classpath, where Jackson 2 was, so none of them could see it. No gate started the packaged jar.
+- **Mitigation:** `jackson-databind` 2 is declared with runtime scope: in the jar and the tests, still not
+  on main code's compile classpath.
+- **Verified by:** GR-18, `scripts/CheckPackagedJar.java`, now run by `./mvnw verify`. It starts the jar on
+  a free port and asks it for the login page and the API contract. It failed on the `e01452b` jar with the
+  error above, then passed.
+- **Follow-up:** none; GR-18 covers any later library that the test classpath alone supplies.
+
 ### BUG-049 — Two baseline gaps outlived the scenarios they excused
 
 - **Status:** Fixed (Wave 3 gate)

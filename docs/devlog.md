@@ -46,6 +46,41 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S1 follow-up: the packaged jar starts again (BUG-050, GR-18)
+
+- **Wave / slice:** W6.S1 (follow-up) — fix the jar W6.S1 built, which didn't start
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The defect (BUG-050):** the jar from W6.S1 (`e01452b`) stopped at startup because Jackson 2 was
+    missing, which springdoc's swagger-core needs. The pom's test-scope `jackson-databind` had won over
+    swagger-core's compile-scope one.
+  - **The fix:** the pom now declares it with runtime scope.
+  - **GR-18:** `scripts/CheckPackagedJar.java` runs in `./mvnw verify`. It starts the packaged jar on a
+    free port and needs the login page and the API contract to answer.
+- **Why this way:**
+  - **Runtime scope rather than compile:** the jar and the tests get Jackson 2, and main code, which uses
+    Jackson 3, can't compile against it by mistake.
+  - **The check starts the real jar:** a test can't see this kind of defect, because the tests run with
+    the test classpath. A test-scope library can hide a missing runtime library for any dependency.
+  - **A fix commit of its own, before W6.S2:** the last commit's jar was broken, so the fix shouldn't
+    wait for the next slice.
+- **Learned:** in Maven a direct declaration overrides a transitive one, scope included, so a test-scope
+  line can take a library away from the jar.
+- **Bugs:** BUG-050 (found and fixed here).
+- **Verified by:**
+  - Failed first: GR-18 on the `e01452b` jar, with the startup error (11 s). After the fix it passes:
+    the jar holds `jackson-databind-2.21.8.jar`, and the login page and the contract answer.
+  - Deliberate breakage: the defect itself (test-scope `jackson-databind`) is the break GR-18 was
+    written against, and it caught it. The pages and the API are unchanged, so no differential run.
+  - `./mvnw clean verify -Pmutation`: 1305 tests, 0 failures (15 skipped); GR-06 99.90 %; GR-18 OK;
+    PIT 134/134 (7 min 26 s).
+  - `./mvnw -Psecurity verify`: GR-08 108 dependencies (Jackson 2's databind now counted at run time),
+    0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** BUG-050 on Bugs; GR-18 on Quality; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** W6.S2 — reference data: `GET /components`, `/people`, `/statuses`, `/priorities`.
+
 ### 2026-12-12 — W6.S1: REST API conventions
 
 - **Wave / slice:** W6.S1 — API conventions: `/api/v1`, DTO records, `ProblemDetail` errors, springdoc OpenAPI
