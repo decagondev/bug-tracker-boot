@@ -46,11 +46,67 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W7.S5: the React app's login, protected pages and logout
+
+- **Wave / slice:** W7.S5 — Login page, session check, protected routes, CSRF header
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The login page** (`/examples/app/login`): username (focused) and password; `POST /api/v1/auth/login`
+    with the CSRF header; a 400 marks each refused field (`aria-invalid`, its message beside it), a 401 shows
+    the API's one message (DEV-037). After a login the app goes to `?next=` when it is a path in the app
+    (the pages' DEV-004 rule), else to the bug list; someone already signed in is told so.
+  - **Protected pages** (`auth/RequireLogin.tsx`): the menu's four pages need a login. While the app asks
+    who is signed in it says so; someone who isn't goes to the login page with `next` set, as the pages send
+    `targetUrl` (BHV-001).
+  - **Logout** in the header ("Welcome: First Last | Logout"): `POST /api/v1/auth/logout` with the CSRF
+    header, every kept answer forgotten, and the login page says "You have been logged out."
+  - **ADR-007 accepted:** the SPA signs in on the pages' session, with the CSRF cookie's value as a header;
+    nothing is kept in the browser's storage.
+  - **Tests with a DOM:** jsdom 29, React Testing Library and user-event, ahead of W7.S6, against an in-memory
+    login API (`src/test/fakeApi.ts`); components take the API client from a context (`useApi`) so a test
+    can give them one. 26 new tests (36 in all).
+- **Why this way:**
+  - **The session, not a token in storage:** a token in `localStorage` is readable by any script in the page;
+    the session cookie is HttpOnly and the CSRF token alone can't sign anyone in.
+  - **`next` in the address, not in router state:** it survives a reload of the login page, as `targetUrl`
+    does on the pages; and the same rule as DEV-004 keeps it from sending anyone off the app.
+  - **The client from a context:** `openapi-fetch` keeps the `fetch` it was made with, so stubbing the global
+    in a test wouldn't reach the app's client.
+  - **Logout forgets everything:** a second person on the same browser shouldn't see answers kept for the
+    first; setting "no one signed in" at once also saves asking the API again (a test checks no request
+    follows the logout).
+- **Learned:**
+  - jsdom 30 and 31 need Node 24.15; this machine has 24.14.1, so jsdom 29 (Node 24.0+) is pinned. CI's Node
+    24 is newer, but the local check has to pass too.
+  - React 19.3's types deprecate `FormEvent` ("doesn't actually exist") in favour of `SubmitEvent`.
+  - A role="status" paragraph holding a link reads the link's text too: the link sits beside it.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `auth.test.tsx` (no login page or guard).
+  - In `frontend/`: 36 tests, typecheck, lint, format check and build pass; `npm audit`: 0 vulnerabilities.
+  - By hand against the real API (Vite's dev server, the jar on :8080): `/examples/app/bugs/bulk` sent to
+    the login page with `next`; a wrong password refused with the API's message; the right one lands on Bulk
+    Add, greeted by name; Logout ends the session (the API then answers `GET /auth/me` with 401) and the
+    login page says so. The gallery shot shows the refusal.
+  - Breakage: 18 of 18 caught, after two first survived: a break whose anchor no longer matched after
+    formatting (so it never ran; fixed), and logout leaving "who is signed in" to be asked again, which the
+    test now forbids. The others: `next` ignored or unchecked, `//`, `/\` and control characters accepted,
+    who is signed in not updated after a login, no focus, refused fields unmarked or undescribed, the
+    refusal, the signed-in and logged-out notes hidden, the guard letting anyone in, forgetting the path or
+    skipping its "checking" state, logout staying put, and the bug list unprotected.
+  - No Java or app code changed: `FrontendScaffoldTest`, `CiWorkflowTest` and `DocsConventionsTest` run; the
+    W7.S3 `verify -Pmutation` and the W7.S2 differential stand. GR-08: no Maven dependency changed.
+- **Docs site:** Plan: W7.S5 Done; ADR-007 accepted; Gallery: the login page; rebuilt `dist/docs-site`.
+- **Gallery:** `w7-react-login.jpg`, the login page refusing a wrong password.
+- **Next:** W7.S6 — the test harness: MSW and the Playwright skeleton, with the headless docs-site check
+  (GR-17).
+
 ### 2026-12-13 — W7.S4: the React app's shell in Bugzooky's look
 
 - **Wave / slice:** W7.S4 — App shell: React Router, layout, design tokens matching Bugzooky's look
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `94c2ece`
 - **What:**
   - **Routes** (React Router 8, under `/examples/app`): the menu's four pages (Bug List, Add Bug, Bulk Add,
     Administer), each a titled placeholder linking to its working page until Wave 8; a not-found page with a

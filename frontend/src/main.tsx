@@ -3,7 +3,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { createQueryClient } from './api/queries.ts';
-import { BASENAME, routes } from './routes.tsx';
+import { routes } from './routes.tsx';
+import { BASENAME } from './routes/basename.ts';
 import './styles/app.css';
 
 const root = document.getElementById('root');

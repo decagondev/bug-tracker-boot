@@ -1,5 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
-import { NavLink, Outlet } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { NavLink, Outlet, useNavigate } from 'react-router';
+import { useApi } from '../api/apiContext.ts';
+import { ApiError } from '../api/client.ts';
 import { currentUserQuery } from '../api/queries.ts';
 import { fullName } from './names.ts';
 
@@ -13,7 +15,25 @@ const MENU = [
 
 /** The pages' layout as the app's shell (W7.S4): header with the greeting, the menu, the page, the footer. */
 export function Layout() {
-  const me = useQuery(currentUserQuery());
+  const client = useApi();
+  const queries = useQueryClient();
+  const navigate = useNavigate();
+  const me = useQuery(currentUserQuery(client));
+  // Logging out ends the session (the API gives the CSRF token a new value) and forgets every answer kept for
+  // the person who was signed in.
+  const logout = useMutation({
+    mutationFn: async () => {
+      const { response, error } = await client.POST('/api/v1/auth/logout');
+      if (!response.ok) {
+        throw new ApiError(response.status, error);
+      }
+    },
+    onSuccess: () => {
+      queries.clear();
+      queries.setQueryData(currentUserQuery(client).queryKey, null);
+      void navigate('/login', { state: { loggedOut: true } });
+    },
+  });
   return (
     <div className="panel">
       <a className="skip-link" href="#content">
@@ -22,7 +42,20 @@ export function Layout() {
       <header className="header">
         <div className="header-bar">
           <p className="header-title">bugzooky: stripes demo application</p>
-          {me.data ? <p>{`Welcome: ${fullName(me.data)}`}</p> : null}
+          {me.data ? (
+            <p className="login-info">
+              <span>{`Welcome: ${fullName(me.data)}`}</span> |{' '}
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => {
+                  logout.mutate();
+                }}
+              >
+                Logout
+              </button>
+            </p>
+          ) : null}
         </div>
         <nav aria-label="Main">
           <ul className="menu">

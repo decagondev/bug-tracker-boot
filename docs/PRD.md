@@ -515,7 +515,7 @@ and end-to-end test harnesses.
 | W7.S2 | Dev proxy to Spring (`/api` → :8080); Maven builds the frontend (`frontend-maven-plugin`) | E9 / US-21 | ✅ Done |
 | W7.S3 | Typed API client generated from OpenAPI (`openapi-typescript`) + TanStack Query | E9 / US-20 | ✅ Done |
 | W7.S4 | App shell: React Router, layout, design tokens matching Bugzooky's look | E9 / US-21 | ✅ Done |
-| W7.S5 | Login page, session check, protected routes, CSRF header | E9 / US-15 | ⬜ Planned |
+| W7.S5 | Login page, session check, protected routes, CSRF header | E9 / US-15 | ✅ Done |
 | W7.S6 | Test harness: Vitest + React Testing Library + MSW; Playwright skeleton, including a headless check that every docs-site page loads without console errors (GR-17) | E2 / US-21, US-23 | ⬜ Planned |
 | W7.S7 | Frontend guardrails in CI: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget (GR-13) | E2 / US-27 | ⬜ Planned |
 
@@ -565,7 +565,7 @@ against production.
 | ADR-004 | The SPA is served from the Spring Boot jar, at `/examples/app/`, beside the pages and the API: one origin, so the session cookie and the CSRF token (ADR-007) need no CORS, and one artifact to deploy. `-Pfrontend` builds it with the installed Node.js (`exec-maven-plugin`: `npm ci`, `npm run build`) into the jar's `static/app/`; the default build still needs only a JDK. Not `frontend-maven-plugin`, which downloads a Node.js binary during the build. In development Vite serves the app at the same address and proxies `/examples/api` to Spring on :8080. A separate static host or CDN was the alternative: it would need CORS and cross-site cookies | Accepted (W7.S2) |
 | ADR-005 | Final context path (`/` vs `/examples`) and URL scheme | Open (decide in W4.S6) |
 | ADR-006 | Attachment storage: the bytes stay in the database, in their own table (`attachment_content`, keyed by bug and position) behind the `AttachmentStore` port, apart from the name, size and type on the `attachment` rows. Reasons: one transaction and one backup with the bug, no shared volume or object store to run, uploads capped at 10 MB, and the same on H2 and PostgreSQL. A file is read only when shown (the text preview) or downloaded: the bug list reads none. Files are only added, never changed or removed one by one, as in the legacy app, so a re-saved bug writes only its new files. A filesystem or object store is a new adapter of the port if sizes or volume grow | Accepted (W5.S3) |
-| ADR-007 | SPA authentication: same-site session cookie + CSRF token (not JWT) | Proposed |
+| ADR-007 | SPA authentication: same-site session cookie + CSRF token (not JWT). The API logs in on the pages' own session (W6.S8); the SPA, served from the same origin (ADR-004), sends the session cookie and the `XSRF-TOKEN` cookie's value in `X-XSRF-TOKEN` on every write (W7.S3), and asks `GET /auth/me` who is signed in (W7.S5). No token is kept in the browser's storage, so a script injected into the page can't carry a login away | Accepted (W6.S8, used by the SPA from W7.S5) |
 | ADR-008 | Parity scenarios in a Java DSL (type-safe, refactorable) rather than YAML; one catalogue for all drivers | Accepted (W0.S8) |
 | ADR-009 | The tagged unchanged app (`baseline/wave-0`) is the oracle; behaviour changes only through the deviation ledger | Accepted (W0.S8) |
 | ADR-010 | Golden masters compare normalized extracts (errors, fields, rows, headers), not raw HTML | Accepted (W0.S8) |

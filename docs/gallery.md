@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app's login page, refusing a wrong password
+
+- **Slice:** W7.S5
+- **Date:** 2026-12-13
+- **Image:** gallery/w7-react-login.jpg
+- **App version:** HEAD (W7.S5): Vite's dev server at `/examples/app/`, the jar on :8080
+- **Shows:** `/examples/app/bugs` sent someone not signed in to the login page, which remembers where they were
+  going; a wrong password gets the API's one message (DEV-037) above the form.
+
 ### The React app's shell, beside the pages' look
 
 - **Slice:** W7.S4

@@ -376,6 +376,16 @@ custom properties; every colour must be one `bugzooky.css` uses (a test checks).
 to HTML in Node (`react-dom/server` with a memory router), so they need no DOM. Refreshing a deep link in
 the jar (`/examples/app/bugs`) is not found until W9.S1's fallback; Vite's dev server already handles it.
 
+**Signing in (W7.S5, ADR-007).** `/examples/app/login` posts to `POST /api/v1/auth/login` and then goes to
+`?next=`, when that is a path in the app (`auth/safeNext.ts`, the pages' DEV-004 rule), else to the bug
+list. The other pages sit under `auth/RequireLogin.tsx`: while the app asks who is signed in it says so, and
+someone not signed in goes to the login page with `next` set. The header's Logout posts
+`/api/v1/auth/logout` and forgets every answer kept for that person. Components take the API client from
+`api/apiContext.ts` (`useApi`), so a test gives them one with a fake `fetch` (`<ApiProvider client>`). Tests
+that need a DOM start with `// @vitest-environment jsdom` and use React Testing Library and user-event;
+`src/test/fakeApi.ts` is the login part of the API in memory. The browser logs the API's 401s (an anonymous
+`GET /auth/me`, a refused login) as console errors; they are answers, not faults.
+
 ## Running the tests
 
 ```powershell

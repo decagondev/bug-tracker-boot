@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import type { Person } from './api/client.ts';
 import { createQueryClient, currentUserQuery } from './api/queries.ts';
 import { fullName } from './layout/names.ts';
-import { BASENAME, routes } from './routes.tsx';
+import { routes } from './routes.tsx';
+import { BASENAME } from './routes/basename.ts';
 
 const scooby: Person = {
   id: 0,
@@ -17,7 +18,7 @@ const scooby: Person = {
 };
 
 /** The app at an address, with who is signed in already known, rendered to HTML (no DOM needed). */
-async function render(path: string, me: Person | null = null) {
+async function render(path: string, me: Person | null = scooby) {
   const queries = createQueryClient();
   queries.setQueryData(currentUserQuery().queryKey, me);
   const router = createMemoryRouter(routes, { initialEntries: [BASENAME + path], basename: BASENAME });
@@ -53,7 +54,9 @@ describe('the shell', () => {
       expect(html).toMatch(new RegExp(`<a[^>]*href="${String(href)}"[^>]*>${String(text)}</a>`));
     }
     expect(html).toMatch(/<nav[^>]*aria-label="Main"/);
-    const menu = [...html.matchAll(/<a[^>]*href="\/examples\/app\/[^"]*"[^>]*>([^<]+)<\/a>/g)].map((m) => m[1]);
+    const menu = [...html.matchAll(/<a[^>]*href="\/examples\/app\/[^"]*"[^>]*>([^<]+)<\/a>/g)].map(
+      (m) => m[1],
+    );
     expect(menu.slice(0, 4)).toEqual(['Bug List', 'Add Bug', 'Bulk Add', 'Administer']);
     expect(html).toContain('<footer');
   });
