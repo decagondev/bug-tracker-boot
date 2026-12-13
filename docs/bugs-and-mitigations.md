@@ -1159,6 +1159,21 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Environment
 
+### ENV-005 — jwebserver on JDK 21 won't serve a relative folder
+
+- **Status:** Mitigated
+- **Severity:** Low (CI's end-to-end step failed before testing anything)
+- **Found:** 2026-12-13, CI's first run of the end-to-end tests (commit `783a61d`): "Process from
+  config.webServer was not able to start. Exit code: 2", half a second in.
+- **Symptom:** Playwright couldn't start the docs site's server in CI; locally it started.
+- **Root cause:** the server was `jwebserver -d ../dist/docs-site`. CI's frontend job runs JDK 21, whose
+  `jwebserver` takes only an absolute folder; this machine's JDK 25 takes a relative one too.
+- **Mitigation:** `playwright.config.ts` resolves the folder to an absolute path first.
+- **Verified by:** `FrontendScaffoldTest` checks the config resolves it; CI's next run of the end-to-end step.
+- **Regression test:** `FrontendScaffoldTest.endToEndTestsRunInAnInstalledBrowserInCiAndUnitTestsUseMsw`
+- **Parity:** none
+- **Follow-up:** none.
+
 ### ENV-004 — CI's runners sometimes can't download Maven for the wrapper
 
 - **Status:** Mitigated

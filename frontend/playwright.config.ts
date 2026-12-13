@@ -1,6 +1,9 @@
+import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 const CI = Boolean(process.env.CI);
+// jwebserver on JDK 21 takes only an absolute folder (JDK 25 also takes a relative one).
+const DOCS_SITE = resolve(import.meta.dirname, '../dist/docs-site');
 
 /**
  * End-to-end tests in a real browser (W7.S6). They use a Chrome or Edge already installed (`PW_CHANNEL`,
@@ -21,7 +24,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'jwebserver -d ../dist/docs-site -p 8001 -b 127.0.0.1',
+      command: `jwebserver -d "${DOCS_SITE}" -p 8001 -b 127.0.0.1`,
       url: 'http://127.0.0.1:8001/',
       reuseExistingServer: !CI,
     },

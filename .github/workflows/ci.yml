@@ -225,7 +225,7 @@ jobs:
           path: dist/docs-site/
 
   frontend:
-    name: Frontend (typecheck, lint, format, API types, tests, build, the jar with the app, end to end)
+    name: Frontend (GR-13; typecheck, lint, format, API types, tests, coverage, build, size, the jar with the app, end to end)
     needs: guardrails
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -249,10 +249,12 @@ jobs:
         run: npm run format:check
       - name: The client's types match docs/api/openapi-v1.json (npm run api:types after a contract change)
         run: npm run api:check
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests, with coverage of at least 80 % (GR-13)
+        run: npm run test:coverage
       - name: Build
         run: npm run build
+      - name: Bundle size budget (GR-13)
+        run: npm run size
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

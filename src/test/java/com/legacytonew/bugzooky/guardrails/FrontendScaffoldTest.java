@@ -80,7 +80,8 @@ class FrontendScaffoldTest {
                 .map(step -> String.valueOf(step.getOrDefault("run", ""))).toList());
 
         assertThat(runs).contains("npm ci").contains("npm run typecheck").contains("npm run lint")
-                .contains("npm run format:check").contains("npm run build").contains("npm test")
+                .contains("npm run format:check").contains("npm run build").contains("npm run test:coverage")
+                .contains("npm run size")
                 .contains("npm run api:check");
         assertThat(((Map<String, Object>) job.get("defaults")).toString()).contains("working-directory=frontend");
     }
@@ -159,7 +160,8 @@ class FrontendScaffoldTest {
         assertThat(packageJson().path("scripts").path("e2e").asString()).isEqualTo("playwright test");
         String config = Files.readString(FRONTEND.resolve("playwright.config.ts"), StandardCharsets.UTF_8);
         assertThat(config).contains("channel: process.env.PW_CHANNEL ?? 'chrome'").contains("testMatch: '*.e2e.ts'")
-                .contains("name: 'docs-site'").contains("name: 'app'").contains("../dist/docs-site");
+                .contains("name: 'docs-site'").contains("name: 'app'")
+                .contains("resolve(import.meta.dirname, '../dist/docs-site')").contains("jwebserver -d \"${DOCS_SITE}\"");
         assertThat(Files.readString(FRONTEND.resolve("src/test/server.ts"), StandardCharsets.UTF_8))
                 .contains("onUnhandledFrame: 'error'");
 
@@ -175,5 +177,30 @@ class FrontendScaffoldTest {
                 .isLessThan(runs.indexOf("npm run e2e"));
         assertThat(steps.stream().filter(step -> "npm run e2e".equals(step.get("run"))).findFirst().orElseThrow()
                 .get("env").toString()).contains("PW_CHANNEL=chrome");
+    }
+
+    /**
+     * W7.S7 (GR-13): CI fails under 80 % coverage of the app's code and when the built app is over its size
+     * budget, checked after the build.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void ciHoldsCoverageAndTheBundleToTheirFloors() throws Exception {
+        JsonNode scripts = packageJson().path("scripts");
+        assertThat(scripts.path("test:coverage").asString()).isEqualTo("vitest run --coverage");
+        assertThat(scripts.path("size").asString()).isEqualTo("node scripts/bundle-budget.ts");
+        String vite = Files.readString(FRONTEND.resolve("vite.config.ts"), StandardCharsets.UTF_8);
+        assertThat(vite).contains("thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 }")
+                .contains("include: ['src/**/*.{ts,tsx}']");
+        assertThat(Files.readString(FRONTEND.resolve("scripts/bundle-budget.ts"), StandardCharsets.UTF_8))
+                .contains("BUDGET_KB = { js: 130, css: 5 }");
+
+        Map<String, Object> ci = new Yaml().load(Files.readString(Path.of(".github", "workflows", "ci.yml"),
+                StandardCharsets.UTF_8));
+        Map<String, Object> job = (Map<String, Object>) ((Map<String, Object>) ci.get("jobs")).get("frontend");
+        List<String> runs = ((List<Map<String, Object>>) job.get("steps")).stream()
+                .map(step -> String.valueOf(step.getOrDefault("run", ""))).toList();
+        assertThat(runs).contains("npm run test:coverage").doesNotContain("npm test");
+        assertThat(runs.indexOf("npm run build")).as("the budget checks the build").isLessThan(runs.indexOf("npm run size"));
     }
 }

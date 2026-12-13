@@ -399,6 +399,11 @@ installed (`PW_CHANNEL=msedge` for Edge), so Playwright downloads no browser:
 Playwright starts what isn't running (the docs site on :8001, the jar, the preview on :4173) and reuses what
 is, except in CI.
 
+**Frontend guardrails (W7.S7, GR-13).** `npm run test:coverage` runs the unit tests and fails under 80 % of the
+app's code (`src/`, less `src/test/` and `main.tsx`); the report is in `frontend/coverage/`.
+`npm run size` checks the build against its budget: 130 kB of script and 5 kB of styles, gzipped
+(`scripts/bundle-budget.ts`). Raising either budget is a reviewed change. CI runs both.
+
 ## Running the tests
 
 ```powershell

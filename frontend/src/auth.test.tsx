@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { http, HttpResponse, type HttpHandler } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ApiProvider } from './api/ApiProvider.tsx';
 import { createApiClient } from './api/client.ts';
@@ -16,8 +17,9 @@ afterEach(cleanup);
 startApiServer();
 
 /** The app at an address against the fake API, with the CSRF cookie set. */
-function renderApp(path: string, api = authApi()) {
-  server.use(...api.handlers);
+function renderApp(path: string, api = authApi(), overrides: HttpHandler[] = []) {
+  // The first handler that matches answers, so a test's overrides come before the login API's.
+  server.use(...overrides, ...api.handlers);
   // Made after MSW starts: openapi-fetch keeps the fetch it finds when the client is made.
   const client = createApiClient({
     baseUrl: 'http://localhost/examples',
@@ -56,6 +58,36 @@ describe('protected pages', () => {
     renderApp('/bugs');
 
     expect(screen.getByRole('status').textContent).toBe('Checking who is signed in…');
+  });
+});
+
+describe('when the API fails', () => {
+  it('says so on a protected page rather than sending anyone to log in', async () => {
+    const { where } = renderApp('/bugs', authApi(), [
+      http.get('http://localhost/examples/api/v1/auth/me', () =>
+        HttpResponse.json({ status: 503, title: 'Service Unavailable' }, { status: 503 }),
+      ),
+    ]);
+
+    expect((await screen.findByRole('alert', {}, { timeout: 5000 })).textContent).toMatch(
+      /^The API couldn't be reached: /,
+    );
+    expect(where()).toBe('/examples/app/bugs');
+  });
+
+  it('says a logout that failed failed, and keeps the person signed in', async () => {
+    const { where } = renderApp('/bugs', authApi({ signedIn: true }), [
+      http.post('http://localhost/examples/api/v1/auth/logout', () =>
+        HttpResponse.json({ status: 500, title: 'Internal Server Error' }, { status: 500 }),
+      ),
+    ]);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Logout' }));
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Logging out failed: /);
+    expect(screen.getByText('Welcome: Scooby Doo')).toBeTruthy();
+    expect(where()).toBe('/examples/app/bugs');
   });
 });
 

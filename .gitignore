@@ -25,3 +25,5 @@ Thumbs.db
 # Playwright's results and report (W7.S6)
 frontend/test-results/
 frontend/playwright-report/
+# Vitest's coverage report (W7.S7)
+frontend/coverage/

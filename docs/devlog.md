@@ -46,11 +46,56 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W7.S7: the frontend's guardrails, coverage and a bundle budget
+
+- **Wave / slice:** W7.S7 — Frontend guardrails in CI: typecheck, lint, Vitest coverage ≥ 80 %, bundle size
+  budget (GR-13)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Coverage:** `npm run test:coverage` (`@vitest/coverage-v8` 5.1.2) fails under 80 % of lines, statements,
+    functions or branches of `src/`, leaving out the test helpers and `main.tsx`, the entry point the
+    end-to-end tests cover. It stands at 99 % of statements and 97 % of branches.
+  - **The bundle budget:** `npm run size` (`scripts/bundle-budget.ts`) checks the built app, gzipped as the
+    browser downloads it: 130 kB of script (the build uses 113.7 kB) and 5 kB of styles (0.9 kB). It sums all
+    the files of each kind, so splitting the bundle doesn't dodge it. Its tests run the script itself.
+  - **CI** runs both in the frontend job, the budget after the build. `FrontendScaffoldTest` checks the
+    floors, the budget and the order.
+  - **Two gaps the coverage run showed, now closed:**
+    - A failed logout did nothing visible. It now says "Logging out failed: …" and leaves the person signed in.
+    - The guard's "API couldn't be reached" state had no test.
+  - **ENV-005:** CI's first end-to-end run (W7.S6) couldn't start the docs site's server: JDK 21's
+    `jwebserver` takes only an absolute folder. The Playwright config resolves it.
+- **Why this way:**
+  - **80 % as the floor, not the current 99 %:** GR-13 sets 80. A ratchet on a few hundred lines would fail
+    over a single untested guard clause; the review checks that new code has tests.
+  - **gzip, all files together:** that is what a reader waits for, and splitting the bundle into chunks
+    doesn't change the sum.
+  - **A budget with about 15 % headroom:** Wave 8's pages will add code; going past it should be a decision
+    made in a reviewed commit.
+- **Learned:**
+  - MSW lets the first matching handler answer, and `server.use` puts the newest first; a test's override
+    has to come before the shared handlers.
+  - jwebserver changed between JDK 21 and 25 in which folders it accepts (ENV-005).
+- **Bugs:** ENV-005; the silent failed logout was found before it shipped.
+- **Verified by:**
+  - Failed first: the two API-failure tests (the logout error wasn't shown; the first failure was the test's
+    own handler order, fixed).
+  - In `frontend/`: 44 tests with coverage over the floor, typecheck, lint, format check, build, size;
+    `npm audit`: 0 vulnerabilities. The docs-site crawl passes with the absolute folder.
+  - Breakage: 10 of 10 caught: the logout error hidden, the guard's error state skipped, the budget taking
+    the largest file instead of the sum, passing with no build, not checking styles, a budget tighter than
+    the build, the coverage floor lowered, CI without the size or coverage step, and the auth tests removed
+    (coverage fell to 62 % of lines and the run failed).
+  - No Java app code changed: `FrontendScaffoldTest`, `CiWorkflowTest` and `DocsConventionsTest` run.
+- **Docs site:** Plan: W7.S7 Done; Quality: GR-13; Bugs: ENV-005; rebuilt `dist/docs-site`.
+- **Next:** W7.S8 — the Wave 7 gate.
+
 ### 2026-12-13 — W7.S6 follow-up: CI caches the wrapper's Maven and retries fetching it
 
 - **Wave / slice:** W7.S6 (follow-up) — the BUG-052 fix's CI run failed at the Maven download again
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `7b6c1db`
 - **What:** ENV-004. Every job that runs Maven caches the Maven the wrapper downloads (`~/.m2/wrapper`) and
   fetches it before its first Maven step, with up to six attempts 30 s apart. The guardrails job runs no
   Maven, so it gets neither. A new `CiWorkflowTest` check holds every Maven job to it.

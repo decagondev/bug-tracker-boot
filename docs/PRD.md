@@ -518,7 +518,8 @@ and end-to-end test harnesses.
 | W7.S4 | App shell: React Router, layout, design tokens matching Bugzooky's look | E9 / US-21 | ✅ Done |
 | W7.S5 | Login page, session check, protected routes, CSRF header | E9 / US-15 | ✅ Done |
 | W7.S6 | Test harness: Vitest + React Testing Library + MSW; Playwright skeleton, including a headless check that every docs-site page loads without console errors (GR-17) | E2 / US-21, US-23 | ✅ Done |
-| W7.S7 | Frontend guardrails in CI: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget (GR-13) | E2 / US-27 | ⬜ Planned |
+| W7.S7 | Frontend guardrails in CI: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget (GR-13) | E2 / US-27 | ✅ Done |
+| W7.S8 | Wave gate: the exit criteria checked on a green CI run (the app builds, logs in against the API, unit and end-to-end harnesses run); full harness and differential vs baseline; scorecard committed | E2 / US-26 | ⬜ Planned |
 
 ### Wave 8 — React feature parity
 

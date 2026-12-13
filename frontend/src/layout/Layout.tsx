@@ -70,6 +70,9 @@ export function Layout() {
         </nav>
       </header>
       <main id="content" className="content">
+        {logout.isError ? (
+          <p role="alert" className="error">{`Logging out failed: ${logout.error.message}`}</p>
+        ) : null}
         <Outlet />
       </main>
       <footer className="footer">

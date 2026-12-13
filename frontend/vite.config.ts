@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 // Where Spring runs in development (`java -jar target/bugzooky-boot.jar`).
@@ -14,6 +14,17 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/examples/api': { target: backend },
+    },
+  },
+  // GR-13 (W7.S7): `npm run test:coverage` fails under 80 % of the app's code. The test helpers and the entry
+  // point (wiring the end-to-end tests cover) are left out.
+  test: {
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/**/*.d.ts'],
+      reporter: ['text-summary', 'html'],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
     },
   },
 });
