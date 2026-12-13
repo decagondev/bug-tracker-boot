@@ -318,7 +318,8 @@ The SPA logs in with `POST /api/v1/auth/login` (W6.S8, `AuthController`; also `/
 
 **The contract (W6.S9).** `docs/api/openapi-v1.json` is the API's OpenAPI contract, kept in the repository;
 the build fails when the live one differs (`OpenApiSnapshotTest`). After a meant change, run
-`./mvnw test -Dtest=OpenApiSnapshotTest -Dcontract.update=true` and commit the file with the change; CI
+`./mvnw test -Dtest=OpenApiSnapshotTest -Dcontract.update=true` and commit the file with the change (and,
+since W7.S3, `npm run api:types` in `frontend/`); CI
 uploads the live contract as `openapi-contract-jdk*` to compare. `ApiContractConventions` writes the API's
 conventions into it from what each handler declares: bodies are JSON, a 201 carries `Location`, every
 refusal is an `application/problem+json` `Problem` (400 for input, 401 unless public, 403 for a write
@@ -358,6 +359,14 @@ that address (`base`), and its dev server proxies `/examples/api` to Spring on :
 `frontend` job does that and runs `java scripts/CheckPackagedJar.java target/bugzooky-boot.jar --with-app`
 (GR-18), which also asks the jar for the app's page and the scripts it loads. Without `-Pfrontend` the jar
 has no app and `/examples/app/` is not found.
+
+**The API client (W7.S3).** `frontend/src/api/schema.d.ts` is generated from `docs/api/openapi-v1.json` by
+`npm run api:types`; after a contract change (`-Dcontract.update=true`), regenerate it and commit both: CI's
+`npm run api:check` fails while they differ. `src/api/client.ts` is the client (`openapi-fetch`): calls are
+typed by the contract, sent with the session cookie, and every write carries the `XSRF-TOKEN` cookie's value
+in `X-XSRF-TOKEN`. `fetchCurrentUser` answers who is signed in, null on the API's 401; other refusals throw
+`ApiError` with the problem's detail. `src/api/queries.ts` holds TanStack Query's settings (30 s fresh, no
+retry of a 4xx) and the queries. `npm test` runs the unit tests (Vitest).
 
 ## Running the tests
 

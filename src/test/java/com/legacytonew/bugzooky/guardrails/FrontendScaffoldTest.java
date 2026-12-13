@@ -80,7 +80,8 @@ class FrontendScaffoldTest {
                 .map(step -> String.valueOf(step.getOrDefault("run", ""))).toList());
 
         assertThat(runs).contains("npm ci").contains("npm run typecheck").contains("npm run lint")
-                .contains("npm run format:check").contains("npm run build");
+                .contains("npm run format:check").contains("npm run build").contains("npm test")
+                .contains("npm run api:check");
         assertThat(((Map<String, Object>) job.get("defaults")).toString()).contains("working-directory=frontend");
     }
 
@@ -130,5 +131,21 @@ class FrontendScaffoldTest {
         assertThat(String.valueOf(((Map<String, Object>) ci.get("env")).get("WGETRC"))).endsWith("/.github/wgetrc");
         assertThat(Files.readString(Path.of(".github", "wgetrc"), StandardCharsets.UTF_8))
                 .contains("tries = ").contains("retry_on_http_error = ").contains("429");
+    }
+
+    /**
+     * W7.S3: the client's types are generated from the kept contract, and a contract change that isn't carried
+     * into them fails CI. The one override lets openapi-typescript (peer: TypeScript 5) use the pinned TypeScript.
+     */
+    @Test
+    void theClientsTypesComeFromTheKeptContract() throws Exception {
+        JsonNode pkg = packageJson();
+        String generate = pkg.path("scripts").path("api:types").asString();
+
+        assertThat(generate).isEqualTo("openapi-typescript ../docs/api/openapi-v1.json -o src/api/schema.d.ts");
+        assertThat(pkg.path("scripts").path("api:check").asString()).isEqualTo(generate + " --check");
+        assertThat(Files.exists(FRONTEND.resolve("src/api/schema.d.ts"))).as("the generated types are kept").isTrue();
+        assertThat(pkg.path("scripts").path("test").asString()).isEqualTo("vitest run");
+        assertThat(pkg.path("overrides").toString()).isEqualTo("{\"openapi-typescript\":{\"typescript\":\"$typescript\"}}");
     }
 }

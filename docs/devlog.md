@@ -46,11 +46,66 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W7.S3: a typed API client from the contract, with TanStack Query
+
+- **Wave / slice:** W7.S3 — Typed API client generated from OpenAPI (`openapi-typescript`) + TanStack Query
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Types from the contract:** `npm run api:types` generates `src/api/schema.d.ts` from
+    `docs/api/openapi-v1.json`; CI's `npm run api:check` fails when they differ, so a contract change has to
+    be carried into the client in the same commit.
+  - **The client** (`src/api/client.ts`, `openapi-fetch`): a path, parameter or body the contract doesn't
+    have is a type error. It sends the session cookie (same origin), and every write carries the
+    `XSRF-TOKEN` cookie's value in `X-XSRF-TOKEN`, as Swagger UI does. `fetchCurrentUser` is who is signed
+    in, null on the API's 401; anything else throws `ApiError` with the problem's detail.
+  - **TanStack Query** (`src/api/queries.ts`): answers stay fresh for 30 seconds, a refusal (4xx) isn't
+    retried, a dropped connection or a 5xx is retried twice; the first query asks who is signed in, and the
+    app's screen shows it.
+  - **Unit tests** with Vitest (`npm test`, in CI): 11, for the token, the header, the 401 and the
+    query settings.
+- **Why this way:**
+  - **`openapi-fetch` over a generated client class:** the types alone describe the contract; the runtime is
+    a thin `fetch` wrapper (17 kB unminified), so there is no generated code to review, only types. The
+    build grew from 219 kB to 261 kB of script (69 to 82 kB gzipped), most of it TanStack Query.
+  - **The generated types committed, with a check:** a reader sees in the diff what a contract change
+    changes for the app, and CI catches a contract change nobody carried into the client.
+  - **openapi-typescript with an `overrides` entry:** its last release asks for TypeScript 5 as a peer;
+    TypeScript 6.0 keeps 5's compiler API, and the types it generates typecheck, so one override (checked by
+    `FrontendScaffoldTest`) is narrower than installing with `--legacy-peer-deps`.
+  - **Vitest now, not in W7.S6:** the CSRF header is the part most likely to break quietly, and it needed
+    tests before anything used it; W7.S6 adds the DOM, React Testing Library, MSW and Playwright.
+- **Learned:**
+  - `engine-strict` refused jsdom 31, which needs Node 24.15 (this machine has 24.14.1); the client's tests
+    need no DOM, so jsdom waits for W7.S6.
+  - The browser logs the anonymous `GET /auth/me`'s 401 as a console error. The app treats it as "no one is
+    signed in", but W7.S6's no-console-errors check will have to allow it, or the API answer an anonymous
+    visitor differently (W7.S5 decides).
+  - TanStack Query 5's `fetchQuery` is deprecated in favour of `query`; the type-checked lint rules flag it.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: the client's tests (no client), and `FrontendScaffoldTest`'s new checks (no `api:check` or
+    `npm test` in CI).
+  - In `frontend/`: tests (11), typecheck, lint, format check, `api:check` and build pass; `npm audit`:
+    0 vulnerabilities. Stale types (one field edited) fail `api:check`.
+  - By hand, with the jar on :8080 and Vite's dev server: the screen says "No one is signed in.", and after a
+    login through the proxy (the CSRF cookie's value sent back as the header) "Signed in as scooby.".
+  - Breakage: 16 of 16 caught: the token on reads, none on writes, not decoded, a cookie name matched by its
+    end, no session cookie sent, a 401 thrown, the problem's detail ignored, refusals retried, retries
+    without end, nothing kept fresh, another query key, a path the contract doesn't have (typecheck), stale
+    types (`api:check`), the override widened, and CI without the unit tests or `api:check`.
+  - `./mvnw clean verify -Pmutation`: 1654 tests, 0 failures; GR-06 99.92 %; GR-03 53 HTML and 30 REST
+    behaviours; GR-18 OK; PIT 202 of 202. No app code changed: no differential (the W7.S2 run stands).
+  - GR-08: no Maven dependency changed; the npm packages are audited above.
+- **Docs site:** Plan: W7.S3 Done; ADR-018 changed; rebuilt `dist/docs-site`.
+- **Gallery:** no change (the placeholder screen now says who is signed in; the shell comes in W7.S4).
+- **Next:** W7.S4 — the app shell: React Router, layout, and design tokens matching Bugzooky's look.
+
 ### 2026-12-13 — W7.S2: the React app in the jar, and Vite's proxy to Spring
 
 - **Wave / slice:** W7.S2 — Dev proxy to Spring (`/api` → :8080); Maven builds the frontend (`frontend-maven-plugin`)
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `1303638`
 - **What:**
   - **Where the app lives (ADR-004, decided here):** the jar serves the React app's build at
     `/examples/app/`, beside the pages and the API. `web/spa/SpaHosting` shows the folder's `index.html` and
