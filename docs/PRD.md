@@ -486,7 +486,9 @@ reseeds from it after every scenario and a migration would be a second copy that
 *Exit criteria:* every feature is available under `/api/v1`, documented by OpenAPI and covered by
 contract tests; the **REST driver** runs the same scenario catalogue at 100 % of the behaviours it
 covers; the HTML driver is still at 100 % (the Thymeleaf UI still works); openapi-diff guards the
-contract.
+contract. *Changed at W6.S10 (ADR-017):* the contract is guarded by `scripts/CheckApiCompatibility.java` (GR-14),
+an in-house check, rather than openapi-diff, which would bring a parser and its dependencies with partial
+OpenAPI 3.1 support.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
@@ -500,6 +502,7 @@ contract.
 | W6.S8 | SPA auth: `POST /auth/login`, `/auth/logout`, `GET /auth/me`, `POST /auth/register`; CSRF cookie; Swagger UI's "Try it out" can send writes (POST/PUT), blocked until then by the CSRF header (noted at W6.S4) | E8 / US-15, US-16 | ✅ Done |
 | W6.S9 | Contract tests (REST Assured) + OpenAPI snapshot check in CI | E2 / US-20 | ✅ Done |
 | W6.S10 | `RestApiDriver` for the parity harness; API golden files; openapi-diff breaking-change gate (GR-14) | E2 / US-26, US-27 | ✅ Done |
+| W6.S11 | Wave gate: full harness (HTML and REST drivers, H2 and PostgreSQL) + differential run vs baseline; scorecards committed; ledger reviewed; the openapi-diff criterion recorded as met by GR-14's in-house check (ADR-017) | E2 / US-26 | ✅ Done |
 
 ### Wave 7 — React foundation
 

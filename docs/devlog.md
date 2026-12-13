@@ -46,11 +46,60 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W6.S11: Wave 6 gate — the REST API
+
+- **Wave / slice:** W6.S11 — Wave gate (GR-16)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The wave in one line:** everything the pages do is now also a JSON API under `/api/v1` (ADR-016), on
+    the same session, rules and repository ports as the pages, described by an OpenAPI contract kept in the
+    repository and guarded against breaking changes.
+  - **What it holds:**
+    - Reference lists; bugs read with paging, sorting and filters, created, changed and saved in batches;
+      attachments uploaded and downloaded; components and people one at a time and as batches; login,
+      logout, registration and who is signed in.
+    - RFC 9457 problems for every refusal, with each field and why on a 400; a stale `version` is a 409.
+    - The CSRF cookie the SPA and Swagger UI send back as a header.
+  - **The gate:** the Wave 6 scorecard in `docs/parity/scorecards.md` holds the HTML and REST drivers and the
+    PostgreSQL run; the parity matrix coverage row has its first API column; the PRD records the one exit
+    criterion met differently (GR-14 in-house, not openapi-diff; ADR-017).
+- **Why this way:**
+  - **Exit criteria, one by one:**
+    - Every feature is under `/api/v1`, in the contract, and covered by the contract tests, which fail if
+      the contract documents an answer no test gets (W6.S9).
+    - The REST driver runs the catalogue at 100 % of the behaviours it covers: 30 of 30.
+    - The HTML driver is still at 100 %: 53 of 53 applicable in the embedded build, 54 of 54 on PostgreSQL.
+    - The contract is guarded (GR-14), by an in-house check instead of openapi-diff, recorded as changed.
+  - **The differential is the W6.S10 run**, on the code committed as `57ddebd`; the gate changes only docs.
+- **Learned:**
+  - Running the catalogue on a second driver checked the catalogue as much as the API: it showed which
+    expectations were the pages' presentation rather than behaviour, and that the runner had never skipped
+    a ➖ behaviour, which hid a wrong ➖ (BHV-047) for two waves.
+  - The deliberate-breakage runs found a gap in most slices of the wave, among them a refusal no test
+    triggered, a contract that documented answers it didn't give (201s, content types), and admin saves
+    that could half-apply.
+- **Bugs:** none new in the pages. The API gaps found in the wave were fixed in their slices.
+- **Verified by:**
+  - `ParityTest` (embedded): HTML 53 of 56 behaviours pass, 1 not covered (BHV-046, restart), 2 ➖; REST 30
+    pass, 6 not covered (SPA, Wave 8), 20 ➖.
+  - `PostgresParityTest`: 54 pass, 0 not covered, 2 ➖.
+  - Differential against `baseline/wave-0`: 146 scenarios, 69 match, 62 deviations, 6 known gaps,
+    9 not applicable (API-only), 0 unexplained, 0 stale (W6.S10, 25 min 31 s).
+  - `./mvnw clean verify -Pmutation`: 1637 tests, 0 failures; GR-03 53 HTML and 30 REST behaviours; GR-18
+    OK; PIT 202 of 202 (W6.S10).
+  - `./mvnw -Psecurity verify`: GR-08 111 dependencies, 0 advisories.
+- **Docs site:** Plan shows Wave 6 done; Parity shows the Wave 6 scorecard with the REST column; rebuilt
+  `dist/docs-site`.
+- **Gallery:** no visible change.
+- **Next:** Wave 7 — the React foundation, starting with W7.S1 (scaffold `frontend/` with Vite, React and
+  TypeScript).
+
 ### 2026-12-13 — W6.S10: the API in the parity harness, its golden files, and the breaking-change gate
 
 - **Wave / slice:** W6.S10 — `RestApiDriver` for the parity harness; API golden files; openapi-diff breaking-change gate (GR-14)
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `57ddebd`
 - **What:**
   - **The REST driver** (`parity/driver/rest/RestApiDriver`, ADR-017) drives the API as the SPA will and runs
     the whole scenario catalogue: 30 behaviours pass on it, none fail; 20 are ➖ for the API (screens, links,
