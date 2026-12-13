@@ -5,6 +5,7 @@ import { COMPONENTS, shaggy } from './bugsApi.ts';
 
 type Bug = components['schemas']['BugDto'];
 type BugInput = components['schemas']['BugInput'];
+type Attachment = components['schemas']['AttachmentDto'];
 
 const API = 'http://localhost/examples/api/v1';
 
@@ -20,7 +21,16 @@ export const STORED: Bug = {
   status: 'Assigned',
   dueDate: '2026-12-31',
   percentComplete: 0.25,
-  attachments: [],
+  attachments: [
+    {
+      index: 0,
+      name: 'trace.txt',
+      size: 45,
+      contentType: 'text/plain',
+      preview: 'java.lang.NullPointerException',
+    },
+    { index: 1, name: 'screen.png', size: 2048, contentType: 'image/png', preview: '[Binary File]' },
+  ],
 };
 
 /**
@@ -32,6 +42,8 @@ export function bugApi(stored: Bug | null = STORED) {
   let bug = stored;
   let nextId = 5;
   const sent: { method: string; path: string; body: BugInput }[] = [];
+  const uploads: { path: string; name: string; size: number; type: string }[] = [];
+  let refuseUploads = false;
   const refusals = (body: BugInput) => [
     ...(body.shortDescription?.trim() ? [] : [{ field: 'shortDescription', message: 'is required' }]),
     ...(body.longDescription?.trim() ? [] : [{ field: 'longDescription', message: 'is required' }]),
@@ -48,7 +60,7 @@ export function bugApi(stored: Bug | null = STORED) {
     status: body.status ?? null,
     dueDate: body.dueDate ?? null,
     percentComplete: body.percentComplete ?? null,
-    attachments: [],
+    attachments: bug && bug.id === id ? bug.attachments : [],
   });
   const problem = (status: number, extra: object) =>
     HttpResponse.json(
@@ -82,10 +94,37 @@ export function bugApi(stored: Bug | null = STORED) {
       bug = saved(body, bug.id, bug.version + 1, bug.openDate);
       return HttpResponse.json(bug);
     }),
+    http.post(`${API}/bugs/:id/attachments`, async ({ request, params }) => {
+      const file = (await request.formData()).get('file');
+      if (!(file instanceof File)) return problem(400, { detail: 'No file.' });
+      uploads.push({
+        path: `/bugs/${String(params.id)}/attachments`,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+      });
+      if (refuseUploads) return problem(413, { detail: 'The request is over the 10 MB limit.' });
+      if (!bug || String(bug.id) !== params.id) return problem(404, { detail: 'No such bug.' });
+      const text = file.type.startsWith('text') ? (await file.text()).slice(0, 30) : '[Binary File]';
+      const added: Attachment = {
+        index: bug.attachments.length,
+        name: file.name,
+        size: file.size,
+        contentType: file.type,
+        preview: text,
+      };
+      bug = { ...bug, attachments: [...bug.attachments, added] };
+      return HttpResponse.json(added, { status: 201 });
+    }),
   ];
   return {
     handlers,
     sent,
+    uploads,
+    /** The API refuses files from now on, as it does one over its limit (413). */
+    refuseUploads() {
+      refuseUploads = true;
+    },
     /** Someone else saves the bug: its version moves on. */
     changeElsewhere() {
       if (bug) bug = { ...bug, version: (bug.version ?? 0) + 1, shortDescription: 'Changed elsewhere' };

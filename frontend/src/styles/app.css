@@ -246,8 +246,15 @@ table.leftRightForm td {
   padding-left: 1.5em;
 }
 
+ul.attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 select.error,
 textarea.error,
+input.error[type='file'],
 input.error[type='text'],
 input.error[type='date'] {
   background-color: var(--bz-color-error-field);

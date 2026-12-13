@@ -16,8 +16,14 @@ export const FIELDS = {
   percentComplete: 'Percent Complete',
   shortDescription: 'Short Description',
   longDescription: 'Long Description',
+  newAttachment: 'Add a new attachment',
 } as const;
 export type Field = keyof typeof FIELDS;
+
+/** The pages' upload limit (`spring.servlet.multipart.max-file-size`, Stripes' too): 10 MB of 1,048,576 bytes. */
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+/** The pages' words for a form over that limit (BadRequestPage.TOO_LARGE). */
+export const TOO_LARGE = 'The form is too large to be sent: with its files it may be at most 10 MB.';
 
 const required = (label: string) =>
   z.string().check(z.refine((value) => value.trim() !== '', `${label} is a required field`));
@@ -37,6 +43,9 @@ export const bugFormSchema = z.object({
   ),
   shortDescription: required(FIELDS.shortDescription),
   longDescription: required(FIELDS.longDescription),
+  newAttachment: z.optional(
+    z.custom<FileList>().check(z.refine((files) => (files[0]?.size ?? 0) <= MAX_UPLOAD_BYTES, TOO_LARGE)),
+  ),
 });
 export type BugFormValues = z.infer<typeof bugFormSchema>;
 

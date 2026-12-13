@@ -28,6 +28,16 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app's bug form with an attachment
+
+- **Slice:** W8.S3
+- **Date:** 2026-12-13
+- **Image:** gallery/w8-react-attachments.jpg
+- **App version:** HEAD (W8.S3): Vite's dev server at `/examples/app/bugs/8`, the jar on :8080, signed in as
+  scooby; bug 8 was filed by the end-to-end test with a text file
+- **Shows:** the attachment as the pages list it, "trace.txt (38 bytes) - " and the first 30 bytes as the
+  download link, and the picker, empty again after the save.
+
 ### The React app's bug form, refusing a percentage and a blank description
 
 - **Slice:** W8.S2

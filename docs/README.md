@@ -425,6 +425,14 @@ form says so, changes nothing, and offers to load their version. Save and Return
 Add Another re-opens the saved bug, as the pages do (BHV-027; DEV-008 decided against changing it). An id
 with no bug shows an empty add form, as the pages do (BHV-022).
 
+**Attachments (W8.S3).** The edit form lists a bug's files as the pages do, "name (size bytes) -
+preview...", the preview linking to the API's download (`/api/v1/bugs/{id}/attachments/{index}`), and
+offers "Add a new attachment". A save sends the bug, then the file (the multipart part `file`), so a refused
+bug sends none; a file over the 10 MB limit (1,048,576-byte megabytes, as Spring counts) is refused before
+anything is sent, in the pages' words. If the bug saves but the file doesn't, the form says so on the saved
+bug, rather than going back to the list. Component tests that upload use Node's `FormData`, `File` and
+`Blob` (`src/test/nodeUploads.ts`): jsdom's can't be sent by Node's `fetch`.
+
 ## Running the tests
 
 ```powershell

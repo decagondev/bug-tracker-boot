@@ -46,11 +46,60 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W8.S3: attachments in the React bug form
+
+- **Wave / slice:** W8.S3 — Attachments in the bug form (upload, list, download)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Listed as the pages list them** (BHV-021, BHV-028): "name (size bytes) - preview...", the preview (the
+    first 30 bytes of a text file, or "[Binary File]") linking to the API's download, which sends the exact
+    bytes and always as a download (DEV-012). Names and previews are text (DEV-019).
+  - **Add a new attachment:** a file picker after the long description, as on the pages. A save sends the
+    bug, then the file to the saved bug's `POST /api/v1/bugs/{id}/attachments` (part `file`), so a new bug's
+    file goes to the bug it became. The re-opened form lists it, and the picker is empty again, so saving
+    twice doesn't send the file twice.
+  - **Nothing changes for a refused bug** (BHV-029): no file is sent after a refusal or a 409. A file over the
+    10 MB limit is refused before anything is sent, in the pages' words ("The form is too large to be sent:
+    with its files it may be at most 10 MB."), the picker marked and focused.
+  - **Saved, but not the file:** the API saves the bug and the file in two requests, so the second can fail
+    alone. The form then opens the saved bug and says "The bug was saved, but the file wasn't attached: …"
+    with the API's reason, instead of going back to the list as if all went well.
+  - **Tests:** 8 component tests and an end-to-end test against the jar (attach a text file to a new bug,
+    see it listed, download the same bytes).
+- **Why this way:**
+  - **Bug, then file:** the API takes a file only for a bug that exists (ADR-006, files are only added), so a
+    new bug must be filed first. The order also keeps "a refused save changes nothing".
+  - **The limit checked in the browser:** the pages' form is one request, refused whole when too big; here
+    the bug would be saved before the file's refusal. Checking first keeps the pages' outcome in the common
+    case; the "saved, but not the file" note covers a file that fits but is refused anyway.
+  - **10 × 1,048,576 bytes,** as Spring reads `10MB`; a test sends a file of exactly that size.
+- **Learned:** jsdom's `FormData`, `File` and `Blob` aren't the ones Node's `fetch` can send: a form of
+  them never reaches MSW ("Premature close"). The upload tests use Node's (`src/test/nodeUploads.ts`, from
+  `process.getBuiltinModule('node:buffer')` and a form Node's `Response` reads, so the app's build needs no
+  Node types). Node also sends as many bytes as a file's size says, so a test can't fake the size of a file
+  it sends; the 10 MB edge test sends a real 10 MB file.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `bugAttachments.test.tsx` (no picker, no list).
+  - In `frontend/`: 85 tests; coverage 96.8 % of statements; typecheck, lint, format check, build; first load
+    116.7 of 130 kB, all scripts 138.0 of 250 kB. `npm run e2e`: 6 tests pass.
+  - By hand: the gallery shot, of the bug the end-to-end test filed.
+  - Breakage: 15 of 15 caught, one added after the first 14: a decimal 10 MB limit (10,000,000 bytes),
+    which no test reached until the edge test. The others: the limit doubled or unchecked, its message,
+    the file never sent, sent as another part, an upload failure ignored, the new attachment not shown, the
+    reason dropped or hidden, going back to the list despite it, the picker kept, the size missing, the
+    wrong download link, and the preview without its dots.
+  - No Java code changed: `FrontendScaffoldTest` and `DocsConventionsTest` run.
+- **Docs site:** Plan: W8.S3 Done; README: attachments; Gallery: the attachment; rebuilt `dist/docs-site`.
+- **Gallery:** `w8-react-attachments.jpg`.
+- **Next:** W8.S4 — the bulk add and edit screen.
+
 ### 2026-12-13 — W8.S2: adding and editing a bug in React
 
 - **Wave / slice:** W8.S2 — Bug add/edit screen (react-hook-form + zod, server errors mapped to fields)
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** 185afcc
 - **What:**
   - **The form** at `/examples/app/bugs/new` and `/examples/app/bugs/{id}` (`pages/BugForm.tsx`): the pages'
     fields in their order and layout (BHV-020). A new bug is Medium and New (DEV-014), with the first

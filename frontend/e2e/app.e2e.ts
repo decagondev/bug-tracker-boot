@@ -122,3 +122,35 @@ test('someone files a bug, is taken back to it, edits it and finds it in the lis
 
   expect(problems).toEqual([]);
 });
+
+test('someone attaches a file to a new bug, sees it listed and downloads the same bytes', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  const content = `Stack trace, end to end ${String(Date.now())}\n`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2Fnew');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Login' }).click();
+
+  await page.getByLabel('Short Description').fill('A bug with a file');
+  await page.getByLabel('Long Description').fill('See the attached trace.');
+  await page
+    .getByLabel('Add a new attachment')
+    .setInputFiles({ name: 'trace.txt', mimeType: 'text/plain', buffer: Buffer.from(content) });
+  await page.getByRole('button', { name: 'Save and Add Another' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Edit Bug' })).toBeVisible();
+  const item = page.locator('#attachments li');
+  await expect(item).toHaveText(`trace.txt (${String(content.length)} bytes) - ${content.slice(0, 30)}...`);
+  await expect(page.getByLabel('Add a new attachment')).toHaveValue('');
+
+  const href = await item.getByRole('link').getAttribute('href');
+  expect(href).toMatch(/^\/examples\/api\/v1\/bugs\/\d+\/attachments\/0$/);
+  const download = await page.request.get(href ?? '');
+  expect(download.status()).toBe(200);
+  expect(await download.text()).toBe(content);
+
+  expect(problems).toEqual([]);
+});

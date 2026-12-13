@@ -2,9 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
-import { ApiError } from '../api/client.ts';
+import { API_ROOT, ApiError } from '../api/client.ts';
 import {
   bugFormSchema,
   FIELDS,
@@ -20,6 +20,11 @@ import { PRIORITIES, STATUSES } from '../bugs/listParams.ts';
 import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
 
 const CONFLICT = 'Someone else saved this bug since you opened it. Nothing was changed.';
+
+/** What a save leaves for the form it opens: a file that didn't go with the bug. */
+interface SavedState {
+  notAttached?: string;
+}
 const byUsername = new Intl.Collator(undefined);
 
 /**
@@ -31,6 +36,7 @@ export function BugForm() {
   const client = useApi();
   const queries = useQueryClient();
   const navigate = useNavigate();
+  const notAttached = (useLocation().state as SavedState | null)?.notAttached;
   const { id: idParam } = useParams();
   const id = idParam === undefined ? undefined : Number(idParam);
   const stored = useQuery({
@@ -75,16 +81,37 @@ export function BugForm() {
           })
         : await client.POST('/api/v1/bugs', { body: toInput(values) });
       if (!result.data) throw new ApiError(result.response.status, result.error);
-      return result.data;
+      const file = values.newAttachment?.[0];
+      if (!file) return { saved: result.data };
+      // Then its file (US-12): a refused bug sends none, so nothing changes (BHV-029); a file refused after
+      // the bug is saved is said, on the saved bug.
+      try {
+        const upload = await client.POST('/api/v1/bugs/{id}/attachments', {
+          params: { path: { id: result.data.id } },
+          body: {},
+          bodySerializer: () => {
+            const form = new FormData();
+            form.append('file', file);
+            return form;
+          },
+        });
+        if (!upload.data) throw new ApiError(upload.response.status, upload.error);
+        return { saved: { ...result.data, attachments: [...result.data.attachments, upload.data] } };
+      } catch (error) {
+        return { saved: result.data, notAttached: error instanceof Error ? error.message : String(error) };
+      }
     },
     onMutate: () => {
       setUnplaced([]);
       setConflict(false);
     },
-    onSuccess: async (saved, { then }) => {
+    onSuccess: async ({ saved, notAttached }, { then }) => {
       queries.setQueryData(bugQuery(client, saved.id).queryKey, saved);
       await queries.invalidateQueries({ queryKey: ['bugs', 'list'] });
-      await navigate(then === 'return' ? '/bugs' : `/bugs/${String(saved.id)}`);
+      const state: SavedState | null = notAttached
+        ? { notAttached: `The bug was saved, but the file wasn’t attached: ${notAttached}` }
+        : null;
+      await navigate(then === 'return' && !state ? '/bugs' : `/bugs/${String(saved.id)}`, { state });
     },
     onError: (error) => {
       if (!(error instanceof ApiError)) {
@@ -146,6 +173,11 @@ export function BugForm() {
       <h1 className="section-title">{title}</h1>
       {stored.isError ? (
         <p role="alert" className="error">{`The bug couldn’t be loaded: ${stored.error.message}`}</p>
+      ) : null}
+      {notAttached && !save.isPending ? (
+        <p role="alert" className="error">
+          {notAttached}
+        </p>
       ) : null}
       {conflict ? (
         <div role="alert" className="error">
@@ -275,6 +307,35 @@ export function BugForm() {
                   {...described('longDescription')}
                 />
                 <FieldError field="longDescription" message={errorFor('longDescription')} />
+              </td>
+            </tr>
+            <tr>
+              <th>Attachments:</th>
+              <td>
+                <ul id="attachments" className="attachments">
+                  {(bug?.attachments ?? []).map((attachment) => (
+                    <li key={attachment.index}>
+                      {`${attachment.name ?? ''} (${String(attachment.size)} bytes) - `}
+                      <a
+                        href={`${API_ROOT}/api/v1/bugs/${String(bug?.id)}/attachments/${String(attachment.index)}`}
+                      >
+                        <em>{`${attachment.preview ?? ''}...`}</em>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <label htmlFor="newAttachment">{FIELDS.newAttachment}</label>:{' '}
+                {/* A new picker for each stored version: a saved file is not sent again. */}
+                <input
+                  key={
+                    bug ? `${String(bug.id)}-${String(bug.version)}-${String(bug.attachments.length)}` : 'new'
+                  }
+                  id="newAttachment"
+                  type="file"
+                  {...register('newAttachment')}
+                  {...described('newAttachment')}
+                />
+                <FieldError field="newAttachment" message={errorFor('newAttachment')} />
               </td>
             </tr>
           </tbody>
