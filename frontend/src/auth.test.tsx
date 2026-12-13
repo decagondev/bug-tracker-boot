@@ -1,41 +1,14 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { http, HttpResponse, type HttpHandler } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ApiProvider } from './api/ApiProvider.tsx';
-import { createApiClient } from './api/client.ts';
-import { createQueryClient } from './api/queries.ts';
-import { routes } from './routes.tsx';
-import { BASENAME } from './routes/basename.ts';
 import { authApi } from './test/authApi.ts';
-import { server, startApiServer } from './test/server.ts';
+import { renderApp } from './test/renderApp.tsx';
+import { startApiServer } from './test/server.ts';
 
 afterEach(cleanup);
 startApiServer();
-
-/** The app at an address against the fake API, with the CSRF cookie set. */
-function renderApp(path: string, api = authApi(), overrides: HttpHandler[] = []) {
-  // The first handler that matches answers, so a test's overrides come before the login API's.
-  server.use(...overrides, ...api.handlers);
-  // Made after MSW starts: openapi-fetch keeps the fetch it finds when the client is made.
-  const client = createApiClient({
-    baseUrl: 'http://localhost/examples',
-    readCookies: () => 'XSRF-TOKEN=token-1',
-  });
-  const router = createMemoryRouter(routes, { initialEntries: [BASENAME + path], basename: BASENAME });
-  render(
-    <ApiProvider client={client}>
-      <QueryClientProvider client={createQueryClient()}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </ApiProvider>,
-  );
-  const where = () => router.state.location.pathname + router.state.location.search;
-  return { api, router, where };
-}
 
 async function logIn(username: string, password: string) {
   const user = userEvent.setup();

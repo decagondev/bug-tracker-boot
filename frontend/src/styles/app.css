@@ -151,3 +151,73 @@ a:focus-visible {
 .error {
   color: var(--bz-color-error);
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+table.display {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table.display,
+table.display th,
+table.display td {
+  vertical-align: middle;
+  border: 1px solid var(--bz-color-border);
+  padding: var(--bz-space-1);
+}
+
+table.display tr.even {
+  background-color: var(--bz-color-row-even);
+}
+
+table.display th {
+  background-color: var(--bz-color-table-head);
+}
+
+.sort-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+th[aria-sort='ascending'] .sort-button::after {
+  content: ' ▲';
+}
+
+th[aria-sort='descending'] .sort-button::after {
+  content: ' ▼';
+}
+
+.filters {
+  display: grid;
+  gap: var(--bz-space-2);
+  margin-bottom: var(--bz-space-3);
+}
+
+.filters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bz-space-3);
+  border: 1px solid var(--bz-color-border);
+  padding: var(--bz-space-2);
+}
+
+.list-footer,
+.buttons {
+  margin-top: var(--bz-space-2);
+}
+
+input.error {
+  outline: 2px solid var(--bz-color-error);
+}

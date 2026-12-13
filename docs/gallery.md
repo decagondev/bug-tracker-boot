@@ -28,6 +28,16 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app's bug list, sorted by priority
+
+- **Slice:** W8.S1
+- **Date:** 2026-12-13
+- **Image:** gallery/w8-react-bug-list.jpg
+- **App version:** HEAD (W8.S1): Vite's dev server at `/examples/app/bugs?sort=priority`, the jar on :8080,
+  signed in as scooby through the app's login page
+- **Shows:** the pages' columns and table style (BHV-017), sorted by priority (the arrow on the heading),
+  the filters above, the count and pager below, and the boxes for a bulk edit.
+
 ### The React app's login page, refusing a wrong password
 
 - **Slice:** W7.S5

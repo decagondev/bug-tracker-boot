@@ -404,6 +404,15 @@ app's code (`src/`, less `src/test/` and `main.tsx`); the report is in `frontend
 `npm run size` checks the build against its budget: 130 kB of script and 5 kB of styles, gzipped
 (`scripts/bundle-budget.ts`). Raising either budget is a reviewed change. CI runs both.
 
+**The bug list (W8.S1).** `/examples/app/bugs` (`pages/BugList.tsx`) asks `GET /api/v1/bugs` for one page
+of 100 (the API's largest, so every bug shows on one page as on the pages until there are more). Its
+filters, sort and page live in the address (`bugs/listParams.ts`), so a list can be reloaded or shared;
+values it doesn't know are dropped rather than sent. Column headings sort (click again for the other way;
+`aria-sort` says which). The boxes pick bugs for a bulk edit, Shift-click picks a range
+(`bugs/rangeSelection.ts`, BHV-018), and Bulk Edit with none picked says so (BHV-019). Bulk Edit goes to
+`/bugs/bulk?ids=…`, and Edit to `/bugs/{id}`, placeholders until W8.S4 and W8.S2. Open dates print in the
+reader's language, on the day the server gives (`bugs/format.ts`).
+
 ## Running the tests
 
 ```powershell

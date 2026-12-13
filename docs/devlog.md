@@ -46,13 +46,69 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W8.S1: the bug list in React
+
+- **Wave / slice:** W8.S1 — Bug list screen (sortable, filterable table)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The list** (`/examples/app/bugs`, BHV-017): the pages' columns (box, ID, Opened On, Description,
+    Component, Priority, Status, Owner, Edit) in the pages' table style, every bug on one page (100 a page,
+    the API's largest), the description and names as text.
+  - **Sorting** by any column from its heading, ascending then descending, from the first page, with
+    `aria-sort` on the heading.
+  - **Filters:** status and priority (any of those ticked), component, owner, and words in the description.
+    Clear shows every bug.
+  - **The address carries the list** (`?status=New&sort=priority&desc=1&page=2`), so Back, reload and a
+    shared link show the same bugs. Values it doesn't know are dropped rather than sent to the API.
+  - **Paging** with a count ("Bugs 1–100 of 101, page 1 of 2"), when there are more than 100.
+  - **Bulk Edit:** boxes, Shift-click for a range (BHV-018, the original's rule), and with none picked "You
+    must select at least one bug to edit." (BHV-019). It goes to `/bugs/bulk?ids=1,3` in list order, and
+    Edit to `/bugs/{id}`: placeholders linking to the working pages until W8.S4 and W8.S2.
+  - **Tests:** the shared `renderApp` helper and an MSW bug API (`src/test/bugsApi.ts`); 25 new unit and
+    component tests, and an end-to-end test against the jar (every bug listed, in ID order, then sorted by
+    priority).
+- **Why this way:**
+  - **100 a page:** the pages list every bug (BHV-017); one page of the API's largest keeps that until a
+    team has more than 100, when paging appears instead of an endless table.
+  - **The address, not component state:** the list someone sees is the list they can send.
+  - **Open dates in the reader's language:** the API sends dates, not text, so the app writes them for the
+    reader. The pages print the server's locale (BHV-049, BUG-019, preserved there). The day is the server's,
+    so no one sees a bug opened tomorrow.
+  - **The last list kept while the next loads,** marked `aria-busy`: no flash of an empty table on every
+    sort.
+  - **The filters form keeps its elements** when the address changes, and resyncs its values instead: rebuilt,
+    it lost keyboard focus after Filter (and a test found a click going to a detached button).
+- **Learned:** the end-to-end test first read the rows straight after clicking a heading and saw the
+  previous order: it waits for `aria-busy="false"`, as a screen reader would.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `bugList.test.tsx`, `bugs/listParams.test.ts` and `bugs/rangeSelection.test.ts` (no modules).
+  - In `frontend/`: 61 tests; coverage 96.6 % of statements; typecheck, lint, format check, build; the
+    script at 115.8 kB of its 130 kB budget. `npm run e2e --project app`: 3 tests pass against the jar,
+    twice in a row.
+  - By hand: the gallery shot, sorted by priority.
+  - Breakage: 24 of 24 caught, after two first survived and one never ran:
+    - Survived: sorting from a later page (no test sorted from one) and the page size (the tests used the
+      constant they'd break); both tightened.
+    - Never ran: the `aria-sort` break's anchor no longer matched after formatting; fixed.
+    - The others: a column missing, owner by first name, the description as markup, the wrong edit link, no
+      second-click sort, filtering or sorting kept on the page it was on, Clear keeping filters, the form not
+      following the address, no empty or error note, Bulk Edit with none, in click order, no Shift ranges, a
+      range with an unlisted box, ranges that only tick, the pager, unknown statuses kept, the sort direction
+      dropped, the open date in the browser's zone, and the route left a placeholder.
+  - No Java code changed: `FrontendScaffoldTest` and `DocsConventionsTest` run.
+- **Docs site:** Plan: W8.S1 Done; Gallery: the bug list; rebuilt `dist/docs-site`.
+- **Gallery:** `w8-react-bug-list.jpg`.
+- **Next:** W8.S2 — the bug add and edit screen.
+
 ### 2026-12-13 — W7.S8: the Wave 7 gate
 
 - **Wave / slice:** W7.S8 — Wave gate: the exit criteria checked on a green CI run (the app builds, logs in
   against the API, unit and end-to-end harnesses run); full harness and differential vs baseline;
   scorecard committed
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `e584b03`
 - **What:**
   - **The exit criteria, met on commit `9cf1f75` (GitHub Actions run 49097596260):**
     - The app builds in CI, and into the jar (`-Pfrontend`, GR-18).

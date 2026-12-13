@@ -1,0 +1,309 @@
+import { useQuery } from '@tanstack/react-query';
+import { useRef, useState, type MouseEvent, type SubmitEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useApi } from '../api/apiContext.ts';
+import { formatOpened } from '../bugs/format.ts';
+import {
+  DEFAULTS,
+  PAGE_SIZE,
+  PRIORITIES,
+  STATUSES,
+  parseParams,
+  toQuery,
+  toSearch,
+  type ListParams,
+  type Priority,
+  type SortField,
+  type Status,
+} from '../bugs/listParams.ts';
+import { bugListQuery, componentsQuery, peopleQuery } from '../bugs/queries.ts';
+import { clickBox } from '../bugs/rangeSelection.ts';
+
+const COLUMNS: { field: SortField; label: string }[] = [
+  { field: 'id', label: 'ID' },
+  { field: 'openDate', label: 'Opened On' },
+  { field: 'shortDescription', label: 'Description' },
+  { field: 'component', label: 'Component' },
+  { field: 'priority', label: 'Priority' },
+  { field: 'status', label: 'Status' },
+  { field: 'owner', label: 'Owner' },
+];
+
+const NONE_SELECTED = 'You must select at least one bug to edit.';
+
+/**
+ * The bug list (W8.S1, BHV-017): the pages' columns, sortable by each; filters by status, priority,
+ * component, owner and description; pages of {@link PAGE_SIZE}; and boxes to pick bugs for a bulk edit,
+ * with Shift-click for a range (BHV-018). What it shows is in the address, so a list can be shared or
+ * reloaded.
+ */
+export function BugList() {
+  const client = useApi();
+  const navigate = useNavigate();
+  const [search, setSearch] = useSearchParams();
+  const params = parseParams(search);
+  const list = useQuery(bugListQuery(client, toQuery(params)));
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [noneSelected, setNoneSelected] = useState(false);
+  const lastClicked = useRef<number | null>(null);
+
+  const show = (next: ListParams) => {
+    setSearch(toSearch(next));
+  };
+  const sortBy = (field: SortField) => {
+    show({ ...params, sort: field, desc: params.sort === field && !params.desc, page: 0 });
+  };
+  const items = list.data?.items ?? [];
+  const order = items.map((item) => item.id);
+
+  const clicked = (id: number) => (event: MouseEvent<HTMLInputElement>) => {
+    setSelected(
+      clickBox(selected, order, id, event.currentTarget.checked, event.shiftKey, lastClicked.current),
+    );
+    lastClicked.current = id;
+    setNoneSelected(false);
+  };
+  const bulkEdit = () => {
+    const ids = order.filter((id) => selected.has(id));
+    if (ids.length === 0) {
+      setNoneSelected(true);
+      return;
+    }
+    void navigate(`/bugs/bulk?${new URLSearchParams({ ids: ids.join(',') }).toString()}`);
+  };
+
+  const page = list.data;
+  const first = page ? page.page * PAGE_SIZE + 1 : 0;
+
+  return (
+    <>
+      <title>Bugzooky - Bug List</title>
+      <h1 className="section-title">Bug List</h1>
+      <Filters params={params} onApply={show} />
+      {noneSelected ? (
+        <p role="alert" className="error">
+          {NONE_SELECTED}
+        </p>
+      ) : null}
+      {list.isError ? (
+        <p role="alert" className="error">{`The bug list couldn’t be shown: ${list.error.message}`}</p>
+      ) : null}
+      {list.isPending ? <p role="status">Loading the bugs…</p> : null}
+      {page && page.items.length === 0 ? <p role="status">No bugs match.</p> : null}
+      {page && page.items.length > 0 ? (
+        <>
+          <table className="display" aria-label="Bugs" aria-busy={list.isFetching}>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="visually-hidden">Select</span>
+                </th>
+                {COLUMNS.map((column) => (
+                  <th
+                    key={column.field}
+                    scope="col"
+                    aria-sort={
+                      params.sort === column.field ? (params.desc ? 'descending' : 'ascending') : 'none'
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="sort-button"
+                      onClick={() => {
+                        sortBy(column.field);
+                      }}
+                    >
+                      {column.label}
+                    </button>
+                  </th>
+                ))}
+                <th scope="col">
+                  <span className="visually-hidden">Edit</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, index) => (
+                <tr key={item.id} className={index % 2 === 1 ? 'even' : 'odd'}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select bug ${String(item.id)}`}
+                      checked={selected.has(item.id)}
+                      onChange={() => undefined}
+                      onClick={clicked(item.id)}
+                      className={noneSelected ? 'error' : undefined}
+                    />
+                  </td>
+                  <td>{item.id}</td>
+                  <td>{formatOpened(item.openDate)}</td>
+                  <td>{item.shortDescription}</td>
+                  <td>{item.component?.name}</td>
+                  <td>{item.priority}</td>
+                  <td>{item.status}</td>
+                  <td>{item.owner?.username}</td>
+                  <td>
+                    <Link to={`/bugs/${String(item.id)}`} aria-label={`Edit bug ${String(item.id)}`}>
+                      Edit
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="list-footer">
+            <span>{`Bugs ${String(first)}–${String(Math.min(first + PAGE_SIZE - 1, page.totalItems))} of ${String(page.totalItems)}, page ${String(page.page + 1)} of ${String(page.totalPages)}`}</span>{' '}
+            <button
+              type="button"
+              disabled={page.page === 0}
+              onClick={() => {
+                show({ ...params, page: page.page - 1 });
+              }}
+            >
+              Previous page
+            </button>{' '}
+            <button
+              type="button"
+              disabled={page.page + 1 >= page.totalPages}
+              onClick={() => {
+                show({ ...params, page: page.page + 1 });
+              }}
+            >
+              Next page
+            </button>
+          </div>
+        </>
+      ) : null}
+      <div className="buttons">
+        <button type="button" onClick={bulkEdit}>
+          Bulk Edit
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** The filters with a component or owner chosen from a select ("" for any). */
+function withId(params: ListParams, key: 'componentId' | 'ownerId', value: string): ListParams {
+  const { componentId, ownerId, ...rest } = params;
+  const ids = { componentId, ownerId, [key]: value === '' ? undefined : Number(value) };
+  return {
+    ...rest,
+    ...(ids.componentId === undefined ? {} : { componentId: ids.componentId }),
+    ...(ids.ownerId === undefined ? {} : { ownerId: ids.ownerId }),
+  };
+}
+
+/** The filters, as a form: a change shows from the first page; Clear shows every bug. */
+function Filters({ params, onApply }: { params: ListParams; onApply: (next: ListParams) => void }) {
+  const client = useApi();
+  const components = useQuery(componentsQuery(client));
+  const people = useQuery(peopleQuery(client));
+  const [draft, setDraft] = useState(params);
+  // The form follows the address (Back, Clear, a sort) without being rebuilt, so focus stays where it was.
+  const shown = toSearch(params).toString();
+  const [synced, setSynced] = useState(shown);
+  if (synced !== shown) {
+    setSynced(shown);
+    setDraft(params);
+  }
+
+  const toggle = <T extends Status | Priority>(values: T[], value: T): T[] =>
+    values.includes(value) ? values.filter((each) => each !== value) : [...values, value];
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const next: ListParams = { ...draft, page: 0 };
+    const q = draft.q?.trim();
+    if (q) next.q = q;
+    else delete next.q;
+    onApply(next);
+  };
+
+  return (
+    <form role="search" aria-label="Filter the bugs" className="filters" onSubmit={submit}>
+      <fieldset>
+        <legend>Status</legend>
+        {STATUSES.map((status) => (
+          <label key={status}>
+            <input
+              type="checkbox"
+              checked={draft.status.includes(status)}
+              onChange={() => {
+                setDraft({ ...draft, status: toggle(draft.status, status) });
+              }}
+            />{' '}
+            {status}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Priority</legend>
+        {PRIORITIES.map((priority) => (
+          <label key={priority}>
+            <input
+              type="checkbox"
+              checked={draft.priority.includes(priority)}
+              onChange={() => {
+                setDraft({ ...draft, priority: toggle(draft.priority, priority) });
+              }}
+            />{' '}
+            {priority}
+          </label>
+        ))}
+      </fieldset>
+      <div className="filter-fields">
+        <label>
+          Component{' '}
+          <select
+            value={draft.componentId ?? ''}
+            onChange={(event) => {
+              setDraft(withId(draft, 'componentId', event.target.value));
+            }}
+          >
+            <option value="">Any</option>
+            {(components.data ?? []).map((component) => (
+              <option key={component.id} value={component.id}>
+                {component.name}
+              </option>
+            ))}
+          </select>
+        </label>{' '}
+        <label>
+          Owner{' '}
+          <select
+            value={draft.ownerId ?? ''}
+            onChange={(event) => {
+              setDraft(withId(draft, 'ownerId', event.target.value));
+            }}
+          >
+            <option value="">Anyone</option>
+            {(people.data ?? []).map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.username}
+              </option>
+            ))}
+          </select>
+        </label>{' '}
+        <label>
+          Description contains{' '}
+          <input
+            type="search"
+            value={draft.q ?? ''}
+            onChange={(event) => {
+              setDraft({ ...draft, q: event.target.value });
+            }}
+          />
+        </label>{' '}
+        <button type="submit">Filter</button>{' '}
+        <button
+          type="button"
+          onClick={() => {
+            onApply(DEFAULTS);
+          }}
+        >
+          Clear
+        </button>
+      </div>
+    </form>
+  );
+}

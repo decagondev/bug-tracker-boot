@@ -58,3 +58,37 @@ test('a wrong password gets the API’s reason', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('The username or password is wrong.');
   expect(problems).toEqual([]);
 });
+
+test('the bug list shows every bug and sorts by a column', async ({ page }) => {
+  const problems = watch(page);
+
+  await page.goto('/examples/app/login?next=%2Fbugs');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Login' }).click();
+
+  const table = page.getByRole('table', { name: 'Bugs' });
+  await expect(table).toBeVisible();
+  // The page's own session asks the API how many bugs there are.
+  const page1 = await page.request.get('/examples/api/v1/bugs?size=1');
+  expect(page1.ok()).toBe(true);
+  const { totalItems } = (await page1.json()) as { totalItems: number };
+  const rows = table.locator('tbody tr');
+  await expect(rows).toHaveCount(totalItems);
+  const ids = (await rows.locator('td:nth-child(2)').allTextContents()).map(Number);
+  expect(ids, 'ordered by ID').toEqual([...ids].sort((a, b) => a - b));
+
+  await page.getByRole('button', { name: 'Priority' }).click();
+  await expect(page).toHaveURL(/\/bugs\?sort=priority$/);
+  await expect(page.getByRole('columnheader', { name: 'Priority' })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  );
+  // The last list stays on screen, marked busy, until the sorted one arrives.
+  await expect(table).toHaveAttribute('aria-busy', 'false');
+  const rank = ['Blocker', 'Critical', 'High', 'Medium', 'Low', 'Trivial'];
+  const ranks = (await rows.locator('td:nth-child(6)').allTextContents()).map((p) => rank.indexOf(p));
+  expect(ranks, 'ordered by priority').toEqual([...ranks].sort((a, b) => a - b));
+
+  expect(problems).toEqual([]);
+});

@@ -1,0 +1,43 @@
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import { ApiError, type ApiClient } from '../api/client.ts';
+import type { components, operations } from '../api/schema';
+
+type ListQuery = NonNullable<operations['list']['parameters']['query']>;
+export type BugSummary = components['schemas']['BugSummaryDto'];
+
+/** One page of the bug list (W8.S1); the last page stays on screen while the next one loads. */
+export function bugListQuery(client: ApiClient, query: ListQuery) {
+  return queryOptions({
+    queryKey: ['bugs', 'list', query],
+    queryFn: async () => {
+      const { data, error, response } = await client.GET('/api/v1/bugs', { params: { query } });
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The components, for the filters and forms. */
+export function componentsQuery(client: ApiClient) {
+  return queryOptions({
+    queryKey: ['components'],
+    queryFn: async () => {
+      const { data, error, response } = await client.GET('/api/v1/components');
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+  });
+}
+
+/** The people, for the filters and forms. */
+export function peopleQuery(client: ApiClient) {
+  return queryOptions({
+    queryKey: ['people'],
+    queryFn: async () => {
+      const { data, error, response } = await client.GET('/api/v1/people');
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+  });
+}

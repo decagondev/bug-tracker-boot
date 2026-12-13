@@ -1,6 +1,8 @@
 import { redirect, type RouteObject } from 'react-router';
 import { RequireLogin } from './auth/RequireLogin.tsx';
 import { Layout } from './layout/Layout.tsx';
+import { BugList } from './pages/BugList.tsx';
+import { EditBugPlaceholder } from './pages/EditBugPlaceholder.tsx';
 import { Login } from './pages/Login.tsx';
 import { NotFound } from './pages/NotFound.tsx';
 import { Placeholder } from './pages/Placeholder.tsx';
@@ -19,9 +21,10 @@ export const routes: RouteObject[] = [
       {
         element: <RequireLogin />,
         children: [
-          { path: 'bugs', element: <Placeholder title="Bug List" page="/examples/bugs" /> },
+          { path: 'bugs', element: <BugList /> },
           { path: 'bugs/new', element: <Placeholder title="Add Bug" page="/examples/bugs/new" /> },
           { path: 'bugs/bulk', element: <Placeholder title="Bulk Add" page="/examples/bugs/bulk" /> },
+          { path: 'bugs/:id', element: <EditBugPlaceholder /> },
           {
             path: 'admin/components',
             element: <Placeholder title="Administer" page="/examples/admin/components" />,
