@@ -285,3 +285,18 @@ input.error[type='date'] {
 table.display.narrow {
   width: auto;
 }
+
+/* A phone's width (W8.S8, US-21): the panel no longer grows for a wide table; the table scrolls in its own
+   box (`.scroll`), so the page itself never runs past the screen. */
+@media (max-width: 776px) {
+  .panel {
+    display: block;
+  }
+
+  .scroll {
+    /* Relative, so what is positioned inside (the sort buttons' visually hidden words) stays in the box
+       and scrolls with it, rather than widening the page. */
+    position: relative;
+    overflow-x: auto;
+  }
+}

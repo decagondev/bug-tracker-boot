@@ -17,6 +17,7 @@ import {
   type PersonRow,
 } from './peopleRules.ts';
 import { useTickedBoxes } from './useTickedBoxes.ts';
+import { ErrorList } from '../layout/ErrorList.tsx';
 
 interface Values {
   rows: PersonRow[];
@@ -131,67 +132,63 @@ export function PeopleForm() {
 
   return (
     <form aria-label="People" onSubmit={submit} noValidate>
-      {messages.length > 0 ? (
-        <ul role="alert" className="error errors">
-          {messages.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
+      <ErrorList messages={messages} />
       {saved ? (
         <p role="status" className="note">
           People saved.
         </p>
       ) : null}
-      <table className="display" aria-busy={people.isPending}>
-        <thead>
-          <tr>
-            <th>
-              <img src={trash} alt="Delete" title="Delete" />
-            </th>
-            <th>ID</th>
-            {COLUMNS.map(([field, label]) => (
-              <th key={field}>{label}</th>
-            ))}
-            <th>Password</th>
-          </tr>
-        </thead>
-        <tbody>
-          {stored.map((person, index) => (
-            <tr key={person.id}>
-              <td>
-                <input
-                  type="checkbox"
-                  aria-label={`Delete person ${String(person.id)}`}
-                  checked={ticked.has(person.id)}
-                  onClick={onBox(person.id)}
-                  onChange={() => undefined}
-                />
-              </td>
-              <td>{person.id}</td>
-              {fields(index)}
-              <td></td>
-            </tr>
-          ))}
-          {people.data ? (
+      <div className="scroll">
+        <table className="display" aria-busy={people.isPending}>
+          <thead>
             <tr>
-              <td></td>
-              <td></td>
-              {fields(stored.length)}
-              <td>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  maxLength={LENGTHS.password[1]}
-                  aria-label={`Password, row ${String(stored.length + 1)}`}
-                  {...register(at(stored.length, 'password'))}
-                  {...invalid(stored.length, 'password')}
-                />
-              </td>
+              <th>
+                <img src={trash} alt="Delete" title="Delete" />
+              </th>
+              <th>ID</th>
+              {COLUMNS.map(([field, label]) => (
+                <th key={field}>{label}</th>
+              ))}
+              <th>Password</th>
             </tr>
-          ) : null}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {stored.map((person, index) => (
+              <tr key={person.id}>
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Delete person ${String(person.id)}`}
+                    checked={ticked.has(person.id)}
+                    onClick={onBox(person.id)}
+                    onChange={() => undefined}
+                  />
+                </td>
+                <td>{person.id}</td>
+                {fields(index)}
+                <td></td>
+              </tr>
+            ))}
+            {people.data ? (
+              <tr>
+                <td></td>
+                <td></td>
+                {fields(stored.length)}
+                <td>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={LENGTHS.password[1]}
+                    aria-label={`Password, row ${String(stored.length + 1)}`}
+                    {...register(at(stored.length, 'password'))}
+                    {...invalid(stored.length, 'password')}
+                  />
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
       <div className="buttons">
         <button type="submit" disabled={save.isPending || people.isPending}>
           Save Changes

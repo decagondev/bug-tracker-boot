@@ -122,6 +122,35 @@ class CiWorkflowTest {
      * Every job that runs Maven caches the Maven the wrapper downloads and fetches it, retried, before its first
      * Maven step: Maven Central refuses some runners for a while, and wget's own retries weren't enough.
      */
+    /**
+     * ENV-006 (W8.S8): Maven Central sometimes answers a runner 429, too many requests, while a job downloads
+     * plugins that the shared repository cache lacks. Maven retries a 429 or 503 three times, five seconds
+     * apart, by default, which wasn't enough; every Maven run in CI retries for longer.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void mavenRetriesCentralsRefusalsForLonger() throws Exception {
+        Map<String, Object> ci = new Yaml().load(Files.readString(WORKFLOW, StandardCharsets.UTF_8));
+        String args = String.valueOf(((Map<String, Object>) ci.get("env")).get("MAVEN_ARGS"));
+        java.util.regex.Matcher count = java.util.regex.Pattern
+                .compile("-Daether\\.connector\\.http\\.retryHandler\\.count=(\\d+)").matcher(args);
+        java.util.regex.Matcher interval = java.util.regex.Pattern
+                .compile("-Daether\\.connector\\.http\\.retryHandler\\.interval=(\\d+)").matcher(args);
+        assertThat(count.find()).as(args).isTrue();
+        assertThat(interval.find()).as(args).isTrue();
+        assertThat(Integer.parseInt(count.group(1))).isGreaterThanOrEqualTo(6);
+        assertThat(Integer.parseInt(interval.group(1))).as("milliseconds").isGreaterThanOrEqualTo(10_000);
+        assertThat(args).contains("-Daether.connector.http.retryHandler.serviceUnavailable=429,503");
+        for (Object job : jobs().values()) {
+            for (Map<String, Object> step : (List<Map<String, Object>>) ((Map<String, Object>) job).get("steps")) {
+                String run = String.valueOf(step.getOrDefault("run", ""));
+                if (run.contains("./mvnw ") && !run.contains("./mvnw -q -v")) {
+                    assertThat(run).as("every Maven run takes MAVEN_ARGS").contains("$MAVEN_ARGS");
+                }
+            }
+        }
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void everyJobThatRunsMavenCachesAndFetchesTheWrappersMavenFirst() throws Exception {

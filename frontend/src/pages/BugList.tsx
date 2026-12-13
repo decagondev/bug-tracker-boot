@@ -99,65 +99,67 @@ export function BugList() {
       {page && page.items.length === 0 ? <p role="status">No bugs match.</p> : null}
       {page && page.items.length > 0 ? (
         <>
-          <table className="display" aria-label="Bugs" aria-busy={list.isFetching}>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="visually-hidden">Select</span>
-                </th>
-                {COLUMNS.map((column) => (
-                  <th
-                    key={column.field}
-                    scope="col"
-                    aria-sort={
-                      params.sort === column.field ? (params.desc ? 'descending' : 'ascending') : 'none'
-                    }
-                  >
-                    <button
-                      type="button"
-                      className="sort-button"
-                      onClick={() => {
-                        sortBy(column.field);
-                      }}
-                    >
-                      {column.label}
-                    </button>
+          <div className="scroll">
+            <table className="display" aria-label="Bugs" aria-busy={list.isFetching}>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span className="visually-hidden">Select</span>
                   </th>
-                ))}
-                <th scope="col">
-                  <span className="visually-hidden">Edit</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item, index) => (
-                <tr key={item.id} className={index % 2 === 1 ? 'even' : 'odd'}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Select bug ${String(item.id)}`}
-                      checked={selected.has(item.id)}
-                      onChange={() => undefined}
-                      onClick={clicked(item.id)}
-                      className={noneSelected ? 'error' : undefined}
-                    />
-                  </td>
-                  <td>{item.id}</td>
-                  <td>{formatOpened(item.openDate)}</td>
-                  <td>{item.shortDescription}</td>
-                  <td>{item.component?.name}</td>
-                  <td>{item.priority}</td>
-                  <td>{item.status}</td>
-                  <td>{item.owner?.username}</td>
-                  <td>
-                    <Link to={`/bugs/${String(item.id)}`} aria-label={`Edit bug ${String(item.id)}`}>
-                      Edit
-                    </Link>
-                  </td>
+                  {COLUMNS.map((column) => (
+                    <th
+                      key={column.field}
+                      scope="col"
+                      aria-sort={
+                        params.sort === column.field ? (params.desc ? 'descending' : 'ascending') : 'none'
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="sort-button"
+                        onClick={() => {
+                          sortBy(column.field);
+                        }}
+                      >
+                        {column.label}
+                      </button>
+                    </th>
+                  ))}
+                  <th scope="col">
+                    <span className="visually-hidden">Edit</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((item, index) => (
+                  <tr key={item.id} className={index % 2 === 1 ? 'even' : 'odd'}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select bug ${String(item.id)}`}
+                        checked={selected.has(item.id)}
+                        onChange={() => undefined}
+                        onClick={clicked(item.id)}
+                        className={noneSelected ? 'error' : undefined}
+                      />
+                    </td>
+                    <td>{item.id}</td>
+                    <td>{formatOpened(item.openDate)}</td>
+                    <td>{item.shortDescription}</td>
+                    <td>{item.component?.name}</td>
+                    <td>{item.priority}</td>
+                    <td>{item.status}</td>
+                    <td>{item.owner?.username}</td>
+                    <td>
+                      <Link to={`/bugs/${String(item.id)}`} aria-label={`Edit bug ${String(item.id)}`}>
+                        Edit
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="list-footer">
             <span>{`Bugs ${String(first)}–${String(Math.min(first + PAGE_SIZE - 1, page.totalItems))} of ${String(page.totalItems)}, page ${String(page.page + 1)} of ${String(page.totalPages)}`}</span>{' '}
             <button

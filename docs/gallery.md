@@ -28,6 +28,16 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app on a phone: the admin page at 375 px
+
+- **Slice:** W8.S8
+- **Date:** 2026-12-13
+- **Image:** gallery/w8-react-phone.jpg
+- **App version:** HEAD (W8.S8): `vite preview` at `/examples/app/admin/people`, 375 px wide (shown at 2×),
+  the jar on :8080, signed in as scooby
+- **Shows:** the people table scrolled sideways inside its own box while the page fits the screen; the
+  narrow components table needs no scrolling.
+
 ### The React app's registration, step two
 
 - **Slice:** W8.S7

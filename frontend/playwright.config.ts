@@ -10,6 +10,7 @@ const DOCS_SITE = resolve(import.meta.dirname, '../dist/docs-site');
  * default `chrome`), so nothing is downloaded. Two projects:
  * - `docs-site`: every page of the built docs site (`dist/docs-site`) loads without console errors (GR-17).
  * - `app`: the React app, built and served by `vite preview`, against the API of the jar on :8080.
+ * - `a11y`: the same app, every page checked by axe and for fitting the screen at 1280 and 375 px (W8.S8).
  */
 export default defineConfig({
   testDir: 'e2e',
@@ -21,6 +22,7 @@ export default defineConfig({
   projects: [
     { name: 'docs-site', testMatch: 'docs-site.e2e.ts', use: { baseURL: 'http://127.0.0.1:8001' } },
     { name: 'app', testMatch: 'app.e2e.ts', use: { baseURL: 'http://localhost:4173' } },
+    { name: 'a11y', testMatch: 'a11y.e2e.ts', use: { baseURL: 'http://localhost:4173' } },
   ],
   webServer: [
     {

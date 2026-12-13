@@ -18,6 +18,7 @@ import {
   type StepTwo,
   type StepTwoField,
 } from '../auth/registration.ts';
+import { ErrorList } from '../layout/ErrorList.tsx';
 
 type Field = StepOneField | StepTwoField;
 const BLANK_ONE: StepOne = { firstName: '', lastName: '', username: '' };
@@ -198,13 +199,7 @@ export function Register() {
         </form>
       ) : (
         <form onSubmit={createAccount} noValidate>
-          {listed.messages.length > 0 ? (
-            <ul role="alert" className="error errors">
-              {listed.messages.map((message) => (
-                <li key={message}>{message}</li>
-              ))}
-            </ul>
-          ) : null}
+          <ErrorList messages={listed.messages} />
           <p>{`Welcome ${carried.firstName}, please pick a password:`}</p>
           <table className="leftRightForm">
             <tbody>

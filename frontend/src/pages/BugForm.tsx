@@ -18,6 +18,7 @@ import {
 import { formatOpened } from '../bugs/format.ts';
 import { PRIORITIES, STATUSES } from '../bugs/listParams.ts';
 import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
+import { ErrorList } from '../layout/ErrorList.tsx';
 
 const CONFLICT = 'Someone else saved this bug since you opened it. Nothing was changed.';
 
@@ -187,13 +188,7 @@ export function BugForm() {
           </button>
         </div>
       ) : null}
-      {messages.length > 0 ? (
-        <ul role="alert" className="error errors">
-          {messages.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
+      <ErrorList messages={messages} />
       <form aria-label={title} onSubmit={(event) => void submit('return')(event)} noValidate>
         <table className="leftRightForm">
           <tbody>

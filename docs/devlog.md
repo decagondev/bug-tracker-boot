@@ -46,11 +46,56 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W8.S8: accessibility (axe) and phones
+
+- **Wave / slice:** W8.S8 — Accessibility (axe) and responsive pass
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **An `a11y` end-to-end project** (`e2e/a11y.e2e.ts`, `@axe-core/playwright` 4.14.1): the login page
+    (also refused), both registration steps refused, the list, adding a bug (also refused), editing one,
+    the bulk page and the admin page, each at 1280 px and at 375 px. None may have a serious or critical axe
+    violation (WCAG 2.1 A and AA), and none may be wider than the screen. Plus a keyboard-only test: log in,
+    skip to the page, Tab to a sort button with a visible focus, and sort with Enter. CI's `npm run e2e`
+    runs it, so the axe half of GR-15 is in force now.
+  - **What it found, fixed:**
+    - Every form's refusals were `<ul role="alert">`: the role took away the list semantics, so axe called
+      each item a stray `<li>` (serious). `layout/ErrorList.tsx` puts the role on a wrapper; all five forms
+      use it.
+    - At 375 px the list, bulk and admin pages were 480 to 980 px wide. Below the pages' width the panel
+      no longer grows; wide tables scroll in their own box (`.scroll`). The list stayed 480 px wide until
+      the box was made `position: relative`: the sort buttons' visually hidden words are positioned
+      absolutely and escaped the box.
+  - **ENV-006:** both CI failures this wave were Maven Central answering 429 for plugins the shared cache
+    lacks. Every Maven run in CI now retries a 429 or 503 up to ten times, 15 s apart.
+- **Why this way:**
+  - **Scroll the table, not reflow it:** the tables are forms of many inputs per row; on a phone, scrolling
+    one table sideways keeps each row whole and the page around it readable.
+  - **The desktop unchanged:** the panel still grows at the pages' width, as it does on the pages.
+- **Learned:** an absolutely positioned element inside an overflow box isn't clipped by it unless the box
+  is its containing block.
+- **Bugs:** none recorded: the findings were caught before release, by the new checks.
+- **Verified by:**
+  - Failed first: the `a11y` project (listitem on two refused pages; three pages too wide at 375 px);
+    `CiWorkflowTest.mavenRetriesCentralsRefusalsForLonger`.
+  - In `frontend/`: 135 tests; coverage 97.7 % of statements; typecheck, lint, format check, `api:check`,
+    build; first load 117.1 of 130 kB. `npm run e2e`: 13 tests pass. `npm audit`: 0 vulnerabilities.
+  - `CiWorkflowTest` (8); Maven accepts the new arguments.
+  - By hand: the 375 px shot.
+  - Breakage: 10 of 10 caught: the alert role back on the list, an empty list shown, the panel growing on a
+    phone, the box not relative, no scrolling, the list not wrapped, the sort button's focus hidden, and the
+    retry count, interval and 429 each undone.
+  - The full Maven suite wasn't rerun: no app code changed in Java.
+- **Docs site:** Plan: W8.S8 Done; README: accessibility and phones, the `a11y` project; Quality strategy:
+  GR-15; Bugs: ENV-006; Gallery: phone; rebuilt `dist/docs-site`.
+- **Gallery:** `w8-react-phone.jpg`.
+- **Next:** W8.S9 — the parity harness's Playwright driver.
+
 ### 2026-12-13 — W8.S7: two-step registration in React
 
 - **Wave / slice:** W8.S7 — Two-step registration screen
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** 27f7d0f
 - **What:**
   - **`/register`** (`pages/Register.tsx`), open to anyone and linked from the login page's welcome, as on
     the pages. Step one: first name, last name, username (BHV-009), each problem beside its field, the

@@ -396,6 +396,9 @@ installed (`PW_CHANNEL=msedge` for Edge), so Playwright downloads no browser:
   without console errors, exceptions or failed requests. Build the site first (`java scripts/BuildDocsSite.java`).
 - `app`: signing in from a protected page, a refused login, and logging out, in the app built and served by
   `vite preview` against the jar's API on :8080 (`scooby` / `scooby`).
+- `a11y` (W8.S8, US-21, the axe half of GR-15): every page, including its refused states, at 1280 px and
+  375 px, has no serious or critical axe violation (WCAG 2.1 A and AA) and is no wider than the screen; and
+  someone using only a keyboard logs in, skips to the page and sorts the list.
 Playwright starts what isn't running (the docs site on :8001, the jar, the preview on :4173) and reuses what
 is, except in CI.
 
@@ -468,6 +471,11 @@ first, and "The Passwords entered did not match." The rules and words are in `au
 Step one asks the API's new `POST /api/v1/auth/register/check` whether the names would do and the username
 is free, so a taken one is refused on step one, as on the pages (DEV-039); step two registers, which signs
 the person in, and the bug list thanks them as the pages did.
+
+**Accessibility and phones (W8.S8).** Every form lists its refusals with `layout/ErrorList.tsx`: the alert
+role on a wrapper, so the list stays a list for screen readers. Below the pages' width (777 px) the panel no
+longer grows for a wide table: the list's, bulk page's and admin page's tables scroll in their own box
+(`.scroll`), so nothing is wider than a phone's screen. The `a11y` end-to-end project checks both.
 
 ## Running the tests
 

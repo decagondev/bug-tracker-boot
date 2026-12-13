@@ -18,7 +18,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  MAVEN_ARGS: -B --no-transfer-progress
+  # Maven Central sometimes answers a runner 429 (too many requests): retry it, and a 503, up to ten times,
+  # 15 s apart, rather than Maven's three times 5 s apart (ENV-006, W8.S8).
+  MAVEN_ARGS: >-
+    -B --no-transfer-progress
+    -Daether.connector.http.retryHandler.count=10
+    -Daether.connector.http.retryHandler.interval=15000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,503
   # The Maven wrapper downloads Maven with wget; this makes it retry a refusal (W7.S2, .github/wgetrc).
   WGETRC: ${{ github.workspace }}/.github/wgetrc
 

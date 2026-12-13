@@ -1159,6 +1159,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Environment
 
+### ENV-006 — Maven Central answers CI's runners 429 for plugins the cache lacks
+
+- **Status:** Mitigated
+- **Severity:** Low (a CI job fails before testing; the code is fine)
+- **Found:** 2026-12-13 in W8.S4 and W8.S6: the JDK 25 job couldn't get `maven-jar-plugin` 3.5.1 (status
+  429, too many requests), and the frontend job couldn't get `exec-maven-plugin` 3.8.0; rerunning the
+  failed jobs passed both times.
+- **Symptom:** a job fails at "Plugin … could not be resolved" while the same commit's other jobs pass.
+- **Root cause:** `setup-java` caches `~/.m2/repository` under one key for every job, saved by whichever job
+  finishes first, so plugins only some jobs use (packaging, `exec`) are downloaded again on every run, and
+  Maven Central limits how often a runner may ask. Maven retries a 429 or 503 three times, 5 s apart, by
+  default.
+- **Mitigation:** `MAVEN_ARGS` in `ci.yml` makes every Maven run retry a 429 or 503 up to ten times, 15 s
+  apart.
+- **Verified by:** `CiWorkflowTest.mavenRetriesCentralsRefusalsForLonger`; the breakage run lowers the count,
+  shortens the interval and drops the 429, and the test fails each time.
+- **Regression test:** `CiWorkflowTest`
+- **Parity:** none
+- **Follow-up:** if it recurs, give each job its own repository cache key so each keeps its own plugins.
+
 ### ENV-005 — jwebserver on JDK 21 won't serve a relative folder
 
 - **Status:** Mitigated

@@ -19,6 +19,7 @@ import {
 } from '../bugs/bulk.ts';
 import { PRIORITIES } from '../bugs/listParams.ts';
 import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
+import { ErrorList } from '../layout/ErrorList.tsx';
 
 const byUsername = new Intl.Collator(undefined);
 
@@ -149,95 +150,91 @@ export function BulkForm() {
     <>
       <title>Bugzooky - Bulk Add/Edit Bugs</title>
       <h1 className="section-title">Bulk Add/Edit Bugs</h1>
-      {said.length > 0 ? (
-        <ul role="alert" className="error errors">
-          {said.map((message, index) => (
-            <li key={`${String(index)}-${message}`}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
+      <ErrorList messages={said} />
       <form aria-label="Bulk Add/Edit Bugs" onSubmit={submit} noValidate>
-        <table className="display" aria-label="Bugs to add or edit" aria-busy={loading}>
-          <thead>
-            <tr>
-              <th>ID</th>
-              {COLUMNS.map(([field, label]) => (
-                <th key={field}>{label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: rowCount }, (_, index) => {
-              const row = bugs[index];
-              const n = String(index + 1);
-              const invalid = (field: (typeof COLUMNS)[number][0]) =>
-                errorsOf(index)?.[field] ? { 'aria-invalid': true as const, className: 'error' } : {};
-              const name = <F extends string>(field: F) =>
-                `rows.${String(index)}.${field}` as `rows.${number}.${F}`;
-              const components = withOwn(componentList, row?.component ?? null);
-              const owners = withOwn(ownerList, row?.owner ?? null);
-              return (
-                <tr key={row ? row.id : `new-${n}`}>
-                  <td>{row ? row.id : ''}</td>
-                  <td>
-                    <select
-                      aria-label={`Component, row ${n}`}
-                      {...register(name('componentId'))}
-                      {...invalid('componentId')}
-                    >
-                      <option value="">Select One</option>
-                      {components.map((component) => (
-                        <option key={component.id} value={component.id}>
-                          {component.name}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <select
-                      aria-label={`Assigned To, row ${n}`}
-                      {...register(name('ownerId'))}
-                      {...invalid('ownerId')}
-                    >
-                      <option value="">Select One</option>
-                      {owners.map((person) => (
-                        <option key={person.id} value={person.id}>
-                          {person.username}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <select
-                      aria-label={`Priority, row ${n}`}
-                      {...register(name('priority'))}
-                      {...invalid('priority')}
-                    >
-                      <option value="">Select One</option>
-                      {PRIORITIES.map((priority) => (
-                        <option key={priority}>{priority}</option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <textarea
-                      aria-label={`Short Description, row ${n}`}
-                      {...register(name('shortDescription'))}
-                      {...invalid('shortDescription')}
-                    />
-                  </td>
-                  <td>
-                    <textarea
-                      aria-label={`Long Description, row ${n}`}
-                      {...register(name('longDescription'))}
-                      {...invalid('longDescription')}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="scroll">
+          <table className="display" aria-label="Bugs to add or edit" aria-busy={loading}>
+            <thead>
+              <tr>
+                <th>ID</th>
+                {COLUMNS.map(([field, label]) => (
+                  <th key={field}>{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: rowCount }, (_, index) => {
+                const row = bugs[index];
+                const n = String(index + 1);
+                const invalid = (field: (typeof COLUMNS)[number][0]) =>
+                  errorsOf(index)?.[field] ? { 'aria-invalid': true as const, className: 'error' } : {};
+                const name = <F extends string>(field: F) =>
+                  `rows.${String(index)}.${field}` as `rows.${number}.${F}`;
+                const components = withOwn(componentList, row?.component ?? null);
+                const owners = withOwn(ownerList, row?.owner ?? null);
+                return (
+                  <tr key={row ? row.id : `new-${n}`}>
+                    <td>{row ? row.id : ''}</td>
+                    <td>
+                      <select
+                        aria-label={`Component, row ${n}`}
+                        {...register(name('componentId'))}
+                        {...invalid('componentId')}
+                      >
+                        <option value="">Select One</option>
+                        {components.map((component) => (
+                          <option key={component.id} value={component.id}>
+                            {component.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        aria-label={`Assigned To, row ${n}`}
+                        {...register(name('ownerId'))}
+                        {...invalid('ownerId')}
+                      >
+                        <option value="">Select One</option>
+                        {owners.map((person) => (
+                          <option key={person.id} value={person.id}>
+                            {person.username}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        aria-label={`Priority, row ${n}`}
+                        {...register(name('priority'))}
+                        {...invalid('priority')}
+                      >
+                        <option value="">Select One</option>
+                        {PRIORITIES.map((priority) => (
+                          <option key={priority}>{priority}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <textarea
+                        aria-label={`Short Description, row ${n}`}
+                        {...register(name('shortDescription'))}
+                        {...invalid('shortDescription')}
+                      />
+                    </td>
+                    <td>
+                      <textarea
+                        aria-label={`Long Description, row ${n}`}
+                        {...register(name('longDescription'))}
+                        {...invalid('longDescription')}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
         <div className="buttons">
           <button type="submit" disabled={save.isPending || loading}>
             Save
