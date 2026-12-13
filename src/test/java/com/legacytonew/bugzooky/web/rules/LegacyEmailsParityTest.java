@@ -1,4 +1,4 @@
-package com.legacytonew.bugzooky.web.mvc.convert;
+package com.legacytonew.bugzooky.web.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

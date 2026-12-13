@@ -309,6 +309,9 @@ page's rules (`BulkBugInput` rows; errors named `bugs[n].field`); all or nothing
 multipart part `file`; `GET /api/v1/bugs/{id}/attachments/{index}` downloads it, named by
 `web/download/DownloadNames` as the page's download is. A body the pages' `MalformedRequestFilter` refuses
 gets a problem on the API (413 over 10 MB, 400 unreadable), written by `web/problem/ApiProblemResponses`.
+`AdminController` (W6.S7) adds, changes and deletes components (`/api/v1/components[/{id}]`) and people
+(`/api/v1/people[/{id}]`) one at a time, with the admin page's rules; a new person needs a password, a change
+can't set one. The email rule both use is `web/rules/LegacyEmails`.
 Writes need the CSRF token in an `X-XSRF-TOKEN` header, so Swagger UI's "Try
 it out" can't send them yet; the SPA's token handling comes in W6.S8.
 

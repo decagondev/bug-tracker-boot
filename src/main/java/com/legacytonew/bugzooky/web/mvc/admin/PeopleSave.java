@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.web.mvc.register.RegisterController;
 import com.legacytonew.bugzooky.web.mvc.convert.EntityIdConverter;
-import com.legacytonew.bugzooky.web.mvc.convert.LegacyEmails;
+import com.legacytonew.bugzooky.web.rules.LegacyEmails;
 import com.legacytonew.bugzooky.web.mvc.convert.LegacyIntegers;
 import org.springframework.web.util.HtmlUtils;
 

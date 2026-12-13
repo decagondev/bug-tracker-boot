@@ -46,11 +46,58 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W6.S7: administering components and people through the API
+
+- **Wave / slice:** W6.S7 — Admin CRUD: `/components`, `/people`
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Components:** `GET`, `PUT` and `DELETE /api/v1/components/{id}` and `POST /api/v1/components`. The
+    name is trimmed and 3 to 25 characters; names may repeat (BHV-038).
+  - **People:** the same under `/api/v1/people`. The username is trimmed, 3 to 15 characters and nobody
+    else's, ignoring case (DEV-030); first and last names are required, at most 25; the email is optional,
+    read as the page reads one (`Fred <fred@mystery.inc>` is stored as `fred@mystery.inc`), and a blank one
+    clears it; a new person needs a password of 6 to 20 (DEV-009), hashed before it is stored (RISK-001).
+  - **Deletes keep history:** a deleted component or person stays on the bugs that name them (BHV-040).
+  - Every broken rule is a 400 problem naming its field; an unknown id is a 404 problem; writes need the
+    CSRF header.
+- **Why this way:**
+  - **One resource at a time, not the page's one big form:** the page saves every row and every delete box
+    in one post because that is what an HTML form can do. An API client changes one thing.
+  - **No password on a change:** any logged-in user can administer (BHV-042, no roles). Letting a change set
+    a password would let anyone take over anyone's account. The page can't either (it has no password box
+    on an existing row), so this keeps that rule, and says so in a 400 instead of ignoring the field.
+  - **`LegacyEmails` moved** from `web.mvc.convert` to `web.rules`, so the API doesn't depend on the pages'
+    package, which goes away when they do.
+- **Learned:** `ReferenceDataApiTest` checked that the word "password" appeared nowhere in the contract. The
+  new person's input legitimately has one, so the test now checks what it meant: no schema the API answers
+  with has a password, and only `PersonInput` takes one.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `AdminApiTest` (all 7 tests, 404). Then all pass.
+  - The whole suite: 1 failure, `ReferenceDataApiTest`'s contract check (see Learned); fixed, then green.
+  - Differential against `baseline/wave-0`: 137 scenarios, 69 match, 62 deviations, 6 known gaps,
+    0 unexplained, 0 stale (26 min 47 s).
+  - Deliberate breakage, 20 breaks, all caught (12 min 19 s):
+    - every length limit moved by one (component 3 and 25, username 3 and 15, names 25, password 6 and 20);
+    - a component name not trimmed, a taken username not checked or checked with case, a person's own
+      name counted as taken;
+    - the email not checked, kept whole, or a blank one refused;
+    - a password allowed on a change or optional on a new person, the input applied before checking;
+    - deleting an unknown component allowed, a person not deleted, 200 instead of 201.
+  - `./mvnw clean verify -Pmutation`: 1375 tests, 0 failures (15 skipped); GR-06 99.91 % (the floor rose
+    to it); GR-18 OK; PIT 202/202 (8 min 1 s).
+  - `./mvnw -Psecurity verify`: GR-08 111 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan: W6.S7 Done; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change in the pages; the endpoints show in Swagger UI under Administration.
+- **Next:** W6.S8 — SPA auth (`/auth/login`, `/auth/logout`, `/auth/me`, `/auth/register`), the CSRF cookie,
+  and Swagger UI's "Try it out" for writes.
+
 ### 2026-12-12 — W6.S6: attachments through the API
 
 - **Wave / slice:** W6.S6 — Attachments: `POST /bugs/{id}/attachments` (multipart), `GET …/{attachmentId}`
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `bcd9dae`
 - **What:**
   - **`POST /api/v1/bugs/{id}/attachments`** adds the multipart part `file` to the bug's list, as the bug
     form's upload does (BHV-028), and answers 201, the download's address and the attachment (index,

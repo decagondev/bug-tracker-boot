@@ -40,6 +40,11 @@ public abstract class BugzookyWebTest {
         assertThat(reset.status()).as("reset hook " + reset).isEqualTo(204);
     }
 
+    /** A new client with no cookies, so a new session, keeping the data as it is (no reset). */
+    protected void startNewSession() {
+        web = new WebClient(URI.create("http://localhost:" + port + contextPath));
+    }
+
     /** Logs in through the real login form and returns the page it redirects to (not followed). */
     protected Page loginAs(String username, String password) {
         return web.get("/login").formFor("Login.action")

@@ -79,6 +79,12 @@ class ReferenceDataApiTest extends BugzookyWebTest {
 
         assertThat(contract).contains("\"/api/v1/components\"").contains("\"/api/v1/people\"")
                 .contains("\"/api/v1/statuses\"").contains("\"/api/v1/priorities\"")
-                .contains("\"ComponentDto\"").contains("\"PersonDto\"").doesNotContain("\"password\"");
+                .contains("\"ComponentDto\"").contains("\"PersonDto\"");
+        // A person is never shown with a password; only a new person's input (W6.S7) takes one.
+        tools.jackson.databind.JsonNode schemas = tools.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(contract).get("components").get("schemas");
+        assertThat(schemas.get("PersonDto").get("properties").has("password")).isFalse();
+        assertThat(schemas.propertyStream().filter(e -> e.getValue().path("properties").has("password"))
+                .map(java.util.Map.Entry::getKey)).containsExactly("PersonInput");
     }
 }
