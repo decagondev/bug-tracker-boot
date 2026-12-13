@@ -1,4 +1,4 @@
-package com.legacytonew.bugzooky.web.security;
+package com.legacytonew.bugzooky.web.problem;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -305,7 +305,11 @@ and `size` (1–100, default 20), and `GET /api/v1/bugs/{id}` (`BugsController`;
 `bugs/application/BugSearch`, so PIT covers it). `POST /api/v1/bugs` and `PUT /api/v1/bugs/{id}` take a
 `BugInput` (W6.S4): a broken rule is a 400 problem listing each field under `errors`, and a change from an
 older version a 409 problem. `POST /api/v1/bugs/batch` (W6.S5) adds and edits up to 100 bugs with the Bulk
-page's rules (`BulkBugInput` rows; errors named `bugs[n].field`); all or nothing, in one transaction. Writes need the CSRF token in an `X-XSRF-TOKEN` header, so Swagger UI's "Try
+page's rules (`BulkBugInput` rows; errors named `bugs[n].field`); all or nothing, in one transaction. `POST /api/v1/bugs/{id}/attachments` (W6.S6, `AttachmentsController`) adds the
+multipart part `file`; `GET /api/v1/bugs/{id}/attachments/{index}` downloads it, named by
+`web/download/DownloadNames` as the page's download is. A body the pages' `MalformedRequestFilter` refuses
+gets a problem on the API (413 over 10 MB, 400 unreadable), written by `web/problem/ApiProblemResponses`.
+Writes need the CSRF token in an `X-XSRF-TOKEN` header, so Swagger UI's "Try
 it out" can't send them yet; the SPA's token handling comes in W6.S8.
 
 ## Running the tests

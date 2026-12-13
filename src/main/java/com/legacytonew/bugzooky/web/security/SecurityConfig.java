@@ -1,5 +1,6 @@
 package com.legacytonew.bugzooky.web.security;
 
+import com.legacytonew.bugzooky.web.problem.ApiProblemResponses;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;

@@ -1,4 +1,4 @@
-package com.legacytonew.bugzooky.web.security;
+package com.legacytonew.bugzooky.web.problem;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -7,21 +7,22 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.http.HttpStatus;
 
 /**
- * W6.S1: Spring Security's refusals of an API request, as RFC 9457 problems instead of the legacy pages'
- * login redirect or "not sent from a page" page. Written by hand: these run before Spring MVC.
+ * W6.S1: refusals of an API request made before Spring MVC runs, as RFC 9457 problems instead of the
+ * legacy pages' login redirect or error pages: Spring Security's (W6.S1) and an unreadable or oversized
+ * body's (W6.S6). Written by hand, since nothing of Spring MVC has run yet.
  */
-final class ApiProblemResponses {
+public final class ApiProblemResponses {
 
     private static final String API = "/api/";
 
     private ApiProblemResponses() {
     }
 
-    static boolean isApi(HttpServletRequest request) {
+    public static boolean isApi(HttpServletRequest request) {
         return request.getServletPath().startsWith(API);
     }
 
-    static void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status, String detail)
+    public static void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status, String detail)
             throws IOException {
         response.setStatus(status.value());
         response.setContentType("application/problem+json");

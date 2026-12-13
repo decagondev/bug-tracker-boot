@@ -114,6 +114,29 @@ public final class WebClient {
                 .method(method, HttpRequest.BodyPublishers.ofString(json)));
     }
 
+    /**
+     * A multipart upload to the API (W6.S6): one part named {@code field} holding a file, with this client's
+     * CSRF token in the {@code X-XSRF-TOKEN} header unless {@code withToken} is false. A null
+     * {@code fileName} or {@code contentType} leaves that part of the header out.
+     */
+    public Page upload(String pathOrUrl, String field, String fileName, String contentType, byte[] data, boolean withToken) {
+        String boundary = "----bugzooky" + Long.toHexString(System.nanoTime());
+        java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
+        String head = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + field + "\""
+                + (fileName == null ? "" : "; filename=\"" + fileName + "\"") + "\r\n"
+                + (contentType == null ? "" : "Content-Type: " + contentType + "\r\n") + "\r\n";
+        body.writeBytes(head.getBytes(StandardCharsets.UTF_8));
+        body.writeBytes(data);
+        body.writeBytes(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        HttpRequest.Builder request = HttpRequest.newBuilder(resolve(pathOrUrl))
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
+        if (withToken) {
+            request.header("X-XSRF-TOKEN", csrfToken());
+        }
+        return send(request);
+    }
+
     /** A form post of {@code formBody}, already URL-encoded, as {@code a=1&b=2}. */
     public Page post(String pathOrUrl, String formBody) {
         return post(resolve(pathOrUrl), "application/x-www-form-urlencoded", formBody.getBytes(StandardCharsets.UTF_8));

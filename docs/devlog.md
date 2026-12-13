@@ -46,11 +46,60 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-12 — W6.S6: attachments through the API
+
+- **Wave / slice:** W6.S6 — Attachments: `POST /bugs/{id}/attachments` (multipart), `GET …/{attachmentId}`
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`POST /api/v1/bugs/{id}/attachments`** adds the multipart part `file` to the bug's list, as the bug
+    form's upload does (BHV-028), and answers 201, the download's address and the attachment (index,
+    name, size, content type). No other field of the bug changes.
+  - **`GET /api/v1/bugs/{id}/attachments/{index}`** sends the exact bytes with the stored content type and
+    the page's download name (DEV-012): every name survives, and the file is always saved, never shown.
+  - **Errors as problems:** no part `file`, or one without a name, is a 400 naming `file`; an unknown bug
+    or position a 404; a position that isn't a number a 400; a body over 10 MB a 413.
+  - **A file sent without a content type** is stored as `application/octet-stream`. The bug form's
+    preview needs a type and would otherwise fail on that bug.
+- **Why this way:**
+  - **The positions are the ids:** attachments are only ever added (ADR-006), so a position never changes
+    meaning. That is also the page's download address, `/attachment/{bug}/{index}`.
+  - **No version on an upload:** adding a file is an append that can't overwrite anyone's change. A bug
+    saved by someone in the same moment is still a 409 from the save itself.
+  - **The pages' filter answers the API in its own format:** `MalformedRequestFilter` reads the
+    parameters (and so the multipart body) before anything else, and refused an oversized or
+    unreadable API request with the pages' HTML. On `/api/` it now writes an RFC 9457 problem.
+  - **Two shared pieces moved, not copied:** the download name rule to `web/download/DownloadNames`, the
+    hand-written problem to `web/problem/ApiProblemResponses`. `web.mvc` can't use `web.security`
+    (which already uses `web.mvc`), and copies would drift.
+- **Learned:** a body over the limit never reaches Spring MVC's own 413 handling here: the pages' filter
+  has read it first.
+- **Bugs:** none new.
+- **Verified by:**
+  - Failed first: `AttachmentsApiTest` (6 of 7; the CSRF one passed). The 413 test then still failed with
+    the pages' "Bad Request" page, which led to the filter change; `ApiConventionsTest` gained the 400 case.
+    Then all pass.
+  - The whole suite: 0 failures (4 min).
+  - Differential against `baseline/wave-0`: 137 scenarios, 69 match, 62 deviations, 6 known gaps,
+    0 unexplained, 0 stale (29 min 13 s).
+  - Deliberate breakage, 13 breaks, all caught (10 min 55 s):
+    - no file or a blank name accepted, the content type default dropped, the size or index wrong,
+      200 instead of 201, an unknown bug a 400;
+    - the download without its name or always binary, a plain name always encoded;
+    - the filter giving the API its page, or 413 and 400 swapped.
+  - First `./mvnw clean verify -Pmutation`: GR-06 failed at 99.82 %, the fallback for a stored content
+    type that isn't one untested. Added `aContentTypeThatIsNotOneDownloadsAsBinary`. Then: 1368 tests,
+    0 failures (15 skipped); GR-06 99.91 %; GR-18 OK; PIT 202/202 (8 min 9 s).
+  - `./mvnw -Psecurity verify`: GR-08 111 dependencies, 0 advisories, 0 suppressed, 0 failing.
+- **Docs site:** Plan: W6.S6 Done; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change in the pages; the endpoints show in Swagger UI under Attachments.
+- **Next:** W6.S7 — admin CRUD: `/components`, `/people`.
+
 ### 2026-12-12 — W6.S5: adding and editing bugs in bulk through the API
 
 - **Wave / slice:** W6.S5 — `POST /bugs/batch` for bulk add/edit
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `d9b2cfd`
 - **What:**
   - **`POST /api/v1/bugs/batch`** takes `{"bugs": [...]}`, 1 to 100 `BulkBugInput` rows, and answers 200
     with each bug as saved, in row order. A row with an `id` and the `version` it read edits that bug; a

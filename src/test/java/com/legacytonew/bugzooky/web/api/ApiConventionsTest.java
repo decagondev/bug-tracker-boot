@@ -36,6 +36,20 @@ class ApiConventionsTest extends BugzookyWebTest {
                 .contains("\"instance\":\"/examples" + ApiPaths.BASE + "\"");
     }
 
+    /** W6.S6: a request whose parameters can't be read is a 400 problem on the API, not the pages' HTML page. */
+    @Test
+    void unreadableParametersAreA400Problem() {
+        loginAsScooby();
+
+        Page refused = web.post(ApiPaths.BASE + "/bugs/batch", "bugs=100%");
+
+        assertThat(refused.status()).as(refused.body()).isEqualTo(400);
+        assertThat(refused.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/problem+json"));
+        assertThat(refused.body()).contains("can't be read");
+        assertThat(web.post("/bugs/form", "bugs=100%").header("Content-Type"))
+                .hasValueSatisfying(t -> assertThat(t).startsWith("text/html"));
+    }
+
     @Test
     void anAddressNothingAnswersIsA404Problem() {
         loginAsScooby();

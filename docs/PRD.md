@@ -495,7 +495,7 @@ contract.
 | W6.S3 | `GET /bugs` (paging, sorting, filters) and `GET /bugs/{id}` | E8 / US-09 | ✅ Done |
 | W6.S4 | `POST /bugs`, `PUT /bugs/{id}` with validation | E8 / US-10 | ✅ Done |
 | W6.S5 | `POST /bugs/batch` for bulk add/edit | E8 / US-11 | ✅ Done |
-| W6.S6 | Attachments: `POST /bugs/{id}/attachments` (multipart), `GET …/{attachmentId}` | E8 / US-12 | ⬜ Planned |
+| W6.S6 | Attachments: `POST /bugs/{id}/attachments` (multipart), `GET …/{attachmentId}` | E8 / US-12 | ✅ Done |
 | W6.S7 | Admin CRUD: `/components`, `/people` | E8 / US-13, US-14 | ⬜ Planned |
 | W6.S8 | SPA auth: `POST /auth/login`, `/auth/logout`, `GET /auth/me`, `POST /auth/register`; CSRF cookie; Swagger UI's "Try it out" can send writes (POST/PUT), blocked until then by the CSRF header (noted at W6.S4) | E8 / US-15, US-16 | ⬜ Planned |
 | W6.S9 | Contract tests (REST Assured) + OpenAPI snapshot check in CI | E2 / US-20 | ⬜ Planned |
