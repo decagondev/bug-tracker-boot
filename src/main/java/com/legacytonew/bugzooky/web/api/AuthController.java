@@ -129,6 +129,28 @@ class AuthController {
                 .body(PersonDto.of(person));
     }
 
+    /**
+     * Checks registration's first step on its own (W8.S7): 204 when the names pass and nobody has the
+     * username, else 400 with each field's problem, in {@code register}'s words. The app asks this before it
+     * asks for a password, as the pages' first step did (BHV-010). Nothing is saved; passwords are ignored.
+     */
+    @PostMapping("/register/check")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PublicEndpoint
+    void checkRegistration(@RequestBody RegistrationInput input) {
+        List<InvalidInputException.FieldError> errors = new ArrayList<>();
+        String username = text(input.username(), "username", USERNAME_MIN, USERNAME_MAX, errors);
+        text(input.firstName(), "firstName", 1, NAME_MAX, errors);
+        text(input.lastName(), "lastName", 1, NAME_MAX, errors);
+        if (username != null && auth.registrationProblems(username, null, null)
+                .contains(AuthService.RegistrationProblem.USERNAME_TAKEN)) {
+            errors.add(0, new InvalidInputException.FieldError("username", "is already taken: " + username));
+        }
+        if (!errors.isEmpty()) {
+            throw new InvalidInputException(errors);
+        }
+    }
+
     /** Logs the person in, and makes the new CSRF token now, so its cookie goes with this answer. */
     private void logIn(Person person, HttpServletRequest request, HttpServletResponse response) {
         logins.logIn(person, request, response);

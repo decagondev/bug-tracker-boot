@@ -6,8 +6,8 @@ import { Login } from './pages/Login.tsx';
 import { NotFound } from './pages/NotFound.tsx';
 
 /**
- * The app's pages (W7.S4). Each placeholder links to the page it stands in for until Wave 8. The login page
- * and the not-found page are open to anyone; the others need a login (W7.S5).
+ * The app's pages (W7.S4). The login, registration and not-found pages are open to anyone; the others need a
+ * login (W7.S5).
  */
 /**
  * The forms load when first opened (W8.S2 on): they bring React Hook Form and zod, which the list doesn't
@@ -15,6 +15,7 @@ import { NotFound } from './pages/NotFound.tsx';
  */
 const administer = async () => ({ Component: (await import('./pages/Administer.tsx')).Administer });
 const bulkForm = async () => ({ Component: (await import('./pages/BulkForm.tsx')).BulkForm });
+const register = async () => ({ Component: (await import('./pages/Register.tsx')).Register });
 const bugForm = async () => ({ Component: (await import('./pages/BugForm.tsx')).BugForm });
 
 export const routes: RouteObject[] = [
@@ -24,6 +25,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, loader: () => redirect('/bugs') },
       { path: 'login', element: <Login /> },
+      { path: 'register', lazy: register },
       {
         element: <RequireLogin />,
         children: [

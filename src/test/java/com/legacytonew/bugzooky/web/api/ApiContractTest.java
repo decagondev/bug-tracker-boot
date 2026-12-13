@@ -91,6 +91,7 @@ class ApiContractTest extends BugzookyWebTest {
             case "POST /api/v1/people/batch" -> Map.of("delete", List.of(5));
             case "POST /api/v1/auth/login" -> Map.of("username", "scooby", "password", "scooby");
             case "POST /api/v1/auth/register" -> REGISTRATION;
+            case "POST /api/v1/auth/register/check" -> Map.of("username", "newbie", "firstName", "New", "lastName", "Person");
             default -> null;
         };
     }
@@ -153,7 +154,9 @@ class ApiContractTest extends BugzookyWebTest {
         send(scooby.request(), "POST", API + "/bugs/" + bug + "/attachments", null, true).then().statusCode(201);
         scooby.request().get(API + "/bugs/" + bug + "/attachments/0").then().statusCode(200);
 
-        // Someone new registers.
+        // Someone new checks their first step, then registers.
+        anonymous().withToken().request().body(goodBody("POST", API + "/auth/register/check")).post(API + "/auth/register/check")
+                .then().statusCode(204);
         anonymous().withToken().request().body(REGISTRATION).post(API + "/auth/register").then().statusCode(201);
 
         // Every documented refusal, made the way that operation is refused.

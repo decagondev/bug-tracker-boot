@@ -46,11 +46,57 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W8.S7: two-step registration in React
+
+- **Wave / slice:** W8.S7 — Two-step registration screen
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`/register`** (`pages/Register.tsx`), open to anyone and linked from the login page's welcome, as on
+    the pages. Step one: first name, last name, username (BHV-009), each problem beside its field, the
+    label flagged, the focus on the first. Step two: "Welcome Velma, please pick a password:", a password
+    typed twice, the problems listed with the confirmation's first, "The Passwords entered did not match."
+    flagged on the confirmation, and both boxes emptied after any refusal (BHV-011).
+  - **The rules and words** (`auth/registration.ts`): lengths on trimmed values (names 1 to 50, username 5
+    to 20, passwords 5 to 20), the mismatch only when both passwords pass, a taken username quoted as
+    typed, and the API's refusals turned into the pages' words.
+  - **`POST /api/v1/auth/register/check`** (new, additive): checks step one's fields alone, with
+    `register`'s rules and words, and answers 204 or 400; nothing is saved. Step one asks it, so a taken
+    username is refused before any password, as on the pages (BHV-010). DEV-039 now says so. The contract
+    gained the operation (GR-14: compatible); `ApiContractTest` makes its 204 and 400.
+  - **Success** registers, which signs the person in; the header greets them, and the bug list shows the
+    pages' thanks (BHV-012). Step one's values wait in the page between the steps (BHV-013).
+  - **Tests:** 6 rule tests, 7 page tests (with a fake register API keeping the API's rules), an API test of
+    the check, and an end-to-end test against the jar (a taken name, a mismatch, then success).
+- **Why this way:**
+  - **A check endpoint, not a probe.** The first version asked by sending step one to `register` without
+    passwords: always a 400, which the browser logs as an error on every good "Next". A real operation that
+    answers 204 says what is meant.
+  - **Plain state, not React Hook Form:** five boxes over two steps; the page loads when first opened.
+- **Learned:** the end-to-end test's console watch caught the probe's 400s, which unit tests could not.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `auth/registration.test.ts` (no module); the page tests before the page.
+  - In `frontend/`: 133 tests; coverage 97.7 % of statements; typecheck, lint, format check, `api:check`,
+    build; first load 117.0 of 130 kB. `npm run e2e`: 10 tests pass against the rebuilt jar.
+  - Java: `AuthApiTest` (10), `ApiContractTest`, `OpenApiContractTest`, `ApiGoldenTest`,
+    `ApiCompatibilityCheckTest`; the contract snapshot updated.
+  - By hand: the gallery shot.
+  - Breakage: 22 of 22 caught: each length moved, both off-by-ones, the password listed first, the mismatch
+    untrimmed or despite other problems, the taken name trimmed, the API's mismatch words, a name taken
+    since dropped, passwords shown back, not signed in, no thanks (page and list), no focus (two ways), step
+    one untrimmed, the wrong focus on step two, no register link, and the check endpoint ignoring taken
+    names.
+- **Docs site:** Plan: W8.S7 Done; README: registering; Gallery: registration; Matrix: DEV-039; rebuilt
+  `dist/docs-site`.
+- **Gallery:** `w8-react-register.jpg`.
+- **Next:** W8.S8 — axe and responsive pass.
+
 ### 2026-12-13 — W8.S6: administering people in React
 
 - **Wave / slice:** W8.S6 — Administer people screen
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** 852f61c
 - **What:**
   - **The people form** (`admin/PeopleForm.tsx`), above the components form as on the pages (BHV-037): each
     person's delete box (Shift-click ranges), ID, username, first and last names and email, sorted by ID,

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type MouseEvent, type SubmitEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { formatOpened } from '../bugs/format.ts';
 import {
@@ -74,11 +74,18 @@ export function BugList() {
 
   const page = list.data;
   const first = page ? page.page * PAGE_SIZE + 1 : 0;
+  // The thanks after registering (BHV-012), as the pages' flash message.
+  const registered = (useLocation().state as { registered?: string } | null)?.registered;
 
   return (
     <>
       <title>Bugzooky - Bug List</title>
       <h1 className="section-title">Bug List</h1>
+      {registered ? (
+        <p role="status" className="note">
+          {registered}
+        </p>
+      ) : null}
       <Filters params={params} onApply={show} />
       {noneSelected ? (
         <p role="alert" className="error">

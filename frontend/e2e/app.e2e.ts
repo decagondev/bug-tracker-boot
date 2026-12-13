@@ -2,18 +2,22 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Console errors on a page of the app, less the answers that are not faults: the browser logs the API's
- * 401s (an anonymous `GET /auth/me`, a refused login) as errors. Every other 4xx or 5xx is a problem.
+ * 401s (an anonymous `GET /auth/me`, a refused login) as errors. Every other 4xx or 5xx is a problem, but
+ * for a 400 at `refusal`, which the test causes on purpose.
  */
-function watch(page: Page): string[] {
+function watch(page: Page, refusal?: RegExp): string[] {
   const problems: string[] = [];
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     if (message.text().includes('the server responded with a status of 401')) return;
+    if (refusal && message.text().includes('the server responded with a status of 400')) return;
     problems.push(`console: ${message.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
   page.on('response', (response) => {
-    const expected = response.status() === 401 && /\/api\/v1\/auth\/(me|login)$/.test(response.url());
+    const expected =
+      (response.status() === 401 && /\/api\/v1\/auth\/(me|login)$/.test(response.url())) ||
+      (response.status() === 400 && refusal?.test(response.url()) === true);
     if (response.status() >= 400 && !expected)
       problems.push(`HTTP ${String(response.status())}: ${response.url()}`);
   });
@@ -270,6 +274,41 @@ test('someone adds a person, changes their email, then deletes them on the admin
   await form.getByRole('button', { name: 'Save Changes' }).click();
   await expect(form.getByRole('checkbox', { name: `Delete person ${id}` })).toHaveCount(0);
   await expect(rows).toHaveCount(before);
+
+  expect(problems).toEqual([]);
+});
+
+test('a visitor registers in two steps and lands on the bug list, signed in and thanked', async ({
+  page,
+}) => {
+  // The taken username is refused on purpose; a free one passes the check without a 400.
+  const problems = watch(page, /\/api\/v1\/auth\/register\/check$/);
+  const username = `reg${String(Date.now()).slice(-8)}`;
+
+  await page.goto('/examples/app/login');
+  await page.getByRole('link', { name: 'register' }).click();
+  await page.getByLabel('First Name').fill('Velma');
+  await page.getByLabel('Last Name').fill('Dinkley');
+  await page.getByLabel('Username').fill('scooby');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText("The Username 'scooby' is already taken.")).toBeVisible();
+
+  await page.getByLabel('Username').fill(username);
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Welcome Velma, please pick a password:')).toBeVisible();
+  await page.getByLabel('Password', { exact: true }).fill('jinkies');
+  await page.getByLabel('Confirm Password').fill('jinkies!');
+  await page.getByRole('button', { name: 'Create Account' }).click();
+  await expect(page.getByRole('alert')).toHaveText('The Passwords entered did not match.');
+
+  await page.getByLabel('Password', { exact: true }).fill('jinkies');
+  await page.getByLabel('Confirm Password').fill('jinkies');
+  await page.getByRole('button', { name: 'Create Account' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Thank you' })).toHaveText(
+    `Thank you for registering, Velma. Your account has been created with username '${username}'.`,
+  );
+  await expect(page).toHaveURL(/\/examples\/app\/bugs$/);
+  await expect(page.getByText('Welcome: Velma Dinkley')).toBeVisible();
 
   expect(problems).toEqual([]);
 });

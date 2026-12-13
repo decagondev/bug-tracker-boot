@@ -158,6 +158,30 @@ class AuthApiTest extends BugzookyWebTest {
         assertThat(web.json("POST", AUTH + "/register", registration("abcde", "five5", "five5")).status()).isEqualTo(201);
     }
 
+    /** W8.S7: the app's first registration step asks whether its names and username would do, saving nothing. */
+    @Test
+    void registrationsFirstStepCanBeCheckedOnItsOwn() {
+        String check = AUTH + "/register/check";
+        Page fine = web.json("POST", check, """
+                {"username": " freddy ", "firstName": "Fred", "lastName": "Jones"}""");
+        assertThat(fine.status()).as(fine.body()).isEqualTo(204);
+        assertThat(web.json("POST", check, """
+                {"username": "abcde", "firstName": "F", "lastName": "%s"}""".formatted("x".repeat(50))).status())
+                .isEqualTo(204);
+
+        assertThat(fields(web.json("POST", check, "{}"))).containsExactly("username", "firstName", "lastName");
+        assertThat(fields(web.json("POST", check, """
+                {"username": "abcd", "firstName": "Fred", "lastName": "%s"}""".formatted("x".repeat(51)))))
+                .containsExactly("username", "lastName");
+        Page taken = web.json("POST", check, """
+                {"username": "Shaggy", "firstName": "Fred", "lastName": "Jones", "password": "ignored"}""");
+        assertThat(fields(taken)).containsExactly("username");
+        assertThat(json(taken).get("errors").get(0).get("message").asString()).isEqualTo("is already taken: Shaggy");
+
+        assertProblem(web.get(AUTH + "/me"), 401);
+        assertThat(login("freddy", "secret").status()).as("nothing was saved").isEqualTo(401);
+    }
+
     @Test
     void swaggerUiSendsTheTokenSoTryItOutCanWrite() {
         Page initializer = web.get("/swagger-ui/swagger-initializer.js");

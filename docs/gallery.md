@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app's registration, step two
+
+- **Slice:** W8.S7
+- **Date:** 2026-12-13
+- **Image:** gallery/w8-react-register.jpg
+- **App version:** HEAD (W8.S7): Vite's dev server at `/examples/app/register`, the jar on :8080
+- **Shows:** after step one (Velma Dinkley, a free username), "Create Account" with passwords that differ:
+  the pages' message, the confirmation flagged, both boxes emptied, as the pages never show passwords back.
+
 ### The React app's admin page: people
 
 - **Slice:** W8.S6

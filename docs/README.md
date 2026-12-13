@@ -461,6 +461,14 @@ reads one) and usernames already taken (DEV-030) are the API's to judge; its ref
 pages' words. One `POST /api/v1/people/batch` saves all or nothing. Like the pages', the page grows to the
 right to hold the people's row of inputs.
 
+**Registering (W8.S7).** `/register`, linked from the login page, takes the pages' two steps
+(`pages/Register.tsx`, BHV-009 to BHV-013): first and last names (at most 50) and a username (5 to 20), each
+problem beside its field; then a password typed twice (5 to 20), the problems listed, the confirmation's
+first, and "The Passwords entered did not match." The rules and words are in `auth/registration.ts`.
+Step one asks the API's new `POST /api/v1/auth/register/check` whether the names would do and the username
+is free, so a taken one is refused on step one, as on the pages (DEV-039); step two registers, which signs
+the person in, and the bug list thanks them as the pages did.
+
 ## Running the tests
 
 ```powershell

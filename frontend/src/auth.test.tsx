@@ -142,7 +142,7 @@ describe('logging out', () => {
 
     expect((await screen.findByRole('status')).textContent).toBe('You have been logged out.');
     expect(where()).toBe('/examples/app/login');
-    expect(screen.queryByText(/Welcome/)).toBeNull();
+    expect(screen.queryByText(/^Welcome:/)).toBeNull();
     const logout = api.requests.findIndex((r) => r.url.endsWith('/api/v1/auth/logout'));
     expect(api.requests[logout]?.headers.get('X-XSRF-TOKEN')).toBe('token-1');
     expect(api.requests.slice(logout + 1), 'no need to ask who is signed in').toEqual([]);

@@ -98,6 +98,12 @@ export function Login() {
           Login
         </button>
       </form>
+      {me.data ? null : (
+        <p>
+          Welcome to Bugzooky. If you haven&apos;t already created an account, you will need to{' '}
+          <Link to="/register">register</Link> in order to log in.
+        </p>
+      )}
     </>
   );
 }
