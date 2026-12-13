@@ -46,11 +46,62 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W7.S4: the React app's shell in Bugzooky's look
+
+- **Wave / slice:** W7.S4 — App shell: React Router, layout, design tokens matching Bugzooky's look
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Routes** (React Router 8, under `/examples/app`): the menu's four pages (Bug List, Add Bug, Bulk Add,
+    Administer), each a titled placeholder linking to its working page until Wave 8; a not-found page with a
+    way back; `/` sent on to the bug list.
+  - **The layout** (`layout/Layout.tsx`): the pages' layout (BHV-044) rebuilt: header with the bug image and
+    "Welcome: First Last" for whoever is signed in, the menu in the same order with the current page marked
+    (`aria-current`), the page in `<main>` with a skip link to it, and the footer.
+  - **Design tokens** (`styles/tokens.css`): the original's colours, type and sizes as CSS custom
+    properties, named for what they're for. A test fails if a colour token isn't one `bugzooky.css` uses.
+    The page is fluid up to the original's 777 px rather than fixed at it.
+  - **Tests in Node:** the shell renders to HTML with `react-dom/server` and a memory router; 11 new tests.
+  - **CI's Maven download:** the `wgetrc` now retries for about 45 s and also on 403, 408 and host errors:
+    W7.S2's JDK 21 job failed after the first 15 s of retries.
+- **Why this way:**
+  - **The pages' look, as tokens, not their CSS:** the old stylesheet styles ids and tables; tokens carry the
+    look into components without its markup, and the check keeps them honest to the original.
+  - **Placeholders that link to the working pages:** the app is usable end to end from day one, and each
+    Wave 8 slice replaces one placeholder.
+  - **Server rendering for the tests, not a DOM yet:** the shell is markup and routes, which `renderToString`
+    shows exactly; W7.S6 brings the DOM and React Testing Library for interaction.
+  - **A redirect loader for `/`:** the router sends it on before anything renders, so there is no flash of an
+    empty page and the test can read where it went.
+- **Learned:**
+  - React Router 8's `location.pathname` includes the base path.
+  - React's server renderer puts `<!-- -->` between adjacent text nodes, so "Welcome: {name}" is written as
+    one string.
+  - React 19 hoists a `<title>` rendered in a component into the head: each page sets its own.
+  - The script grew to 358 kB (113 kB gzipped), React Router being most of the rise; W7.S7 sets the budget.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `shell.test.tsx` (no routes).
+  - In `frontend/`: 22 tests, typecheck, lint, format check and build pass; `npm audit`: 0 vulnerabilities.
+  - By hand: the shell in the browser beside the original's login page (the gallery shot), signed in as
+    scooby through the pages' login, which the app's greeting then shows.
+  - Breakage: 16 of 16 caught, after three first survived and the tests were tightened: the menu's order,
+    a menu without the current page marked (the break first tried changed nothing and was redone), and the
+    not-found page's way back (the test had found the menu's link). The others: a menu item missing, Bug
+    List marked on its sub-pages, the menu unnamed, a greeting for no one, last name first, no username
+    fallback, no redirect, the wrong base path or page link, no title, no not-found page, a colour not in
+    the original, and the `wgetrc` without 429.
+  - No Java or app code changed: `FrontendScaffoldTest`, `CiWorkflowTest` and `DocsConventionsTest` run; the
+    W7.S3 `verify -Pmutation` and the W7.S2 differential stand. GR-08: no Maven dependency changed.
+- **Docs site:** Plan: W7.S4 Done; Gallery: the shell; rebuilt `dist/docs-site`.
+- **Gallery:** `w7-react-shell.jpg`, the app's shell signed in.
+- **Next:** W7.S5 — the login page, the session check, protected routes and the CSRF header in use.
+
 ### 2026-12-13 — W7.S3: a typed API client from the contract, with TanStack Query
 
 - **Wave / slice:** W7.S3 — Typed API client generated from OpenAPI (`openapi-typescript`) + TanStack Query
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `0b0d5c5`
 - **What:**
   - **Types from the contract:** `npm run api:types` generates `src/api/schema.d.ts` from
     `docs/api/openapi-v1.json`; CI's `npm run api:check` fails when they differ, so a contract change has to

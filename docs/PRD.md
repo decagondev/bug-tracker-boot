@@ -514,7 +514,7 @@ and end-to-end test harnesses.
 | W7.S1 | Scaffold `frontend/` with Vite + React + TypeScript; ESLint + Prettier | E9 / US-21 | ✅ Done |
 | W7.S2 | Dev proxy to Spring (`/api` → :8080); Maven builds the frontend (`frontend-maven-plugin`) | E9 / US-21 | ✅ Done |
 | W7.S3 | Typed API client generated from OpenAPI (`openapi-typescript`) + TanStack Query | E9 / US-20 | ✅ Done |
-| W7.S4 | App shell: React Router, layout, design tokens matching Bugzooky's look | E9 / US-21 | ⬜ Planned |
+| W7.S4 | App shell: React Router, layout, design tokens matching Bugzooky's look | E9 / US-21 | ✅ Done |
 | W7.S5 | Login page, session check, protected routes, CSRF header | E9 / US-15 | ⬜ Planned |
 | W7.S6 | Test harness: Vitest + React Testing Library + MSW; Playwright skeleton, including a headless check that every docs-site page loads without console errors (GR-17) | E2 / US-21, US-23 | ⬜ Planned |
 | W7.S7 | Frontend guardrails in CI: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget (GR-13) | E2 / US-27 | ⬜ Planned |

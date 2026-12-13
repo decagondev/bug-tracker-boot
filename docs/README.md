@@ -368,6 +368,14 @@ in `X-XSRF-TOKEN`. `fetchCurrentUser` answers who is signed in, null on the API'
 `ApiError` with the problem's detail. `src/api/queries.ts` holds TanStack Query's settings (30 s fresh, no
 retry of a 4xx) and the queries. `npm test` runs the unit tests (Vitest).
 
+**The shell (W7.S4).** `src/routes.tsx` holds the routes, under `/examples/app` (React Router): the four
+pages of the menu, each a placeholder linking to its working page until Wave 8, a not-found page, and `/`
+sent on to the bug list. `src/layout/Layout.tsx` is the pages' layout rebuilt: header with the greeting,
+menu (the current page marked), the page, footer. `src/styles/tokens.css` names Bugzooky's look as CSS
+custom properties; every colour must be one `bugzooky.css` uses (a test checks). The shell's tests render
+to HTML in Node (`react-dom/server` with a memory router), so they need no DOM. Refreshing a deep link in
+the jar (`/examples/app/bugs`) is not found until W9.S1's fallback; Vite's dev server already handles it.
+
 ## Running the tests
 
 ```powershell

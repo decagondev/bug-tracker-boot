@@ -1,0 +1,28 @@
+/*
+ * Bugzooky's look as design tokens (W7.S4): every colour is one the original's stylesheet uses
+ * (src/main/resources/static/bugzooky/bugzooky.css, checked by shell.test.tsx); the names say what each is for.
+ */
+:root {
+  --bz-color-page: #e6eadb; /* body background */
+  --bz-color-panel: white; /* #contentPanel */
+  --bz-color-border: #a9a9a9; /* panel, menu and table borders */
+  --bz-color-heading: #446644; /* page header, section titles, login info */
+  --bz-color-brand: #4a7520; /* menu buttons and footer */
+  --bz-color-on-brand: white;
+  --bz-color-link: green;
+  --bz-color-subtitle: #444444;
+  --bz-color-row-even: #ffffe9; /* table.display tr.even */
+  --bz-color-table-head: #dcdcdc; /* table.display th */
+  --bz-color-form-label: #eeeeee; /* table.leftRightForm th */
+  --bz-color-error: #b72222;
+  --bz-color-error-field: #fafad2; /* input.error */
+
+  --bz-font-family: sans-serif;
+  --bz-font-size: 10pt;
+  --bz-font-size-message: 11pt;
+  --bz-page-width: 777px; /* the original's fixed width, now the widest the page grows */
+  --bz-header-height: 197px; /* the height of bug.png */
+  --bz-space-1: 3px;
+  --bz-space-2: 5px;
+  --bz-space-3: 10px;
+}

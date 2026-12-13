@@ -28,6 +28,17 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app's shell, beside the pages' look
+
+- **Slice:** W7.S4
+- **Date:** 2026-12-13
+- **Image:** gallery/w7-react-shell.jpg
+- **App version:** HEAD (W7.S4): Vite's dev server at `/examples/app/`, the jar on :8080, logged in as scooby
+  through the login page
+- **Shows:** the app's own header, menu and footer, drawn from design tokens taken from the original's
+  stylesheet: the same bug image, greens, panel and greeting. The page is a placeholder that links to the
+  working Bug List page until Wave 8.
+
 ### Swagger UI: a write sent with "Try it out"
 
 - **Slice:** W6.S8
