@@ -1,0 +1,41 @@
+import { defineConfig } from '@playwright/test';
+
+const CI = Boolean(process.env.CI);
+
+/**
+ * End-to-end tests in a real browser (W7.S6). They use a Chrome or Edge already installed (`PW_CHANNEL`,
+ * default `chrome`), so nothing is downloaded. Two projects:
+ * - `docs-site`: every page of the built docs site (`dist/docs-site`) loads without console errors (GR-17).
+ * - `app`: the React app, built and served by `vite preview`, against the API of the jar on :8080.
+ */
+export default defineConfig({
+  testDir: 'e2e',
+  testMatch: '*.e2e.ts',
+  forbidOnly: CI,
+  retries: 0,
+  reporter: CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: { channel: process.env.PW_CHANNEL ?? 'chrome', headless: true, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'docs-site', testMatch: 'docs-site.e2e.ts', use: { baseURL: 'http://127.0.0.1:8001' } },
+    { name: 'app', testMatch: 'app.e2e.ts', use: { baseURL: 'http://localhost:4173' } },
+  ],
+  webServer: [
+    {
+      command: 'jwebserver -d ../dist/docs-site -p 8001 -b 127.0.0.1',
+      url: 'http://127.0.0.1:8001/',
+      reuseExistingServer: !CI,
+    },
+    {
+      command: 'java -jar ../target/bugzooky-boot.jar',
+      url: 'http://localhost:8080/examples/api/v1/auth/me',
+      reuseExistingServer: !CI,
+      timeout: 120_000,
+    },
+    {
+      command: 'npm run -s build && npx vite preview --port 4173 --strictPort',
+      url: 'http://localhost:4173/examples/app/',
+      reuseExistingServer: !CI,
+      timeout: 120_000,
+    },
+  ],
+});

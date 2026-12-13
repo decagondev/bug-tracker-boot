@@ -9,15 +9,18 @@ import { createApiClient } from './api/client.ts';
 import { createQueryClient } from './api/queries.ts';
 import { routes } from './routes.tsx';
 import { BASENAME } from './routes/basename.ts';
-import { fakeAuthApi } from './test/fakeApi.ts';
+import { authApi } from './test/authApi.ts';
+import { server, startApiServer } from './test/server.ts';
 
 afterEach(cleanup);
+startApiServer();
 
 /** The app at an address against the fake API, with the CSRF cookie set. */
-function renderApp(path: string, api = fakeAuthApi()) {
+function renderApp(path: string, api = authApi()) {
+  server.use(...api.handlers);
+  // Made after MSW starts: openapi-fetch keeps the fetch it finds when the client is made.
   const client = createApiClient({
     baseUrl: 'http://localhost/examples',
-    fetch: api.fetch,
     readCookies: () => 'XSRF-TOKEN=token-1',
   });
   const router = createMemoryRouter(routes, { initialEntries: [BASENAME + path], basename: BASENAME });
@@ -115,7 +118,7 @@ describe('the login page', () => {
   });
 
   it('says who is signed in to someone who already is', async () => {
-    renderApp('/login', fakeAuthApi({ signedIn: true }));
+    renderApp('/login', authApi({ signedIn: true }));
 
     expect((await screen.findByRole('status')).textContent).toBe('You are logged in as Scooby Doo.');
     expect(screen.getByRole('link', { name: 'Go to the bug list' }).getAttribute('href')).toBe(
@@ -126,7 +129,7 @@ describe('the login page', () => {
 
 describe('logging out', () => {
   it('ends the session with the CSRF header, forgets who was signed in, and says so', async () => {
-    const api = fakeAuthApi({ signedIn: true });
+    const api = authApi({ signedIn: true });
     const { where } = renderApp('/bugs', api);
     const user = userEvent.setup();
 

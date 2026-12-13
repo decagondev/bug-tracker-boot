@@ -46,11 +46,65 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W7.S6: the test harness, MSW and Playwright, with the docs site's headless check
+
+- **Wave / slice:** W7.S6 — Test harness: Vitest + React Testing Library + MSW; Playwright skeleton,
+  including a headless check that every docs-site page loads without console errors (GR-17)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **MSW** (`msw` 3.0.10) answers the app's requests in the unit and component tests: `src/test/server.ts`
+    (`startApiServer()`, a request no handler answers fails the test) and `src/test/authApi.ts`, the login
+    API as handlers, replacing W7.S5's hand-made `fetch`. Vitest, React Testing Library, user-event and
+    jsdom came in at W7.S3 and W7.S5.
+  - **Playwright** (`@playwright/test` 1.66.0, `npm run e2e`, `e2e/*.e2e.ts`) in the Chrome already
+    installed, so no browser is downloaded. Two projects:
+    - `docs-site`, GR-17's headless check: every page of the built site, found by following its links from
+      home, loads without a console error, an exception or a failed request, and shows something.
+    - `app`: signing in from a protected page and landing on it, a refused login, and logging out, in the
+      built app against the jar's API.
+  - **CI's frontend job** builds the docs site and runs both projects in the runner's Chrome; Playwright's
+    report and traces are kept when it fails. `FrontendScaffoldTest` checks the steps, their order and the
+    browser.
+  - **The app names its icon** (the bug image): the end-to-end check found the browser's `/favicon.ico`
+    request answered 404, logged as a console error.
+  - **The Definition of Done and GR-17** now say the headless check is automated.
+- **Why this way:**
+  - **The installed browser, not Playwright's:** Playwright's browsers download from outside the npm
+    registry. Chrome is on CI's runners and this machine; Edge works with `PW_CHANNEL=msedge`.
+  - **A crawl, not a list of pages:** a new page or bug entry is checked without anyone adding it.
+  - **`*.e2e.ts`:** Vitest picks up `*.spec.ts` and `*.test.ts`, so Playwright's files need their own suffix.
+  - **The e2e files' own tsconfig:** they run code in the page (`evaluateAll`), which needs the DOM types;
+    the Vite config's Node tsconfig doesn't have them.
+  - **`vite preview` for the app:** it serves the built app with the dev server's proxy, so the e2e check
+    needs no jar built with `-Pfrontend`. CI checks the jar serving the app separately (GR-18).
+- **Learned:**
+  - MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame`. Passed the old name, it ignored it and only
+    warned. The typecheck caught it, and a test now proves the refusal.
+  - That test needs care. With `'warn'`, an unanswered request goes to the network and fails there too, so
+    "it fails" proves nothing; the test checks the failure is MSW's refusal.
+  - Link handles go stale when the docs site's hash router redraws the page: the crawl reads every link in
+    one call in the page.
+  - Chrome's favicon request shows in the console but not in Playwright's network events.
+- **Bugs:** none new: the 404 for the icon was found before it shipped.
+- **Verified by:**
+  - Failed first: the end-to-end suites (both the 404 and the stale links) and `FrontendScaffoldTest`'s new test.
+  - In `frontend/`: 38 unit tests, typecheck, lint, format check, build; `npm run e2e`: 3 tests pass
+    (the crawl takes about 1.5 minutes). `npm audit`: 0 vulnerabilities.
+  - Breakage: 7 of 7 caught, after one first survived (MSW set to warn: the test proved nothing, so it was
+    tightened). The others: a console error on every docs page, an exception on one, the app's icon
+    removed, CI without the e2e step, and CI with Playwright's own browser. W7.S5's 18 breaks rerun on MSW:
+    18 of 18 caught.
+  - No Java app code changed: `FrontendScaffoldTest`, `CiWorkflowTest` and `DocsConventionsTest` run; the
+    BUG-052 fix's `verify -Pmutation` and differential stand. GR-08: no Maven dependency changed.
+- **Docs site:** Plan: W7.S6 Done; Quality: GR-17's headless check; Definition of Done; rebuilt `dist/docs-site`.
+- **Next:** W7.S7 — the frontend's guardrails in CI: Vitest coverage of at least 80 % and a bundle size budget.
+
 ### 2026-12-13 — W7.S5 follow-up: CI's two failures, an upload race and an unformatted file
 
 - **Wave / slice:** W7.S5 (follow-up) — CI failed on W7.S4's commit; this fixes both causes
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `fd57e38`
 - **What:**
   - **BUG-052:** an upload just over the 10 MB limit sometimes got a closed connection instead of its 400
     page. `server.tomcat.max-swallow-size=20MB` makes Tomcat read a refused post of up to 20 MB to its end, so

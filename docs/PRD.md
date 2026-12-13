@@ -173,8 +173,9 @@ Module rules, enforced by ArchUnit tests (`ModuleRulesTest`) from W2.S1:
 - [ ] Devlog entry added; any bug, error or risk hit is logged in bugs-and-mitigations.
 - [ ] **Docs site checked:** served locally, the slice shows correctly on every page it affects (Plan
       status, latest devlog entry, new or changed bug entries, Quality coverage cells), the home
-      counters moved as expected, and there are no console errors. Automated by GR-17 from W1.S12;
-      until then, checked by hand.
+      counters moved as expected, and there are no console errors. The formats are checked by GR-17 from
+      W1.S12, and every page loading without console errors by its headless check from W7.S6
+      (`npm run e2e` in `frontend/`); what a slice should show is still checked by hand.
 - [ ] If the slice adds a new kind of document or a new ID convention, the docs site is extended to
       render it in the same commit.
 - [ ] Every diagram is a `mermaid` code block and renders on the docs site. No ASCII or box-drawing
@@ -516,7 +517,7 @@ and end-to-end test harnesses.
 | W7.S3 | Typed API client generated from OpenAPI (`openapi-typescript`) + TanStack Query | E9 / US-20 | ✅ Done |
 | W7.S4 | App shell: React Router, layout, design tokens matching Bugzooky's look | E9 / US-21 | ✅ Done |
 | W7.S5 | Login page, session check, protected routes, CSRF header | E9 / US-15 | ✅ Done |
-| W7.S6 | Test harness: Vitest + React Testing Library + MSW; Playwright skeleton, including a headless check that every docs-site page loads without console errors (GR-17) | E2 / US-21, US-23 | ⬜ Planned |
+| W7.S6 | Test harness: Vitest + React Testing Library + MSW; Playwright skeleton, including a headless check that every docs-site page loads without console errors (GR-17) | E2 / US-21, US-23 | ✅ Done |
 | W7.S7 | Frontend guardrails in CI: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget (GR-13) | E2 / US-27 | ⬜ Planned |
 
 ### Wave 8 — React feature parity

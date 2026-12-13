@@ -386,6 +386,19 @@ that need a DOM start with `// @vitest-environment jsdom` and use React Testing 
 `src/test/fakeApi.ts` is the login part of the API in memory. The browser logs the API's 401s (an anonymous
 `GET /auth/me`, a refused login) as console errors; they are answers, not faults.
 
+**Tests (W7.S6).** Unit and component tests (`npm test`, Vitest): a test that needs the API starts Mock
+Service Worker with `startApiServer()` from `src/test/server.ts` and gives it handlers (`server.use(...)`;
+`src/test/authApi.ts` is the login part of the API). A request no handler answers fails the test. Make the
+API client inside the test, after MSW is listening: openapi-fetch keeps the `fetch` it finds then.
+End-to-end tests (`npm run e2e`, Playwright, files named `*.e2e.ts` in `e2e/`) run in the Chrome you have
+installed (`PW_CHANNEL=msedge` for Edge), so Playwright downloads no browser:
+- `docs-site` (GR-17): every page of `dist/docs-site`, found by following the site's links from home, loads
+  without console errors, exceptions or failed requests. Build the site first (`java scripts/BuildDocsSite.java`).
+- `app`: signing in from a protected page, a refused login, and logging out, in the app built and served by
+  `vite preview` against the jar's API on :8080 (`scooby` / `scooby`).
+Playwright starts what isn't running (the docs site on :8001, the jar, the preview on :4173) and reuses what
+is, except in CI.
+
 ## Running the tests
 
 ```powershell

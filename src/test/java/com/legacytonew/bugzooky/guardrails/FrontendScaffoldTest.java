@@ -148,4 +148,32 @@ class FrontendScaffoldTest {
         assertThat(pkg.path("scripts").path("test").asString()).isEqualTo("vitest run");
         assertThat(pkg.path("overrides").toString()).isEqualTo("{\"openapi-typescript\":{\"typescript\":\"$typescript\"}}");
     }
+
+    /**
+     * W7.S6: tests answer the app's requests with MSW and refuse any request no handler answers; end-to-end
+     * tests run in an installed Chrome (nothing downloaded), on every docs-site page (GR-17) and the app, in CI.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void endToEndTestsRunInAnInstalledBrowserInCiAndUnitTestsUseMsw() throws Exception {
+        assertThat(packageJson().path("scripts").path("e2e").asString()).isEqualTo("playwright test");
+        String config = Files.readString(FRONTEND.resolve("playwright.config.ts"), StandardCharsets.UTF_8);
+        assertThat(config).contains("channel: process.env.PW_CHANNEL ?? 'chrome'").contains("testMatch: '*.e2e.ts'")
+                .contains("name: 'docs-site'").contains("name: 'app'").contains("../dist/docs-site");
+        assertThat(Files.readString(FRONTEND.resolve("src/test/server.ts"), StandardCharsets.UTF_8))
+                .contains("onUnhandledFrame: 'error'");
+
+        Map<String, Object> ci = new Yaml().load(Files.readString(Path.of(".github", "workflows", "ci.yml"),
+                StandardCharsets.UTF_8));
+        Map<String, Object> job = (Map<String, Object>) ((Map<String, Object>) ci.get("jobs")).get("frontend");
+        List<Map<String, Object>> steps = (List<Map<String, Object>>) job.get("steps");
+        String runs = String.join("\n", steps.stream().map(step -> String.valueOf(step.getOrDefault("run", ""))).toList());
+        assertThat(runs).contains("BuildDocsSite.java").contains("npm run e2e");
+        assertThat(runs.indexOf("BuildDocsSite.java")).as("the site is built before it is checked")
+                .isLessThan(runs.indexOf("npm run e2e"));
+        assertThat(runs.indexOf("-Pfrontend")).as("the jar is built before the app is checked")
+                .isLessThan(runs.indexOf("npm run e2e"));
+        assertThat(steps.stream().filter(step -> "npm run e2e".equals(step.get("run"))).findFirst().orElseThrow()
+                .get("env").toString()).contains("PW_CHANNEL=chrome");
+    }
 }
