@@ -1159,6 +1159,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Environment
 
+### ENV-004 — CI's runners sometimes can't download Maven for the wrapper
+
+- **Status:** Mitigated
+- **Severity:** Low (a CI job fails before building; the code is fine)
+- **Found:** 2026-12-13 in W6.S11, again in W7.S2–W7.S5: one JDK job of several runs failed at its first
+  `./mvnw` with `wget: Failed to fetch …/apache-maven-3.9.9-bin.zip`.
+- **Symptom:** a job fails in "Maven runs on this JDK without warnings" while the same commit's other jobs
+  pass.
+- **Root cause:** the Maven wrapper downloads Maven from Maven Central on every run (`setup-java`'s Maven
+  cache keeps `~/.m2/repository`, not `~/.m2/wrapper`), and Maven Central refuses some runners for a while.
+  `.github/wgetrc` (W7.S2, widened in W7.S4) made wget retry for about 45 s, which wasn't always enough.
+- **Mitigation:** every job that runs Maven caches `~/.m2/wrapper` (keyed on
+  `maven-wrapper.properties`), and before its first Maven step fetches Maven with up to six attempts 30 s
+  apart, on top of wget's retries. Once cached, a run doesn't download Maven at all.
+- **Verified by:** `CiWorkflowTest.everyJobThatRunsMavenCachesAndFetchesTheWrappersMavenFirst`; the
+  breakage run removes one job's fetch step and another's cache, and the test fails both times.
+- **Regression test:** `CiWorkflowTest`
+- **Parity:** none
+- **Follow-up:** none.
+
 ### ENV-003 — OWASP dependency-check 13 won't run without an NVD API key
 
 - **Status:** Mitigated

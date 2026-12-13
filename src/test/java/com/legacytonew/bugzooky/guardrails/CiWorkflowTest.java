@@ -117,4 +117,40 @@ class CiWorkflowTest {
         assertThat(text).contains("path: target/contract/").contains("docs/api/openapi-v1.json");
         assertThat(text.indexOf("path: target/contract/")).isGreaterThan(text.indexOf("run: ./mvnw $MAVEN_ARGS verify"));
     }
+
+    /**
+     * Every job that runs Maven caches the Maven the wrapper downloads and fetches it, retried, before its first
+     * Maven step: Maven Central refuses some runners for a while, and wget's own retries weren't enough.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void everyJobThatRunsMavenCachesAndFetchesTheWrappersMavenFirst() throws Exception {
+        List<String> checked = new ArrayList<>();
+        for (Map.Entry<String, Object> job : jobs().entrySet()) {
+            List<Map<String, Object>> steps = (List<Map<String, Object>>) ((Map<String, Object>) job.getValue()).get("steps");
+            int firstMaven = -1;
+            int cache = -1;
+            int fetch = -1;
+            for (int i = 0; i < steps.size(); i++) {
+                Map<String, Object> step = steps.get(i);
+                String run = String.valueOf(step.getOrDefault("run", ""));
+                String with = String.valueOf(step.getOrDefault("with", ""));
+                if (String.valueOf(step.get("uses")).startsWith("actions/cache@") && with.contains("~/.m2/wrapper")
+                        && with.contains("maven-wrapper.properties")) {
+                    cache = i;
+                } else if (run.contains("for i in") && run.contains("./mvnw -q -v")) {
+                    fetch = i;
+                } else if (run.contains("./mvnw") && firstMaven < 0) {
+                    firstMaven = i;
+                }
+            }
+            if (firstMaven < 0) {
+                continue;
+            }
+            checked.add(job.getKey());
+            assertThat(cache).as("%s caches the wrapper's Maven", job.getKey()).isBetween(0, fetch);
+            assertThat(fetch).as("%s fetches it before its first Maven step", job.getKey()).isBetween(0, firstMaven);
+        }
+        assertThat(checked).contains("build", "docs", "frontend", "mutation");
+    }
 }

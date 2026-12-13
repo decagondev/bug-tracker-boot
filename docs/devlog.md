@@ -46,12 +46,33 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W7.S6 follow-up: CI caches the wrapper's Maven and retries fetching it
+
+- **Wave / slice:** W7.S6 (follow-up) — the BUG-052 fix's CI run failed at the Maven download again
+- **Status:** Done
+- **Commit:** this commit
+- **What:** ENV-004. Every job that runs Maven caches the Maven the wrapper downloads (`~/.m2/wrapper`) and
+  fetches it before its first Maven step, with up to six attempts 30 s apart. The guardrails job runs no
+  Maven, so it gets neither. A new `CiWorkflowTest` check holds every Maven job to it.
+- **Why this way:** wget's retries (about 45 s) didn't outlast Maven Central's refusals. Caching removes
+  the download from most runs, and the retried fetch covers the first run after the wrapper changes.
+- **Learned:** `setup-java`'s `cache: maven` keeps the repository but not the wrapper's Maven, so every job
+  downloaded Maven on every run.
+- **Bugs:** ENV-004.
+- **Verified by:**
+  - `CiWorkflowTest` (7 tests) and `FrontendScaffoldTest` pass.
+  - Breakage: 2 of 2 caught, after the first try at the cache break hit the guardrails job, which the
+    check rightly skips. The steps were then taken out of that job.
+  - No app code changed.
+- **Docs site:** Bugs: ENV-004; rebuilt `dist/docs-site`.
+- **Next:** W7.S7 — the frontend's guardrails in CI: Vitest coverage of at least 80 % and a bundle size budget.
+
 ### 2026-12-13 — W7.S6: the test harness, MSW and Playwright, with the docs site's headless check
 
 - **Wave / slice:** W7.S6 — Test harness: Vitest + React Testing Library + MSW; Playwright skeleton,
   including a headless check that every docs-site page loads without console errors (GR-17)
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `783a61d`
 - **What:**
   - **MSW** (`msw` 3.0.10) answers the app's requests in the unit and component tests: `src/test/server.ts`
     (`startApiServer()`, a request no handler answers fails the test) and `src/test/authApi.ts`, the login

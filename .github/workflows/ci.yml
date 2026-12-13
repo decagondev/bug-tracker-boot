@@ -72,6 +72,13 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
       - name: Smoke checks
         run: ./mvnw $MAVEN_ARGS test -Dgroups=smoke -Djacoco.skip=true
 
@@ -93,6 +100,13 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
           cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
       - name: Maven runs on this JDK without warnings (ENV-002)
         run: ./mvnw $MAVEN_ARGS -v
       - name: Unit, contract, golden and parity tests, coverage and parity ratchets
@@ -135,6 +149,13 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
       - name: PIT (fails below the pit.threshold in pom.xml)
         run: ./mvnw $MAVEN_ARGS -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage -Djacoco.skip=true
       - name: Report
@@ -157,6 +178,13 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
       - name: OSV check of every shipped dependency
         run: ./mvnw $MAVEN_ARGS -Psecurity verify -DskipTests -Djacoco.skip=true
       - name: Report
@@ -179,6 +207,13 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
       - name: Docs conventions
         run: ./mvnw $MAVEN_ARGS test -Dtest=DocsConventionsTest -Djacoco.skip=true
       - name: Build the deployable site
@@ -223,6 +258,14 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        working-directory: .
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
       - name: The jar with the app in it (-Pfrontend, ADR-004)
         working-directory: .
         run: ./mvnw $MAVEN_ARGS -Pfrontend package -DskipTests -Djacoco.skip=true
@@ -262,6 +305,13 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
       - name: Start the baseline
         run: scripts/baseline.sh start
       - name: Compare the golden files with the baseline
