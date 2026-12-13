@@ -46,11 +46,40 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W7.S5 follow-up: CI's two failures, an upload race and an unformatted file
+
+- **Wave / slice:** W7.S5 (follow-up) — CI failed on W7.S4's commit; this fixes both causes
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **BUG-052:** an upload just over the 10 MB limit sometimes got a closed connection instead of its 400
+    page. `server.tomcat.max-swallow-size=20MB` makes Tomcat read a refused post of up to 20 MB to its end, so
+    its sender always gets the reason; a test holds it at twice the upload limit or more.
+  - **The pre-commit hook** runs the frontend's format check when frontend files are staged: W7.S4 committed
+    `shell.test.tsx` edited after its last check, and CI's frontend job failed on it (fixed since in W7.S5).
+- **Why this way:**
+  - **A bound, not "read everything":** `-1` would read a post of any size; twice the limit covers the posts a
+    person sends by mistake and still cuts off a flood.
+  - **The hook, only when frontend files are staged:** a Java-only commit doesn't need `node_modules`.
+- **Learned:** Tomcat answers a too-large post and then stops reading; whether the client reads the answer
+  before the close is timing. JDK 21's HTTP client on CI lost that race where JDK 25's and the local one won.
+- **Bugs:** BUG-052.
+- **Verified by:**
+  - Failed first: the new `SingleBugPageTest` check (the default, 2 MB, is under twice the limit).
+  - Breakage: 2 of 2 caught (the setting removed; set to 15 MB). The hook refused a staged frontend file with
+    a formatting change and passed once it was undone.
+  - `./mvnw clean verify -Pmutation`: 1655 tests, 0 failures (114 skipped, as before); PIT 202 of 202 killed.
+  - Differential against the legacy baseline: 69 MATCH, 62 DEVIATION, 6 KNOWN_GAP, 0 NOT_COVERED, 9
+    NOT_APPLICABLE, 0 UNEXPLAINED, 0 STALE, as at W7.S2.
+- **Docs site:** Bugs: BUG-052; rebuilt `dist/docs-site`.
+- **Next:** W7.S6 — the test harness: MSW and the Playwright skeleton, with the headless docs-site check
+  (GR-17).
+
 ### 2026-12-13 — W7.S5: the React app's login, protected pages and logout
 
 - **Wave / slice:** W7.S5 — Login page, session check, protected routes, CSRF header
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `f23b2a6`
 - **What:**
   - **The login page** (`/examples/app/login`): username (focused) and password; `POST /api/v1/auth/login`
     with the CSRF header; a 400 marks each refused field (`aria-invalid`, its message beside it), a 401 shows

@@ -1,8 +1,10 @@
 #!/bin/sh
 # Guardrails on what is about to be committed: GR-09 (secrets), GR-04 (golden approval), GR-11 (devlog),
-# GR-14 (no breaking API change without a version bump).
+# GR-14 (no breaking API change without a version bump), and the frontend's formatting when frontend files are
+# staged (BUG-052: an edit made after the last check reached CI unformatted).
 # Enable once per clone: git config core.hooksPath scripts/hooks
 java scripts/ScanSecrets.java --staged && \
 java scripts/CheckGoldenApproval.java --staged && \
 java scripts/CheckDevlog.java --staged && \
-java scripts/CheckApiCompatibility.java --staged
+java scripts/CheckApiCompatibility.java --staged && \
+{ git diff --cached --quiet -- frontend || { [ -d frontend/node_modules ] && (cd frontend && npm run -s format:check > /dev/null) && echo "Frontend formatting OK"; } || { echo "Frontend formatting: run npm run format in frontend/ (or npm ci first)"; exit 1; }; }

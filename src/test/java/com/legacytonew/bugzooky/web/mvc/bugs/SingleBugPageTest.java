@@ -24,6 +24,8 @@ import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.servlet.autoconfigure.MultipartProperties;
+import org.springframework.boot.tomcat.autoconfigure.TomcatServerProperties;
 
 /**
  * The single bug form on Spring MVC (W3.S5), with the Stripes save it still posts to. Each expectation
@@ -82,6 +84,20 @@ class SingleBugPageTest extends BugzookyWebTest {
 
     private StripesForm form(String path) {
         return web.get(path).formFor("SingleBug.action");
+    }
+
+    @Autowired
+    private TomcatServerProperties tomcat;
+
+    @Autowired
+    private MultipartProperties multipart;
+
+    @Test
+    void theServerReadsARefusedPostOfUpToTwiceTheLimitSoItsSenderGetsTheReason() {
+        // BUG-052: Tomcat discards at most max-swallow-size of a body it refuses, then closes the connection; with
+        // the default 2 MB, an 11 MB post sometimes saw the connection close before the 400 page arrived.
+        assertThat(tomcat.getMaxSwallowSize().toBytes())
+                .isGreaterThanOrEqualTo(2 * multipart.getMaxRequestSize().toBytes());
     }
 
     @Test

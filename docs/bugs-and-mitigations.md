@@ -51,6 +51,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-052 — An upload just over the limit sometimes got a closed connection, not the reason
+
+- **Status:** Fixed (W7.S5 follow-up)
+- **Severity:** Low (the post was refused either way and nothing was saved; the sender sometimes saw a
+  connection error instead of "too large")
+- **Found:** 2026-12-13, by CI: `SingleBugPageTest`'s 11 MB upload failed on JDK 21 with "header parser
+  received no bytes" (commit `94c2ece`); the same test passed on JDK 25 and locally.
+- **Symptom:** a post over the 10 MB limit was answered with a closed connection, at random.
+- **Root cause:** Tomcat reads and discards at most `max-swallow-size` (2 MB by default) of a body it refuses,
+  then closes the connection. With 9 MB still to send, the client could see the close before reading the 400
+  page. A timing race, so it showed only on some runs.
+- **Mitigation:** `server.tomcat.max-swallow-size=20MB`, twice the upload limit: a refused post of up to 20 MB
+  is read to its end, so its sender always gets the reason. Larger posts are still cut off, so the server
+  doesn't read without end. Also from this run: the W7.S4 commit reached CI with a test file Prettier would
+  change (an edit made after the last check). The pre-commit hook now runs the frontend's format check when
+  frontend files are staged.
+- **Verified by:** `SingleBugPageTest.theServerReadsARefusedPostOfUpToTwiceTheLimitSoItsSenderGetsTheReason`
+  (failed first); the breakage run removes the setting and sets it below twice the limit, and the test fails
+  both times. The hook refused a staged frontend file with a formatting change and passed once it was undone.
+
 ### BUG-051 — A failed GR-18 check left the app it started running
 
 - **Status:** Fixed (W7.S2)
