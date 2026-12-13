@@ -83,4 +83,52 @@ class FrontendScaffoldTest {
                 .contains("npm run format:check").contains("npm run build");
         assertThat(((Map<String, Object>) job.get("defaults")).toString()).contains("working-directory=frontend");
     }
+
+    /** W7.S2: the app is built for its address in the jar, and the dev server sends API calls to Spring. */
+    @Test
+    void viteBuildsForTheAppsAddressAndProxiesTheApiInDevelopment() throws Exception {
+        String config = Files.readString(FRONTEND.resolve("vite.config.ts"), StandardCharsets.UTF_8);
+
+        assertThat(config).contains("base: '/examples/app/'");
+        assertThat(config).containsPattern("'/examples/api'\\s*:\\s*\\{?\\s*(target:\\s*)?backend");
+        assertThat(config).contains("'http://localhost:8080'");
+    }
+
+    /** W7.S2: {@code -Pfrontend} installs from the lockfile, builds, and puts the build where the jar serves it. */
+    @Test
+    void theFrontendProfileBuildsTheAppIntoTheJar() throws Exception {
+        String pom = Files.readString(Path.of("pom.xml"), StandardCharsets.UTF_8);
+        int start = pom.indexOf("<id>frontend</id>");
+        assertThat(start).as("a frontend profile").isPositive();
+        String profile = pom.substring(start, pom.indexOf("</profile>", start));
+
+        assertThat(profile).contains("<argument>ci</argument>").contains("<argument>build</argument>")
+                .contains("<workingDirectory>${project.basedir}/frontend</workingDirectory>")
+                .contains("<directory>${project.basedir}/frontend/dist</directory>")
+                .contains("<outputDirectory>${project.build.outputDirectory}/static/app</outputDirectory>");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void ciPackagesTheJarWithTheAppAndChecksItServesIt() throws Exception {
+        Map<String, Object> ci = new Yaml().load(Files.readString(Path.of(".github", "workflows", "ci.yml"),
+                StandardCharsets.UTF_8));
+        Map<String, Object> job = (Map<String, Object>) ((Map<String, Object>) ci.get("jobs")).get("frontend");
+        String runs = String.join("\n", ((List<Map<String, Object>>) job.get("steps")).stream()
+                .map(step -> String.valueOf(step.getOrDefault("run", ""))).toList());
+
+        assertThat(runs).contains("-Pfrontend").contains("CheckPackagedJar.java").contains("--with-app");
+    }
+
+    /** W7.S2: Maven Central sometimes refuses a runner's first download; the wrapper's wget retries. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void ciRetriesTheMavenDownload() throws Exception {
+        Map<String, Object> ci = new Yaml().load(Files.readString(Path.of(".github", "workflows", "ci.yml"),
+                StandardCharsets.UTF_8));
+
+        assertThat(String.valueOf(((Map<String, Object>) ci.get("env")).get("WGETRC"))).endsWith("/.github/wgetrc");
+        assertThat(Files.readString(Path.of(".github", "wgetrc"), StandardCharsets.UTF_8))
+                .contains("tries = ").contains("retry_on_http_error = ").contains("429");
+    }
 }

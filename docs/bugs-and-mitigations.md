@@ -51,6 +51,19 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-051 — A failed GR-18 check left the app it started running
+
+- **Status:** Fixed (W7.S2)
+- **Severity:** Low (tooling only: a failed check left a `java -jar` process holding a port and the jar)
+- **Found:** 2026-12-13, by the W7.S2 breakage run: `CheckPackagedJarTest`'s temporary folder couldn't be
+  deleted after a failing case, because its jar was still open.
+- **Symptom:** after `scripts/CheckPackagedJar.java` failed, the app it had started kept running.
+- **Root cause:** the script's `fail()` called `System.exit(1)` inside the `try` whose `finally` stops the
+  app; `System.exit` doesn't run `finally` blocks. Passing runs were fine, so only a failing gate leaked.
+- **Mitigation:** `fail()` throws, and `main` reports and exits after the `finally` has stopped the app.
+- **Verified by:** `CheckPackagedJarTest` (new) runs the script on stand-in jars, failing ones included, and
+  checks no app is left running; the breakage run reverts the fix and sees it fail.
+
 ### BUG-050 — The packaged jar didn't start after springdoc was added
 
 - **Status:** Fixed (W6.S1 follow-up)

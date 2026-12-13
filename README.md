@@ -44,6 +44,14 @@ npm ci
 npm run dev
 ```
 
+With the app running on port 8080, the dev server shows the React app at <http://localhost:5173/examples/app/>
+and passes its API calls to Spring. To put the app in the jar, served at
+<http://localhost:8080/examples/app/>, build with the `frontend` profile:
+
+```powershell
+.\mvnw -Pfrontend package -DskipTests
+```
+
 ## Documentation
 
 | | |

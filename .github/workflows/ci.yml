@@ -19,6 +19,8 @@ concurrency:
 
 env:
   MAVEN_ARGS: -B --no-transfer-progress
+  # The Maven wrapper downloads Maven with wget; this makes it retry a refusal (W7.S2, .github/wgetrc).
+  WGETRC: ${{ github.workspace }}/.github/wgetrc
 
 jobs:
   guardrails:
@@ -188,7 +190,7 @@ jobs:
           path: dist/docs-site/
 
   frontend:
-    name: Frontend (typecheck, lint, format, build)
+    name: Frontend (typecheck, lint, format, build, the jar with the app)
     needs: guardrails
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -212,6 +214,17 @@ jobs:
         run: npm run format:check
       - name: Build
         run: npm run build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: The jar with the app in it (-Pfrontend, ADR-004)
+        working-directory: .
+        run: ./mvnw $MAVEN_ARGS -Pfrontend package -DskipTests -Djacoco.skip=true
+      - name: The jar serves the app at /examples/app/ (GR-18)
+        working-directory: .
+        run: java scripts/CheckPackagedJar.java target/bugzooky-boot.jar --with-app
 
   baseline:
     name: Golden master against baseline/wave-0 (weekly)

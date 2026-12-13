@@ -46,11 +46,66 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W7.S2: the React app in the jar, and Vite's proxy to Spring
+
+- **Wave / slice:** W7.S2 — Dev proxy to Spring (`/api` → :8080); Maven builds the frontend (`frontend-maven-plugin`)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Where the app lives (ADR-004, decided here):** the jar serves the React app's build at
+    `/examples/app/`, beside the pages and the API. `web/spa/SpaHosting` shows the folder's `index.html` and
+    sends `/examples/app` to the folder; the files are plain static resources, open to anyone, as the
+    original's CSS is.
+  - **Development:** Vite builds for that address (`base: '/examples/app/'`), and its dev server proxies
+    `/examples/api` to Spring on :8080, so the browser sees one origin: a login through the proxy, with the
+    CSRF cookie sent back as the header, signs in.
+  - **The build:** `./mvnw -Pfrontend package` runs `npm ci` and `npm run build` with the installed Node.js
+    and copies `frontend/dist/` into the jar's `static/app/`. The default build is unchanged and needs only
+    a JDK.
+  - **GR-18 `--with-app`:** the jar must hold the app, answer `/examples/app/` with its page, and serve every
+    script the page loads. CI's `frontend` job builds the jar with `-Pfrontend` and runs it.
+  - **CI's Maven download retries:** the docs job failed twice in Wave 6 because Maven Central refused the
+    wrapper's download at once; a `wgetrc` (`WGETRC` for every job) makes wget retry refusals and server
+    errors.
+- **Why this way:**
+  - **Same origin, from the jar:** the API's session cookie and CSRF token (ADR-007) then need no CORS and no
+    cross-site cookies, and there is one thing to deploy. A separate static host was the alternative.
+  - **The installed Node.js, not `frontend-maven-plugin`:** the plugin downloads a Node.js binary during the
+    build; CI already sets Node up, and a developer working on the app has it. The plan named the plugin;
+    the ADR records the change.
+  - **A profile, not every build:** the Java jobs, the smoke checks and a JDK-only checkout keep working
+    without Node; the `frontend` job is where the app's jar is built and checked.
+- **Learned:**
+  - `System.exit` skips `finally`: GR-18 left the app running after any failed check (BUG-051), found only
+    because the new test's temporary folder couldn't be deleted on Windows while the jar was open.
+  - Stopping a background `npx vite` task leaves its node process running on Windows, holding Rolldown's
+    native binding, and `npm ci` then can't replace `node_modules`; the process has to be stopped itself.
+- **Bugs:** BUG-051 (GR-18 left the app running after a failure; fixed).
+- **Verified by:**
+  - Failed first: `SpaHostingTest` (the folder and the address without its slash: 404), and
+    `FrontendScaffoldTest`'s four new tests (no base or proxy, no profile, no CI step, no `wgetrc`).
+  - By hand: `./mvnw -Pfrontend package` puts the build in the jar; GR-18 `--with-app` passes on it. With the
+    jar on :8080 and `npm run dev`, the app answers at `:5173/examples/app/`, an API call through the proxy
+    gets Spring's 401 problem, and a login (CSRF cookie sent back as the header) signs in.
+  - Breakage: 15 of 15 caught: the folder's forward, the slash redirect, Vite's base and proxy, the profile's
+    folder and `npm ci`, CI without `--with-app` or `WGETRC`, the `wgetrc` without 429, a jar without the app,
+    a page whose script is missing, and GR-18 skipping the scripts, ignoring `--with-app`, or exiting before
+    it stops the app. The script check first survived (no test ran the script), so `CheckPackagedJarTest`
+    was added, and found BUG-051.
+  - `./mvnw clean verify -Pmutation`: 1653 tests, 0 failures; GR-06 99.92 %; GR-03 53 HTML and 30 REST
+    behaviours; GR-18 OK; PIT 202 of 202.
+  - Differential: 69 MATCH, 62 DEVIATION, 6 KNOWN_GAP, 0 NOT_COVERED, 9 NOT_APPLICABLE, 0 UNEXPLAINED,
+    0 STALE_GAP.
+  - GR-08: no dependency changed (a Maven profile and plugin settings only).
+- **Docs site:** Plan: W7.S2 Done; ADR-004 accepted; Bugs: BUG-051 Fixed; rebuilt `dist/docs-site`.
+- **Gallery:** no change (the app's screen is still W7.S1's placeholder).
+- **Next:** W7.S3 — the typed API client generated from the OpenAPI contract, with TanStack Query.
+
 ### 2026-12-13 — W7.S1: the React app's scaffold
 
 - **Wave / slice:** W7.S1 — Scaffold `frontend/` with Vite + React + TypeScript; ESLint + Prettier
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `2c2956d`
 - **What:**
   - `frontend/` holds a Vite 8 + React 19 + TypeScript 6.0 app with one screen, built with npm (ADR-018).
   - **Checks, one script each:** `npm run typecheck` (strict, unchecked index access included), `npm run lint`

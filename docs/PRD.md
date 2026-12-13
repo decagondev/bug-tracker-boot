@@ -512,7 +512,7 @@ and end-to-end test harnesses.
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W7.S1 | Scaffold `frontend/` with Vite + React + TypeScript; ESLint + Prettier | E9 / US-21 | ✅ Done |
-| W7.S2 | Dev proxy to Spring (`/api` → :8080); Maven builds the frontend (`frontend-maven-plugin`) | E9 / US-21 | ⬜ Planned |
+| W7.S2 | Dev proxy to Spring (`/api` → :8080); Maven builds the frontend (`frontend-maven-plugin`) | E9 / US-21 | ✅ Done |
 | W7.S3 | Typed API client generated from OpenAPI (`openapi-typescript`) + TanStack Query | E9 / US-20 | ⬜ Planned |
 | W7.S4 | App shell: React Router, layout, design tokens matching Bugzooky's look | E9 / US-21 | ⬜ Planned |
 | W7.S5 | Login page, session check, protected routes, CSRF header | E9 / US-15 | ⬜ Planned |
@@ -562,7 +562,7 @@ against production.
 | ADR-001 | Strangler fig migration over a big-bang rewrite | Accepted (W0) |
 | ADR-002 | Spring Boot 2.7 + Stripes 1.6.0 while Stripes remains (javax boundary). Option noted: the Stripes repo has a `1.6.0-Jakarta-beta` tag (2023) that could allow Boot 3 sooner; not adopted because it is an unreleased beta | Accepted (W0) |
 | ADR-003 | Thymeleaf as a transitional server-rendered UI before React | Accepted (W0) |
-| ADR-004 | Serve the SPA from the Spring Boot jar vs. a separate static host/CDN | Open (decide in W7.S2) |
+| ADR-004 | The SPA is served from the Spring Boot jar, at `/examples/app/`, beside the pages and the API: one origin, so the session cookie and the CSRF token (ADR-007) need no CORS, and one artifact to deploy. `-Pfrontend` builds it with the installed Node.js (`exec-maven-plugin`: `npm ci`, `npm run build`) into the jar's `static/app/`; the default build still needs only a JDK. Not `frontend-maven-plugin`, which downloads a Node.js binary during the build. In development Vite serves the app at the same address and proxies `/examples/api` to Spring on :8080. A separate static host or CDN was the alternative: it would need CORS and cross-site cookies | Accepted (W7.S2) |
 | ADR-005 | Final context path (`/` vs `/examples`) and URL scheme | Open (decide in W4.S6) |
 | ADR-006 | Attachment storage: the bytes stay in the database, in their own table (`attachment_content`, keyed by bug and position) behind the `AttachmentStore` port, apart from the name, size and type on the `attachment` rows. Reasons: one transaction and one backup with the bug, no shared volume or object store to run, uploads capped at 10 MB, and the same on H2 and PostgreSQL. A file is read only when shown (the text preview) or downloaded: the bug list reads none. Files are only added, never changed or removed one by one, as in the legacy app, so a re-saved bug writes only its new files. A filesystem or object store is a new adapter of the port if sizes or volume grow | Accepted (W5.S3) |
 | ADR-007 | SPA authentication: same-site session cookie + CSRF token (not JWT) | Proposed |

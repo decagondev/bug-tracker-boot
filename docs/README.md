@@ -347,7 +347,17 @@ from the lockfile with `npm ci`, then: `npm run dev` (the dev server), `npm run 
 (warnings fail it), `npm run format:check` (`npm run format` fixes), and `npm run build` (into
 `frontend/dist/`). CI's `frontend` job runs those four checks. Add a package with `npm install <name>`:
 `.npmrc` pins the exact version, and `FrontendScaffoldTest` fails on a version range or a lockfile out of
-step with `package.json`. W7.S2 adds the proxy to Spring and the build into the jar.
+step with `package.json`.
+
+**Where the app runs (W7.S2, ADR-004).** The jar serves the build at `/examples/app/` (`web/spa/SpaHosting`:
+the folder shows `index.html`, the address without its slash is sent to the folder), on the same origin as
+the API, so the session cookie and the `X-XSRF-TOKEN` header work as they do for Swagger UI. Vite builds for
+that address (`base`), and its dev server proxies `/examples/api` to Spring on :8080: start the jar, then
+`npm run dev`, and open `http://localhost:5173/examples/app/`. `./mvnw -Pfrontend package` runs `npm ci` and
+`npm run build` with the installed Node.js and copies `frontend/dist/` into the jar's `static/app/`; CI's
+`frontend` job does that and runs `java scripts/CheckPackagedJar.java target/bugzooky-boot.jar --with-app`
+(GR-18), which also asks the jar for the app's page and the scripts it loads. Without `-Pfrontend` the jar
+has no app and `/examples/app/` is not found.
 
 ## Running the tests
 
