@@ -28,6 +28,17 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app's admin page: people
+
+- **Slice:** W8.S6
+- **Date:** 2026-12-13
+- **Image:** gallery/w8-react-people.jpg
+- **App version:** HEAD (W8.S6): Vite's dev server at `/examples/app/admin/people`, the jar on :8080,
+  signed in as scooby
+- **Shows:** the people form above the components form, after Save with shaggy's first name emptied and a
+  new person without a password: the pages' two messages, both fields marked, and the page grown to the
+  right as the pages' does (the header staying 775 px wide).
+
 ### The React app's admin page: components
 
 - **Slice:** W8.S5

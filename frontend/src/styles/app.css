@@ -38,11 +38,17 @@ a:focus-visible {
 }
 
 .panel {
+  /* As the pages' panel: the page's width, growing (to the right) for what can't wrap, such as the
+     admin page's row of people's inputs (W8.S6). Text still wraps. */
+  display: table;
+  width: 100%;
   border: 1px solid var(--bz-color-border);
   background-color: var(--bz-color-panel);
 }
 
 .header {
+  /* The pages' header stays 775 px wide when the panel grows (#imageHeader). */
+  max-width: calc(var(--bz-page-width) - 2px);
   min-height: var(--bz-header-height);
   background-image: url('../assets/bug.png');
   background-repeat: no-repeat;

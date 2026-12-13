@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type MouseEvent, type SubmitEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useApi } from '../api/apiContext.ts';
 import trash from '../assets/trash.png';
 import { BatchError } from '../api/batchError.ts';
 import { ApiError } from '../api/client.ts';
-import { clickBox } from '../bugs/rangeSelection.ts';
 import { componentsQuery } from '../bugs/queries.ts';
 import {
   checkComponents,
@@ -16,6 +15,7 @@ import {
   type Checked,
   type ComponentRow,
 } from './componentRules.ts';
+import { useTickedBoxes } from './useTickedBoxes.ts';
 
 interface Values {
   rows: ComponentRow[];
@@ -33,8 +33,7 @@ export function ComponentsForm() {
   const queries = useQueryClient();
   const components = useQuery(componentsQuery(client));
   const stored = [...(components.data ?? [])].sort((a, b) => a.id - b.id);
-  const [ticked, setTicked] = useState<Set<number>>(new Set());
-  const lastClicked = useRef<number | null>(null);
+  const { ticked, onBox } = useTickedBoxes(stored.map((c) => c.id));
   const [messages, setMessages] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
   const { register, reset, getValues, setError, clearErrors, setFocus, formState } = useForm<Values>({
@@ -92,16 +91,6 @@ export function ComponentsForm() {
     }
     setMessages([]);
     save.mutate(toComponentBatch(rows, ticked));
-  };
-
-  const onBox = (id: number) => (event: MouseEvent<HTMLInputElement>) => {
-    const { checked } = event.currentTarget;
-    const { shiftKey } = event;
-    // Read now: the updater runs later, when lastClicked is already this box.
-    const last = lastClicked.current;
-    const order = stored.map((c) => c.id);
-    setTicked((now) => clickBox(now, order, id, checked, shiftKey, last));
-    lastClicked.current = id;
   };
 
   const invalid = (row: number) =>

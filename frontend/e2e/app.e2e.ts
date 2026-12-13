@@ -226,3 +226,50 @@ test('someone adds a component, renames it, then deletes it on the admin page', 
 
   expect(problems).toEqual([]);
 });
+
+test('someone adds a person, changes their email, then deletes them on the admin page', async ({ page }) => {
+  const problems = watch(page);
+  const username = `e2e${String(Date.now()).slice(-8)}`;
+  const form = page.getByRole('form', { name: 'People' });
+  const rows = form.locator('tbody tr');
+
+  await page.goto('/examples/app/login?next=%2Fadmin%2Fpeople');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Login' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Administer Bugzooky' })).toBeVisible();
+  await expect(rows.first().getByRole('textbox').first()).not.toHaveValue('');
+  const before = await rows.count();
+  const added = rows.last();
+  await added.getByRole('textbox').nth(0).fill(username);
+  await added.getByRole('textbox').nth(1).fill('End');
+  await added.getByRole('textbox').nth(2).fill('ToEnd');
+  await added.locator('input[type=password]').fill('secret123');
+  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(form.getByRole('status')).toHaveText('People saved.');
+
+  // Sorted by id, a new person is the last stored row, above the blank one.
+  await expect(rows).toHaveCount(before + 1);
+  const row = rows.nth(before - 1);
+  await expect(row.getByRole('textbox').nth(0)).toHaveValue(username);
+  const id = (await row.locator('td:nth-child(2)').textContent()) ?? '';
+
+  await row.getByRole('textbox').nth(3).fill(`${username}@example.test`);
+  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(form.getByRole('status')).toHaveText('People saved.');
+  await page.reload();
+  await expect(
+    rows
+      .nth(before - 1)
+      .getByRole('textbox')
+      .nth(3),
+  ).toHaveValue(`${username}@example.test`);
+
+  await form.getByRole('checkbox', { name: `Delete person ${id}` }).check();
+  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(form.getByRole('checkbox', { name: `Delete person ${id}` })).toHaveCount(0);
+  await expect(rows).toHaveCount(before);
+
+  expect(problems).toEqual([]);
+});

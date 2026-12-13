@@ -46,11 +46,58 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W8.S6: administering people in React
+
+- **Wave / slice:** W8.S6 — Administer people screen
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The people form** (`admin/PeopleForm.tsx`), above the components form as on the pages (BHV-037): each
+    person's delete box (Shift-click ranges), ID, username, first and last names and email, sorted by ID,
+    then a new row, the only one with a password box (DEV-009, a masked one).
+  - **The rules the browser can check** (`admin/peopleRules.ts`, after `PeopleSave`, BHV-039): on every row
+    but a blank new one, a username of 3 to 15 characters and first and last names of at most 25, all
+    required, trimmed; a new person's password of 6 to 20. The pages' labels ("People Username", "People
+    First Name", …) and order: by field name as text, "is a required field" first, then by row, one message
+    per value. A stored person's row is checked even when emptied.
+  - **What the API judges, in the pages' words:** an email it can't read as JavaMail reads one ("The value
+    (…) entered is not a valid email address") and a username someone has (DEV-030, "The Username '…' is
+    already taken."). Both land at their fields.
+  - **One save** (`POST /api/v1/people/batch`): changes, the new person (with a password), and the ticked
+    deletions, all or nothing; then the list as it now is, a fresh new row, and "People saved.". The
+    people list the bug forms' owner selects use is updated too.
+  - **The page grows to the right** for the people's row of inputs, as the pages' does: the panel lays out
+    as a table, so what can't wrap widens it and text still wraps; the header stays 775 px wide.
+  - **`useTickedBoxes`** (`admin/useTickedBoxes.ts`): both admin forms' delete boxes and their ranges.
+  - **Tests:** 6 rule tests, 4 more component tests, and an end-to-end test against the jar (add a person,
+    change their email, reload, delete them).
+- **Why this way:**
+  - **The email left to the API:** the pages read it as JavaMail does (`Name <a@b.tv>` is `a@b.tv`, `a@b`
+    passes), which a browser check would get wrong one way or the other. The API already reads it that way.
+  - **Username clashes left to the API** too: only it knows everyone's name.
+- **Learned:** the first shot showed the people table running past the page's edge. A shot of the pages'
+  own admin page showed theirs grows instead; the panel now does the same.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `admin/peopleRules.test.ts` (no module).
+  - In `frontend/`: 120 tests; coverage 97.6 % of statements; typecheck, lint, format check, build; first
+    load 116.9 of 130 kB, all scripts 146.7 of 250 kB. `npm run e2e`: 9 tests pass.
+  - By hand: the gallery shot, set beside a shot of the pages' admin page.
+  - Breakage: 24 of 24 caught, after one first survived: a stored person's emptied row skipped as blank
+    (no test emptied every field); tightened. The others: each length limit moved, the label, a password
+    for every row or sent for stored people, both off-by-ones, page order, "required" not first, no dedupe,
+    the email untrimmed, deleting everyone, the API's words for the email and a taken name, the list not
+    refreshed, no saved note, no focus, no new row, the password shown, and a stale last box for ranges.
+  - No Java code changed: `FrontendScaffoldTest` and `DocsConventionsTest` run.
+- **Docs site:** Plan: W8.S6 Done; README: administering people; Gallery: people; rebuilt `dist/docs-site`.
+- **Gallery:** `w8-react-people.jpg`.
+- **Next:** W8.S7 — registration.
+
 ### 2026-12-13 — W8.S5: administering components in React
 
 - **Wave / slice:** W8.S5 — Administer components screen
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** 37719b8
 - **What:**
   - **The admin page** ("Administer Bugzooky", `pages/Administer.tsx`) at `/examples/app/admin/components`
     and `/examples/app/admin/people`, as the pages show it at both (BHV-037). Components now; people in

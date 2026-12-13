@@ -137,3 +137,111 @@ describe('administering components (BHV-037, BHV-038)', () => {
     expect(name(3)).toBe(document.activeElement);
   });
 });
+
+describe('administering people (BHV-039)', () => {
+  const people = () => screen.getByRole('form', { name: 'People' });
+  const field = (label: string, row: number) =>
+    within(people()).getByLabelText<HTMLInputElement>(`${label}, row ${String(row)}`);
+  const savePeople = () => within(people()).getByRole('button', { name: 'Save Changes' });
+
+  async function peopleLoaded() {
+    await waitFor(() => {
+      expect(field('Username', 1).value).toBe('scooby');
+    });
+  }
+
+  it('comes first on the page, each person with a delete box, then a new row with the only password box (DEV-009)', async () => {
+    showAdmin('/admin/people');
+    await peopleLoaded();
+
+    const forms = screen.getAllByRole('form').map((form) => form.getAttribute('aria-label'));
+    expect(forms.indexOf('People')).toBeLessThan(forms.indexOf('Components'));
+    expect([field('Username', 2).value, field('First Name', 2).value, field('Email', 1).value]).toEqual([
+      'shaggy',
+      'Shaggy',
+      'scooby@mystery.inc',
+    ]);
+    expect(within(people()).getAllByLabelText(/^Password, row/)).toHaveLength(1);
+    expect(field('Password', 3).type).toBe('password');
+    expect(field('Username', 3).maxLength).toBe(15);
+    expect(within(people()).getByRole('checkbox', { name: 'Delete person 1' })).toBeTruthy();
+  });
+
+  it('changes, adds and deletes people in one save, a password only for the new one', async () => {
+    const { api } = showAdmin('/admin/people');
+    const user = userEvent.setup();
+    await peopleLoaded();
+
+    await user.type(field('Email', 2), 'shaggy@mystery.inc');
+    await user.type(field('Username', 3), 'velma');
+    await user.type(field('First Name', 3), 'Velma');
+    await user.type(field('Last Name', 3), 'Dinkley');
+    await user.type(field('Password', 3), 'jinkies1');
+    await user.click(within(people()).getByRole('checkbox', { name: 'Delete person 0' }));
+    await user.click(savePeople());
+
+    await waitFor(() => {
+      expect(within(people()).getByRole('status').textContent).toBe('People saved.');
+    });
+    expect(api.peopleBatches).toEqual([
+      {
+        save: [
+          { id: 0, username: 'scooby', firstName: 'Scooby', lastName: 'Doo', email: 'scooby@mystery.inc' },
+          { id: 1, username: 'shaggy', firstName: 'Shaggy', lastName: 'Rogers', email: 'shaggy@mystery.inc' },
+          { username: 'velma', firstName: 'Velma', lastName: 'Dinkley', email: '', password: 'jinkies1' },
+        ],
+        delete: [0],
+      },
+    ]);
+    expect([field('Username', 1).value, field('Username', 2).value, field('Username', 3).value]).toEqual([
+      'shaggy',
+      'velma',
+      '',
+    ]);
+    expect(field('Password', 3).value).toBe('');
+  });
+
+  it("refuses with the pages' messages, marks each field, focuses the first, sends nothing", async () => {
+    const { api } = showAdmin('/admin/people');
+    const user = userEvent.setup();
+    await peopleLoaded();
+
+    await user.clear(field('Last Name', 2));
+    await user.type(field('Username', 3), 'velma');
+    await user.click(savePeople());
+
+    const summary = await within(people()).findByRole('alert');
+    expect([...summary.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+      'People First Name is a required field',
+      'People Last Name is a required field',
+      'People Password is a required field',
+    ]);
+    expect(field('Last Name', 2).getAttribute('aria-invalid')).toBe('true');
+    expect(field('First Name', 3).getAttribute('aria-invalid')).toBe('true');
+    expect(field('Password', 3).getAttribute('aria-invalid')).toBe('true');
+    expect(field('Username', 3).getAttribute('aria-invalid')).toBeNull();
+    expect(field('Last Name', 2)).toBe(document.activeElement);
+    expect(api.peopleBatches).toEqual([]);
+  });
+
+  it("shows the API's refusal of an email and a taken username in the pages' words", async () => {
+    const api = adminApi();
+    api.refuse([
+      { field: 'save[1].email', message: 'is not a valid email address: shaggy at home' },
+      { field: 'save[0].username', message: 'is already taken: Shaggy' },
+    ]);
+    showAdmin('/admin/people', api);
+    const user = userEvent.setup();
+    await peopleLoaded();
+
+    await user.click(savePeople());
+
+    const summary = await within(people()).findByRole('alert');
+    expect([...summary.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+      'The value (shaggy at home) entered is not a valid email address',
+      "The Username 'Shaggy' is already taken.",
+    ]);
+    expect(field('Email', 2).getAttribute('aria-invalid')).toBe('true');
+    expect(field('Username', 1)).toBe(document.activeElement);
+  });
+});

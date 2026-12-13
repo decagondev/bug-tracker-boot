@@ -444,13 +444,22 @@ someone saved a bug first, the rows keep what was typed and take the stored vers
 so saving again replaces the other change, as on the pages (DEV-036).
 
 **Administering components (W8.S5).** `/examples/app/admin/components` and `/examples/app/admin/people`
-show the admin page, "Administer Bugzooky", as the pages do at both addresses (BHV-037); people join it in
-W8.S6. The components form (`admin/ComponentsForm.tsx`) lists each component with a delete box (Shift-click
+show the admin page, "Administer Bugzooky", as the pages do at both addresses (BHV-037): people first, then
+components. The components form (`admin/ComponentsForm.tsx`) lists each component with a delete box (Shift-click
 for a range), its ID and name, then a blank row for a new one. One `POST /api/v1/components/batch` renames,
 adds and deletes, all or nothing, after the pages' rules (`admin/componentRules.ts`, BHV-038): "Components
 Name", 3 to 25 characters after trimming, on every row but a blank new one, "required" first, then by row.
 The list as it now is shows after a save, with "Components saved." The admin page, like the forms, loads
 when first opened.
+
+**Administering people (W8.S6).** The people form (`admin/PeopleForm.tsx`) lists each person's delete box,
+ID, username, first and last names and email, then a new row, the only one with a password box (DEV-009).
+The browser checks the pages' rules it can (`admin/peopleRules.ts`, BHV-039): a username of 3 to 15
+characters, first and last names of at most 25, a new person's password of 6 to 20, trimmed, with
+"People Username" and the pages' other labels, sorted as the pages sort them. The email (read as JavaMail
+reads one) and usernames already taken (DEV-030) are the API's to judge; its refusals come back in the
+pages' words. One `POST /api/v1/people/batch` saves all or nothing. Like the pages', the page grows to the
+right to hold the people's row of inputs.
 
 ## Running the tests
 
