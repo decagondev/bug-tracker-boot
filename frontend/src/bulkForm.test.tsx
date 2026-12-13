@@ -1,0 +1,217 @@
+// @vitest-environment jsdom
+import { cleanup, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { authApi } from './test/authApi.ts';
+import { batchApi } from './test/batchApi.ts';
+import { bugsApi } from './test/bugsApi.ts';
+import { renderApp } from './test/renderApp.tsx';
+import { startApiServer } from './test/server.ts';
+
+afterEach(cleanup);
+startApiServer();
+
+const LONG = 'Long enough to pass the bulk rule.';
+
+function showBulk(path: string, batch = batchApi()) {
+  const list = bugsApi();
+  const app = renderApp(path, authApi({ signedIn: true }), [...batch.handlers, ...list.handlers]);
+  return { ...app, batch, list };
+}
+
+const cell = (label: string, row: number) =>
+  screen.getByLabelText<HTMLSelectElement>(`${label}, row ${String(row)}`);
+const text = (label: string, row: number) =>
+  screen.getByLabelText<HTMLTextAreaElement>(`${label}, row ${String(row)}`);
+const rows = () => screen.getAllByRole('row').slice(1);
+
+async function table() {
+  const found = await screen.findByRole('table', { name: 'Bugs to add or edit' });
+  await waitFor(() => {
+    expect(cell('Assigned To', 1).options.length).toBeGreaterThan(1);
+  });
+  return found;
+}
+
+describe('arriving at the bulk page (BHV-033)', () => {
+  it('from Bulk Add: five blank rows, each select starting at "Select One"', async () => {
+    showBulk('/bugs/bulk');
+    await table();
+
+    expect(document.title).toBe('Bugzooky - Bulk Add/Edit Bugs');
+    expect(rows()).toHaveLength(5);
+    expect([...cell('Component', 1).options].map((o) => o.text)).toEqual([
+      'Select One',
+      'Web Interface',
+      'Persistence',
+    ]);
+    expect([...cell('Assigned To', 1).options].map((o) => o.text)).toEqual([
+      'Select One',
+      'scooby',
+      'shaggy',
+    ]);
+    expect([...cell('Priority', 1).options].map((o) => o.text)).toEqual([
+      'Select One',
+      'Blocker',
+      'Critical',
+      'High',
+      'Medium',
+      'Low',
+      'Trivial',
+    ]);
+    expect(cell('Priority', 5).value).toBe('');
+  });
+
+  it('with picked bugs: a row each, filled in, a deleted component still offered for its bug', async () => {
+    showBulk('/bugs/bulk?ids=3,4,99');
+    await table();
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+
+    expect(rows().map((r) => r.querySelector('td')?.textContent)).toEqual(['3', '4']);
+    expect(cell('Component', 1).value).toBe('1');
+    expect(cell('Assigned To', 1).value).toBe('1');
+    expect(cell('Priority', 1).value).toBe('Critical');
+    expect(text('Short Description', 1).value).toBe('Oh good lord');
+    expect(text('Long Description', 2).value).toBe('Its component was deleted later on.');
+    expect(cell('Component', 2).value).toBe('9');
+    expect([...cell('Component', 2).options].map((o) => o.text)).toContain('Retired');
+    expect([...cell('Component', 1).options].map((o) => o.text)).not.toContain('Retired');
+  });
+
+  it("names an id that isn't a number, as the pages do, above five blank rows", async () => {
+    showBulk('/bugs/bulk?ids=3,abc');
+    await table();
+
+    expect(screen.getByRole('alert').textContent).toBe('The number abc is not a valid Bug ID');
+    expect(rows()).toHaveLength(5);
+    expect(text('Short Description', 1).value).toBe('');
+  });
+});
+
+describe('saving the rows (BHV-034…BHV-036)', () => {
+  it('adds the filled rows in one batch, skipping blank ones, and goes back to the list', async () => {
+    const { batch, where } = showBulk('/bugs/bulk');
+    const user = userEvent.setup();
+    await table();
+
+    await user.selectOptions(cell('Component', 2), 'Persistence');
+    await user.selectOptions(cell('Assigned To', 2), 'shaggy');
+    await user.selectOptions(cell('Priority', 2), 'Low');
+    await user.type(text('Short Description', 2), 'Second row only');
+    await user.type(text('Long Description', 2), LONG);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs');
+    });
+    expect(batch.batches).toEqual([
+      [
+        {
+          componentId: 1,
+          ownerId: 1,
+          priority: 'Low',
+          shortDescription: 'Second row only',
+          longDescription: LONG,
+        },
+      ],
+    ]);
+  });
+
+  it('edits picked bugs with the versions it read', async () => {
+    const { batch, where } = showBulk('/bugs/bulk?ids=3,4');
+    const user = userEvent.setup();
+    await table();
+    await waitFor(() => {
+      expect(text('Short Description', 2).value).toBe('Fourth');
+    });
+
+    await user.clear(text('Short Description', 1));
+    await user.type(text('Short Description', 1), 'Edited in bulk');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs');
+    });
+    expect(batch.batches[0]?.map((b) => [b.id, b.version, b.shortDescription, b.componentId])).toEqual([
+      [3, 2, 'Edited in bulk', 1],
+      [4, 0, 'Fourth', 9],
+    ]);
+  });
+
+  it("refuses with the bulk page's messages, marks each cell, focuses the first and sends nothing", async () => {
+    const { batch } = showBulk('/bugs/bulk');
+    const user = userEvent.setup();
+    await table();
+
+    await user.type(text('Short Description', 1), 'Too short below');
+    await user.type(text('Long Description', 1), 'Short');
+    await user.type(text('Short Description', 3), 'Another');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    const summary = await screen.findByRole('alert');
+    expect([...summary.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+      'Component is a required field',
+      'Long Description is a required field',
+      'Long Description must be at least 25 characters long',
+      'Assigned To is a required field',
+      'Priority is a required field',
+    ]);
+    expect(cell('Component', 1).getAttribute('aria-invalid')).toBe('true');
+    expect(cell('Component', 3).getAttribute('aria-invalid')).toBe('true');
+    expect(text('Long Description', 3).getAttribute('aria-invalid')).toBe('true');
+    expect(text('Short Description', 1).getAttribute('aria-invalid')).toBeNull();
+    expect(cell('Component', 2).getAttribute('aria-invalid')).toBeNull();
+    expect(cell('Component', 1)).toBe(document.activeElement);
+    expect(batch.batches).toEqual([]);
+  });
+
+  it("shows the API's refusals at their rows", async () => {
+    const batch = batchApi();
+    batch.refuse([{ field: 'bugs[0].componentId', message: 'must name a component that exists' }]);
+    showBulk('/bugs/bulk?ids=4', batch);
+    const user = userEvent.setup();
+    await table();
+    await waitFor(() => {
+      expect(text('Short Description', 1).value).toBe('Fourth');
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Component must name a component that exists.',
+    );
+    expect(cell('Component', 1).getAttribute('aria-invalid')).toBe('true');
+    expect(cell('Component', 1)).toBe(document.activeElement);
+  });
+
+  it('after a conflict keeps what was typed, says so as the pages do, and saving again replaces the other change (DEV-036)', async () => {
+    const batch = batchApi();
+    const { where } = showBulk('/bugs/bulk?ids=3', batch);
+    const user = userEvent.setup();
+    await table();
+    await waitFor(() => {
+      expect(text('Short Description', 1).value).toBe('Oh good lord');
+    });
+    batch.changeElsewhere(3);
+
+    await user.clear(text('Short Description', 1));
+    await user.type(text('Short Description', 1), 'Mine');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Bug 3 was saved by someone else after you opened this page, so nothing was saved. The rows show what you typed: save again to replace the other changes with yours.',
+    );
+    expect(text('Short Description', 1).value).toBe('Mine');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs');
+    });
+    expect(batch.batches.map((b) => [b[0]?.version, b[0]?.shortDescription])).toEqual([
+      [2, 'Mine'],
+      [3, 'Mine'],
+    ]);
+  });
+});

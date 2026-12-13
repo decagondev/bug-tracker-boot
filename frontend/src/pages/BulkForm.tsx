@@ -1,0 +1,253 @@
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState, type SubmitEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { useNavigate, useSearchParams } from 'react-router';
+import { useApi } from '../api/apiContext.ts';
+import { ApiError } from '../api/client.ts';
+import {
+  BLANK,
+  BLANK_ROWS,
+  checkRows,
+  COLUMNS,
+  conflictMessage,
+  parseIds,
+  placeApiErrors,
+  toBatch,
+  type BulkRow,
+  type Checked,
+} from '../bugs/bulk.ts';
+import { PRIORITIES } from '../bugs/listParams.ts';
+import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
+
+const byUsername = new Intl.Collator(undefined);
+
+interface Values {
+  rows: BulkRow[];
+}
+
+function fromBug(bug: Bug): BulkRow {
+  return {
+    id: bug.id,
+    version: bug.version ?? undefined,
+    componentId: bug.component ? String(bug.component.id) : '',
+    ownerId: bug.owner ? String(bug.owner.id) : '',
+    priority: bug.priority ?? '',
+    shortDescription: bug.shortDescription ?? '',
+    longDescription: bug.longDescription ?? '',
+  };
+}
+
+/**
+ * Bulk add and edit (W8.S4, BHV-033…BHV-036): a row per picked bug, or five blank rows from Bulk Add,
+ * checked with the bulk page's stricter rules and saved in one all-or-nothing batch, then back to the list.
+ */
+export function BulkForm() {
+  const client = useApi();
+  const queries = useQueryClient();
+  const navigate = useNavigate();
+  const [search] = useSearchParams();
+  const { ids, errors: idErrors } = useMemo(() => parseIds(search), [search]);
+  const stored = useQueries({ queries: ids.map((id) => bugQuery(client, id)) });
+  const components = useQuery(componentsQuery(client));
+  const people = useQuery(peopleQuery(client));
+  const [messages, setMessages] = useState<string[]>([]);
+
+  const loading = stored.some((query) => query.isPending);
+  const bugs = stored.flatMap((query) => (query.data ? [query.data] : []));
+  // Which bugs are shown: the rows are filled once per set, so re-reading them after a conflict keeps what
+  // was typed (only their versions move on, in onError).
+  const loadedKey = loading ? undefined : bugs.map((bug) => String(bug.id)).join(',');
+
+  const { register, reset, getValues, setValue, setError, clearErrors, setFocus, formState } =
+    useForm<Values>({
+      defaultValues: { rows: [] },
+    });
+  // The rows once the bugs are read: ids that found none are left out, and with none, five blank rows.
+  const rowCount = loadedKey === undefined ? 0 : bugs.length > 0 ? bugs.length : BLANK_ROWS;
+  useEffect(() => {
+    if (loadedKey === undefined) return;
+    const rows =
+      bugs.length > 0 ? bugs.map(fromBug) : Array.from({ length: BLANK_ROWS }, () => ({ ...BLANK }));
+    reset({ rows });
+    // Only a new set of bugs resets the rows; `bugs` is rebuilt every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadedKey, reset]);
+
+  const show = ({ messages: said, cells }: Checked) => {
+    setMessages(said);
+    cells.forEach(({ row, field }) => {
+      setError(`rows.${String(row)}.${field}` as `rows.${number}.${typeof field}`, { type: 'bulk' });
+    });
+    const first = [...cells].sort(
+      (a, b) =>
+        a.row - b.row ||
+        COLUMNS.findIndex(([f]) => f === a.field) - COLUMNS.findIndex(([f]) => f === b.field),
+    )[0];
+    if (first) setFocus(`rows.${String(first.row)}.${first.field}` as `rows.${number}.${typeof first.field}`);
+  };
+
+  const save = useMutation({
+    mutationFn: async (rows: BulkRow[]) => {
+      const batch = toBatch(rows);
+      const { data, error, response } = await client.POST('/api/v1/bugs/batch', {
+        body: { bugs: batch.bugs },
+      });
+      if (!data) throw Object.assign(new ApiError(response.status, error), { rowOf: batch.rowOf });
+      return data;
+    },
+    onSuccess: async () => {
+      await queries.invalidateQueries({ queryKey: ['bugs'] });
+      await navigate('/bugs');
+    },
+    onError: async (error) => {
+      if (!(error instanceof ApiError)) {
+        setMessages([error.message]);
+        return;
+      }
+      if (error.status === 409) {
+        // As on the pages: what was typed stays, with the versions now stored, so saving again wins.
+        const fresh = await Promise.all(
+          ids.map((id) => queries.query({ ...bugQuery(client, id), staleTime: 0 })),
+        );
+        getValues('rows').forEach((row, index) => {
+          const now = fresh.find((bug) => bug?.id === row.id);
+          if (now)
+            setValue(`rows.${String(index)}.version` as `rows.${number}.version`, now.version ?? undefined);
+        });
+        setMessages([conflictMessage(error.problem?.detail)]);
+        return;
+      }
+      const rowOf = (error as ApiError & { rowOf?: number[] }).rowOf ?? [];
+      const apiErrors = error.problem?.errors ?? [];
+      if (apiErrors.length === 0) setMessages([error.message]);
+      else show(placeApiErrors(apiErrors, rowOf));
+    },
+  });
+
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    clearErrors();
+    const rows = getValues('rows');
+    const checked = checkRows(rows);
+    if (checked.messages.length > 0) {
+      show(checked);
+      return;
+    }
+    setMessages([]);
+    save.mutate(rows);
+  };
+
+  const componentList = [...(components.data ?? [])].sort((a, b) => a.id - b.id);
+  const ownerList = [...(people.data ?? [])].sort((a, b) =>
+    byUsername.compare(a.username ?? '', b.username ?? ''),
+  );
+  const errorsOf = (row: number) => formState.errors.rows?.[row];
+  const said = [...(idErrors ?? []), ...messages];
+
+  return (
+    <>
+      <title>Bugzooky - Bulk Add/Edit Bugs</title>
+      <h1 className="section-title">Bulk Add/Edit Bugs</h1>
+      {said.length > 0 ? (
+        <ul role="alert" className="error errors">
+          {said.map((message, index) => (
+            <li key={`${String(index)}-${message}`}>{message}</li>
+          ))}
+        </ul>
+      ) : null}
+      <form aria-label="Bulk Add/Edit Bugs" onSubmit={submit} noValidate>
+        <table className="display" aria-label="Bugs to add or edit" aria-busy={loading}>
+          <thead>
+            <tr>
+              <th>ID</th>
+              {COLUMNS.map(([field, label]) => (
+                <th key={field}>{label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: rowCount }, (_, index) => {
+              const row = bugs[index];
+              const n = String(index + 1);
+              const invalid = (field: (typeof COLUMNS)[number][0]) =>
+                errorsOf(index)?.[field] ? { 'aria-invalid': true as const, className: 'error' } : {};
+              const name = <F extends string>(field: F) =>
+                `rows.${String(index)}.${field}` as `rows.${number}.${F}`;
+              const components = withOwn(componentList, row?.component ?? null);
+              const owners = withOwn(ownerList, row?.owner ?? null);
+              return (
+                <tr key={row ? row.id : `new-${n}`}>
+                  <td>{row ? row.id : ''}</td>
+                  <td>
+                    <select
+                      aria-label={`Component, row ${n}`}
+                      {...register(name('componentId'))}
+                      {...invalid('componentId')}
+                    >
+                      <option value="">Select One</option>
+                      {components.map((component) => (
+                        <option key={component.id} value={component.id}>
+                          {component.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <select
+                      aria-label={`Assigned To, row ${n}`}
+                      {...register(name('ownerId'))}
+                      {...invalid('ownerId')}
+                    >
+                      <option value="">Select One</option>
+                      {owners.map((person) => (
+                        <option key={person.id} value={person.id}>
+                          {person.username}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <select
+                      aria-label={`Priority, row ${n}`}
+                      {...register(name('priority'))}
+                      {...invalid('priority')}
+                    >
+                      <option value="">Select One</option>
+                      {PRIORITIES.map((priority) => (
+                        <option key={priority}>{priority}</option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <textarea
+                      aria-label={`Short Description, row ${n}`}
+                      {...register(name('shortDescription'))}
+                      {...invalid('shortDescription')}
+                    />
+                  </td>
+                  <td>
+                    <textarea
+                      aria-label={`Long Description, row ${n}`}
+                      {...register(name('longDescription'))}
+                      {...invalid('longDescription')}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <div className="buttons">
+          <button type="submit" disabled={save.isPending || loading}>
+            Save
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+/** The options, with the row's own added if it is no longer among them (deleted since, DEV-015). */
+function withOwn<T extends { id: number }>(all: T[], own: T | null): T[] {
+  return own && !all.some((each) => each.id === own.id) ? [...all, own] : all;
+}

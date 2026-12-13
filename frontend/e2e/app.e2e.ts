@@ -154,3 +154,38 @@ test('someone attaches a file to a new bug, sees it listed and downloads the sam
 
   expect(problems).toEqual([]);
 });
+
+test('someone adds a bug on the bulk page, then picks it in the list and edits it in bulk', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  const title = `Bulk end to end ${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2Fbulk');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Login' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Bulk Add/Edit Bugs' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Bugs to add or edit' }).locator('tbody tr')).toHaveCount(5);
+  await page.getByLabel('Component, row 1').selectOption({ index: 1 });
+  await page.getByLabel('Assigned To, row 1').selectOption({ index: 1 });
+  await page.getByLabel('Priority, row 1').selectOption('High');
+  await page.getByLabel('Short Description, row 1').fill(title);
+  await page.getByLabel('Long Description, row 1').fill('Added on the bulk page by the end-to-end test.');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  const row = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr', { hasText: title });
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('td:nth-child(6)')).toHaveText('High');
+  await expect(row.locator('td:nth-child(7)'), 'bulk-added bugs have no status (BHV-036)').toHaveText('');
+
+  await row.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Bulk Edit' }).click();
+  await expect(page.getByLabel('Short Description, row 1')).toHaveValue(title);
+  await page.getByLabel('Priority, row 1').selectOption('Trivial');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(row.locator('td:nth-child(6)')).toHaveText('Trivial');
+  expect(problems).toEqual([]);
+});

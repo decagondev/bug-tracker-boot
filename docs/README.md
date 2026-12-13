@@ -411,7 +411,7 @@ filters, sort and page live in the address (`bugs/listParams.ts`), so a list can
 values it doesn't know are dropped rather than sent. Column headings sort (click again for the other way;
 `aria-sort` says which). The boxes pick bugs for a bulk edit, Shift-click picks a range
 (`bugs/rangeSelection.ts`, BHV-018), and Bulk Edit with none picked says so (BHV-019). Bulk Edit goes to
-`/bugs/bulk?ids=…` (a placeholder until W8.S4), and Edit to `/bugs/{id}`. Open dates print in the
+`/bugs/bulk?ids=…`, and Edit to `/bugs/{id}`. Open dates print in the
 reader's language, on the day the server gives (`bugs/format.ts`).
 
 **Adding and editing a bug (W8.S2).** `/examples/app/bugs/new` and `/examples/app/bugs/{id}`
@@ -432,6 +432,16 @@ bug sends none; a file over the 10 MB limit (1,048,576-byte megabytes, as Spring
 anything is sent, in the pages' words. If the bug saves but the file doesn't, the form says so on the saved
 bug, rather than going back to the list. Component tests that upload use Node's `FormData`, `File` and
 `Blob` (`src/test/nodeUploads.ts`): jsdom's can't be sent by Node's `fetch`.
+
+**Bulk add and edit (W8.S4).** `/examples/app/bugs/bulk` (`pages/BulkForm.tsx`, loaded when first opened)
+shows a row per bug in `?ids=` (ids that find none are left out; one that isn't a number is named, as on the
+pages, above five blank rows), or five blank rows from Bulk Add (BHV-033). Rows are checked with the bulk
+page's stricter rules (`bugs/bulk.ts`, BHV-034): every field required, the short description at most 75
+characters and the long one at least 25, listed as the pages list them (by column as the pages sort their
+names, "required" first, then by row, the same message for the same value once). Blank new rows are skipped
+anywhere (BHV-035). One `POST /api/v1/bugs/batch` saves all or nothing, then the list shows (BHV-036). If
+someone saved a bug first, the rows keep what was typed and take the stored versions, with the pages' words,
+so saving again replaces the other change, as on the pages (DEV-036).
 
 ## Running the tests
 

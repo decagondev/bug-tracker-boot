@@ -532,7 +532,7 @@ BHV-018 range selection); visual baselines approved; no serious axe violations.
 | W8.S1 | Bug list screen (sortable, filterable table) | E9 / US-09 | ✅ Done |
 | W8.S2 | Bug add/edit screen (react-hook-form + zod, server errors mapped to fields) | E9 / US-10 | ✅ Done |
 | W8.S3 | Attachments in the bug form (upload, list, download) | E9 / US-12 | ✅ Done |
-| W8.S4 | Bulk add/edit screen | E9 / US-11 | ⬜ Planned |
+| W8.S4 | Bulk add/edit screen | E9 / US-11 | ✅ Done |
 | W8.S5 | Administer components screen | E9 / US-13 | ⬜ Planned |
 | W8.S6 | Administer people screen | E9 / US-14 | ⬜ Planned |
 | W8.S7 | Two-step registration screen | E9 / US-16 | ⬜ Planned |

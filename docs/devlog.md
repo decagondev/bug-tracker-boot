@@ -46,11 +46,67 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W8.S4: bulk add and edit in React
+
+- **Wave / slice:** W8.S4 — Bulk add/edit screen
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The page** at `/examples/app/bugs/bulk` (`pages/BulkForm.tsx`): the pages' columns (ID, Component,
+    Assigned To, Priority, Short Description, Long Description), each select starting at "Select One".
+  - **Arriving** (BHV-033): the list's Bulk Edit (`?ids=3,4`) gives a row per bug, filled in, with a bug's
+    deleted component or owner still offered for it (DEV-015); ids that find no bug are left out; one that
+    isn't a number is named in the pages' words ("The number abc is not a valid Bug ID") above five blank
+    rows; Bulk Add gives five blank rows.
+  - **The bulk page's rules** (`bugs/bulk.ts`, after `BulkSave`, BHV-034): every field required, the short
+    description at most 75 characters and the long one at least 25, trimmed. Listed as the pages list
+    them: sorted by the pages' column names as text, so Component, Long Description, Assigned To,
+    Priority, Short Description; "is a required field" first, then by row; the same message for the same
+    value once; no row named. Each cell in error is marked, focus on the first in the page. A stored bug's
+    row is checked even when emptied; blank new rows are skipped anywhere (BHV-035, DEV-025).
+  - **Saving** (BHV-036): one `POST /api/v1/bugs/batch` with the filled rows, trimmed, with the id and
+    version of each stored bug; all or nothing; then the list. The API's refusals (`bugs[n].field`) land on
+    the rows they came from.
+  - **Someone saved first** (DEV-036): the rows keep what was typed and take the versions now stored, and
+    the page says what the pages say ("Bug 3 was saved by someone else after you opened this page, so
+    nothing was saved. The rows show what you typed: save again to replace the other changes with
+    yours."), so saving again wins, as there.
+  - **Tests:** a fake batch API (`src/test/batchApi.ts`); 9 rule tests, 8 component tests, and an
+    end-to-end test against the jar (Bulk Add a bug, see it with no status, tick it in the list, Bulk Edit
+    its priority).
+- **Why this way:**
+  - **The pages' message order, sort quirk and all:** the pages sort errors by their field names as text,
+    which puts Long Description before Assigned To. Someone moving between the pages and the app sees the
+    same list for the same rows.
+  - **Conflict as the pages handle it,** not the single form's "load their version": a bulk page holds
+    several bugs' typing, and throwing it away for one stale row would lose the rest.
+  - **The rows fill once per set of bugs,** not per version: re-reading the bugs after a conflict must not
+    wipe what was typed.
+- **Learned:** the first edit test was refused by the app, rightly: the shared fixture's bug 3 has a
+  21-character long description, under the bulk page's 25. The bulk fixture got its own.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `bulkForm.test.tsx` and `bugs/bulk.test.ts` (no modules).
+  - In `frontend/`: 101 tests; coverage 97.2 % of statements; typecheck, lint, format check, build; first
+    load 116.9 of 130 kB, all scripts 142.7 of 250 kB. `npm run e2e`: 7 tests pass.
+  - By hand: the gallery shot, two half-filled rows refused.
+  - Breakage: 20 of 20 caught, after three first survived: both length checks off by one (no test at
+    exactly 75 or 25) and the rows' order reversed (the cells' order wasn't asserted); both tightened. The
+    others: four blank rows, the limits moved, a bad id's neighbours kept, a stored row skipped as blank,
+    blank rows not skipped, no dedupe, "required" not first, page order instead of the pages' sort, no
+    version, untrimmed text, staying after a save, the stale version kept, the API's words instead of the
+    pages', no focus, the deleted component dropped, and the picked bugs ignored.
+  - No Java code changed: `FrontendScaffoldTest` and `DocsConventionsTest` run.
+- **Docs site:** Plan: W8.S4 Done; README: bulk add and edit; Gallery: the bulk page; rebuilt
+  `dist/docs-site`.
+- **Gallery:** `w8-react-bulk.jpg`.
+- **Next:** W8.S5 — administering components.
+
 ### 2026-12-13 — W8.S3: attachments in the React bug form
 
 - **Wave / slice:** W8.S3 — Attachments in the bug form (upload, list, download)
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** 894ba35
 - **What:**
   - **Listed as the pages list them** (BHV-021, BHV-028): "name (size bytes) - preview...", the preview (the
     first 30 bytes of a text file, or "[Binary File]") linking to the API's download, which sends the exact

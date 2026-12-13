@@ -28,6 +28,17 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app's bulk page, refusing two rows
+
+- **Slice:** W8.S4
+- **Date:** 2026-12-13
+- **Image:** gallery/w8-react-bulk.jpg
+- **App version:** HEAD (W8.S4): Vite's dev server at `/examples/app/bugs/bulk`, the jar on :8080, signed in
+  as scooby
+- **Shows:** Bulk Add's five rows after Save with two half-filled: the bulk page's messages in its order
+  (by column name, "required" first), each empty or short cell marked in its own row, the blank rows
+  skipped.
+
 ### The React app's bug form with an attachment
 
 - **Slice:** W8.S3

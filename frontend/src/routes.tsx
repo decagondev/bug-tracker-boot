@@ -14,6 +14,7 @@ import { Placeholder } from './pages/Placeholder.tsx';
  * The bug form loads when first opened (W8.S2): it brings React Hook Form and zod, which the list doesn't
  * need, so the first page a reader opens stays within GR-13's first-load budget.
  */
+const bulkForm = async () => ({ Component: (await import('./pages/BulkForm.tsx')).BulkForm });
 const bugForm = async () => ({ Component: (await import('./pages/BugForm.tsx')).BugForm });
 
 export const routes: RouteObject[] = [
@@ -28,7 +29,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'bugs', element: <BugList /> },
           { path: 'bugs/new', lazy: bugForm },
-          { path: 'bugs/bulk', element: <Placeholder title="Bulk Add" page="/examples/bugs/bulk" /> },
+          { path: 'bugs/bulk', lazy: bulkForm },
           { path: 'bugs/:id', lazy: bugForm },
           {
             path: 'admin/components',
