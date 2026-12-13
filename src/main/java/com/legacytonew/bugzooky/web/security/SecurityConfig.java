@@ -20,7 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
-import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.web.servlet.LocaleResolver;
@@ -47,8 +47,7 @@ public class SecurityConfig {
         HandlerLookup handlers = new HandlerLookup(mappings);
         // The token is made when a request starts, not when a form first asks for it: by then the page may
         // be partly sent, too late to set its cookie.
-        XorCsrfTokenRequestAttributeHandler eagerTokens = new XorCsrfTokenRequestAttributeHandler();
-        eagerTokens.setCsrfRequestAttributeName(null);
+        CsrfTokenRequestHandler eagerTokens = new HeaderOrMaskedCsrfTokens();
         return http
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
@@ -108,13 +107,15 @@ public class SecurityConfig {
     }
 
     /**
-     * The token lives in a cookie only the server reads, matched against the form's field: a page left open
+     * The token lives in a cookie, matched against the form's field or the API's header: a page left open
      * past its session can still be posted, as on the original (a login, or registration starting again),
-     * while a post from another site, which can't read the cookie, can't carry the token.
+     * while a post from another site, which can't read the cookie, can't carry the token. Since W6.S8 the
+     * app's own scripts can read it (not HttpOnly), so the SPA and Swagger UI send it back in the
+     * {@code X-XSRF-TOKEN} header; other sites still can't read it, and the pages' forms carry it masked.
      */
     @Bean
     CsrfTokenRepository csrfTokenRepository() {
-        CookieCsrfTokenRepository tokens = new CookieCsrfTokenRepository();
+        CookieCsrfTokenRepository tokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
         tokens.setCookieCustomizer(c -> c.sameSite("Lax"));
         return tokens;
     }

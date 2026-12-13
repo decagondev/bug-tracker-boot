@@ -55,7 +55,9 @@ class SecurityRegressionTest extends BugzookyWebTest {
 
         assertThat(redirect.status()).isEqualTo(302);
         assertThat(redirect.headers().getOrDefault("set-cookie", java.util.List.of()))
-                .anySatisfy(c -> assertThat(c).startsWith("XSRF-TOKEN=").contains("HttpOnly").contains("SameSite=Lax"));
+                // Readable by the app's own scripts since W6.S8, so the SPA can send it back in a header.
+                .anySatisfy(c -> assertThat(c).startsWith("XSRF-TOKEN=").doesNotContain("HttpOnly").contains("SameSite=Lax"))
+                .anySatisfy(c -> assertThat(c).startsWith("JSESSIONID=").contains("HttpOnly"));
     }
 
     @Test

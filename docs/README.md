@@ -296,8 +296,8 @@ it, `http://localhost:8080/` included, redirects to the same address inside it, 
 `/examples/api-docs`. Only GET and HEAD are redirected (`web/root/OutsideTheAppRedirect`, a Tomcat
 engine valve, since Spring never sees those requests). Errors are RFC 9457 problems: `ApiProblems` for Spring MVC's exceptions in the API's
 controllers, `ApiFallbackController` for an address nothing answers (404), and
-`web/security/ApiProblemResponses` for Spring Security's refusals (401 not logged in, 403 refused). For now
-the API uses the pages' login session; the SPA's own login comes in W6.S8. Resources so far:
+`web/security/ApiProblemResponses` for Spring Security's refusals (401 not logged in, 403 refused). The API
+uses the pages' login session; since W6.S8 the SPA can log in to it itself. Resources so far:
 `GET /api/v1/components`, `/people` (no passwords), `/statuses` and `/priorities`
 (`ReferenceDataController`, DTO records `ComponentDto` and `PersonDto`); `GET /api/v1/bugs` with
 `status` and `priority` (repeatable), `componentId`, `ownerId`, `q`, `sort=field[,desc]`, `page` (from 0)
@@ -312,8 +312,9 @@ gets a problem on the API (413 over 10 MB, 400 unreadable), written by `web/prob
 `AdminController` (W6.S7) adds, changes and deletes components (`/api/v1/components[/{id}]`) and people
 (`/api/v1/people[/{id}]`) one at a time, with the admin page's rules; a new person needs a password, a change
 can't set one. The email rule both use is `web/rules/LegacyEmails`.
-Writes need the CSRF token in an `X-XSRF-TOKEN` header, so Swagger UI's "Try
-it out" can't send them yet; the SPA's token handling comes in W6.S8.
+The SPA logs in with `POST /api/v1/auth/login` (W6.S8, `AuthController`; also `/logout`, `/register` and
+`GET /auth/me`), on the same session as the pages. Every write sends the `XSRF-TOKEN` cookie's value in the
+`X-XSRF-TOKEN` header; Swagger UI does that itself, so "Try it out" can write.
 
 ## Running the tests
 

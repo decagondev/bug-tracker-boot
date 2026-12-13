@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Swagger UI: a write sent with "Try it out"
+
+- **Slice:** W6.S8
+- **Date:** 2026-12-13
+- **Image:** gallery/w6-swagger-ui-try-write.jpg
+- **App version:** HEAD (W6.S8), freshly seeded, logged in as scooby through `POST /api/v1/auth/login`
+- **Shows:** `POST /api/v1/components` run from Swagger UI with its example body: the curl now carries the `X-XSRF-TOKEN` header Swagger UI read from the cookie, and the answer is 201 with the new component and its `Location`. Until W6.S8 every write tried here was refused (403). The "Undocumented" beside 201 is the contract still listing 200; W6.S9's contract tests fix it. Taken with `scripts/GalleryShot.java`.
+
 ### Swagger UI: a request tried with the login session
 
 - **Slice:** W6.S3

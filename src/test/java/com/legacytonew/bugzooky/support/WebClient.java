@@ -91,6 +91,11 @@ public final class WebClient {
                 .map(java.net.HttpCookie::getValue).findFirst();
     }
 
+    /** The cookie itself, with its flags (HttpOnly, path), if this client holds one by that name. */
+    public java.util.Optional<java.net.HttpCookie> cookieDetails(String name) {
+        return cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals(name)).findFirst();
+    }
+
     /**
      * A CSRF token for this client's cookies (DEV-005, W4.S5), read from the login page's form, for a test
      * that posts without a page.
@@ -100,12 +105,28 @@ public final class WebClient {
     }
 
     /**
+     * The CSRF token as the {@code XSRF-TOKEN} cookie holds it (W6.S8), which the SPA's scripts read and send
+     * back in the {@code X-XSRF-TOKEN} header. Asks for any page first if this client has no cookie yet.
+     */
+    public String apiToken() {
+        if (cookie("XSRF-TOKEN").isEmpty()) {
+            get("/login");
+        }
+        return cookie("XSRF-TOKEN").orElseThrow(() -> new IllegalStateException("No XSRF-TOKEN cookie was set"));
+    }
+
+    /**
      * A JSON request to the API (W6.S4) with this client's CSRF token in the {@code X-XSRF-TOKEN} header, as
-     * a script on one of the app's pages would send it.
+     * the SPA sends it: the cookie's value (W6.S8).
      */
     public Page json(String method, String pathOrUrl, String json) {
+        return jsonWithToken(method, pathOrUrl, json, apiToken());
+    }
+
+    /** As {@link #json}, with {@code token} in the {@code X-XSRF-TOKEN} header. */
+    public Page jsonWithToken(String method, String pathOrUrl, String json, String token) {
         return send(HttpRequest.newBuilder(resolve(pathOrUrl)).header("Content-Type", "application/json")
-                .header("X-XSRF-TOKEN", csrfToken()).method(method, HttpRequest.BodyPublishers.ofString(json)));
+                .header("X-XSRF-TOKEN", token).method(method, HttpRequest.BodyPublishers.ofString(json)));
     }
 
     /** As {@link #json}, without the CSRF token: what another site's page could send. */
@@ -132,7 +153,7 @@ public final class WebClient {
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
         if (withToken) {
-            request.header("X-XSRF-TOKEN", csrfToken());
+            request.header("X-XSRF-TOKEN", apiToken());
         }
         return send(request);
     }

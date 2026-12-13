@@ -65,9 +65,14 @@ class ApiConventionsTest extends BugzookyWebTest {
     void aMethodTheResourceDoesNotTakeIsA405Problem() {
         loginAsScooby();
 
-        Page refused = web.post(ApiPaths.BASE);
+        Page refused = web.json("POST", ApiPaths.BASE, "{}");
 
-        assertThat(refused.status()).as(refused.body()).isIn(403, 405); // 403 until the API takes CSRF (W6.S8)
+        assertThat(refused.status()).as(refused.body()).isEqualTo(405);
+        assertThat(refused.header("Allow")).hasValue("GET");
+        Page put = web.json("PUT", ApiPaths.BASE + "/bugs", "{}");
+        assertThat(put.status()).as(put.body()).isEqualTo(405);
+        assertThat(put.header("Allow")).hasValue("GET, POST");
+        assertThat(web.json("DELETE", ApiPaths.BASE + "/bugs/1/attachments/0", "").header("Allow")).hasValue("GET");
         assertThat(refused.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/problem+json"));
     }
 
@@ -77,7 +82,7 @@ class ApiConventionsTest extends BugzookyWebTest {
 
         assertThat(contract.status()).isEqualTo(200);
         assertThat(contract.body()).contains("\"openapi\":\"3.").contains("\"" + "/api/v1\"")
-                .doesNotContain("/bugs/form").doesNotContain("/login")
+                .doesNotContain("/bugs/form").doesNotContain("\"/login\"") // the page; /api/v1/auth/login is the API's (W6.S8)
                 .doesNotContain(TestResetController.PATH); // the test profile's hook is JSON too, but not the API's
     }
 

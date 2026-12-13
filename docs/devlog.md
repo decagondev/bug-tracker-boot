@@ -46,11 +46,65 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W6.S8: the SPA's login, the CSRF cookie, and Swagger UI's writes
+
+- **Wave / slice:** W6.S8 — SPA auth: `POST /auth/login`, `/auth/logout`, `GET /auth/me`, `POST /auth/register`;
+  CSRF cookie; Swagger UI's "Try it out" can send writes
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **`AuthController`:** `POST /api/v1/auth/login` (the person, or one 401 message), `POST /auth/logout`
+    (204, also when no one is logged in), `GET /auth/me` (the person, or 401), and `POST /auth/register`
+    (201 and logged in), on the same session the pages use. A login or registration gives the session a
+    new id and the CSRF token a new value; so does a logout, for the token.
+  - **Registration's rules are the registration pages'** (BHV-009 to BHV-011): a username of 5 to 20
+    nobody has, names of at most 50, a password of 5 to 20 and a matching confirmation, all trimmed. They
+    differ from the admin page's (3 to 15, 25, 6 to 20), as the two original pages did.
+  - **The CSRF cookie is readable by the app's own scripts** (not HttpOnly), and the API takes its value as
+    it is in the `X-XSRF-TOKEN` header (`HeaderOrMaskedCsrfTokens`). The pages' forms keep the masked token.
+    The session cookie stays HttpOnly. ADR-012 changed.
+  - **Swagger UI sends the token itself** (`springdoc.swagger-ui.csrf.enabled`), so "Try it out" can write.
+    This closes the gap noted at W6.S4 (the comment on issue #71).
+  - **A wrong method is a 405 problem with `Allow`** on every API address; the fallback answered 404 before.
+- **Why this way:**
+  - **The session, not tokens in the browser:** the SPA is served by this app, so the session cookie
+    (HttpOnly) works as it is and stays out of scripts' reach. A bearer token in browser storage would be
+    readable by any injected script, which is worse than a readable CSRF token.
+  - **One message for a wrong login:** "the username or password is wrong", so the API doesn't tell anyone
+    which usernames exist. The legacy page still says which (BHV-003 to BHV-005), kept for parity.
+  - **The login needs the CSRF header too:** otherwise another site could log a visitor in as the
+    attacker's account and watch what they file (login CSRF).
+  - **The raw token in the header, the masked one in forms:** masking protects a token written into a page
+    from compression attacks (BREACH); a header is never part of a page. Both are accepted in the header.
+- **Learned:**
+  - The 404 for a wrong method had been there since W6.S1: the catch-all mapping matched before Spring
+    could answer 405, and the CSRF 403 came first, so no test saw it until writes got their header.
+  - springdoc puts its CSRF support in `swagger-initializer.js`, as a request interceptor, not in
+    `swagger-config`.
+  - Two existing tests pinned the old rules and were changed with them: `SecurityRegressionTest` (the
+    cookie was HttpOnly) and `ReferenceDataApiTest` (only `PersonInput` could hold a password; the login and
+    registration inputs do too).
+- **Bugs:** none new (the 405 is a convention gap, fixed here).
+- **Verified by:**
+  - Failed first: `AuthApiTest` (all 9). The existing write tests failed too once the test client sent the
+    cookie's value, as the SPA will. Then all pass.
+  - Whole suite: 0 failures after two tests that pinned the old rules were changed. Differential: 69 MATCH,
+    62 DEVIATION, 6 KNOWN_GAP, 0 NOT_COVERED, 0 UNEXPLAINED, 0 STALE_GAP.
+  - Breakage: 19 of 20 caught. The survivor showed the fallback's check that skipped its own mapping did
+    nothing (it names no method), so the check was removed.
+  - `./mvnw clean verify -Pmutation`: 1384 tests, 0 failures; GR-06 99.92 %; GR-18 OK; PIT 202 of 202.
+  - GR-08: 111 dependencies, 0 advisories.
+  - By hand: Swagger UI logged in through the new login, then "Execute" on `POST /components` gave 201.
+- **Docs site:** Plan: W6.S8 Done; ADR-012 and ADR-016 rows changed; rebuilt `dist/docs-site`.
+- **Gallery:** a new shot of Swagger UI sending a write.
+- **Next:** W6.S9 — contract tests (REST Assured) and the OpenAPI snapshot check in CI. The gallery shot shows
+  one thing for it to fix: the contract lists 200 for the creates, which answer 201.
+
 ### 2026-12-13 — W6.S7: administering components and people through the API
 
 - **Wave / slice:** W6.S7 — Admin CRUD: `/components`, `/people`
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `2571833`
 - **What:**
   - **Components:** `GET`, `PUT` and `DELETE /api/v1/components/{id}` and `POST /api/v1/components`. The
     name is trimmed and 3 to 25 characters; names may repeat (BHV-038).
