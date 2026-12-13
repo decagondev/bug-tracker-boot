@@ -1,6 +1,9 @@
 # Build output
 target/
 
+# Frontend dependencies (installed from frontend/package-lock.json); its build goes to frontend/dist/
+node_modules/
+
 # Deployable docs site, built by `java scripts/BuildDocsSite.java`
 dist/
 

@@ -36,6 +36,14 @@ java -jar target\bugzooky-boot.jar --spring.profiles.active=postgres,dev
 Leave out `dev` to start with only what the database holds. `docker compose down -v` deletes the data.
 If port 5432 is taken, set `BUGZOOKY_DB_PORT` (for Compose) and `BUGZOOKY_DB_URL` (for the app).
 
+The React app (Wave 7, being built) needs Node.js 22.12 or newer; its checks run from `frontend/`:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
 ## Documentation
 
 | | |
@@ -56,6 +64,7 @@ and on the [project board](https://github.com/users/decagondev/projects/14).
 src/main/java/com/legacytonew/bugzooky/   The application: domain, services, Spring MVC controllers
 src/main/resources/templates/             Thymeleaf pages (the old JSPs' markup)
 src/main/resources/static/bugzooky/       The original CSS, script and images
+frontend/                                 The React app (Vite, React, TypeScript; Wave 7)
 docs/                                     Living docs + static docs site
 ```
 

@@ -342,6 +342,13 @@ message order (`DriverFactory.checksPresentation`), and a scenario can be for on
 (`onlyIn`) or replaced in one by a deviation (`exceptIn`). After a full run, `ParityTest` fails if a driver's
 matrix column says ✅ where its scenarios don't pass, or ⬜ where they do.
 
+**The React app (W7.S1, ADR-018).** `frontend/` is a Vite + React + TypeScript app (Node.js 22.12+). Install
+from the lockfile with `npm ci`, then: `npm run dev` (the dev server), `npm run typecheck`, `npm run lint`
+(warnings fail it), `npm run format:check` (`npm run format` fixes), and `npm run build` (into
+`frontend/dist/`). CI's `frontend` job runs those four checks. Add a package with `npm install <name>`:
+`.npmrc` pins the exact version, and `FrontendScaffoldTest` fails on a version range or a lockfile out of
+step with `package.json`. W7.S2 adds the proxy to Spring and the build into the jar.
+
 ## Running the tests
 
 ```powershell
@@ -404,7 +411,8 @@ gets `secrets:allow` on its line.
 ### CI
 
 `.github/workflows/ci.yml` runs the guardrails on the pushed commits, then the smoke checks, then
-`./mvnw verify` on JDK 21 and 25 (Java 21 since W4.S3), plus the dependency check and the docs site; weekly it also compares
+`./mvnw verify` on JDK 21 and 25 (Java 21 since W4.S3), plus the dependency check, the docs site and the
+React app's checks (`frontend`, W7.S1); weekly it also compares
 the goldens with the baseline (quality-strategy §7). Every step is a command from this guide, so a red
 CI step can be reproduced locally. The parity ratchet (GR-03) runs in `verify` like the coverage one:
 commit `quality/parity-ratchet.properties` when it rises.

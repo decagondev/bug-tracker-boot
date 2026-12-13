@@ -579,7 +579,7 @@ flowchart LR
 | GR-10 | Commit subject matches `W<n>.S<n>: …` (or `W<n>: …` for wave merges) and contains no AI/assistant attribution or co-author trailers | `scripts/CheckCommitMessage.java` via the `commit-msg` hook; CI `guardrails` job | W1 |
 | GR-11 | Any commit touching `src/` or `frontend/` also touches `docs/devlog.md` | `scripts/CheckDevlog.java` via the `pre-commit` hook and the CI `guardrails` job | W1 |
 | GR-12 | Test-only endpoints (`/__test/**`) return 404 outside the `test` profile | `ResetHookProfileGuardTest` (since W1.S3); `ArchitectureTest`: `testsupport` beans carry `@Profile("test")` and nothing else uses them (W1.S12) | W1 |
-| GR-13 | Frontend: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget | CI | W7 |
+| GR-13 | Frontend: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget | CI `frontend` job: typecheck, lint (warnings fail), formatting and build since W7.S1; coverage and the bundle budget from W7.S7 | W7 |
 | GR-14 | No breaking OpenAPI change without a version bump | `scripts/CheckApiCompatibility.java` (since W6.S10) via the `pre-commit` hook and the CI `guardrails` job | W6 |
 | GR-15 | No serious axe violations; visual diffs approved | Playwright | W8 |
 | GR-16 | Wave gate: every slice Done, all drivers run, differential run clean or explained, scorecard committed | Wave checklist in PRD | W1 |

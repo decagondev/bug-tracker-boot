@@ -1,5 +1,5 @@
 # CI pipeline (W1.S13): guardrails -> smoke -> build (unit, golden, parity, ratchets) on JDK 21 and 25 (W4.S3)
-# and the mutation gate (W2.S7) -> security, and the docs site. Every step runs a command you can also run locally (README).
+# and the mutation gate (W2.S7) -> security, the docs site, and the React app's checks (W7.S1). Every step runs a command you can also run locally (README).
 name: CI
 
 on:
@@ -186,6 +186,32 @@ jobs:
         with:
           name: docs-site
           path: dist/docs-site/
+
+  frontend:
+    name: Frontend (typecheck, lint, format, build)
+    needs: guardrails
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install from the lockfile
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
+      - name: Build
+        run: npm run build
 
   baseline:
     name: Golden master against baseline/wave-0 (weekly)
