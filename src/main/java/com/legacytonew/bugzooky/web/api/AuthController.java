@@ -101,6 +101,7 @@ class AuthController {
      * 20 and a confirmation that matches it, all trimmed (BHV-009 to BHV-011).
      */
     @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED) // ResponseEntity.created answers it; this tells the contract
     @PublicEndpoint
     ResponseEntity<PersonDto> register(@RequestBody RegistrationInput input, HttpServletRequest request,
             HttpServletResponse response) {

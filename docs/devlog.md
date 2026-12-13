@@ -46,12 +46,71 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W6.S9: contract tests, and the contract kept in the repository
+
+- **Wave / slice:** W6.S9 — Contract tests (REST Assured) + OpenAPI snapshot check in CI
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The contract now says what each operation answers.** Before, every operation listed one success, as
+    `*/*`, with no refusal and no required field. `ApiContractConventions` writes the API's conventions
+    into it from what each handler declares:
+    - bodies are `application/json`; an attachment's download is the stored file, whatever its type;
+    - creates are 201 with `Location` (they answered 201 already; the contract said 200);
+    - every refusal is `application/problem+json` with one `Problem` schema (RFC 9457, plus `errors` on a
+      400): 400 for input, 401 unless public (and the login's wrong password), 403 for a write without
+      the token, 404 for an id, 409 for a change carrying a stale `version`, 413 for an upload;
+    - an answer's fields are all required, and those of a reference type (not lists) may be null,
+      because the JSON always holds every field of its record, nulls included.
+  - **The contract tests** (`ApiContractTest`, REST Assured 6.3.0, test scope): `ApiSession` keeps cookies
+    and sends the token as the SPA will, and holds every answer to the contract (`OpenApiContract`: the
+    operation, the status, the content type, and the body against the schema). One test drives every
+    operation's success and each documented refusal, then fails if any answer the contract documents
+    went unseen, so the contract can't promise what the API doesn't do, and a new endpoint needs an
+    example there.
+  - **The contract is kept in `docs/api/openapi-v1.json`** (sorted keys, no server address).
+    `OpenApiSnapshotTest` fails the build when the live one differs; `-Dcontract.update=true` rewrites it.
+    CI runs it in `verify` and uploads the live contract (`openapi-contract-jdk*`).
+- **Why this way:**
+  - **Conventions from declarations, not a list per endpoint:** a new endpoint is described like the others
+    without anyone remembering to; its tests then show whether the description is true.
+  - **Stricter than JSON Schema on purpose:** a field the schema doesn't name fails the check, so an answer
+    can't grow a field the contract (and the React client's types, W7) doesn't know.
+  - **An in-house checker rather than a validator library:** a library would have to read OpenAPI 3.1's
+    JSON Schema (`type: ["string", "null"]`) and bring its own dependencies; the contract uses only a
+    little of it, so the checker covers that, in about 250 lines with its own tests (`OpenApiContractTest`),
+    and can be swapped for a library later without changing the tests.
+  - **The snapshot as a file in `docs/`:** it is the contract a front-end developer reads and generates
+    types from, and W6.S10's breaking-change gate compares against it.
+- **Learned:**
+  - springdoc describes a `ResponseEntity.created(...)` as 200: only `@ResponseStatus` tells it otherwise.
+  - Spring Boot 4 no longer manages REST Assured's version, so the pom pins it.
+  - Every string field of an answer is now nullable in the contract, because a Java `String` can be null.
+    The fields that never are (a bug's short description, say) could be marked when the React client
+    shows a need.
+- **Bugs:** none in the API. The contract was wrong in three ways (201s, content types, missing refusals),
+  fixed here.
+- **Verified by:**
+  - Failed first: `OpenApiSnapshotTest` (no kept contract). `ApiContractTest` was written against the
+    corrected contract, so the breakage run shows it failing without each correction.
+  - Whole suite: 0 failures. Differential: 69 MATCH, 62 DEVIATION, 6 KNOWN_GAP, 0 NOT_COVERED,
+    0 UNEXPLAINED, 0 STALE_GAP (the pages are untouched).
+  - Breakage: 21 of 21 caught, among them each convention dropped, the creates' 201s, JSON as the
+    default, and the checker's own rules. Several were caught only by the snapshot check, which is its job.
+  - `./mvnw clean verify -Pmutation`: 1407 tests, 0 failures; GR-06 99.92 % after two defensive branches
+    got unit tests (a contract with no components, a record field the schema leaves out); GR-18 OK; PIT
+    202 of 202.
+  - GR-08: 111 dependencies, 0 advisories (REST Assured is test scope).
+- **Docs site:** Plan: W6.S9 Done; ADR-016 changed; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change (Swagger UI now lists each operation's refusals; the W6.S8 shot stands).
+- **Next:** W6.S10 — `RestApiDriver` for the parity harness, API golden files, openapi-diff gate (GR-14).
+
 ### 2026-12-13 — W6.S8: the SPA's login, the CSRF cookie, and Swagger UI's writes
 
 - **Wave / slice:** W6.S8 — SPA auth: `POST /auth/login`, `/auth/logout`, `GET /auth/me`, `POST /auth/register`;
   CSRF cookie; Swagger UI's "Try it out" can send writes
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `72f7610`
 - **What:**
   - **`AuthController`:** `POST /api/v1/auth/login` (the person, or one 401 message), `POST /auth/logout`
     (204, also when no one is logged in), `GET /auth/me` (the person, or 401), and `POST /auth/register`

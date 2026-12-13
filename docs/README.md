@@ -296,7 +296,7 @@ it, `http://localhost:8080/` included, redirects to the same address inside it, 
 `/examples/api-docs`. Only GET and HEAD are redirected (`web/root/OutsideTheAppRedirect`, a Tomcat
 engine valve, since Spring never sees those requests). Errors are RFC 9457 problems: `ApiProblems` for Spring MVC's exceptions in the API's
 controllers, `ApiFallbackController` for an address nothing answers (404), and
-`web/security/ApiProblemResponses` for Spring Security's refusals (401 not logged in, 403 refused). The API
+`web/problem/ApiProblemResponses` for Spring Security's refusals (401 not logged in, 403 refused). The API
 uses the pages' login session; since W6.S8 the SPA can log in to it itself. Resources so far:
 `GET /api/v1/components`, `/people` (no passwords), `/statuses` and `/priorities`
 (`ReferenceDataController`, DTO records `ComponentDto` and `PersonDto`); `GET /api/v1/bugs` with
@@ -315,6 +315,18 @@ can't set one. The email rule both use is `web/rules/LegacyEmails`.
 The SPA logs in with `POST /api/v1/auth/login` (W6.S8, `AuthController`; also `/logout`, `/register` and
 `GET /auth/me`), on the same session as the pages. Every write sends the `XSRF-TOKEN` cookie's value in the
 `X-XSRF-TOKEN` header; Swagger UI does that itself, so "Try it out" can write.
+
+**The contract (W6.S9).** `docs/api/openapi-v1.json` is the API's OpenAPI contract, kept in the repository;
+the build fails when the live one differs (`OpenApiSnapshotTest`). After a meant change, run
+`./mvnw test -Dtest=OpenApiSnapshotTest -Dcontract.update=true` and commit the file with the change; CI
+uploads the live contract as `openapi-contract-jdk*` to compare. `ApiContractConventions` writes the API's
+conventions into it from what each handler declares: bodies are JSON, a 201 carries `Location`, every
+refusal is an `application/problem+json` `Problem` (400 for input, 401 unless public, 403 for a write
+without the token, 404 for an id, 409 for a change carrying a stale `version`, 413 for an upload), and an
+answer's fields are all required, reference types nullable (the JSON always holds every field). The contract
+tests (`ApiContractTest`, REST Assured) hold every answer they get to the contract with `OpenApiContract`,
+and fail if any answer the contract documents is one no request there gets: a new endpoint or refusal needs
+an example there.
 
 ## Running the tests
 

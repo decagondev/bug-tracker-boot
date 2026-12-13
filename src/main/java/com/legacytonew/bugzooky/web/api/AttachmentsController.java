@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -45,6 +46,7 @@ class AttachmentsController {
 
     /** Adds the file to the bug: 201, the download's address, and the attachment. */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED) // ResponseEntity.created answers it; this tells the contract
     ResponseEntity<AttachmentDto> add(@PathVariable int id, @RequestPart(name = "file", required = false) MultipartFile file,
             HttpServletRequest request) throws IOException {
         Bug bug = bugs.find(id).orElseThrow(() -> notFound("No bug has id " + id + "."));

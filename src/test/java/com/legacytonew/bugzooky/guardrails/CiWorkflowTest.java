@@ -108,4 +108,13 @@ class CiWorkflowTest {
         assertThat(count).isGreaterThan(5);
         assertThat(text).contains("permissions:\n  contents: read");
     }
+
+    /** W6.S9: when the contract snapshot check fails, the run keeps the live contract to compare. */
+    @Test
+    void theBuildKeepsTheLiveContractForTheSnapshotCheck() throws Exception {
+        String text = Files.readString(WORKFLOW, StandardCharsets.UTF_8);
+
+        assertThat(text).contains("path: target/contract/").contains("docs/api/openapi-v1.json");
+        assertThat(text.indexOf("path: target/contract/")).isGreaterThan(text.indexOf("run: ./mvnw $MAVEN_ARGS verify"));
+    }
 }

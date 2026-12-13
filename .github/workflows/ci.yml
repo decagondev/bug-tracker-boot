@@ -92,7 +92,16 @@ jobs:
       - name: Maven runs on this JDK without warnings (ENV-002)
         run: ./mvnw $MAVEN_ARGS -v
       - name: Unit, contract, golden and parity tests, coverage and parity ratchets
+        # Includes the API's contract tests and the OpenAPI snapshot check (W6.S9): the build fails when
+        # the contract differs from docs/api/openapi-v1.json.
         run: ./mvnw $MAVEN_ARGS verify
+      - name: The API's live contract (to compare with docs/api/openapi-v1.json)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-contract-jdk${{ matrix.java }}
+          path: target/contract/
+          if-no-files-found: ignore
       - name: Scorecard
         if: always()
         uses: actions/upload-artifact@v4

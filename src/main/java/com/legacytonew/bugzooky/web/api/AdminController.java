@@ -58,6 +58,7 @@ class AdminController {
     }
 
     @PostMapping("/components")
+    @ResponseStatus(HttpStatus.CREATED) // ResponseEntity.created answers it; this tells the contract
     ResponseEntity<ComponentDto> addComponent(@RequestBody ComponentInput input, HttpServletRequest request) {
         Component component = new Component();
         component.setName(componentName(input));
@@ -86,6 +87,7 @@ class AdminController {
     }
 
     @PostMapping("/people")
+    @ResponseStatus(HttpStatus.CREATED) // ResponseEntity.created answers it; this tells the contract
     ResponseEntity<PersonDto> addPerson(@RequestBody PersonInput input, HttpServletRequest request) {
         Person person = new Person();
         apply(input, person, true);

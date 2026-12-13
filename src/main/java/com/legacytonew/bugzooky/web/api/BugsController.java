@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
@@ -47,6 +48,7 @@ class BugsController {
 
     /** Files a new bug (W6.S4): 201, its address, and the bug as stored, with today's open date and the next id. */
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED) // ResponseEntity.created answers it; this tells the contract
     ResponseEntity<BugDto> create(@RequestBody BugInput input, HttpServletRequest request) {
         Bug bug = new Bug();
         inputs.apply(input, bug, false, clock.getZone());
