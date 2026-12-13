@@ -26,11 +26,12 @@ class DifferentialTest {
                 result("asserts a legacy defect", Verdict.PASS, "BUG-009", null),
                 result("new behaviour", Verdict.FAIL, null, "DEV-001"),
                 result("original can't", Verdict.FAIL, null, null),
-                result("not covered", Verdict.NOT_COVERED, null, null)),
+                result("not covered", Verdict.NOT_COVERED, null, null),
+                result("the API's own", Verdict.NOT_APPLICABLE, null, "DEV-037")),
                 Map.of("original can't", "BUG-021"));
 
         assertThat(d.rows()).extracting(Differential.Row::kind).containsExactly(
-                Kind.MATCH, Kind.MATCH, Kind.DEVIATION, Kind.KNOWN_GAP, Kind.NOT_COVERED);
+                Kind.MATCH, Kind.MATCH, Kind.DEVIATION, Kind.KNOWN_GAP, Kind.NOT_COVERED, Kind.NOT_APPLICABLE);
         assertThat(d.problems()).isEmpty();
     }
 

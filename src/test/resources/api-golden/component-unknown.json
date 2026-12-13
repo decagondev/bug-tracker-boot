@@ -1,0 +1,10 @@
+{
+  "request" : "GET /api/v1/components/99 (as scooby)",
+  "status" : 404,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "No component has id 99.",
+    "status" : 404,
+    "title" : "Not Found"
+  }
+}

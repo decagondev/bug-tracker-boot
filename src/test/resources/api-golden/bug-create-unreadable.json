@@ -1,0 +1,14 @@
+{
+  "request" : "POST /api/v1/bugs (as scooby)",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The request breaks 1 rule(s): see errors.",
+    "errors" : [ {
+      "field" : "dueDate",
+      "message" : "can't be read as a date (yyyy-mm-dd): 31/12/2026"
+    } ],
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

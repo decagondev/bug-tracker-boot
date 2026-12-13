@@ -1,0 +1,10 @@
+{
+  "request" : "PUT /api/v1/bugs/1 (as scooby)",
+  "status" : 409,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "Bug 1 was changed by someone else since you read it: read it again and send its new version.",
+    "status" : 409,
+    "title" : "Conflict"
+  }
+}

@@ -22,7 +22,7 @@ env:
 
 jobs:
   guardrails:
-    name: Guardrails (GR-04, GR-09, GR-10, GR-11)
+    name: Guardrails (GR-04, GR-09, GR-10, GR-11, GR-14)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -49,6 +49,8 @@ jobs:
         run: java scripts/CheckDevlog.java "${{ steps.range.outputs.base }}" HEAD
       - name: GR-04 golden changes need a deviation
         run: java scripts/CheckGoldenApproval.java "${{ steps.range.outputs.base }}" HEAD
+      - name: GR-14 no breaking API change without a version bump
+        run: java scripts/CheckApiCompatibility.java "${{ steps.range.outputs.base }}" HEAD
       - name: GR-09 secrets (repository scanner)
         run: java scripts/ScanSecrets.java
       - name: GR-09 secrets (gitleaks, full history)

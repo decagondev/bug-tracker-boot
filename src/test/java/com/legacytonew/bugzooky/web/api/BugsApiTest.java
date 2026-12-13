@@ -107,7 +107,7 @@ class BugsApiTest extends BugzookyWebTest {
         assertThat(bug.get("dueDate").asString()).isEqualTo("2027-03-15");
         assertThat(bug.get("percentComplete").asDouble()).isEqualTo(0.25);
         assertThat(bug.get("attachments").get(0).properties()).extracting(Map.Entry::getKey)
-                .containsExactly("index", "name", "size", "contentType");
+                .containsExactly("index", "name", "size", "contentType", "preview");
         assertThat(bug.get("attachments").get(0).get("index").asInt()).isZero();
         assertThat(bug.get("attachments").get(0).get("name").asString()).isEqualTo("notes.txt");
         assertThat(bug.get("attachments").get(0).get("size").asInt()).isEqualTo(5);

@@ -1,0 +1,12 @@
+{
+  "request" : "GET /api/v1/auth/me (as scooby)",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "email" : "scooby@mystery.machine.tv",
+    "firstName" : "Scooby",
+    "id" : 0,
+    "lastName" : "Doo",
+    "username" : "scooby"
+  }
+}

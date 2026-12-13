@@ -1,0 +1,32 @@
+{
+  "request" : "POST /api/v1/bugs (as scooby)",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The request breaks 7 rule(s): see errors.",
+    "errors" : [ {
+      "field" : "shortDescription",
+      "message" : "is required"
+    }, {
+      "field" : "longDescription",
+      "message" : "is required"
+    }, {
+      "field" : "status",
+      "message" : "must be one of [New, Assigned, Resolved, Closed], not Sleeping"
+    }, {
+      "field" : "priority",
+      "message" : "must be one of [Blocker, Critical, High, Medium, Low, Trivial], not Urgent"
+    }, {
+      "field" : "componentId",
+      "message" : "no component has id 99"
+    }, {
+      "field" : "ownerId",
+      "message" : "no person has id 99"
+    }, {
+      "field" : "percentComplete",
+      "message" : "must be a fraction from 0 to 1"
+    } ],
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

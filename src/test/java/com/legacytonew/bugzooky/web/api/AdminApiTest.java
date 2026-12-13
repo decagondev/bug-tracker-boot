@@ -170,6 +170,73 @@ class AdminApiTest extends BugzookyWebTest {
         assertProblem(deleteWithToken(PEOPLE + "/99"), 404);
     }
 
+    /** W6.S10: the admin page's save, all or nothing (BHV-038): renames and additions, then deletions. */
+    @Test
+    void aComponentBatchRenamesAddsAndDeletesInOneSave() {
+        loginAsScooby();
+
+        Page saved = web.json("POST", COMPONENTS + "/batch", """
+                {"save": [{"id": 1, "name": " Renamed One "}, {"name": "Brand New"}], "delete": [2, 3]}""");
+
+        assertThat(saved.status()).as(saved.body()).isEqualTo(200);
+        assertThat(json(saved).valueStream().map(c -> c.get("name").asString()).toList())
+                .containsExactly("Component 0", "Renamed One", "Component 4", "Brand New");
+        assertThat(web.json("POST", COMPONENTS + "/batch", "{\"delete\": [4]}").status()).as("only deletions").isEqualTo(200);
+        assertThat(web.json("POST", COMPONENTS + "/batch", "{}").status()).as("nothing to do").isEqualTo(200);
+    }
+
+    @Test
+    void aRefusedComponentBatchChangesNothingAndNamesEachRow() {
+        loginAsScooby();
+
+        Page refused = web.json("POST", COMPONENTS + "/batch", """
+                {"save": [{"id": 1, "name": "Renamed One"}, {"id": 2, "name": "ab"}, {"name": " "}, {"id": 99, "name": "Ghost"}],
+                 "delete": [0, 98]}""");
+
+        assertThat(fields(refused)).containsExactly("save[1].name", "save[2].name", "save[3].id", "delete[1]");
+        assertThat(json(web.get(COMPONENTS)).valueStream().map(c -> c.get("name").asString()).toList())
+                .containsExactly("Component 0", "Component 1", "Component 2", "Component 3", "Component 4");
+        assertThat(fields(web.json("POST", COMPONENTS + "/batch", "{\"save\": [null]}"))).containsExactly("save[0]");
+    }
+
+    @Test
+    void aPeopleBatchChangesAddsAndDeletesInOneSave() {
+        loginAsScooby();
+
+        Page saved = web.json("POST", PEOPLE + "/batch", """
+                {"save": [{"id": 1, "username": "shaggy2", "firstName": "Norville", "lastName": "Rogers"},
+                          {"username": "fred2", "firstName": "Fred", "lastName": "Jones", "email": "f@mystery.inc", "password": "ascot1"}],
+                 "delete": [3]}""");
+
+        assertThat(saved.status()).as(saved.body()).isEqualTo(200);
+        assertThat(json(saved).valueStream().map(p -> p.get("username").asString()).toList())
+                .containsExactly("scooby", "shaggy2", "scrappy", "velma", "fred", "fred2");
+        startNewSession();
+        assertThat(loginAs("fred2", "ascot1").status()).as("the new person can log in").isEqualTo(302);
+    }
+
+    @Test
+    void aRefusedPeopleBatchChangesNothingAndNamesEachRow() {
+        loginAsScooby();
+
+        Page refused = web.json("POST", PEOPLE + "/batch", """
+                {"save": [{"id": 1, "username": "shaggy2", "firstName": "Norville", "lastName": "Rogers"},
+                          {"id": 2, "username": "SCOOBY", "firstName": "", "lastName": "Doo", "password": "nope00"},
+                          {"username": "newbie", "firstName": "New", "lastName": "Bie", "email": "bad"},
+                          {"username": "Shaggy2", "firstName": "Twin", "lastName": "Two", "password": "ascot1"}]}""");
+
+        assertThat(fields(refused)).containsExactly("save[1].username", "save[1].firstName", "save[1].password",
+                "save[2].email", "save[2].password", "save[3].username");
+        assertThat(json(web.get(PEOPLE + "/1")).get("username").asString()).isEqualTo("shaggy");
+        Page swapped = web.json("POST", PEOPLE + "/batch", """
+                {"save": [{"id": 0, "username": "shaggy", "firstName": "Scooby", "lastName": "Doo"},
+                          {"id": 1, "username": "scooby", "firstName": "Shaggy", "lastName": "Rogers"}]}""");
+        assertThat(swapped.status()).as("two people may swap usernames in one save").isEqualTo(200);
+        assertThat(fields(web.json("POST", PEOPLE + "/batch", "{\"save\": [null]}"))).containsExactly("save[0]");
+        assertThat(fields(web.json("POST", PEOPLE + "/batch", "{\"save\": [{\"id\": 99, \"username\": \"ghost\", "
+                + "\"firstName\": \"G\", \"lastName\": \"H\"}], \"delete\": [97]}"))).containsExactly("save[0].id", "delete[0]");
+    }
+
     private Page deleteWithToken(String path) {
         return web.json("DELETE", path, "");
     }

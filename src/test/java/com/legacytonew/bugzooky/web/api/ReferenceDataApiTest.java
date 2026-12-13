@@ -86,6 +86,6 @@ class ReferenceDataApiTest extends BugzookyWebTest {
                 .readTree(contract).get("components").get("schemas");
         assertThat(schemas.get("PersonDto").get("properties").has("password")).isFalse();
         assertThat(schemas.propertyStream().filter(e -> e.getValue().path("properties").has("password"))
-                .map(java.util.Map.Entry::getKey)).containsExactlyInAnyOrder("PersonInput", "LoginInput", "RegistrationInput");
+                .map(java.util.Map.Entry::getKey)).containsExactlyInAnyOrder("PersonInput", "PersonChange", "LoginInput", "RegistrationInput");
     }
 }

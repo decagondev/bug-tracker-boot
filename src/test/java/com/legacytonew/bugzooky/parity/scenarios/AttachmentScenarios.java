@@ -42,7 +42,8 @@ public final class AttachmentScenarios implements ScenarioCatalog {
                 .then(new Expectation<List<AttachmentInfo>>("lists hello.txt, 17 bytes, with its preview", (list, c) ->
                         assertThat(list).containsExactly(new AttachmentInfo("hello.txt", 17, "hello attachment\n")))));
         for (AttachmentFixture f : ROUND_TRIP) {
-            scenarios.add(roundTrip(f));
+            scenarios.add(roundTrip(f, false));
+            scenarios.add(roundTrip(f, true));
         }
         // DEV-019 (W3.S5): the original printed the name and the file's first 30 bytes as markup (BUG-036).
         scenarios.add(scenario("BHV-028", "A file's name and preview are listed as typed")
@@ -115,13 +116,21 @@ public final class AttachmentScenarios implements ScenarioCatalog {
         return scenarios;
     }
 
-    /** BHV-030: listed with name, size and preview; downloaded byte for byte with type and name. */
-    private static Scenario<?> roundTrip(AttachmentFixture f) {
+    /**
+     * BHV-030: listed with name, size and preview; downloaded byte for byte with type and name. The pages
+     * add ";charset=UTF-8" to the type, as Stripes did; the API serves the type the file came with (DEV-038).
+     */
+    private static Scenario<?> roundTrip(AttachmentFixture f, boolean api) {
         byte[] bytes = f.bytes();
         String preview = f.contentType().startsWith("text")
                 ? new String(bytes, 0, Math.min(30, bytes.length), StandardCharsets.UTF_8)
                 : "[Binary File]";
-        return scenario("BHV-030", "Attachment " + f.fileName() + " round-trips")
+        String type = api ? f.contentType() : f.contentType() + ";charset=UTF-8";
+        Scenario.Draft draft = api
+                ? scenario("BHV-030", "Attachment " + f.fileName() + " round-trips through the API with its own type")
+                        .implementsDeviation("DEV-038").onlyIn("API")
+                : scenario("BHV-030", "Attachment " + f.fileName() + " round-trips").exceptIn("API", "DEV-038");
+        return draft
                 .given(goldenSeed(), loggedInAs("scooby"))
                 .when(c -> {
                     c.attachments().attach(1, f.fileName(), f.contentType(), bytes);
@@ -129,9 +138,8 @@ public final class AttachmentScenarios implements ScenarioCatalog {
                 })
                 .then(new Expectation<Uploaded>("listed as \"" + f.fileName() + " (" + bytes.length + " bytes)\" with its preview",
                         (u, c) -> assertThat(u.listed()).containsExactly(new AttachmentInfo(f.fileName(), bytes.length, preview))))
-                .and(new Expectation<Uploaded>("downloads the same bytes as " + f.contentType() + ";charset=UTF-8 named "
-                        + f.fileName(), (u, c) -> assertThat(u.download()).isEqualTo(new Download(200, bytes,
-                        f.contentType() + ";charset=UTF-8", Optional.of(f.fileName())))));
+                .and(new Expectation<Uploaded>("downloads the same bytes as " + type + " named " + f.fileName(),
+                        (u, c) -> assertThat(u.download()).isEqualTo(new Download(200, bytes, type, Optional.of(f.fileName())))));
     }
 
     /** BHV-031: HTTP 404 since W3.S7 (DEV-002); the legacy app answered 500. */

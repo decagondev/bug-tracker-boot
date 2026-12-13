@@ -64,7 +64,7 @@ class CiWorkflowTest {
             named.add(m.group());
         }
         assertThat(named).containsAll(List.of("GR-01", "GR-02", "GR-03", "GR-04", "GR-05", "GR-06", "GR-07", "GR-08",
-                "GR-09", "GR-10", "GR-11", "GR-12", "GR-17"));
+                "GR-09", "GR-10", "GR-11", "GR-12", "GR-14", "GR-17"));
     }
 
     @Test

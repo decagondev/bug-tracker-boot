@@ -1,0 +1,10 @@
+{
+  "request" : "GET /api/v1/bugs?sort=id,sideways (as scooby)",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "Sort by a field, optionally followed by \",asc\" or \",desc\": not id,sideways.",
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

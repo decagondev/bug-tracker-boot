@@ -1,0 +1,17 @@
+{
+  "request" : "POST /api/v1/auth/register",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The request breaks 2 rule(s): see errors.",
+    "errors" : [ {
+      "field" : "username",
+      "message" : "is already taken: scooby"
+    }, {
+      "field" : "confirmPassword",
+      "message" : "doesn't match the password"
+    } ],
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "request" : "GET /api/v1 (as scooby)",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "links" : {
+      "docs" : "/examples/api-docs",
+      "openapi" : "/examples/api/v1/openapi.json"
+    },
+    "version" : "v1"
+  }
+}

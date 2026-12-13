@@ -328,6 +328,20 @@ tests (`ApiContractTest`, REST Assured) hold every answer they get to the contra
 and fail if any answer the contract documents is one no request there gets: a new endpoint or refusal needs
 an example there.
 
+**Compatibility and golden files (W6.S10).** A breaking change to `docs/api/openapi-v1.json` fails GR-14
+(`java scripts/CheckApiCompatibility.java [<base> [<head>]] | --staged`, in CI and the `pre-commit` hook)
+unless the major version goes up. `ApiGoldenTest` holds 30 answers to their files in
+`src/test/resources/api-golden/`; after a meant change, run
+`./mvnw test -Dtest=ApiGoldenTest -Dgolden.update=true` and review the difference. The admin page's saves
+have batch endpoints, all or nothing: `POST /api/v1/components/batch` and `POST /api/v1/people/batch`
+(`{"save": [rows with an id to change, without one to add], "delete": [ids]}`).
+
+**The API in the parity harness (W6.S10, ADR-017).** `parity/driver/rest/RestApiDriver` runs the scenario
+catalogue against the API as the SPA will use it. It isn't held to the pages' wording, formatting or
+message order (`DriverFactory.checksPresentation`), and a scenario can be for one matrix column only
+(`onlyIn`) or replaced in one by a deviation (`exceptIn`). After a full run, `ParityTest` fails if a driver's
+matrix column says ✅ where its scenarios don't pass, or ⬜ where they do.
+
 ## Running the tests
 
 ```powershell

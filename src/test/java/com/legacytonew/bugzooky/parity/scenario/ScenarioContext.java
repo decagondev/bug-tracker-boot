@@ -46,6 +46,9 @@ public final class ScenarioContext {
 
     public String driverName() { return factory.name(); }
 
+    /** Whether messages are compared word for word on this driver (ADR-017). */
+    public boolean checksPresentation() { return factory.checksPresentation(); }
+
     private <P> P port(Class<P> type) {
         if (type.isInstance(driver)) {
             return type.cast(driver);

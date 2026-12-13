@@ -136,9 +136,10 @@ public final class BulkScenarios implements ScenarioCatalog {
                             return c.bugs().saveBulk(List.of(noLong, BULK_ONE.longDescription("too short")));
                         })
                         .then(landedOn(Screen.BULK_FORM))
-                        .and(new Expectation<Outcome>("required, then too short", (o, c) -> assertThat(o.fieldErrors()).containsExactly(
+                        .and(com.legacytonew.bugzooky.parity.scenario.Expectations.presentation(
+                                new Expectation<Outcome>("required, then too short", (o, c) -> assertThat(o.fieldErrors()).containsExactly(
                                 new FieldError(Field.LONG_DESCRIPTION, "Long Description is a required field"),
-                                new FieldError(Field.LONG_DESCRIPTION, "Long Description must be at least 25 characters long")))),
+                                new FieldError(Field.LONG_DESCRIPTION, "Long Description must be at least 25 characters long"))))),
 
                 // DEV-013 (W3.S8 for bulk): the original bound every row onto the stored bugs before refusing them (BUG-023).
                 scenario("BHV-034", "A rejected bulk save changes no bug")

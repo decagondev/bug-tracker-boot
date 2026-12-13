@@ -9,7 +9,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
@@ -26,8 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Administering components and people (W6.S7), one at a time, with the admin page's rules (BHV-038,
- * BHV-039); the lists are {@link ReferenceDataController}'s. Text is trimmed, as the page trimmed it. A
+ * Administering components and people (W6.S7), one at a time or, as the admin page saves them, all at once
+ * in a batch that saves nothing if any row is refused (W6.S10), with the admin page's rules (BHV-038, BHV-039); the lists are {@link ReferenceDataController}'s. Text is trimmed, as the page trimmed it. A
  * delete keeps the component or person on the bugs that name them (BHV-040). Any logged-in user can
  * administer (BHV-042). A broken rule is a 400 problem naming each field, an unknown id a 404 problem.
  */
@@ -81,6 +83,93 @@ class AdminController {
         components.saveAndDelete(List.of(), new int[] {id});
     }
 
+    /** The admin page's components save (BHV-038): every row checked first, then renames and additions, then deletions. */
+    @PostMapping("/components/batch")
+    List<ComponentDto> saveComponents(@RequestBody ComponentBatchInput input) {
+        List<InvalidInputException.FieldError> errors = new ArrayList<>();
+        List<Component> changed = new ArrayList<>();
+        List<ComponentBatchInput.ComponentChange> rows = listed(input.save());
+        for (int i = 0; i < rows.size(); i++) {
+            ComponentBatchInput.ComponentChange row = rows.get(i);
+            String at = "save[" + i + "]";
+            if (row == null) {
+                errors.add(new InvalidInputException.FieldError(at, "is required"));
+                continue;
+            }
+            Component component = row.id() == null ? new Component() : components.find(row.id()).orElse(null);
+            if (component == null) {
+                errors.add(new InvalidInputException.FieldError(at + ".id", "names no component: " + row.id()));
+            }
+            String name = text(row.name(), at + ".name", COMPONENT_MIN, COMPONENT_MAX, errors);
+            if (component != null && name != null) {
+                component.setName(name);
+                changed.add(component);
+            }
+        }
+        int[] deleted = deletions(input.delete(), id -> components.find(id).isPresent(), "component", errors);
+        if (!errors.isEmpty()) {
+            throw new InvalidInputException(errors);
+        }
+        components.saveAndDelete(changed, deleted);
+        return components.findAll().stream().map(ComponentDto::of).toList();
+    }
+
+    /** The admin page's people save (BHV-039): every row checked first, then changes and additions, then deletions. */
+    @PostMapping("/people/batch")
+    List<PersonDto> savePeople(@RequestBody PersonBatchInput input) {
+        List<InvalidInputException.FieldError> errors = new ArrayList<>();
+        List<PersonBatchInput.PersonChange> rows = listed(input.save());
+        Set<Integer> inBatch = new HashSet<>();
+        rows.stream().filter(row -> row != null && row.id() != null).forEach(row -> inBatch.add(row.id()));
+        Set<String> usernames = new HashSet<>();
+        people.findAll().stream().filter(p -> !inBatch.contains(p.getId()) && p.getUsername() != null)
+                .forEach(p -> usernames.add(p.getUsername().toLowerCase(Locale.ROOT)));
+        List<Person> changed = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) {
+            PersonBatchInput.PersonChange row = rows.get(i);
+            String at = "save[" + i + "]";
+            if (row == null) {
+                errors.add(new InvalidInputException.FieldError(at, "is required"));
+                continue;
+            }
+            Person person = row.id() == null ? new Person() : people.find(row.id()).orElse(null);
+            if (person == null) {
+                errors.add(new InvalidInputException.FieldError(at + ".id", "names no person: " + row.id()));
+            }
+            PersonInput values = new PersonInput(row.username(), row.firstName(), row.lastName(), row.email(), row.password());
+            List<InvalidInputException.FieldError> rowErrors = new ArrayList<>();
+            Person checked = person == null ? new Person() : person;
+            read(values, checked, row.id() == null, username -> !usernames.add(username.toLowerCase(Locale.ROOT)), at + ".",
+                    rowErrors);
+            errors.addAll(rowErrors);
+            if (person != null && rowErrors.isEmpty()) {
+                changed.add(person);
+            }
+        }
+        int[] deleted = deletions(input.delete(), id -> people.find(id).isPresent(), "person", errors);
+        if (!errors.isEmpty()) {
+            throw new InvalidInputException(errors);
+        }
+        people.saveAndDelete(changed, deleted);
+        return people.findAll().stream().map(PersonDto::of).toList();
+    }
+
+    private static <T> List<T> listed(List<T> rows) {
+        return rows == null ? List.of() : rows;
+    }
+
+    /** The ids to delete, each naming a stored one; an error for each that doesn't. */
+    private static int[] deletions(List<Integer> ids, java.util.function.IntPredicate stored, String what,
+            List<InvalidInputException.FieldError> errors) {
+        List<Integer> listed = listed(ids);
+        for (int i = 0; i < listed.size(); i++) {
+            if (listed.get(i) == null || !stored.test(listed.get(i))) {
+                errors.add(new InvalidInputException.FieldError("delete[" + i + "]", "names no " + what + ": " + listed.get(i)));
+            }
+        }
+        return listed.stream().filter(java.util.Objects::nonNull).mapToInt(Integer::intValue).toArray();
+    }
+
     @GetMapping("/people/{id}")
     PersonDto person(@PathVariable int id) {
         return PersonDto.of(people.find(id).orElseThrow(() -> notFound("person", id)));
@@ -122,29 +211,43 @@ class AdminController {
     /** Checks every rule, then applies the input to the person; or throws naming each broken rule. */
     private void apply(PersonInput input, Person person, boolean isNew) {
         List<InvalidInputException.FieldError> errors = new ArrayList<>();
-        String username = text(input.username(), "username", USERNAME_MIN, USERNAME_MAX, errors);
-        if (username != null && takenBySomeoneElse(username, person.getId())) {
-            errors.add(new InvalidInputException.FieldError("username", "is already taken: " + username));
+        read(input, person, isNew, username -> takenBySomeoneElse(username, person.getId()), "", errors);
+        if (!errors.isEmpty()) {
+            throw new InvalidInputException(errors);
         }
-        String firstName = text(input.firstName(), "firstName", 1, NAME_MAX, errors);
-        String lastName = text(input.lastName(), "lastName", 1, NAME_MAX, errors);
+    }
+
+    /**
+     * Checks every rule, naming each broken one (each field's name after {@code at}); applies the input to
+     * the person only if none is.
+     */
+    private static void read(PersonInput input, Person person, boolean isNew, java.util.function.Predicate<String> taken,
+            String at, List<InvalidInputException.FieldError> errors) {
+        int before = errors.size();
+        String username = text(input.username(), at + "username", USERNAME_MIN, USERNAME_MAX, errors);
+        if (username != null && taken.test(username)) {
+            errors.add(new InvalidInputException.FieldError(at + "username", "is already taken: " + username));
+        }
+        String firstName = text(input.firstName(), at + "firstName", 1, NAME_MAX, errors);
+        String lastName = text(input.lastName(), at + "lastName", 1, NAME_MAX, errors);
         String email = null;
         if (input.email() != null && !input.email().isBlank()) {
             Optional<String> address = LegacyEmails.read(input.email());
             if (address.isEmpty()) {
-                errors.add(new InvalidInputException.FieldError("email", "is not a valid email address: " + input.email().trim()));
+                errors.add(new InvalidInputException.FieldError(at + "email",
+                        "is not a valid email address: " + input.email().trim()));
             }
             email = address.orElse(null);
         }
         String password = null;
         if (isNew) {
-            password = text(input.password(), "password", PASSWORD_MIN, PASSWORD_MAX, errors);
+            password = text(input.password(), at + "password", PASSWORD_MIN, PASSWORD_MAX, errors);
         } else if (input.password() != null) {
-            errors.add(new InvalidInputException.FieldError("password",
+            errors.add(new InvalidInputException.FieldError(at + "password",
                     "can't be changed here: any logged-in user can administer, so leave it out"));
         }
-        if (!errors.isEmpty()) {
-            throw new InvalidInputException(errors);
+        if (errors.size() > before) {
+            return;
         }
         person.setUsername(username);
         person.setFirstName(firstName);

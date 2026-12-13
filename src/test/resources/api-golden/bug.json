@@ -1,0 +1,28 @@
+{
+  "request" : "GET /api/v1/bugs/1 (as scooby)",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "attachments" : [ ],
+    "component" : {
+      "id" : 2,
+      "name" : "Component 2"
+    },
+    "dueDate" : null,
+    "id" : 1,
+    "longDescription" : "How terrible - I found another bug.",
+    "openDate" : "<now>",
+    "owner" : {
+      "email" : "velma@mystery.machine.tv",
+      "firstName" : "Velma",
+      "id" : 4,
+      "lastName" : "Dinkly",
+      "username" : "velma"
+    },
+    "percentComplete" : null,
+    "priority" : "Blocker",
+    "shortDescription" : "Another bug!  Oh no!.",
+    "status" : "Assigned",
+    "version" : 0
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "request" : "POST /api/v1/auth/register",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The request breaks 5 rule(s): see errors.",
+    "errors" : [ {
+      "field" : "username",
+      "message" : "is required"
+    }, {
+      "field" : "firstName",
+      "message" : "is required"
+    }, {
+      "field" : "lastName",
+      "message" : "is required"
+    }, {
+      "field" : "password",
+      "message" : "is required"
+    }, {
+      "field" : "confirmPassword",
+      "message" : "is required"
+    } ],
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "request" : "DELETE /api/v1/bugs (as scooby)",
+  "status" : 405,
+  "contentType" : "application/problem+json",
+  "allow" : "GET, POST",
+  "body" : {
+    "detail" : "DELETE isn't one of the methods this address takes: GET, POST.",
+    "status" : 405,
+    "title" : "Method Not Allowed"
+  }
+}

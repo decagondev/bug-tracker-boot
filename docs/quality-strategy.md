@@ -145,8 +145,16 @@ seed and is saved as `src/test/resources/golden/http/<BHV>-<slug>.json`. An abri
 
 ### G4 — API golden files (from Wave 6)
 
-JSON response snapshots per endpoint plus a committed `openapi.json` snapshot. `openapi-diff` blocks
-breaking changes without a version bump (GR-14).
+Since W6.S10. `ApiGoldenTest` makes 30 exchanges on the seed data (reads, writes, and a refusal of every
+kind) and compares each answer (status, content type, `Location`, `Allow`, and the body, keys sorted, a fresh
+time stamp as `<now>`) with its file in `src/test/resources/api-golden/`; `-Dgolden.update=true` rewrites
+them for review. They pin the API's own words, which the parity scenarios don't (ADR-017), and they sit
+outside `golden/`, since GR-04 guards parity, not the API's wording. The contract is kept in
+`docs/api/openapi-v1.json` (W6.S9), and `scripts/CheckApiCompatibility.java` blocks a breaking change to it
+without a new major version (GR-14): a removed operation or success answer, a newly required parameter,
+body or field, a request field that no longer takes a type or an enum value, an answer field removed, no
+longer always there, or newly nullable. It runs in the CI `guardrails` job and the `pre-commit` hook;
+`ApiCompatibilityCheckTest` runs it against a throwaway repository.
 
 ### G5 — Visual and accessibility baselines (from Wave 8)
 
@@ -572,7 +580,7 @@ flowchart LR
 | GR-11 | Any commit touching `src/` or `frontend/` also touches `docs/devlog.md` | `scripts/CheckDevlog.java` via the `pre-commit` hook and the CI `guardrails` job | W1 |
 | GR-12 | Test-only endpoints (`/__test/**`) return 404 outside the `test` profile | `ResetHookProfileGuardTest` (since W1.S3); `ArchitectureTest`: `testsupport` beans carry `@Profile("test")` and nothing else uses them (W1.S12) | W1 |
 | GR-13 | Frontend: typecheck, lint, Vitest coverage ≥ 80 %, bundle size budget | CI | W7 |
-| GR-14 | No breaking OpenAPI change without a version bump | openapi-diff | W6 |
+| GR-14 | No breaking OpenAPI change without a version bump | `scripts/CheckApiCompatibility.java` (since W6.S10) via the `pre-commit` hook and the CI `guardrails` job | W6 |
 | GR-15 | No serious axe violations; visual diffs approved | Playwright | W8 |
 | GR-16 | Wave gate: every slice Done, all drivers run, differential run clean or explained, scorecard committed | Wave checklist in PRD | W1 |
 | GR-17 | Living docs stay renderable and consistent: every slice row, devlog entry, bug entry, `BHV` and `DEV` row matches the format the docs site parses; every referenced ID (`W<n>.S<n>`, `BUG/ENV/RISK`, `BHV`, `DEV`) exists; links between docs resolve; the latest devlog entry names the slice being committed. Diagrams are `mermaid` code blocks: no fenced block outside `mermaid` contains box-drawing characters or arrow art. Later, the site's pages load in a headless browser with no console errors | `DocsConventionsTest` (JUnit, part of `./mvnw verify`); Playwright site check | W1.S12 (conventions), W7.S6 (headless site check) |

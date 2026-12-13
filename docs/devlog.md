@@ -46,11 +46,89 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W6.S10: the API in the parity harness, its golden files, and the breaking-change gate
+
+- **Wave / slice:** W6.S10 — `RestApiDriver` for the parity harness; API golden files; openapi-diff breaking-change gate (GR-14)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The REST driver** (`parity/driver/rest/RestApiDriver`, ADR-017) drives the API as the SPA will and runs
+    the whole scenario catalogue: 30 behaviours pass on it, none fail; 20 are ➖ for the API (screens, links,
+    typed dates and percentages), and 6 are not covered (what a form keeps showing, routing after a login:
+    the SPA's, W8). Its first run failed 54 scenarios, and each was one of four things:
+    - **Wording:** the API words its own refusals ("is required"), so on it a scenario checks which fields are
+      refused, not the words, their order, how often a page shows a message, or how a value is formatted
+      (`checksPresentation`). The words are pinned by the API's golden files instead.
+    - **The pages' alone:** typed dates and percentages (BHV-024, BHV-025) are ➖ in the API column; the
+      runner now skips what the matrix marks ➖ for a driver (`NOT_APPLICABLE`).
+    - **Deliberate API differences**, each a ledger deviation with its own API-only scenario (`onlyIn`),
+      replacing the page scenario there (`exceptIn`): DEV-007 (unknown id 404, non-numeric 400) is now
+      Implemented; DEV-037 (one login refusal for an unknown user and a wrong password); DEV-038 (a download
+      keeps its own content type); DEV-039 (registration checks both steps' fields at once).
+    - **Real API gaps, fixed:** the admin page saves all or nothing, but the API changed one component or
+      person per request, so a refused change couldn't undo those before it: `POST /components/batch` and
+      `POST /people/batch` save a whole page or nothing (BHV-038, BHV-039). An attachment now carries the
+      bug form's `preview` (BHV-028).
+  - **The matrix's API column** is filled from the run (30 ✅), and `ParityTest` now fails when a driver's
+    column says ✅ where its scenarios don't pass, or ⬜ where they do. That found BHV-047's HTML cell marked
+    ➖ though its CSRF scenario has passed on the pages since W4.S5: now ✅.
+  - **The API's golden files** (`ApiGoldenTest`): 30 exchanges, from reads to a refusal of every kind, each
+    answer kept in `src/test/resources/api-golden/`. They showed a date the API couldn't read answered as a
+    bare "Failed to read request": now a 400 naming the field and why (`dueDate: can't be read as a date
+    (yyyy-mm-dd): 31/12/2026`), and a body that isn't JSON says so.
+  - **GR-14** (`scripts/CheckApiCompatibility.java`): a breaking change to the kept contract fails without a
+    new major version; in the CI `guardrails` job and the `pre-commit` hook.
+- **Why this way:**
+  - **Behaviour, not presentation, for the API:** asking the API for the pages' sentences would make it
+    carry the legacy UI's words for the SPA to show; the SPA (W8) is held to the pages' presentation when its
+    driver joins. A separate set of API-only expectations was the alternative: it would have duplicated the
+    catalogue and let the two drift.
+  - **Batches rather than letting the SPA send one request per row:** the page's save is one decision, and
+    an API that can half-apply it can't keep BHV-038's "a rejected save renames nothing".
+  - **API golden files outside `golden/`:** GR-04 guards parity goldens with the ledger; the API's own
+    wording isn't parity, so its files are reviewed as a diff, not as a deviation.
+  - **GR-14 in-house, not openapi-diff:** openapi-diff brings swagger-parser and its dependencies, and
+    its OpenAPI 3.1 reading (`type: ["string", "null"]`) is partial; the contract uses a small part of
+    OpenAPI, so a 500-line script covers it and runs with plain `java`, like the other guardrails.
+- **Learned:**
+  - The runner never skipped a ➖ scenario before: it ran everything and only the scorecard showed ➖. So a
+    wrong ➖ (BHV-047) went unnoticed until a check compared the matrix with the results.
+  - Jackson 3 reports an unreadable date as an `InvalidFormatException` whose deepest cause is the
+    `DateTimeParseException`, so the handler walks the cause chain to the Jackson exception.
+  - Jackson's pretty printer writes the platform's line endings: the golden files are normalised to `\n`.
+  - springdoc names a schema by its class's simple name: the two batch inputs' nested `Row` records came out
+    as one `Row` schema, describing one of them wrongly. Renamed (`ComponentChange`, `PersonChange`), and
+    `ApiContractConventionsTest` now fails when two classes of `web.api` share a simple name.
+- **Bugs:** none in the pages. The API's admin saves weren't all or nothing, and an unreadable value named
+  no field: both fixed here.
+- **Verified by:**
+  - Failed first: the REST driver's first run (54 scenarios), `AdminApiTest`'s batch tests (no endpoints),
+    the preview test, `BugWritesApiTest`'s unreadable-value test, `ApiCompatibilityCheckTest` (no script),
+    and `ScorecardTest`'s matrix check (BHV-047).
+  - Whole suite: 0 failures (one PostgreSQL container start timed out once; `PostgresParityTest` rerun:
+    148 run, 0 failures). The suite also caught three stale expectations (the ledger's size, the
+    attachment's fields, and a `Row` schema shared by both batch inputs, now renamed).
+  - Differential: 69 MATCH, 62 DEVIATION, 6 KNOWN_GAP, 0 NOT_COVERED, 9 NOT_APPLICABLE (the new API-only
+    scenarios, which the original app has no API for), 0 UNEXPLAINED, 0 STALE_GAP.
+  - Breakage: 25 of 25 caught: the batch rules (unknown ids, unknown deletes, unique usernames, swaps, a null
+    row, a refused batch that saves), the unreadable-value handling (no field, no cause walk, the type's
+    words, the path's indexes), the preview, the runner's ➖, `onlyIn` and `exceptIn`, the matrix check, the
+    REST driver asked for wording, golden sorting, and five of GR-14's rules.
+  - `./mvnw clean verify -Pmutation`: 1637 tests, 0 failures; GR-06 99.88 % (inside the tolerance), 99.92 %
+    after a unit test for a wrapped Jackson exception; GR-18 OK; PIT 202 of 202.
+  - GR-08: 111 dependencies, 0 advisories.
+- **Docs site:** Plan: W6.S10 Done; ADR-016 changed, ADR-017 added; parity matrix: API column, DEV-007 and
+  DEV-037–039; rebuilt `dist/docs-site`.
+- **Gallery:** no visible change (the API's answers are in its golden files; Swagger UI lists the two batch
+  operations).
+- **Next:** the Wave 6 gate (GR-16): every slice Done, all drivers run, the differential clean or explained,
+  the scorecard committed.
+
 ### 2026-12-13 — W6.S9: contract tests, and the contract kept in the repository
 
 - **Wave / slice:** W6.S9 — Contract tests (REST Assured) + OpenAPI snapshot check in CI
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `88b123a`
 - **What:**
   - **The contract now says what each operation answers.** Before, every operation listed one success, as
     `*/*`, with no refusal and no required field. `ApiContractConventions` writes the API's conventions

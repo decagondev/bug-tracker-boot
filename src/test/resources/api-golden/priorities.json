@@ -1,0 +1,6 @@
+{
+  "request" : "GET /api/v1/priorities (as scooby)",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : [ "Blocker", "Critical", "High", "Medium", "Low", "Trivial" ]
+}

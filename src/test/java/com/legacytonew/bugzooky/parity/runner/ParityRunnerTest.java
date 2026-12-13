@@ -129,6 +129,74 @@ class ParityRunnerTest {
         return new com.legacytonew.bugzooky.parity.scenario.Expectation<>("never reached", (o, c) -> { });
     }
 
+    /** W6.S10, ADR-017: what doesn't apply to a driver's column isn't run there, and counts against nothing. */
+    @Test
+    void aScenarioThatDoesNotApplyToTheDriversColumnIsNotRun() {
+        DriverFactory api = inColumn(FakeBugzooky.correct(), "API", true);
+        Scenario<?> typedPercent = scenario("BHV-024", "Typed percent").given(goldenSeed())
+                .when(c -> c.identity().login("not", "run")).then(landedOn(Screen.BUG_FORM));
+        Scenario<?> spaOnly = scenario("BHV-006", "SPA only").onlyIn("SPA").given(goldenSeed())
+                .when(c -> c.identity().login("scooby", "scooby")).then(landedOn(Screen.BUG_LIST));
+        Scenario<?> replaced = scenario("BHV-022", "Replaced").exceptIn("API", "DEV-007").given(goldenSeed())
+                .when(c -> c.identity().login("scooby", "scooby")).then(landedOn(Screen.BUG_LIST));
+
+        assertThat(List.of(typedPercent, spaOnly, replaced)).map(s -> ParityRunner.run(s, api))
+                .extracting(ScenarioResult::verdict, ScenarioResult::detail).containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(Verdict.NOT_APPLICABLE, "BHV-024 is \u2796 in the matrix's API column"),
+                        org.assertj.core.groups.Tuple.tuple(Verdict.NOT_APPLICABLE, "written for the SPA column only"),
+                        org.assertj.core.groups.Tuple.tuple(Verdict.NOT_APPLICABLE, "replaced in the API column by DEV-007"));
+        assertThat(ParityRunner.run(spaOnly, inColumn(FakeBugzooky.correct(), "SPA", true)).verdict()).isEqualTo(Verdict.PASS);
+        assertThat(ParityRunner.run(replaced, FakeBugzooky.correct()).verdict()).as("a driver in no column").isEqualTo(Verdict.PASS);
+        assertThatThrownBy(() -> ParityRunner.dynamicTests(List.of(typedPercent), List.of(api), r -> { }).forEach(ParityRunnerTest::execute))
+                .isInstanceOf(TestAbortedException.class).hasMessageContaining("not applicable to fake");
+    }
+
+    /** ADR-017: a driver that words its own refusals is held to which fields are refused, not to the words. */
+    @Test
+    void aDriverThatWordsItsOwnRefusalsIsCheckedForTheFieldsOnly() {
+        Scenario<?> otherWords = scenario("BHV-023", "Other words")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> c.bugs().save(com.legacytonew.bugzooky.parity.driver.BugForm.edit(1).shortDescription("")))
+                .then(fieldError(Field.SHORT_DESCRIPTION, "Not the words the fake uses"))
+                .and(com.legacytonew.bugzooky.parity.scenario.Expectations.fieldErrorsExactly(
+                        new com.legacytonew.bugzooky.parity.driver.FieldError(Field.SHORT_DESCRIPTION, "x"),
+                        new com.legacytonew.bugzooky.parity.driver.FieldError(Field.SHORT_DESCRIPTION, "y")))
+                .and(com.legacytonew.bugzooky.parity.scenario.Expectations.message("Not shown"));
+        Scenario<?> otherField = scenario("BHV-023", "Other field")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> c.bugs().save(com.legacytonew.bugzooky.parity.driver.BugForm.edit(1).shortDescription("")))
+                .then(fieldError(Field.LONG_DESCRIPTION, "Long Description is a required field"));
+
+        assertThat(ParityRunner.run(otherWords, FakeBugzooky.correct()).verdict()).isEqualTo(Verdict.FAIL);
+        assertThat(ParityRunner.run(otherWords, inColumn(FakeBugzooky.correct(), null, false)).verdict()).isEqualTo(Verdict.PASS);
+        assertThat(ParityRunner.run(otherField, inColumn(FakeBugzooky.correct(), null, false)).verdict()).isEqualTo(Verdict.FAIL);
+    }
+
+    private static void execute(DynamicNode node) {
+        if (node instanceof DynamicContainer container) {
+            container.getChildren().forEach(ParityRunnerTest::execute);
+        } else {
+            try {
+                ((DynamicTest) node).getExecutable().execute();
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable t) {
+                throw new IllegalStateException(t);
+            }
+        }
+    }
+
+    private static DriverFactory inColumn(DriverFactory fake, String column, boolean presentation) {
+        return new DriverFactory() {
+            @Override public String name() { return fake.name(); }
+            @Override public String matrixColumn() { return column; }
+            @Override public boolean checksPresentation() { return presentation; }
+            @Override public String description() { return fake.description(); }
+            @Override public com.legacytonew.bugzooky.parity.driver.ParityDriver open() { return fake.open(); }
+            @Override public void resetToSeed() { fake.resetToSeed(); }
+        };
+    }
+
     private List<String> verdicts(DriverFactory driver) {
         Function<ScenarioResult, String> line = r -> r.scenario() + "=" + r.verdict();
         return ParityRunner.runAll(examples, List.of(driver)).stream().map(line).collect(Collectors.toList());

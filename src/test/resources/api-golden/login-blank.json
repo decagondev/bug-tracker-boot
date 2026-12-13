@@ -1,0 +1,17 @@
+{
+  "request" : "POST /api/v1/auth/login",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The request breaks 2 rule(s): see errors.",
+    "errors" : [ {
+      "field" : "username",
+      "message" : "is required"
+    }, {
+      "field" : "password",
+      "message" : "is required"
+    } ],
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

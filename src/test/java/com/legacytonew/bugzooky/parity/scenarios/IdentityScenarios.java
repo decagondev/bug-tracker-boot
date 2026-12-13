@@ -78,6 +78,7 @@ public final class IdentityScenarios implements ScenarioCatalog {
 
                 scenario("BHV-004", "An unknown username is refused with the reason")
                         .implementsDeviation("DEV-001")
+                        .exceptIn("API", "DEV-037")
                         .given(goldenSeed())
                         .when(c -> c.identity().login("nobody", "whatever"))
                         .then(landedOn(Screen.LOGIN))
@@ -88,6 +89,7 @@ public final class IdentityScenarios implements ScenarioCatalog {
 
                 scenario("BHV-005", "A wrong password is refused with the reason")
                         .implementsDeviation("DEV-001")
+                        .exceptIn("API", "DEV-037")
                         .given(goldenSeed())
                         .when(c -> c.identity().login("scooby", "wrong"))
                         .then(landedOn(Screen.LOGIN))
@@ -111,6 +113,19 @@ public final class IdentityScenarios implements ScenarioCatalog {
                         })
                         .then(landedOn(Screen.BUG_FORM))
                         .and(showsBug(1)),
+
+                // DEV-037 (W6.S10): the API doesn't say which of the two was wrong, so it can't be asked who has an account.
+                scenario("BHV-004", "The API refuses an unknown username as it refuses a wrong password")
+                        .alsoCovers("BHV-005")
+                        .implementsDeviation("DEV-037")
+                        .onlyIn("API")
+                        .given(goldenSeed())
+                        .when(c -> List.of(c.identity().login("nobody", "whatever"), c.identity().login("scooby", "wrong")))
+                        .then(that("both stay on the login, naming no field, with the same message", (List<Outcome> both) ->
+                                both.stream().allMatch(o -> o.screen() == Screen.LOGIN && o.fieldErrors().isEmpty())
+                                        && both.get(0).messages().equals(both.get(1).messages())
+                                        && !both.get(0).messages().isEmpty()))
+                        .and(stillAnonymous()),
 
                 scenario("BHV-007", "The header shows who is signed in")
                         .given(goldenSeed())
@@ -208,6 +223,7 @@ public final class IdentityScenarios implements ScenarioCatalog {
 
                 scenario("BHV-009", "Registration step one requires every field")
                         .alsoCovers("BHV-043")
+                        .exceptIn("API", "DEV-039")
                         .given(goldenSeed())
                         .when(c -> c.identity().register(Registration.of("", "", "", "")))
                         .then(landedOn(Screen.REGISTER))
@@ -215,6 +231,20 @@ public final class IdentityScenarios implements ScenarioCatalog {
                                 new FieldError(Field.FIRST_NAME, "First Name is a required field"),
                                 new FieldError(Field.LAST_NAME, "Last Name is a required field"),
                                 new FieldError(Field.USERNAME, "Username is a required field"))),
+
+                // DEV-039 (W6.S10): the API registers in one request, so both steps' fields are checked at once.
+                scenario("BHV-009", "The API checks both registration steps' fields at once")
+                        .alsoCovers("BHV-011")
+                        .implementsDeviation("DEV-039")
+                        .onlyIn("API")
+                        .given(goldenSeed())
+                        .when(c -> c.identity().register(Registration.of("", "", "", "")))
+                        .then(landedOn(Screen.REGISTER))
+                        .and(fieldErrorsExactly(
+                                new FieldError(Field.USERNAME, "is required"), new FieldError(Field.FIRST_NAME, "is required"),
+                                new FieldError(Field.LAST_NAME, "is required"), new FieldError(Field.PASSWORD, "is required"),
+                                new FieldError(Field.CONFIRM_PASSWORD, "is required")))
+                        .and(stillAnonymous()),
 
                 scenario("BHV-009", "A username shorter than five characters is refused")
                         .given(goldenSeed())

@@ -1,0 +1,26 @@
+{
+  "request" : "POST /api/v1/people/batch (as scooby)",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The request breaks 5 rule(s): see errors.",
+    "errors" : [ {
+      "field" : "save[0].username",
+      "message" : "is already taken: SCOOBY"
+    }, {
+      "field" : "save[0].firstName",
+      "message" : "is required"
+    }, {
+      "field" : "save[0].password",
+      "message" : "can't be changed here: any logged-in user can administer, so leave it out"
+    }, {
+      "field" : "save[1].email",
+      "message" : "is not a valid email address: a..b@c.d"
+    }, {
+      "field" : "save[1].password",
+      "message" : "is required"
+    } ],
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

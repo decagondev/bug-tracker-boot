@@ -66,6 +66,19 @@ class AttachmentsApiTest extends BugzookyWebTest {
                 .hasValue("/examples" + BUG + "/attachments/1");
     }
 
+    /** W6.S10: the bug form's preview (BHV-028), so the SPA can show it without downloading the file. */
+    @Test
+    void anAttachmentIsListedWithThePagesPreview() {
+        loginAsScooby();
+        upload("long.txt", "text/plain", "The first thirty bytes are shown, the rest aren't.".getBytes(StandardCharsets.UTF_8));
+        upload("dot.png", "image/png", new byte[] {(byte) 0x89, 'P', 'N', 'G'});
+
+        JsonNode attachments = json(web.get(BUG)).get("attachments");
+
+        assertThat(attachments.get(0).get("preview").asString()).isEqualTo("The first thirty bytes are sho");
+        assertThat(attachments.get(1).get("preview").asString()).isEqualTo("[Binary File]");
+    }
+
     @Test
     void binaryFilesAndAnyNameSurvive() {
         loginAsScooby();

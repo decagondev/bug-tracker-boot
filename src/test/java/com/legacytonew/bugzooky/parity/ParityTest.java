@@ -61,5 +61,9 @@ class ParityTest {
         Scorecard card = Scorecard.build(BehaviourInventory.load(), drivers, ScenarioCatalogs.all(),
                 List.copyOf(RESULTS), Clock.systemUTC());
         ScorecardWriter.write(card, ScorecardWriter.DEFAULT_DIR);
+        if (RESULTS.size() == drivers.size() * ScenarioCatalogs.all().size()) { // the whole catalogue ran (not -Dtest=…#one)
+            assertThat(Scorecard.matrixDisagreements(BehaviourInventory.load(), drivers, card))
+                    .as("the parity matrix's driver columns, against this run (update docs/parity-matrix.md)").isEmpty();
+        }
     }
 }

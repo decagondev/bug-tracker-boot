@@ -1,0 +1,12 @@
+{
+  "request" : "GET /api/v1/bugs",
+  "status" : 401,
+  "contentType" : "application/problem+json;charset=UTF-8",
+  "body" : {
+    "detail" : "Log in to use the API.",
+    "instance" : "/examples/api/v1/bugs",
+    "status" : 401,
+    "title" : "Unauthorized",
+    "type" : "about:blank"
+  }
+}

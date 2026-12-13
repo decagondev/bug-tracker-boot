@@ -7,6 +7,7 @@ import java.util.stream.Stream;
 
 import com.legacytonew.bugzooky.parity.driver.DriverFactory;
 import com.legacytonew.bugzooky.parity.driver.NotCovered;
+import com.legacytonew.bugzooky.parity.report.BehaviourInventory;
 import com.legacytonew.bugzooky.parity.driver.ParityDriver;
 import com.legacytonew.bugzooky.parity.scenario.Expectation;
 import com.legacytonew.bugzooky.parity.scenario.Given;
@@ -29,6 +30,23 @@ public final class ParityRunner {
     }
 
     public static ScenarioResult run(Scenario<?> scenario, DriverFactory factory) {
+        return run(scenario, factory, BehaviourInventory.load());
+    }
+
+    /**
+     * Runs the scenario on the driver, unless it doesn't apply there: the matrix marks its behaviour not
+     * applicable to the driver's column, or the scenario doesn't run in that column (ADR-017).
+     */
+    public static ScenarioResult run(Scenario<?> scenario, DriverFactory factory, BehaviourInventory inventory) {
+        String column = factory.matrixColumn();
+        boolean marked = inventory.behaviour(scenario.behaviours().get(0)).map(b -> b.appliesTo(column)).orElse(true);
+        if (!marked || !scenario.runsOn(column)) {
+            String why = !marked ? scenario.behaviours().get(0) + " is ➖ in the matrix's " + column + " column"
+                    : scenario.onlyIn().map(only -> "written for the " + only + " column only")
+                            .orElseGet(() -> "replaced in the " + column + " column by " + scenario.exceptIn().get(column));
+            return new ScenarioResult(scenario.name(), scenario.behaviours(), factory.name(), Verdict.NOT_APPLICABLE, why,
+                    scenario.knownLegacyDefect().orElse(null), scenario.deviation().orElse(null), 0);
+        }
         long start = System.nanoTime();
         Verdict verdict;
         String detail = null;
@@ -53,9 +71,10 @@ public final class ParityRunner {
 
     public static List<ScenarioResult> runAll(List<Scenario<?>> scenarios, List<DriverFactory> drivers) {
         List<ScenarioResult> results = new ArrayList<>();
+        BehaviourInventory inventory = BehaviourInventory.load();
         for (DriverFactory driver : drivers) {
             for (Scenario<?> scenario : scenarios) {
-                results.add(run(scenario, driver));
+                results.add(run(scenario, driver, inventory));
             }
         }
         return results;
@@ -67,9 +86,10 @@ public final class ParityRunner {
      */
     public static Stream<DynamicNode> dynamicTests(List<Scenario<?>> scenarios, List<DriverFactory> drivers,
                                                    Consumer<ScenarioResult> sink) {
+        BehaviourInventory inventory = BehaviourInventory.load();
         return drivers.stream().map(driver -> DynamicContainer.dynamicContainer(driver.name() + ": " + driver.description(),
                 scenarios.stream().map(scenario -> DynamicTest.dynamicTest(scenario.name(), () -> {
-                    ScenarioResult result = run(scenario, driver);
+                    ScenarioResult result = run(scenario, driver, inventory);
                     sink.accept(result);
                     asJUnitOutcome(result);
                 }))));
@@ -82,6 +102,8 @@ public final class ParityRunner {
                 return;
             case NOT_COVERED:
                 throw new TestAbortedException("not covered by " + result.driver() + ": " + result.detail());
+            case NOT_APPLICABLE:
+                throw new TestAbortedException("not applicable to " + result.driver() + ": " + result.detail());
             default:
                 Assertions.fail(result.scenario() + " [" + result.driver() + "]\n" + result.detail());
         }

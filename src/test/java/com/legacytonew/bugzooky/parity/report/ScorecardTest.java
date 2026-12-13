@@ -15,6 +15,8 @@ import com.legacytonew.bugzooky.parity.driver.DriverFactory;
 import com.legacytonew.bugzooky.parity.fake.ExampleScenarios;
 import com.legacytonew.bugzooky.parity.fake.FakeBugzooky;
 import com.legacytonew.bugzooky.parity.runner.ParityRunner;
+import com.legacytonew.bugzooky.parity.runner.ScenarioResult;
+import com.legacytonew.bugzooky.parity.runner.Verdict;
 import com.legacytonew.bugzooky.parity.scenario.Scenario;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -87,6 +89,25 @@ class ScorecardTest {
         assertThat(Scorecard.unassertedDeviations(implemented, List.of(implementing))).isEmpty();
     }
 
+    /** ADR-017: a scenario left out of a column is replaced there by an implemented deviation's own scenario. */
+    @Test
+    void aScenarioLeftOutOfAColumnNeedsTheDeviationThatReplacesItThere() {
+        Scenario<?> replaced = Scenario.scenario("BHV-005", "Wrong password names the reason").exceptIn("API", "DEV-001")
+                .when(c -> null).then(com.legacytonew.bugzooky.parity.scenario.Expectations.that("anything", o -> true));
+        Scenario<?> replacement = Scenario.scenario("BHV-005", "The API names no field").implementsDeviation("DEV-001")
+                .onlyIn("API").when(c -> null).then(com.legacytonew.bugzooky.parity.scenario.Expectations.that("anything", o -> true));
+        String row = "| BHV-005 | Login | Wrong password | DEV-001 | S3 | \u2b1c | \u2b1c | \u2b1c | \u2b1c |";
+        BehaviourInventory implemented = BehaviourInventory.parse(row + "\n| DEV-001 | BHV-005 | One message | Why | W6.S10 | Implemented |");
+
+        assertThat(Scorecard.problems(implemented, List.of(replaced, replacement))).isEmpty();
+        assertThat(Scorecard.problems(implemented, List.of(replaced))).singleElement().asString()
+                .contains("no scenario for that column asserts it");
+        assertThat(Scorecard.problems(BehaviourInventory.parse(row), List.of(replaced))).singleElement().asString()
+                .contains("by DEV-001, which isn't an implemented deviation");
+        assertThat(Scorecard.problems(BehaviourInventory.parse(row + "\n| DEV-001 | BHV-005 | One message | Why | W6.S10 | Proposed |"),
+                List.of(replaced))).singleElement().asString().contains("which isn't an implemented deviation");
+    }
+
     @Test
     void writesJsonAndMarkdown(@TempDir Path dir) throws Exception {
         ScorecardWriter.write(build(BehaviourInventory.load()), dir);
@@ -138,13 +159,42 @@ class ScorecardTest {
         };
         Scorecard card = Scorecard.build(BehaviourInventory.load(), List.of(html), examples, List.of(), CLOCK);
 
-        // BHV-018 (shift-click range selection) and BHV-047 (plain-text passwords) are ➖ for HTML.
+        // BHV-018 (shift-click range selection) is ➖ for HTML; BHV-047 is checked there by its CSRF scenario (DEV-005).
         assertThat(row(card, "BHV-018").cells()).containsEntry("html", Cell.NOT_APPLICABLE);
-        assertThat(row(card, "BHV-047").cells()).containsEntry("html", Cell.NOT_APPLICABLE);
+        assertThat(row(card, "BHV-047").cells()).containsEntry("html", Cell.NOT_COVERED);
         assertThat(row(card, "BHV-052").cells()).as("only a crafted request can do it").containsEntry("html", Cell.NOT_APPLICABLE);
         assertThat(row(card, "BHV-017").cells()).containsEntry("html", Cell.NOT_COVERED);
-        assertThat(summary(card, "html")).returns(3, Scorecard.DriverSummary::notApplicable)
-                .returns(53, Scorecard.DriverSummary::notCovered).returns(null, Scorecard.DriverSummary::score);
+        assertThat(summary(card, "html")).returns(2, Scorecard.DriverSummary::notApplicable)
+                .returns(54, Scorecard.DriverSummary::notCovered).returns(null, Scorecard.DriverSummary::score);
+    }
+
+    /** W6.S10: a driver's matrix column says ✅ exactly where its scenarios pass. */
+    @Test
+    void theMatrixColumnsMustAgreeWithTheResults() {
+        DriverFactory api = new DriverFactory() {
+            public String name() { return "rest"; }
+            public String matrixColumn() { return "API"; }
+            public String description() { return "column test"; }
+            public com.legacytonew.bugzooky.parity.driver.ParityDriver open() { throw new UnsupportedOperationException(); }
+            public void resetToSeed() { }
+        };
+        DriverFactory columnless = FakeBugzooky.correct();
+        String rows = String.join("\n",
+                "| BHV-005 | Login | Wrong password | Preserve | S3 | \u2b1c | \u2705 | \u2705 | \u2b1c |",
+                "| BHV-006 | Login | Valid login | Preserve | S4 | \u2b1c | \u2705 | \u2b1c | \u2b1c |",
+                "| BHV-007 | Layout | Header | Preserve | S4 | \u2b1c | \u2705 | \u2796 | \u2b1c |",
+                "| BHV-008 | Logout | Exit | DEV-001 | S4 | \u2b1c | \u2705 | \u2705 | \u2b1c |",
+                "| DEV-001 | BHV-008 | Under way | Why | W6.S10 | Approved |");
+        BehaviourInventory inventory = BehaviourInventory.parse(rows);
+        List<ScenarioResult> results = List.of(
+                new ScenarioResult("BHV-005 a", List.of("BHV-005"), "rest", Verdict.FAIL, "", null, null, 0),
+                new ScenarioResult("BHV-006 b", List.of("BHV-006"), "rest", Verdict.PASS, "", null, null, 0),
+                new ScenarioResult("BHV-008 c", List.of("BHV-008"), "rest", Verdict.FAIL, "", null, null, 0));
+        Scorecard card = Scorecard.build(inventory, List.of(api, columnless), List.of(), results, CLOCK);
+
+        assertThat(Scorecard.matrixDisagreements(inventory, List.of(api, columnless), card)).containsExactly(
+                "BHV-005 is \u2705 in the matrix's API column but is FAIL on rest",
+                "BHV-006 passes on rest but is \u2b1c in the matrix's API column");
     }
 
     @Test

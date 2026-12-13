@@ -22,6 +22,15 @@ public interface DriverFactory {
         throw new NotCovered(name() + " can't restart the application");
     }
 
+    /**
+     * Whether the scenarios compare this driver's wording (W6.S10, ADR-017): the pages' messages are the
+     * legacy app's and part of parity; the API words its own, pinned by its golden files, so for it the
+     * scenarios check which fields are refused and not how the refusal reads.
+     */
+    default boolean checksPresentation() {
+        return true;
+    }
+
     /** What it drives and where, e.g. "Stripes forms over HTTP at http://localhost:8080/examples". */
     String description();
 

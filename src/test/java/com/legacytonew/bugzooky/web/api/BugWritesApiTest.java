@@ -117,8 +117,38 @@ class BugWritesApiTest extends BugzookyWebTest {
     void aBodyThatIsNotJsonIsA400Problem() {
         loginAsScooby();
 
-        assertProblem(web.json("POST", BUGS, "{not json"), 400);
-        assertProblem(web.json("POST", BUGS, "{\"dueDate\": \"tomorrow\"}"), 400);
+        Page notJson = web.json("POST", BUGS, "{not json");
+        assertProblem(notJson, 400);
+        assertThat(json(notJson).get("detail").asString()).isEqualTo("The body isn't valid JSON.");
+        assertThat(json(notJson).has("errors")).isFalse();
+    }
+
+    /** W6.S10: a value that can't be read as its field's type names the field, as a broken rule does. */
+    @Test
+    void aValueThatCannotBeReadNamesItsField() {
+        loginAsScooby();
+
+        Page date = web.json("POST", BUGS, "{\"dueDate\": \"31/12/2026\"}");
+        Page percent = web.json("POST", BUGS, "{\"percentComplete\": \"half\"}");
+        Page inBatch = web.json("POST", BUGS + "/batch", "{\"bugs\": [{}, {\"componentId\": \"one\"}]}");
+        Page wrongShape = web.json("POST", BUGS, "{\"shortDescription\": {\"text\": \"x\"}}");
+
+        assertProblem(date, 400);
+        assertThat(json(date).get("errors").get(0).get("field").asString()).isEqualTo("dueDate");
+        assertThat(json(date).get("errors").get(0).get("message").asString())
+                .isEqualTo("can't be read as a date (yyyy-mm-dd): 31/12/2026");
+        assertThat(json(percent).get("errors").get(0).get("message").asString()).isEqualTo("can't be read as a number: half");
+        assertThat(json(inBatch).get("errors").get(0).get("field").asString()).isEqualTo("bugs[1].componentId");
+        assertThat(json(inBatch).get("errors").get(0).get("message").asString()).isEqualTo("can't be read as a whole number: one");
+        assertThat(json(wrongShape).get("errors").get(0).get("field").asString()).isEqualTo("shortDescription");
+        assertThat(json(wrongShape).get("errors").get(0).get("message").asString()).isEqualTo("can't be read as text");
+        assertThat(json(date).get("detail").asString()).isEqualTo("The request breaks 1 rule(s): see errors.");
+        Page notAnObject = web.json("POST", BUGS, "[]");
+        assertProblem(notAnObject, 400);
+        assertThat(json(notAnObject).has("errors")).as("no field to name").isFalse();
+        Page empty = web.json("POST", BUGS, "");
+        assertProblem(empty, 400);
+        assertThat(json(empty).has("errors")).isFalse();
     }
 
     @Test

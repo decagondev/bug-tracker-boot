@@ -140,4 +140,20 @@ class ApiContractConventionsTest {
         assertThat(schema.getProperties()).containsOnlyKeys("version");
         assertThat(schema.getProperties().get("version").getTypes()).containsExactly("integer", "null");
     }
+
+    /**
+     * W6.S10: springdoc names a schema by its class's simple name, so two records of the same name (two nested
+     * {@code Row}s, say) would be one schema in the contract, and one of them described wrongly.
+     */
+    @Test
+    void noTwoClassesOfTheApiShareASimpleName() {
+        var classes = new com.tngtech.archunit.core.importer.ClassFileImporter()
+                .withImportOption(com.tngtech.archunit.core.importer.ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages(ApiPaths.class.getPackageName());
+        java.util.Map<String, List<String>> byName = new java.util.TreeMap<>();
+        classes.stream().filter(c -> !c.isAnonymousClass() && !c.getSimpleName().isEmpty())
+                .forEach(c -> byName.computeIfAbsent(c.getSimpleName(), n -> new java.util.ArrayList<>()).add(c.getName()));
+
+        assertThat(byName.entrySet().stream().filter(e -> e.getValue().size() > 1).map(Object::toString)).isEmpty();
+    }
 }

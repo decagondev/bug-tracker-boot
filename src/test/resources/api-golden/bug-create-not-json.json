@@ -1,0 +1,10 @@
+{
+  "request" : "POST /api/v1/bugs (as scooby)",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The body isn't valid JSON.",
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

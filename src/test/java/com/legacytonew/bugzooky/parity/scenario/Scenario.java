@@ -3,6 +3,7 @@ package com.legacytonew.bugzooky.parity.scenario;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -30,16 +31,18 @@ public final class Scenario<O> {
     private final String title;
     private final String knownLegacyDefect;
     private final String deviation;
+    private final Columns columns;
     private final List<Given> givens;
     private final Action<O> action;
     private final List<Expectation<? super O>> expectations;
 
-    private Scenario(List<String> behaviours, String title, String knownLegacyDefect, String deviation,
+    private Scenario(List<String> behaviours, String title, String knownLegacyDefect, String deviation, Columns columns,
                      List<Given> givens, Action<O> action, List<Expectation<? super O>> expectations) {
         this.behaviours = List.copyOf(behaviours);
         this.title = title;
         this.knownLegacyDefect = knownLegacyDefect;
         this.deviation = deviation;
+        this.columns = columns;
         this.givens = List.copyOf(givens);
         this.action = action;
         this.expectations = List.copyOf(expectations);
@@ -47,14 +50,14 @@ public final class Scenario<O> {
 
     /** Starts a scenario for a behaviour from the parity matrix. */
     public static Draft scenario(String behaviourId, String title) {
-        return new Draft(List.of(checkId(behaviourId)), Objects.requireNonNull(title), null, null, List.of());
+        return new Draft(List.of(checkId(behaviourId)), Objects.requireNonNull(title), null, null, Columns.EVERY, List.of());
     }
 
     /** Adds an expectation. */
     public Scenario<O> and(Expectation<? super O> expectation) {
         List<Expectation<? super O>> more = new ArrayList<>(expectations);
         more.add(Objects.requireNonNull(expectation));
-        return new Scenario<>(behaviours, title, knownLegacyDefect, deviation, givens, action, more);
+        return new Scenario<>(behaviours, title, knownLegacyDefect, deviation, columns, givens, action, more);
     }
 
     /** The first behaviour is the one the scenario is about; others are also exercised by it. */
@@ -70,6 +73,24 @@ public final class Scenario<O> {
      * it is expected to differ from {@code baseline/wave-0}.
      */
     public Optional<String> deviation() { return Optional.ofNullable(deviation); }
+
+    /**
+     * Whether the scenario runs on a driver filling this parity-matrix column (W6.S10, ADR-017): every
+     * scenario does, unless it is written for one column only (an API deviation's own scenario), or a
+     * deviation in that column replaces it there.
+     *
+     * @param column the driver's column (HTML, API, SPA), or null for a driver that fills none
+     */
+    public boolean runsOn(String column) {
+        return (columns.only() == null || columns.only().equals(column))
+                && (column == null || !columns.except().containsKey(column));
+    }
+
+    /** The one column this scenario is for, if it is written for one only. */
+    public Optional<String> onlyIn() { return Optional.ofNullable(columns.only()); }
+
+    /** The columns where a deviation replaces this scenario, each with that deviation's id. */
+    public Map<String, String> exceptIn() { return columns.except(); }
 
     public List<Given> givens() { return givens; }
 
@@ -94,6 +115,11 @@ public final class Scenario<O> {
         return id;
     }
 
+    /** Where a scenario runs: every column but those in {@code except}, or only {@code only}. */
+    private record Columns(String only, Map<String, String> except) {
+        static final Columns EVERY = new Columns(null, Map.of());
+    }
+
     /** A scenario before its action and first expectation. */
     public static final class Draft {
 
@@ -101,22 +127,46 @@ public final class Scenario<O> {
         private final String title;
         private final String knownLegacyDefect;
         private final String deviation;
+        private final Columns columns;
         private final List<Given> givens;
 
         private Draft(List<String> behaviours, String title, String knownLegacyDefect, String deviation,
-                      List<Given> givens) {
+                      Columns columns, List<Given> givens) {
             this.behaviours = behaviours;
             this.title = title;
             this.knownLegacyDefect = knownLegacyDefect;
             this.deviation = deviation;
+            this.columns = columns;
             this.givens = givens;
+        }
+
+        /** Runs only on drivers filling this column: the scenario of a deviation made there alone. */
+        public Draft onlyIn(String column) {
+            if (!columns.except().isEmpty()) {
+                throw new IllegalStateException("A scenario is for one column, or for all but some, not both");
+            }
+            return new Draft(behaviours, title, knownLegacyDefect, deviation,
+                    new Columns(Objects.requireNonNull(column), Map.of()), givens);
+        }
+
+        /** Doesn't run in this column, where the deviation replaces it (its own scenario runs there instead). */
+        public Draft exceptIn(String column, String deviationId) {
+            if (deviationId == null || !deviationId.matches("DEV-\\d{3}")) {
+                throw new IllegalArgumentException("Not a deviation id (DEV-nnn): " + deviationId);
+            }
+            if (columns.only() != null) {
+                throw new IllegalStateException("A scenario is for one column, or for all but some, not both");
+            }
+            Map<String, String> except = new java.util.LinkedHashMap<>(columns.except());
+            except.put(Objects.requireNonNull(column), deviationId);
+            return new Draft(behaviours, title, knownLegacyDefect, deviation, new Columns(null, Map.copyOf(except)), givens);
         }
 
         /** More behaviours this scenario also checks. */
         public Draft alsoCovers(String... behaviourIds) {
             List<String> more = new ArrayList<>(behaviours);
             Arrays.stream(behaviourIds).map(Scenario::checkId).forEach(more::add);
-            return new Draft(more, title, knownLegacyDefect, deviation, givens);
+            return new Draft(more, title, knownLegacyDefect, deviation, columns, givens);
         }
 
         /** Marks the scenario as asserting a known legacy defect (e.g. "BUG-008"). */
@@ -127,7 +177,7 @@ public final class Scenario<O> {
             if (deviation != null) {
                 throw new IllegalStateException("A scenario asserts a legacy defect or a deviation, not both");
             }
-            return new Draft(behaviours, title, bugId, deviation, givens);
+            return new Draft(behaviours, title, bugId, deviation, columns, givens);
         }
 
         /** Marks the scenario as asserting an implemented deviation's new behaviour (e.g. "DEV-001"). */
@@ -138,13 +188,13 @@ public final class Scenario<O> {
             if (knownLegacyDefect != null) {
                 throw new IllegalStateException("A scenario asserts a legacy defect or a deviation, not both");
             }
-            return new Draft(behaviours, title, knownLegacyDefect, deviationId, givens);
+            return new Draft(behaviours, title, knownLegacyDefect, deviationId, columns, givens);
         }
 
         public Draft given(Given... steps) {
             List<Given> more = new ArrayList<>(givens);
             more.addAll(Arrays.asList(steps));
-            return new Draft(behaviours, title, knownLegacyDefect, deviation, more);
+            return new Draft(behaviours, title, knownLegacyDefect, deviation, columns, more);
         }
 
         public <O> When<O> when(Action<O> action) {
@@ -164,7 +214,7 @@ public final class Scenario<O> {
         }
 
         public Scenario<O> then(Expectation<? super O> expectation) {
-            return new Scenario<>(draft.behaviours, draft.title, draft.knownLegacyDefect, draft.deviation, draft.givens, action,
+            return new Scenario<>(draft.behaviours, draft.title, draft.knownLegacyDefect, draft.deviation, draft.columns, draft.givens, action,
                     List.of(Objects.requireNonNull(expectation)));
         }
     }

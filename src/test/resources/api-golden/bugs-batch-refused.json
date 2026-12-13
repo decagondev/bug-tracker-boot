@@ -1,0 +1,38 @@
+{
+  "request" : "POST /api/v1/bugs/batch (as scooby)",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The request breaks 9 rule(s): see errors.",
+    "errors" : [ {
+      "field" : "bugs[0].componentId",
+      "message" : "is required"
+    }, {
+      "field" : "bugs[0].ownerId",
+      "message" : "is required"
+    }, {
+      "field" : "bugs[0].priority",
+      "message" : "is required"
+    }, {
+      "field" : "bugs[0].longDescription",
+      "message" : "must be at least 25 characters, not 5"
+    }, {
+      "field" : "bugs[1].componentId",
+      "message" : "is required"
+    }, {
+      "field" : "bugs[1].ownerId",
+      "message" : "is required"
+    }, {
+      "field" : "bugs[1].priority",
+      "message" : "is required"
+    }, {
+      "field" : "bugs[1].shortDescription",
+      "message" : "is required"
+    }, {
+      "field" : "bugs[1].longDescription",
+      "message" : "is required"
+    } ],
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

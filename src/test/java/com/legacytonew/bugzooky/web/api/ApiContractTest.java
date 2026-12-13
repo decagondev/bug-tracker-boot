@@ -87,6 +87,8 @@ class ApiContractTest extends BugzookyWebTest {
             case "POST /api/v1/bugs" -> bug(null);
             case "PUT /api/v1/bugs/{id}" -> bug(0);
             case "POST /api/v1/bugs/batch" -> batch(1, 0);
+            case "POST /api/v1/components/batch" -> Map.of("save", List.of(Map.of("id", 1, "name", "Contract")));
+            case "POST /api/v1/people/batch" -> Map.of("delete", List.of(5));
             case "POST /api/v1/auth/login" -> Map.of("username", "scooby", "password", "scooby");
             case "POST /api/v1/auth/register" -> REGISTRATION;
             default -> null;
@@ -136,6 +138,9 @@ class ApiContractTest extends BugzookyWebTest {
         int person = scooby.request().body(person(true)).post(API + "/people").then().statusCode(201).extract().path("id");
         scooby.request().body(person(false)).put(API + "/people/" + person).then().statusCode(200);
         scooby.request().delete(API + "/people/" + person).then().statusCode(204);
+        scooby.request().body(Map.of("save", List.of(Map.of("name", "Batched")))).post(API + "/components/batch")
+                .then().statusCode(200);
+        scooby.request().body(Map.of("save", List.of(person(true)))).post(API + "/people/batch").then().statusCode(200);
 
         // Filing, changing and bulk-saving a bug, with an attachment.
         Response filed = scooby.request().body(bug(null)).post(API + "/bugs");
@@ -186,7 +191,9 @@ class ApiContractTest extends BugzookyWebTest {
                     .multiPart("other", "not the file part").post(concrete(template, 1));
         }
         ApiSession who = template.startsWith(API + "/auth/") ? anonymous().withToken() : scooby;
-        return who.request().body("{}").request(method, concrete(template, 1));
+        // A batch of nothing is a save of nothing; a row with nothing in it is refused.
+        String body = template.endsWith("/components/batch") || template.endsWith("/people/batch") ? "{\"save\": [{}]}" : "{}";
+        return who.request().body(body).request(method, concrete(template, 1));
     }
 
     private Response notLoggedIn(String method, String template) {

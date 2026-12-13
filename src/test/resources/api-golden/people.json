@@ -1,0 +1,42 @@
+{
+  "request" : "GET /api/v1/people (as scooby)",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : [ {
+    "email" : "scooby@mystery.machine.tv",
+    "firstName" : "Scooby",
+    "id" : 0,
+    "lastName" : "Doo",
+    "username" : "scooby"
+  }, {
+    "email" : "shaggy@mystery.machine.tv",
+    "firstName" : "Shaggy",
+    "id" : 1,
+    "lastName" : "Rogers",
+    "username" : "shaggy"
+  }, {
+    "email" : "scrappy@mystery.machine.tv",
+    "firstName" : "Scrappy",
+    "id" : 2,
+    "lastName" : "Doo",
+    "username" : "scrappy"
+  }, {
+    "email" : "daphne@mystery.machine.tv",
+    "firstName" : "Daphne",
+    "id" : 3,
+    "lastName" : "Blake",
+    "username" : "daphne"
+  }, {
+    "email" : "velma@mystery.machine.tv",
+    "firstName" : "Velma",
+    "id" : 4,
+    "lastName" : "Dinkly",
+    "username" : "velma"
+  }, {
+    "email" : "fred@mystery.machine.tv",
+    "firstName" : "Fred",
+    "id" : 5,
+    "lastName" : "Jones",
+    "username" : "fred"
+  } ]
+}

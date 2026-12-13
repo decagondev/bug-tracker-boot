@@ -1,0 +1,20 @@
+{
+  "request" : "POST /api/v1/components/batch (as scooby)",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The request breaks 3 rule(s): see errors.",
+    "errors" : [ {
+      "field" : "save[0].name",
+      "message" : "must be from 3 to 25 characters, not 2"
+    }, {
+      "field" : "save[1].id",
+      "message" : "names no component: 99"
+    }, {
+      "field" : "delete[0]",
+      "message" : "names no component: 98"
+    } ],
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

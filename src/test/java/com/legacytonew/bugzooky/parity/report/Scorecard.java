@@ -66,7 +66,8 @@ public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<Drive
             int notCovered = count(rows, driver, Cell.NOT_COVERED);
             int notApplicable = count(rows, driver, Cell.NOT_APPLICABLE);
             int scorable = rows.size() - deviations - notCovered - notApplicable;
-            int run = (int) results.stream().filter(r -> r.driver().equals(driver) && r.verdict() != Verdict.NOT_COVERED).count();
+            int run = (int) results.stream().filter(r -> r.driver().equals(driver) && r.verdict() != Verdict.NOT_COVERED
+                    && r.verdict() != Verdict.NOT_APPLICABLE).count();
             summaries.add(new DriverSummary(driver, rows.size(), passed, failed, deviations, notCovered, notApplicable,
                     scorable == 0 ? null : (double) passed / scorable, run, catalogue.size()));
         }
@@ -76,7 +77,10 @@ public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<Drive
                 List.copyOf(results), problems(inventory, catalogue));
     }
 
-    /** Catalogue mistakes: unknown behaviour ids and duplicate scenario names. Should be empty. */
+    /**
+     * Catalogue mistakes: unknown behaviour ids, duplicate scenario names, deviations not in the ledger or not
+     * implemented, and a scenario left out of a column with nothing asserting what replaces it. Should be empty.
+     */
     public static List<String> problems(BehaviourInventory inventory, List<Scenario<?>> catalogue) {
         List<String> problems = new ArrayList<>();
         Set<String> seen = new TreeSet<>();
@@ -101,8 +105,48 @@ public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<Drive
                             + s.behaviours().get(0));
                 }
             });
+            // ADR-017: a scenario left out of a column is replaced there by an implemented deviation's own scenario.
+            s.exceptIn().forEach((column, dev) -> {
+                var d = inventory.deviations().stream().filter(x -> x.id().equals(dev)).findFirst();
+                if (d.isEmpty() || !"Implemented".equalsIgnoreCase(d.get().status())) {
+                    problems.add("Scenario '" + s.name() + "' is replaced in the " + column + " column by " + dev
+                            + ", which isn't an implemented deviation");
+                } else if (catalogue.stream().noneMatch(other -> other.onlyIn().filter(column::equals).isPresent()
+                        && other.deviation().filter(dev::equals).isPresent())) {
+                    problems.add("Scenario '" + s.name() + "' is replaced in the " + column + " column by " + dev
+                            + ", but no scenario for that column asserts it");
+                }
+            });
         }
         return problems;
+    }
+
+    /**
+     * Where the parity matrix's driver columns disagree with this scorecard (W6.S10): a behaviour is ✅ in a
+     * driver's column exactly when its scenarios pass on that driver. ➖ cells aren't run, and behaviours
+     * with a deviation in flux are left out. Should be empty, so the matrix is updated with what changes it.
+     */
+    public static List<String> matrixDisagreements(BehaviourInventory inventory, List<DriverFactory> drivers, Scorecard card) {
+        List<String> found = new ArrayList<>();
+        for (DriverFactory driver : drivers) {
+            String column = driver.matrixColumn();
+            if (column == null) {
+                continue;
+            }
+            for (BehaviourRow row : card.behaviours()) {
+                Cell cell = row.cells().get(driver.name());
+                String marked = inventory.behaviour(row.id()).map(b -> b.coverage().get(column)).orElse(null);
+                if (cell == Cell.DEVIATION || cell == Cell.NOT_APPLICABLE) {
+                    continue;
+                }
+                if (cell == Cell.PASS && !"✅".equals(marked)) {
+                    found.add(row.id() + " passes on " + driver.name() + " but is " + marked + " in the matrix's " + column + " column");
+                } else if (cell != Cell.PASS && "✅".equals(marked)) {
+                    found.add(row.id() + " is ✅ in the matrix's " + column + " column but is " + cell + " on " + driver.name());
+                }
+            }
+        }
+        return found;
     }
 
     /** Implemented deviations that no scenario in the (complete) catalogue asserts. */
@@ -115,7 +159,7 @@ public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<Drive
     private static Cell cell(String behaviour, String driver, List<ScenarioResult> results) {
         List<Verdict> verdicts = results.stream()
                 .filter(r -> r.driver().equals(driver) && r.behaviours().contains(behaviour))
-                .map(ScenarioResult::verdict).filter(v -> v != Verdict.NOT_COVERED)
+                .map(ScenarioResult::verdict).filter(v -> v != Verdict.NOT_COVERED && v != Verdict.NOT_APPLICABLE)
                 .collect(Collectors.toList());
         if (verdicts.isEmpty()) {
             return Cell.NOT_COVERED;

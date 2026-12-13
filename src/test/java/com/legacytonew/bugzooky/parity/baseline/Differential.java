@@ -21,7 +21,7 @@ import com.legacytonew.bugzooky.parity.runner.Verdict;
  */
 public final class Differential {
 
-    public enum Kind { MATCH, DEVIATION, KNOWN_GAP, NOT_COVERED, UNEXPLAINED, STALE_GAP }
+    public enum Kind { MATCH, DEVIATION, KNOWN_GAP, NOT_COVERED, NOT_APPLICABLE, UNEXPLAINED, STALE_GAP }
 
     public record Row(ScenarioResult result, Kind kind, String why) {
     }
@@ -41,6 +41,9 @@ public final class Differential {
             String why = null;
             if (r.verdict() == Verdict.NOT_COVERED) {
                 kind = Kind.NOT_COVERED;
+                why = r.detail();
+            } else if (r.verdict() == Verdict.NOT_APPLICABLE) { // another column's scenario (W6.S10)
+                kind = Kind.NOT_APPLICABLE;
                 why = r.detail();
             } else if (r.verdict() == Verdict.PASS) {
                 kind = gap != null ? Kind.STALE_GAP : Kind.MATCH;

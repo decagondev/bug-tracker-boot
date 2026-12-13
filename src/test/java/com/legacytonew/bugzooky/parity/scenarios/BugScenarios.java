@@ -26,6 +26,7 @@ import com.legacytonew.bugzooky.parity.driver.Outcome;
 import com.legacytonew.bugzooky.parity.driver.Screen;
 import com.legacytonew.bugzooky.parity.oracle.GoldenSeed;
 import com.legacytonew.bugzooky.parity.scenario.Expectation;
+import com.legacytonew.bugzooky.parity.scenario.Expectations;
 import com.legacytonew.bugzooky.parity.scenario.Scenario;
 import com.legacytonew.bugzooky.parity.scenario.ScenarioCatalog;
 
@@ -74,12 +75,19 @@ public final class BugScenarios implements ScenarioCatalog {
                                 Field.COMPONENT, c.bugs().choices(Field.COMPONENT),
                                 Field.PRIORITY, c.bugs().choices(Field.PRIORITY),
                                 Field.STATUS, c.bugs().choices(Field.STATUS)))
-                        .then(new Expectation<Map<Field, List<String>>>("choices in legacy order", (choices, c) ->
+                        .then(Expectations.presentation(new Expectation<Map<Field, List<String>>>("choices in legacy order", (choices, c) ->
                                 assertThat(choices).containsExactlyInAnyOrderEntriesOf(Map.of(
                                         Field.OWNER, List.of("daphne", "fred", "scooby", "scrappy", "shaggy", "velma"),
                                         Field.COMPONENT, List.of("Component 0", "Component 1", "Component 2", "Component 3", "Component 4"),
                                         Field.PRIORITY, List.of("Blocker", "Critical", "High", "Medium", "Low", "Trivial"),
-                                        Field.STATUS, List.of("New", "Assigned", "Resolved", "Closed"))))),
+                                        Field.STATUS, List.of("New", "Assigned", "Resolved", "Closed"))))))
+                        .and(new Expectation<Map<Field, List<String>>>("the same choices, in any order", (choices, c) -> {
+                            assertThat(choices.get(Field.OWNER)).containsExactlyInAnyOrder("daphne", "fred", "scooby", "scrappy", "shaggy", "velma");
+                            assertThat(choices.get(Field.COMPONENT)).containsExactlyInAnyOrder("Component 0", "Component 1", "Component 2",
+                                    "Component 3", "Component 4");
+                            assertThat(choices.get(Field.PRIORITY)).containsExactly("Blocker", "Critical", "High", "Medium", "Low", "Trivial");
+                            assertThat(choices.get(Field.STATUS)).containsExactly("New", "Assigned", "Resolved", "Closed");
+                        })),
 
                 // DEV-014 (W3.S5): the original selected no status, though its JSP asked for New (BUG-022).
                 scenario("BHV-020", "The add form defaults priority to Medium and status to New")
@@ -112,9 +120,13 @@ public final class BugScenarios implements ScenarioCatalog {
                             c.bugs().save(BugForm.edit(3).dueDate("2026-12-31").percentComplete("50"));
                             return c.bugs().open(3);
                         })
-                        .then(formShows(Map.of(Field.DUE_DATE, "31 Dec 2026", Field.PERCENT_COMPLETE, "50%"))),
+                        .then(Expectations.presentation(formShows(Map.of(Field.DUE_DATE, "31 Dec 2026", Field.PERCENT_COMPLETE, "50%"))))
+                        .and(new Expectation<BugForm>("the date and percent saved", (form, c) -> assertThat(form.values())
+                                .containsAnyOf(Map.entry(Field.DUE_DATE, "31 Dec 2026"), Map.entry(Field.DUE_DATE, "2026-12-31"))
+                                .containsAnyOf(Map.entry(Field.PERCENT_COMPLETE, "50%"), Map.entry(Field.PERCENT_COMPLETE, "50")))),
 
                 scenario("BHV-022", "An unknown bug id shows an empty add form, no error")
+                        .exceptIn("API", "DEV-007")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.bugs().visit(999))
                         .then(landedOn(Screen.BUG_FORM))
@@ -124,6 +136,7 @@ public final class BugScenarios implements ScenarioCatalog {
                 // DEV-016 (W3.S5): the original said "The number Bug is not a valid Bug ID" (BUG-027).
                 scenario("BHV-051", "A typed bug id that isn't a number is an error naming the value")
                         .implementsDeviation("DEV-016")
+                        .exceptIn("API", "DEV-007")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> c.bugs().visit("abc"))
                         .then(landedOn(Screen.BUG_FORM))
@@ -131,6 +144,23 @@ public final class BugScenarios implements ScenarioCatalog {
                         .and(that("says \"The number abc is not a valid Bug ID\"", (Outcome o) ->
                                 o.messages().contains("The number abc is not a valid Bug ID")
                                         || o.fieldErrors().stream().anyMatch(e -> e.message().equals("The number abc is not a valid Bug ID")))),
+
+                // DEV-007 (W6.S3, asserted since W6.S10): the API names a resource; one that isn't there is not found.
+                scenario("BHV-022", "The API answers an unknown bug id as not found")
+                        .implementsDeviation("DEV-007")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().visit(999))
+                        .then(landedOn(Screen.NOT_FOUND))
+                        .and(that("shows no bug", (Outcome o) -> o.bugId().isEmpty())),
+
+                scenario("BHV-051", "The API refuses a bug id that isn't a number as a bad request")
+                        .implementsDeviation("DEV-007")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.bugs().visit("abc"))
+                        .then(landedOn(Screen.BAD_REQUEST))
+                        .and(that("shows no bug", (Outcome o) -> o.bugId().isEmpty())),
 
                 // DEV-036 (W5.S5): the original kept whichever save came last, losing the first without a word.
                 scenario("BHV-026", "A save from a form opened before another save of the bug is refused")

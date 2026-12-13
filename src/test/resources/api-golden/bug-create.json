@@ -1,0 +1,29 @@
+{
+  "request" : "POST /api/v1/bugs (as scooby)",
+  "status" : 201,
+  "contentType" : "application/json",
+  "location" : "/examples/api/v1/bugs/5",
+  "body" : {
+    "attachments" : [ ],
+    "component" : {
+      "id" : 1,
+      "name" : "Component 1"
+    },
+    "dueDate" : "2026-12-31",
+    "id" : 5,
+    "longDescription" : "Golden",
+    "openDate" : "<now>",
+    "owner" : {
+      "email" : "scrappy@mystery.machine.tv",
+      "firstName" : "Scrappy",
+      "id" : 2,
+      "lastName" : "Doo",
+      "username" : "scrappy"
+    },
+    "percentComplete" : 0.5,
+    "priority" : "High",
+    "shortDescription" : "Filed through the API",
+    "status" : "New",
+    "version" : 0
+  }
+}

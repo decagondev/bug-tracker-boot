@@ -13,7 +13,11 @@ import com.legacytonew.bugzooky.parity.driver.Outcome;
 import com.legacytonew.bugzooky.parity.driver.Screen;
 import com.legacytonew.bugzooky.parity.oracle.GoldenSeed;
 
-/** The standard checks. Messages are compared exactly while text is part of parity (Waves 1–5). */
+/**
+ * The standard checks. Messages are compared exactly on a driver whose wording is part of parity (the pages);
+ * on one that words its own (the API, ADR-017), a field error is checked by its field and a message isn't
+ * checked: its wording is pinned by that driver's golden files.
+ */
 public final class Expectations {
 
     private Expectations() {
@@ -25,8 +29,13 @@ public final class Expectations {
     }
 
     public static Expectation<Outcome> fieldError(Field field, String message) {
-        return new Expectation<>("field error on " + field + ": \"" + message + "\"",
-                (o, c) -> assertThat(o.fieldErrors()).as("field errors").contains(new FieldError(field, message)));
+        return new Expectation<>("field error on " + field + ": \"" + message + "\"", (o, c) -> {
+            if (c.checksPresentation()) {
+                assertThat(o.fieldErrors()).as("field errors").contains(new FieldError(field, message));
+            } else {
+                assertThat(o.fieldErrors()).extracting(FieldError::field).as("fields in error").contains(field);
+            }
+        });
     }
 
     public static Expectation<Outcome> noFieldErrors() {
@@ -35,13 +44,13 @@ public final class Expectations {
     }
 
     public static Expectation<Outcome> message(String message) {
-        return new Expectation<>("shows \"" + message + "\"",
-                (o, c) -> assertThat(o.messages()).as("messages").contains(message));
+        return presentation(new Expectation<>("shows \"" + message + "\"",
+                (o, c) -> assertThat(o.messages()).as("messages").contains(message)));
     }
 
     public static Expectation<Outcome> noMessages() {
-        return new Expectation<>("shows no messages",
-                (o, c) -> assertThat(o.messages()).as("messages").isEmpty());
+        return presentation(new Expectation<>("shows no messages",
+                (o, c) -> assertThat(o.messages()).as("messages").isEmpty()));
     }
 
     /** The screen asks for at least these fields. */
@@ -76,8 +85,15 @@ public final class Expectations {
 
     /** Exactly these field errors, in any order (nothing else on any field). */
     public static Expectation<Outcome> fieldErrorsExactly(FieldError... errors) {
-        return new Expectation<>("field errors exactly " + java.util.Arrays.toString(errors),
-                (o, c) -> assertThat(o.fieldErrors()).as("field errors").containsExactlyInAnyOrder(errors));
+        return new Expectation<>("field errors exactly " + java.util.Arrays.toString(errors), (o, c) -> {
+            if (c.checksPresentation()) {
+                assertThat(o.fieldErrors()).as("field errors").containsExactlyInAnyOrder(errors);
+            } else {
+                // A page shows a message once however many rows break the rule; which fields are refused is the behaviour.
+                assertThat(o.fieldErrors().stream().map(FieldError::field).distinct()).as("fields in error")
+                        .containsExactlyInAnyOrder(java.util.Arrays.stream(errors).map(FieldError::field).distinct().toArray(Field[]::new));
+            }
+        });
     }
 
     /** The bug's row on the list still matches the golden seed (use with {@code goldenSeed()}). */
@@ -110,6 +126,15 @@ public final class Expectations {
         return new Expectation<>("on the list, bug " + bugId + " " + description, (o, c) -> check.accept(
                 c.bugs().list().stream().filter(r -> r.id() == bugId).findFirst()
                         .orElseThrow(() -> new AssertionError("bug " + bugId + " is not on the list"))));
+    }
+
+    /** A check of wording (a message, the order of messages): made only where wording is part of parity. */
+    public static <O> Expectation<O> presentation(Expectation<O> check) {
+        return new Expectation<>(check.description(), (o, c) -> {
+            if (c.checksPresentation()) {
+                check.check().accept(o, c);
+            }
+        });
     }
 
     /** Any other check, with the description the scorecard shows. */

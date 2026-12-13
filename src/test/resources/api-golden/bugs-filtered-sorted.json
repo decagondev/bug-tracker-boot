@@ -1,0 +1,31 @@
+{
+  "request" : "GET /api/v1/bugs?status=Assigned&sort=id,desc&size=2 (as scooby)",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "items" : [ {
+      "component" : {
+        "id" : 2,
+        "name" : "Component 2"
+      },
+      "dueDate" : null,
+      "id" : 1,
+      "openDate" : "<now>",
+      "owner" : {
+        "email" : "velma@mystery.machine.tv",
+        "firstName" : "Velma",
+        "id" : 4,
+        "lastName" : "Dinkly",
+        "username" : "velma"
+      },
+      "percentComplete" : null,
+      "priority" : "Blocker",
+      "shortDescription" : "Another bug!  Oh no!.",
+      "status" : "Assigned"
+    } ],
+    "page" : 0,
+    "size" : 2,
+    "totalItems" : 1,
+    "totalPages" : 1
+  }
+}

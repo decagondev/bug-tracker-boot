@@ -1,0 +1,10 @@
+{
+  "request" : "GET /api/v1/nothing-here (as scooby)",
+  "status" : 404,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "Nothing is at this address.",
+    "status" : 404,
+    "title" : "Not Found"
+  }
+}

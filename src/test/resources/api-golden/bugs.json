@@ -1,0 +1,107 @@
+{
+  "request" : "GET /api/v1/bugs (as scooby)",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "items" : [ {
+      "component" : {
+        "id" : 0,
+        "name" : "Component 0"
+      },
+      "dueDate" : null,
+      "id" : 0,
+      "openDate" : "<now>",
+      "owner" : {
+        "email" : "daphne@mystery.machine.tv",
+        "firstName" : "Daphne",
+        "id" : 3,
+        "lastName" : "Blake",
+        "username" : "daphne"
+      },
+      "percentComplete" : null,
+      "priority" : "High",
+      "shortDescription" : "First ever bug in the system.",
+      "status" : "Resolved"
+    }, {
+      "component" : {
+        "id" : 2,
+        "name" : "Component 2"
+      },
+      "dueDate" : null,
+      "id" : 1,
+      "openDate" : "<now>",
+      "owner" : {
+        "email" : "velma@mystery.machine.tv",
+        "firstName" : "Velma",
+        "id" : 4,
+        "lastName" : "Dinkly",
+        "username" : "velma"
+      },
+      "percentComplete" : null,
+      "priority" : "Blocker",
+      "shortDescription" : "Another bug!  Oh no!.",
+      "status" : "Assigned"
+    }, {
+      "component" : {
+        "id" : 0,
+        "name" : "Component 0"
+      },
+      "dueDate" : null,
+      "id" : 2,
+      "openDate" : "<now>",
+      "owner" : {
+        "email" : "shaggy@mystery.machine.tv",
+        "firstName" : "Shaggy",
+        "id" : 1,
+        "lastName" : "Rogers",
+        "username" : "shaggy"
+      },
+      "percentComplete" : null,
+      "priority" : "High",
+      "shortDescription" : "Three bugs?  This is just getting out of hand.",
+      "status" : "New"
+    }, {
+      "component" : {
+        "id" : 3,
+        "name" : "Component 3"
+      },
+      "dueDate" : null,
+      "id" : 3,
+      "openDate" : "<now>",
+      "owner" : {
+        "email" : "scooby@mystery.machine.tv",
+        "firstName" : "Scooby",
+        "id" : 0,
+        "lastName" : "Doo",
+        "username" : "scooby"
+      },
+      "percentComplete" : null,
+      "priority" : "Critical",
+      "shortDescription" : "Oh good lord - I found a fourth bug.",
+      "status" : "New"
+    }, {
+      "component" : {
+        "id" : 2,
+        "name" : "Component 2"
+      },
+      "dueDate" : null,
+      "id" : 4,
+      "openDate" : "<now>",
+      "owner" : {
+        "email" : "fred@mystery.machine.tv",
+        "firstName" : "Fred",
+        "id" : 5,
+        "lastName" : "Jones",
+        "username" : "fred"
+      },
+      "percentComplete" : null,
+      "priority" : "Blocker",
+      "shortDescription" : "Development team gone missing.",
+      "status" : "New"
+    } ],
+    "page" : 0,
+    "size" : 20,
+    "totalItems" : 5,
+    "totalPages" : 1
+  }
+}
