@@ -28,6 +28,17 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app's admin page: components
+
+- **Slice:** W8.S5
+- **Date:** 2026-12-13
+- **Image:** gallery/w8-react-components.jpg
+- **App version:** HEAD (W8.S5): Vite's dev server at `/examples/app/admin/components`, the jar on :8080,
+  signed in as scooby
+- **Shows:** the components form after Save with one name emptied and "UI" in the new row: the pages'
+  two messages ("required" first), both names marked, component 4's delete box still ticked, nothing
+  saved.
+
 ### The React app's bulk page, refusing two rows
 
 - **Slice:** W8.S4

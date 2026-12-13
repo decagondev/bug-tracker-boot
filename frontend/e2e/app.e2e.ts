@@ -189,3 +189,40 @@ test('someone adds a bug on the bulk page, then picks it in the list and edits i
   await expect(row.locator('td:nth-child(6)')).toHaveText('Trivial');
   expect(problems).toEqual([]);
 });
+
+test('someone adds a component, renames it, then deletes it on the admin page', async ({ page }) => {
+  const problems = watch(page);
+  const stamp = String(Date.now()).slice(-6);
+  const form = page.getByRole('form', { name: 'Components' });
+  const rows = form.locator('tbody tr');
+
+  await page.goto('/examples/app/login?next=%2Fadmin%2Fcomponents');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Login' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Administer Bugzooky' })).toBeVisible();
+  const before = await rows.count();
+  await rows.last().getByRole('textbox').fill(`Added ${stamp}`);
+  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(form.getByRole('status')).toHaveText('Components saved.');
+
+  // Sorted by id, a new component is the last stored row, above the blank one.
+  await expect(rows).toHaveCount(before + 1);
+  const added = rows.nth(before - 1);
+  await expect(added.getByRole('textbox')).toHaveValue(`Added ${stamp}`);
+  const id = (await added.locator('td:nth-child(2)').textContent()) ?? '';
+
+  await added.getByRole('textbox').fill(`Renamed ${stamp}`);
+  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(form.getByRole('status')).toHaveText('Components saved.');
+  await page.reload();
+  await expect(rows.nth(before - 1).getByRole('textbox')).toHaveValue(`Renamed ${stamp}`);
+
+  await form.getByRole('checkbox', { name: `Delete component ${id}` }).check();
+  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(form.getByRole('checkbox', { name: `Delete component ${id}` })).toHaveCount(0);
+  await expect(rows).toHaveCount(before);
+
+  expect(problems).toEqual([]);
+});

@@ -46,11 +46,63 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W8.S5: administering components in React
+
+- **Wave / slice:** W8.S5 — Administer components screen
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The admin page** ("Administer Bugzooky", `pages/Administer.tsx`) at `/examples/app/admin/components`
+    and `/examples/app/admin/people`, as the pages show it at both (BHV-037). Components now; people in
+    W8.S6. The menu's Administer link reaches it; the last placeholder page is gone.
+  - **The components form** (`admin/ComponentsForm.tsx`, BHV-038): each component's delete box, ID and name
+    (at most 25 typed), sorted by ID, then a blank row for a new one. The boxes take Shift-click ranges, as
+    the pages' do.
+  - **The pages' rules** (`admin/componentRules.ts`, after `ComponentSave`): "Components Name" (the pages'
+    label) required, 3 to 25 characters after trimming, on every row but a blank new one; "is a required
+    field" first, then the others by row; the same message for the same value once. Each name in error is
+    marked, focus on the first.
+  - **One save** (`POST /api/v1/components/batch`): renames, the new name, and the ticked deletions, all or
+    nothing. Then the list as the API answers it, with a fresh blank row and "Components saved."; the API's
+    refusals (`save[n].name`) land at their rows.
+  - **`BatchError`** (`api/batchError.ts`): a refused batch carries the form row each item came from; the
+    bulk page uses it too, instead of a cast.
+  - **Tests:** a fake admin API (`src/test/adminApi.ts`); 5 rule tests, 6 component tests, and an
+    end-to-end test against the jar (add a component, rename it, reload, delete it).
+- **Why this way:**
+  - **"Components saved."** where the pages say nothing after their redirect: without a reload there is no
+    other sign the save happened, least of all to a screen reader. It is a polite status, not a change of
+    rule.
+  - **The admin page loads on demand:** loaded up front it took React Hook Form into the first load,
+    131.4 kB against the 130 kB budget, which caught it.
+- **Learned:**
+  - The first Shift-click range failed: the box handler read the last-clicked box inside the state updater,
+    which React runs after the handler had already moved it on. It reads it first now.
+  - The end-to-end watcher caught the trash icon pointing at the jar's static folder, which the app's
+    preview server doesn't have; the icon is bundled with the app now.
+  - A failed end-to-end run leaves its component behind in the local jar's data; it was deleted by hand
+    before the gallery shot.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `administer.test.tsx` and `admin/componentRules.test.ts` (no modules).
+  - In `frontend/`: 110 tests; coverage 97.4 % of statements; typecheck, lint, format check, build; first
+    load 116.9 of 130 kB, all scripts 145.4 of 250 kB. `npm run e2e`: 8 tests pass.
+  - By hand: the gallery shot, an emptied name and a two-letter one refused.
+  - Breakage: 16 of 17 caught. The survivor, not clearing the ticks after a save, showed that line did
+    nothing (every ticked component is gone after a save, and only listed rows' ticks are sent), so it was
+    removed. The others: the limits moved or off by one, the label, a stored row skipped as blank, a blank
+    new row required, no dedupe, "required" not first, untrimmed names, deleting every row, the list not
+    refreshed, no saved note, no focus, no blank row, and a stale last box for ranges.
+  - No Java code changed: `FrontendScaffoldTest` and `DocsConventionsTest` run.
+- **Docs site:** Plan: W8.S5 Done; README: the admin page; Gallery: components; rebuilt `dist/docs-site`.
+- **Gallery:** `w8-react-components.jpg`.
+- **Next:** W8.S6 — administering people.
+
 ### 2026-12-13 — W8.S4: bulk add and edit in React
 
 - **Wave / slice:** W8.S4 — Bulk add/edit screen
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** 62a68e0
 - **What:**
   - **The page** at `/examples/app/bugs/bulk` (`pages/BulkForm.tsx`): the pages' columns (ID, Component,
     Assigned To, Priority, Short Description, Long Description), each select starting at "Select One".

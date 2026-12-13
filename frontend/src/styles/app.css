@@ -260,3 +260,22 @@ input.error[type='date'] {
   background-color: var(--bz-color-error-field);
   color: var(--bz-color-error);
 }
+
+/* The admin page's form titles, as the pages' div.subtitle. */
+.subtitle {
+  margin: var(--bz-space-3) 0 var(--bz-space-2);
+  font-size: inherit;
+  font-weight: bold;
+  color: var(--bz-color-subtitle);
+}
+
+/* A non-error note, as the pages' ul.messages. */
+.note {
+  color: var(--bz-color-link);
+  font-style: italic;
+  font-size: var(--bz-font-size-message);
+}
+
+table.display.narrow {
+  width: auto;
+}

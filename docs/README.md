@@ -443,6 +443,15 @@ anywhere (BHV-035). One `POST /api/v1/bugs/batch` saves all or nothing, then the
 someone saved a bug first, the rows keep what was typed and take the stored versions, with the pages' words,
 so saving again replaces the other change, as on the pages (DEV-036).
 
+**Administering components (W8.S5).** `/examples/app/admin/components` and `/examples/app/admin/people`
+show the admin page, "Administer Bugzooky", as the pages do at both addresses (BHV-037); people join it in
+W8.S6. The components form (`admin/ComponentsForm.tsx`) lists each component with a delete box (Shift-click
+for a range), its ID and name, then a blank row for a new one. One `POST /api/v1/components/batch` renames,
+adds and deletes, all or nothing, after the pages' rules (`admin/componentRules.ts`, BHV-038): "Components
+Name", 3 to 25 characters after trimming, on every row but a blank new one, "required" first, then by row.
+The list as it now is shows after a save, with "Components saved." The admin page, like the forms, loads
+when first opened.
+
 ## Running the tests
 
 ```powershell

@@ -83,17 +83,6 @@ describe('the routes', () => {
     expect(router.state.location.pathname).toBe('/examples/app/bugs');
   });
 
-  it.each([['/admin/components', 'Administer', '/examples/admin/components']])(
-    '%s is titled %s and, until Wave 8 builds it, links to its page',
-    async (path, title, page) => {
-      const { html } = await render(path);
-
-      expect(html).toContain(`<title>Bugzooky - ${title}</title>`);
-      expect(html).toMatch(new RegExp(`<h1[^>]*>${title}</h1>`));
-      expect(html).toContain(`href="${page}"`);
-    },
-  );
-
   it('answers an address it has no page for as not found, with a way back', async () => {
     const { html } = await render('/no/such/page');
 

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type SubmitEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
+import { BatchError } from '../api/batchError.ts';
 import { ApiError } from '../api/client.ts';
 import {
   BLANK,
@@ -92,7 +93,7 @@ export function BulkForm() {
       const { data, error, response } = await client.POST('/api/v1/bugs/batch', {
         body: { bugs: batch.bugs },
       });
-      if (!data) throw Object.assign(new ApiError(response.status, error), { rowOf: batch.rowOf });
+      if (!data) throw new BatchError(response.status, error, batch.rowOf);
       return data;
     },
     onSuccess: async () => {
@@ -117,7 +118,7 @@ export function BulkForm() {
         setMessages([conflictMessage(error.problem?.detail)]);
         return;
       }
-      const rowOf = (error as ApiError & { rowOf?: number[] }).rowOf ?? [];
+      const rowOf = error instanceof BatchError ? error.rowOf : [];
       const apiErrors = error.problem?.errors ?? [];
       if (apiErrors.length === 0) setMessages([error.message]);
       else show(placeApiErrors(apiErrors, rowOf));

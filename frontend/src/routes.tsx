@@ -4,16 +4,16 @@ import { Layout } from './layout/Layout.tsx';
 import { BugList } from './pages/BugList.tsx';
 import { Login } from './pages/Login.tsx';
 import { NotFound } from './pages/NotFound.tsx';
-import { Placeholder } from './pages/Placeholder.tsx';
 
 /**
  * The app's pages (W7.S4). Each placeholder links to the page it stands in for until Wave 8. The login page
  * and the not-found page are open to anyone; the others need a login (W7.S5).
  */
 /**
- * The bug form loads when first opened (W8.S2): it brings React Hook Form and zod, which the list doesn't
+ * The forms load when first opened (W8.S2 on): they bring React Hook Form and zod, which the list doesn't
  * need, so the first page a reader opens stays within GR-13's first-load budget.
  */
+const administer = async () => ({ Component: (await import('./pages/Administer.tsx')).Administer });
 const bulkForm = async () => ({ Component: (await import('./pages/BulkForm.tsx')).BulkForm });
 const bugForm = async () => ({ Component: (await import('./pages/BugForm.tsx')).BugForm });
 
@@ -31,10 +31,8 @@ export const routes: RouteObject[] = [
           { path: 'bugs/new', lazy: bugForm },
           { path: 'bugs/bulk', lazy: bulkForm },
           { path: 'bugs/:id', lazy: bugForm },
-          {
-            path: 'admin/components',
-            element: <Placeholder title="Administer" page="/examples/admin/components" />,
-          },
+          { path: 'admin/components', lazy: administer },
+          { path: 'admin/people', lazy: administer },
         ],
       },
       { path: '*', element: <NotFound /> },
