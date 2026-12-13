@@ -3,6 +3,246 @@
 The parity scorecard as it stood at each wave gate (GR-16), newest first. `ParityTest` writes the
 current one to `target/parity/scorecard.md` on every build; at a wave gate it is copied here.
 
+## Wave 7 gate — 2026-12-13
+
+At commit `fd57e38` (the W7.S5 follow-up), the last change to the Java code; W7.S6 and W7.S7 touched only
+the frontend, CI and docs. Wave 7 adds the React app under `/examples/app/` (ADR-004, ADR-018): Vite, React
+19 and TypeScript, built into the jar by `-Pfrontend` and checked there (GR-18); a client typed from the
+kept OpenAPI contract with TanStack Query; the shell in Bugzooky's look; and the login page, protected
+pages and logout on the pages' session with the CSRF header (ADR-007). It has no pages of its own yet, so
+no driver scores it: the SPA's driver comes with its pages in Wave 8 (W8.S9). Its checks instead (GR-13,
+GR-17), in CI's frontend job on commit `9cf1f75` (GitHub Actions run 49097596260): 44 unit and component tests with Mock Service Worker,
+99 % of statements covered against an 80 % floor; the script at 113.7 kB of its 130 kB budget, gzipped;
+and Playwright in Chrome signing in from a protected page, a refused login and logging out against the
+jar's API, and crawling every page of the docs site for console errors. The parity drivers are where Wave 6
+left them: html 53 of 53, rest 30 of 30, and on PostgreSQL 54 of 54 (`PostgresParityTest`, 148 scenarios
+run, 0 failures). The differential run against `baseline/wave-0` at `fd57e38`: 146 scenarios, 69 match, 62
+differ by design, 6 are listed baseline gaps, 9 are API-only, none unexplained or stale.
+
+Generated 2026-12-13T08:59:59Z from `docs/parity-matrix.md` and the scenario catalogue.
+
+✅ pass · ❌ fail · ⚖️ approved deviation (not scored) · ⬜ not covered · ➖ not applicable
+
+### Summary
+
+| Driver | Parity score | ✅ | ❌ | ⚖️ | ⬜ | ➖ | Scenarios run |
+|---|---|---|---|---|---|---|---|
+| html | 100.0 % | 53 | 0 | 0 | 1 | 2 | 136 / 146 |
+| rest | 100.0 % | 30 | 0 | 0 | 6 | 20 | 65 / 146 |
+
+- **html**: legacy HTML forms over HTTP at http://localhost:62344/examples
+- **rest**: the REST API (/api/v1) as the SPA uses it, at http://localhost:62344/examples
+
+56 behaviours, 146 scenarios run.
+
+### Behaviours
+
+| Behaviour | Area | Policy | html | rest | Scenarios |
+|---|---|---|---|---|---|
+| BHV-001 | Auth | Preserve | ✅ | ✅ | 2 |
+| BHV-002 | Login | Preserve | ✅ | ➖ | 1 |
+| BHV-003 | Login | DEV-001 | ✅ | ✅ | 2 |
+| BHV-004 | Login | DEV-001 | ✅ | ✅ | 3 |
+| BHV-005 | Login | DEV-001 | ✅ | ✅ | 2 |
+| BHV-006 | Login | Preserve (validation added by DEV-004; only a post logs in, DEV-034; a new session id, DEV-035) | ✅ | ✅ | 5 |
+| BHV-007 | Layout | Preserve (the name as text, DEV-018, DEV-020) | ✅ | ➖ | 3 |
+| BHV-008 | Logout | Preserve | ✅ | ✅ | 2 |
+| BHV-009 | Register | Preserve | ✅ | ✅ | 3 |
+| BHV-010 | Register | Preserve | ✅ | ✅ | 1 |
+| BHV-011 | Register | Preserve | ✅ | ✅ | 3 |
+| BHV-012 | Register | Preserve | ✅ | ✅ | 2 |
+| BHV-013 | Register | Preserve outcome (mechanism may change; DEV-031) | ✅ | ➖ | 3 |
+| BHV-014 | Login | DEV-009 | ✅ | ✅ | 1 |
+| BHV-015 | Robustness | DEV-010 | ✅ | ➖ | 3 |
+| BHV-016 | Seed | Preserve (dev/test seed) | ✅ | ✅ | 1 |
+| BHV-017 | List | Preserve (text as text, DEV-019) | ✅ | ✅ | 2 |
+| BHV-018 | List | Preserve | ➖ | ➖ | 0 |
+| BHV-019 | List | Preserve | ✅ | ⬜ | 1 |
+| BHV-020 | Form | Preserve (status New, DEV-014) | ✅ | ➖ | 3 |
+| BHV-021 | Form | Preserve | ✅ | ✅ | 2 |
+| BHV-022 | Form | Preserve in UI; DEV-007 in API | ✅ | ✅ | 2 |
+| BHV-023 | Validate | Preserve | ✅ | ✅ | 1 |
+| BHV-024 | Validate | Preserve | ✅ | ➖ | 10 |
+| BHV-025 | Validate | Preserve | ✅ | ➖ | 4 |
+| BHV-026 | Save | Preserve | ✅ | ✅ | 2 |
+| BHV-027 | Save | Preserve (DEV-008 under review) | ✅ | ➖ | 2 |
+| BHV-028 | Save | Preserve (text as text, DEV-019) | ✅ | ✅ | 3 |
+| BHV-029 | Save | Preserve (nothing changed, DEV-013) | ✅ | ✅ | 2 |
+| BHV-054 | Form | DEV-023 | ✅ | ➖ | 7 |
+| BHV-055 | Save | DEV-024 | ✅ | ⬜ | 2 |
+| BHV-030 | Download | Preserve (names, DEV-012) | ✅ | ✅ | 11 |
+| BHV-031 | Download | DEV-002 | ✅ | ✅ | 2 |
+| BHV-050 | Download | DEV-012 | ✅ | ✅ | 2 |
+| BHV-051 | Converters | Preserve (the value named, DEV-016) | ✅ | ➖ | 2 |
+| BHV-052 | Converters | Preserve | ➖ | ⬜ | 0 |
+| BHV-032 | Download | Preserve | ✅ | ✅ | 1 |
+| BHV-033 | Bulk | Preserve | ✅ | ➖ | 2 |
+| BHV-034 | Bulk | Preserve (order within a column, DEV-026; nothing saved on errors, DEV-013) | ✅ | ✅ | 4 |
+| BHV-035 | Bulk | Preserve (blank rows anywhere, DEV-025) | ✅ | ✅ | 2 |
+| BHV-036 | Bulk | Preserve | ✅ | ✅ | 2 |
+| BHV-037 | Admin | Preserve (each form's own ticks and errors, DEV-028) | ✅ | ➖ | 3 |
+| BHV-038 | Admin | Preserve (blank row first when empty, DEV-027; nothing saved on errors, DEV-013; order, DEV-026) | ✅ | ✅ | 8 |
+| BHV-039 | Admin | Preserve (DEV-009 password on create; DEV-013, DEV-026, DEV-029) | ✅ | ✅ | 9 |
+| BHV-040 | Admin | Preserve (settled in W5.S2 and W5.S6: a deleted component or person stays as a row marked deleted, still named by its bugs and left out of every list; no foreign keys, as the original kept none; kept on save, DEV-015) | ✅ | ✅ | 5 |
+| BHV-041 | Admin | Preserve in HTML waves; internal detail afterwards | ✅ | ➖ | 1 |
+| BHV-042 | Admin | Preserve | ✅ | ✅ | 2 |
+| BHV-043 | Errors | Preserve | ✅ | ➖ | 2 |
+| BHV-044 | Layout | Preserve (minus the BUG-005 link, DEV-017) | ✅ | ➖ | 1 |
+| BHV-045 | Source viewer | Retire (DEV-003; DEV-021 for moved pages) | ✅ | ➖ | 4 |
+| BHV-046 | Data | DEV-006 | ⬜ | ⬜ | 1 |
+| BHV-047 | Security | DEV-005 | ✅ | ⬜ | 1 |
+| BHV-048 | URLs | DEV-011 | ✅ | ➖ | 3 |
+| BHV-049 | Locale | Preserve | ✅ | ⬜ | 4 |
+| BHV-053 | URLs | DEV-022 | ✅ | ➖ | 1 |
+| BHV-056 | Layout files | Preserve (the script's type, DEV-033) | ✅ | ➖ | 3 |
+
+### Deviations implemented (these differ from baseline/wave-0 on purpose)
+
+- DEV-001: BHV-003 Blank username and password are refused, naming both fields [html] ✅
+- DEV-001: BHV-003 A blank password is refused, naming the password [html] ✅
+- DEV-001: BHV-004 An unknown username is refused with the reason [html] ✅
+- DEV-001: BHV-005 A wrong password is refused with the reason [html] ✅
+- DEV-037: BHV-004 The API refuses an unknown username as it refuses a wrong password [html] ⬜
+- DEV-018: BHV-007 A name with markup in it is shown as typed [html] ✅
+- DEV-020: BHV-007 A name with a dollar sign is shown as typed [html] ✅
+- DEV-034: BHV-006 A login link shows the login page and logs no one in [html] ✅
+- DEV-034: BHV-004 A login link naming an unknown username shows the login page without an error [html] ✅
+- DEV-004: BHV-006 A login whose target isn't a path in the app goes to the bug list [html] ✅
+- DEV-005: BHV-047 A login posted without the form's CSRF token is refused [html] ✅
+- DEV-035: BHV-006 Logging in gives the session a new id [html] ✅
+- DEV-010: BHV-015 A login naming both its buttons is refused [html] ✅
+- DEV-039: BHV-009 The API checks both registration steps' fields at once [html] ⬜
+- DEV-031: BHV-013 Step two's form carries no copy of step one [html] ✅
+- DEV-031: BHV-013 A step one sent later replaces the one waiting [html] ✅
+- DEV-009: BHV-014 A person added on the admin page with a password can log in [html] ✅
+- DEV-010: BHV-015 A bug form posted without _sourcePage and with errors is a bad request [html] ✅
+- DEV-010: BHV-015 A bug form posted without _sourcePage is refused even without errors [html] ✅
+- DEV-019: BHV-017 A description with markup in it is listed as typed [html] ✅
+- DEV-014: BHV-020 The add form defaults priority to Medium and status to New [html] ✅
+- DEV-014: BHV-020 A bug saved from the add form as it comes is New [html] ✅
+- DEV-016: BHV-051 A typed bug id that isn't a number is an error naming the value [html] ✅
+- DEV-007: BHV-022 The API answers an unknown bug id as not found [html] ⬜
+- DEV-007: BHV-051 The API refuses a bug id that isn't a number as a bad request [html] ⬜
+- DEV-036: BHV-026 A save from a form opened before another save of the bug is refused [html] ✅
+- DEV-023: BHV-054 Fields in the form's address don't change the bug [html] ✅
+- DEV-024: BHV-055 A save can't change the bug's id [html] ✅
+- DEV-013: BHV-029 A rejected save changes nothing [html] ✅
+- DEV-038: BHV-030 Attachment hello.txt round-trips through the API with its own type [html] ⬜
+- DEV-038: BHV-030 Attachment empty.txt round-trips through the API with its own type [html] ⬜
+- DEV-038: BHV-030 Attachment my résumé ü.txt round-trips through the API with its own type [html] ⬜
+- DEV-038: BHV-030 Attachment pixel.png round-trips through the API with its own type [html] ⬜
+- DEV-038: BHV-030 Attachment large-300k.bin round-trips through the API with its own type [html] ⬜
+- DEV-019: BHV-028 A file's name and preview are listed as typed [html] ✅
+- DEV-012: BHV-050 A non-Latin-1 file name round-trips, download included [html] ✅
+- DEV-012: BHV-050 An HTML file with a non-Latin-1 name is saved, not shown [html] ✅
+- DEV-002: BHV-031 Downloading from a bug with no attachments is not found [html] ✅
+- DEV-002: BHV-031 Downloading past the last attachment is not found [html] ✅
+- DEV-025: BHV-035 A blank row above a filled one is skipped too [html] ✅
+- DEV-026: BHV-034 In one column, "is a required field" comes first, then the rest by row [html] ✅
+- DEV-013: BHV-034 A rejected bulk save changes no bug [html] ✅
+- DEV-023: BHV-054 Fields in the bulk page's address don't change a bug [html] ✅
+- DEV-023: BHV-054 A link to the bulk page can't save a bug [html] ✅
+- DEV-015: BHV-040 Bulk Edit keeps a deleted component and owner [html] ✅
+- DEV-032: BHV-039 An address with two dots in a row is refused [html] ✅
+- DEV-030: BHV-039 A username someone else has is refused, in any case [html] ✅
+- DEV-009: BHV-039 A new person needs a password [html] ✅
+- DEV-013: BHV-039 A rejected people save renames no one [html] ✅
+- DEV-028: BHV-037 A failed people save ticks no component [html] ✅
+- DEV-023: BHV-054 A failed people save renames no component [html] ✅
+- DEV-024: BHV-055 A people save can't set a password the page doesn't ask for [html] ✅
+- DEV-029: BHV-039 A new person kept by a failed save is added once corrected [html] ✅
+- DEV-015: BHV-040 Saving a bug whose component was deleted keeps it [html] ✅
+- DEV-015: BHV-040 Saving a bug whose owner was deleted keeps them [html] ✅
+- DEV-027: BHV-038 With no components left, a new one can be added [html] ✅
+- DEV-028: BHV-037 A failed component save ticks no one in the people form [html] ✅
+- DEV-013: BHV-038 A rejected component save renames nothing [html] ✅
+- DEV-026: BHV-038 Component name errors: "is a required field" first, then the rest by row [html] ✅
+- DEV-023: BHV-054 A link to the admin page renames no one [html] ✅
+- DEV-023: BHV-054 A link to the people address renames no component [html] ✅
+- DEV-023: BHV-054 A link can't rename or delete components [html] ✅
+- DEV-017: BHV-044 Every screen shares the same navigation [html] ✅
+- DEV-003: BHV-045 No screen offers the source viewer [html] ✅
+- DEV-003: BHV-045 The source viewer's addresses are not found [html] ✅
+- DEV-003: BHV-045 The source viewer's addresses are not found without a login either [html] ✅
+- DEV-021: BHV-045 The JSPs replaced by Spring pages can't be shown [html] ✅
+- DEV-022: BHV-053 A JSP asked for directly is not found [html] ✅
+- DEV-006: BHV-046 Changes are kept when the app restarts [html] ⬜
+- DEV-033: BHV-056 The script is served as shipped, as text/javascript [html] ✅
+- DEV-011: BHV-048 Pages are at clean addresses [html] ✅
+- DEV-011: BHV-048 A legacy address is sent on to its page for good, the query kept [html] ✅
+- DEV-001: BHV-003 Blank username and password are refused, naming both fields [rest] ✅
+- DEV-001: BHV-003 A blank password is refused, naming the password [rest] ✅
+- DEV-001: BHV-004 An unknown username is refused with the reason [rest] ⬜
+- DEV-001: BHV-005 A wrong password is refused with the reason [rest] ⬜
+- DEV-037: BHV-004 The API refuses an unknown username as it refuses a wrong password [rest] ✅
+- DEV-018: BHV-007 A name with markup in it is shown as typed [rest] ⬜
+- DEV-020: BHV-007 A name with a dollar sign is shown as typed [rest] ⬜
+- DEV-034: BHV-006 A login link shows the login page and logs no one in [rest] ⬜
+- DEV-034: BHV-004 A login link naming an unknown username shows the login page without an error [rest] ⬜
+- DEV-004: BHV-006 A login whose target isn't a path in the app goes to the bug list [rest] ⬜
+- DEV-005: BHV-047 A login posted without the form's CSRF token is refused [rest] ⬜
+- DEV-035: BHV-006 Logging in gives the session a new id [rest] ⬜
+- DEV-010: BHV-015 A login naming both its buttons is refused [rest] ⬜
+- DEV-039: BHV-009 The API checks both registration steps' fields at once [rest] ✅
+- DEV-031: BHV-013 Step two's form carries no copy of step one [rest] ⬜
+- DEV-031: BHV-013 A step one sent later replaces the one waiting [rest] ⬜
+- DEV-009: BHV-014 A person added on the admin page with a password can log in [rest] ✅
+- DEV-010: BHV-015 A bug form posted without _sourcePage and with errors is a bad request [rest] ⬜
+- DEV-010: BHV-015 A bug form posted without _sourcePage is refused even without errors [rest] ⬜
+- DEV-019: BHV-017 A description with markup in it is listed as typed [rest] ✅
+- DEV-014: BHV-020 The add form defaults priority to Medium and status to New [rest] ⬜
+- DEV-014: BHV-020 A bug saved from the add form as it comes is New [rest] ⬜
+- DEV-016: BHV-051 A typed bug id that isn't a number is an error naming the value [rest] ⬜
+- DEV-007: BHV-022 The API answers an unknown bug id as not found [rest] ✅
+- DEV-007: BHV-051 The API refuses a bug id that isn't a number as a bad request [rest] ⬜
+- DEV-036: BHV-026 A save from a form opened before another save of the bug is refused [rest] ⬜
+- DEV-023: BHV-054 Fields in the form's address don't change the bug [rest] ⬜
+- DEV-024: BHV-055 A save can't change the bug's id [rest] ⬜
+- DEV-013: BHV-029 A rejected save changes nothing [rest] ✅
+- DEV-038: BHV-030 Attachment hello.txt round-trips through the API with its own type [rest] ✅
+- DEV-038: BHV-030 Attachment empty.txt round-trips through the API with its own type [rest] ✅
+- DEV-038: BHV-030 Attachment my résumé ü.txt round-trips through the API with its own type [rest] ✅
+- DEV-038: BHV-030 Attachment pixel.png round-trips through the API with its own type [rest] ✅
+- DEV-038: BHV-030 Attachment large-300k.bin round-trips through the API with its own type [rest] ✅
+- DEV-019: BHV-028 A file's name and preview are listed as typed [rest] ✅
+- DEV-012: BHV-050 A non-Latin-1 file name round-trips, download included [rest] ✅
+- DEV-012: BHV-050 An HTML file with a non-Latin-1 name is saved, not shown [rest] ✅
+- DEV-002: BHV-031 Downloading from a bug with no attachments is not found [rest] ✅
+- DEV-002: BHV-031 Downloading past the last attachment is not found [rest] ✅
+- DEV-025: BHV-035 A blank row above a filled one is skipped too [rest] ✅
+- DEV-026: BHV-034 In one column, "is a required field" comes first, then the rest by row [rest] ✅
+- DEV-013: BHV-034 A rejected bulk save changes no bug [rest] ✅
+- DEV-023: BHV-054 Fields in the bulk page's address don't change a bug [rest] ⬜
+- DEV-023: BHV-054 A link to the bulk page can't save a bug [rest] ⬜
+- DEV-015: BHV-040 Bulk Edit keeps a deleted component and owner [rest] ✅
+- DEV-032: BHV-039 An address with two dots in a row is refused [rest] ✅
+- DEV-030: BHV-039 A username someone else has is refused, in any case [rest] ✅
+- DEV-009: BHV-039 A new person needs a password [rest] ✅
+- DEV-013: BHV-039 A rejected people save renames no one [rest] ✅
+- DEV-028: BHV-037 A failed people save ticks no component [rest] ⬜
+- DEV-023: BHV-054 A failed people save renames no component [rest] ⬜
+- DEV-024: BHV-055 A people save can't set a password the page doesn't ask for [rest] ⬜
+- DEV-029: BHV-039 A new person kept by a failed save is added once corrected [rest] ⬜
+- DEV-015: BHV-040 Saving a bug whose component was deleted keeps it [rest] ✅
+- DEV-015: BHV-040 Saving a bug whose owner was deleted keeps them [rest] ✅
+- DEV-027: BHV-038 With no components left, a new one can be added [rest] ✅
+- DEV-028: BHV-037 A failed component save ticks no one in the people form [rest] ⬜
+- DEV-013: BHV-038 A rejected component save renames nothing [rest] ✅
+- DEV-026: BHV-038 Component name errors: "is a required field" first, then the rest by row [rest] ✅
+- DEV-023: BHV-054 A link to the admin page renames no one [rest] ⬜
+- DEV-023: BHV-054 A link to the people address renames no component [rest] ⬜
+- DEV-023: BHV-054 A link can't rename or delete components [rest] ⬜
+- DEV-017: BHV-044 Every screen shares the same navigation [rest] ⬜
+- DEV-003: BHV-045 No screen offers the source viewer [rest] ⬜
+- DEV-003: BHV-045 The source viewer's addresses are not found [rest] ⬜
+- DEV-003: BHV-045 The source viewer's addresses are not found without a login either [rest] ⬜
+- DEV-021: BHV-045 The JSPs replaced by Spring pages can't be shown [rest] ⬜
+- DEV-022: BHV-053 A JSP asked for directly is not found [rest] ⬜
+- DEV-006: BHV-046 Changes are kept when the app restarts [rest] ⬜
+- DEV-033: BHV-056 The script is served as shipped, as text/javascript [rest] ⬜
+- DEV-011: BHV-048 Pages are at clean addresses [rest] ⬜
+- DEV-011: BHV-048 A legacy address is sent on to its page for good, the query kept [rest] ⬜
+
 ## Wave 6 gate — 2026-12-13
 
 At commit `57ddebd` (W6.S10) plus the gate's own changes, which touch no app code. Every feature is

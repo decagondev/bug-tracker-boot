@@ -46,12 +46,49 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W7.S8: the Wave 7 gate
+
+- **Wave / slice:** W7.S8 — Wave gate: the exit criteria checked on a green CI run (the app builds, logs in
+  against the API, unit and end-to-end harnesses run); full harness and differential vs baseline;
+  scorecard committed
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The exit criteria, met on commit `9cf1f75` (GitHub Actions run 49097596260):**
+    - The app builds in CI, and into the jar (`-Pfrontend`, GR-18).
+    - It logs in against the API: Playwright signs in from a protected page, is refused a wrong password and
+      logs out, against the jar.
+    - The harnesses run: 44 unit and component tests (Vitest, React Testing Library, MSW) with 99 % of
+      statements covered (floor 80 %), and the end-to-end tests in Chrome.
+  - **Scorecard:** the Wave 7 section in `docs/parity/scorecards.md`, and the coverage row in the parity
+    matrix. The drivers are where Wave 6 left them (html 53 of 53, rest 30 of 30, PostgreSQL 54 of 54);
+    the React app has no pages for a driver to score until Wave 8.
+  - **PRD:** W7.S8 Done; the W7 milestone closed.
+- **Why this way:**
+  - **The runs at `fd57e38`:** it is the last change to the Java code. W7.S6 and W7.S7 changed the frontend,
+    CI and docs, which the Java harness and the differential don't read, as the Wave 6 gate reused W6.S10's.
+  - **No SPA score yet:** a score over a login page and placeholders would say "parity" about pages that
+    aren't built; W8.S9 adds the driver with the pages.
+- **Learned:** the first green CI run of the whole wave needed three fixes found only in CI: BUG-052 (an
+  upload race on JDK 21), ENV-004 (Maven Central refusing the wrapper's download) and ENV-005 (`jwebserver`
+  on JDK 21). Each was found by a job the others passed.
+- **Bugs:** none new.
+- **Verified by:**
+  - CI on commit `9cf1f75` (GitHub Actions run 49097596260): every job green.
+  - `./mvnw clean verify -Pmutation` at `fd57e38`: 1655 tests, 0 failures; html 53/53 and rest 30/30;
+    `PostgresParityTest` 148 scenarios, 0 failures, 54 of 54; PIT 202 of 202.
+  - Differential at `fd57e38`: 69 MATCH, 62 DEVIATION, 6 KNOWN_GAP, 0 NOT_COVERED, 9 NOT_APPLICABLE,
+    0 UNEXPLAINED, 0 STALE.
+  - `DocsConventionsTest` passes; the docs-site crawl passes.
+- **Docs site:** Plan: W7.S8 Done; Quality: the Wave 7 scorecard and coverage row; rebuilt `dist/docs-site`.
+- **Next:** Wave 8 — the pages in React, starting with W8.S1.
+
 ### 2026-12-13 — W7.S7: the frontend's guardrails, coverage and a bundle budget
 
 - **Wave / slice:** W7.S7 — Frontend guardrails in CI: typecheck, lint, Vitest coverage ≥ 80 %, bundle size
   budget (GR-13)
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `9cf1f75`
 - **What:**
   - **Coverage:** `npm run test:coverage` (`@vitest/coverage-v8` 5.1.2) fails under 80 % of lines, statements,
     functions or branches of `src/`, leaving out the test helpers and `main.tsx`, the entry point the
