@@ -46,11 +46,74 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-13 — W8.S2: adding and editing a bug in React
+
+- **Wave / slice:** W8.S2 — Bug add/edit screen (react-hook-form + zod, server errors mapped to fields)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The form** at `/examples/app/bugs/new` and `/examples/app/bugs/{id}` (`pages/BugForm.tsx`): the pages'
+    fields in their order and layout (BHV-020). A new bug is Medium and New (DEV-014), with the first
+    component by ID and the first owner by username, as the pages' selects give; a bug's own deleted
+    component or owner is still offered. Focus starts on the short description.
+  - **Checked before sending** (React Hook Form with a zod schema, `bugs/bugForm.ts`), with the pages'
+    messages: "Short Description is a required field" (spaces count as blank), and Percent Complete read the
+    pages' way (`bugs/percent.ts`): "50" is 50 %, "50 %" and "(5)" too, "The value (abc) entered in field
+    Percent Complete must be a valid number", and "must be a number between 0 and 100". The messages are
+    listed above the form, each field is marked and described by its message, focus on the first.
+  - **Stored as the API wants:** the percentage as a fraction, the due date as an ISO date, ids as numbers.
+    An edit shows the stored fraction as the pages print it (a float, rounded half to even: 0.125 is 12 %).
+  - **The API's refusals** land at their fields ("Component must name a component that exists."), focus on
+    the first; one it can't place is listed above the form.
+  - **Someone else saved first** (409, DEV-036): "Someone else saved this bug since you opened it. Nothing was
+    changed." with a button to load their version. Each save keeps the new version, so saving twice works.
+  - **After a save:** Save and Return goes to the list, which asks for the bugs again; Save and Add Another
+    re-opens the saved bug (BHV-027). An id with no bug is an empty add form with no error (BHV-022).
+  - **DEV-008 decided: Rejected.** "Save and Add Another" keeps re-opening the saved bug in the app, as on the
+    pages and through the API. Changing it in one client only would give two behaviours for one button; the
+    label's promise goes to the upstream-fixes stretch.
+  - **GR-13's budget, split:** 130 kB for the scripts the first page loads, 250 kB for all of them, 5 kB of
+    styles. The form loads when first opened.
+  - **Tests:** an MSW one-bug API (`src/test/bugApi.ts`, versions and refusals as the API gives them); 16 new
+    unit and component tests, 6 for the budget, and an end-to-end test against the jar (file a bug with Save
+    and Add Another, land on it, change its status, find it in the list).
+- **Why this way:**
+  - **The pages' percent rules in the browser,** not a number input: someone who types "50" on the pages
+    gets 50 %, and the same here; a number input would refuse "50%" outright and say nothing the pages say.
+  - **Rounding as Java prints:** an edit shows the same percentage the pages show for the same bug.
+  - **zod's smaller build (`zod/mini`)** and a form loaded on demand: the whole of zod and React Hook Form put
+    the first load at 153.8 kB, over budget. With both, the first load is 116.6 kB and the form 20.7 kB.
+  - **Two script budgets, not a raised one:** splitting must not be a way round the budget, so all scripts
+    together have a limit too.
+- **Learned:**
+  - `zod/mini` instead of `zod` took 17.8 kB off the gzipped script, for the same checks.
+  - The spaces break survived at first because a test leant on the API's refusal of spaces rather than the
+    form's; the pages refuse a description of spaces themselves (`@NotBlank`), so the form does too.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `bugForm.test.tsx` and `bugs/percent.test.ts` (no modules), and the budget's new tests.
+  - In `frontend/`: 77 tests; coverage 96.7 % of statements; typecheck, lint, format check, build; first load
+    116.6 of 130 kB, all scripts 137.2 of 250 kB. `npm run e2e`: 5 tests pass (the docs site and the app).
+  - By hand: the gallery shot, refusing 150 % and a blank description.
+  - Breakage: 28 of 28 caught, after four first survived:
+    - Survived: spaces as a description, a 404 shown as an error, no first owner chosen, and the list not
+      asked for again after a save. Each got a test.
+    - The others: the Medium and New defaults, the messages, the percentage unchecked, sent as a percent,
+      shown raw, rounded half up or from the double, no brackets, no range check, the version not sent, Save
+      and Return and Save and Add Another swapped, the saved bug not kept, no 409 note or reload, the API's
+      refusals unplaced, unfocused or dropped, owners unsorted, no focus, no description link, and the
+      budget's first load without preloads or all scripts counted as the first load.
+  - No Java code changed: `FrontendScaffoldTest` (the budget's new limits) and `DocsConventionsTest` run.
+- **Docs site:** Plan: W8.S2 Done; README: the form, the split budget; quality strategy: GR-13; parity
+  matrix: DEV-008 Rejected; Gallery: the bug form; rebuilt `dist/docs-site`.
+- **Gallery:** `w8-react-bug-form.jpg`.
+- **Next:** W8.S3 — attachments in the React form.
+
 ### 2026-12-13 — W8.S1: the bug list in React
 
 - **Wave / slice:** W8.S1 — Bug list screen (sortable, filterable table)
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** 4d4dd94
 - **What:**
   - **The list** (`/examples/app/bugs`, BHV-017): the pages' columns (box, ID, Opened On, Description,
     Component, Priority, Status, Owner, Edit) in the pages' table style, every bug on one page (100 a page,

@@ -28,6 +28,16 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The React app's bug form, refusing a percentage and a blank description
+
+- **Slice:** W8.S2
+- **Date:** 2026-12-13
+- **Image:** gallery/w8-react-bug-form.jpg
+- **App version:** HEAD (W8.S2): Vite's dev server at `/examples/app/bugs/3`, the jar on :8080, signed in as
+  scooby through the app's login page
+- **Shows:** bug 3 in the pages' form layout, after Save with 150 % and an empty long description: the
+  pages' two messages above the form, both fields marked, nothing sent.
+
 ### The React app's bug list, sorted by priority
 
 - **Slice:** W8.S1

@@ -84,8 +84,6 @@ describe('the routes', () => {
   });
 
   it.each([
-    ['/bugs', 'Bug List', '/examples/bugs'],
-    ['/bugs/new', 'Add Bug', '/examples/bugs/new'],
     ['/bugs/bulk', 'Bulk Add', '/examples/bugs/bulk'],
     ['/admin/components', 'Administer', '/examples/admin/components'],
   ])('%s is titled %s and, until Wave 8 builds it, links to its page', async (path, title, page) => {

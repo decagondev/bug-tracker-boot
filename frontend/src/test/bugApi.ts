@@ -1,0 +1,94 @@
+import { http, HttpResponse } from 'msw';
+import type { components } from '../api/schema';
+import { scooby } from './authApi.ts';
+import { COMPONENTS, shaggy } from './bugsApi.ts';
+
+type Bug = components['schemas']['BugDto'];
+type BugInput = components['schemas']['BugInput'];
+
+const API = 'http://localhost/examples/api/v1';
+
+export const STORED: Bug = {
+  id: 3,
+  version: 2,
+  openDate: '2026-12-10T09:30:00Z',
+  shortDescription: 'Oh good lord',
+  longDescription: 'I found a fourth bug.',
+  component: COMPONENTS[1] ?? null,
+  owner: shaggy,
+  priority: 'Critical',
+  status: 'Assigned',
+  dueDate: '2026-12-31',
+  percentComplete: 0.25,
+  attachments: [],
+};
+
+/**
+ * One bug's part of the API as MSW handlers (W8.S2): read, file and change a bug, with what the app sent.
+ * A change must send the stored version (else 409, DEV-036) and each save gets a new one; blank
+ * descriptions are refused field by field, as the API does.
+ */
+export function bugApi(stored: Bug | null = STORED) {
+  let bug = stored;
+  let nextId = 5;
+  const sent: { method: string; path: string; body: BugInput }[] = [];
+  const refusals = (body: BugInput) => [
+    ...(body.shortDescription?.trim() ? [] : [{ field: 'shortDescription', message: 'is required' }]),
+    ...(body.longDescription?.trim() ? [] : [{ field: 'longDescription', message: 'is required' }]),
+  ];
+  const saved = (body: BugInput, id: number, version: number, openDate: string | null): Bug => ({
+    id,
+    version,
+    openDate,
+    shortDescription: body.shortDescription ?? null,
+    longDescription: body.longDescription ?? null,
+    component: COMPONENTS.find((c) => c.id === body.componentId) ?? null,
+    owner: [scooby, shaggy].find((p) => p.id === body.ownerId) ?? null,
+    priority: body.priority ?? null,
+    status: body.status ?? null,
+    dueDate: body.dueDate ?? null,
+    percentComplete: body.percentComplete ?? null,
+    attachments: [],
+  });
+  const problem = (status: number, extra: object) =>
+    HttpResponse.json(
+      { status, title: 'Problem', ...extra },
+      { status, headers: { 'Content-Type': 'application/problem+json' } },
+    );
+
+  const handlers = [
+    http.get(`${API}/bugs/:id`, ({ params }) =>
+      bug && String(bug.id) === params.id
+        ? HttpResponse.json(bug)
+        : problem(404, { detail: `No bug has id ${String(params.id)}.` }),
+    ),
+    http.post(`${API}/bugs`, async ({ request }) => {
+      const body = (await request.json()) as BugInput;
+      sent.push({ method: 'POST', path: '/bugs', body });
+      const errors = refusals(body);
+      if (errors.length > 0) return problem(400, { detail: 'The request breaks rules: see errors.', errors });
+      bug = saved(body, nextId++, 0, '2026-12-13T10:00:00Z');
+      return HttpResponse.json(bug, { status: 201 });
+    }),
+    http.put(`${API}/bugs/:id`, async ({ request, params }) => {
+      const body = (await request.json()) as BugInput;
+      sent.push({ method: 'PUT', path: `/bugs/${String(params.id)}`, body });
+      if (!bug || String(bug.id) !== params.id) return problem(404, { detail: 'No such bug.' });
+      if (body.version !== bug.version) {
+        return problem(409, { detail: 'Someone else saved this bug since you read it.' });
+      }
+      const errors = refusals(body);
+      if (errors.length > 0) return problem(400, { detail: 'The request breaks rules: see errors.', errors });
+      bug = saved(body, bug.id, bug.version + 1, bug.openDate);
+      return HttpResponse.json(bug);
+    }),
+  ];
+  return {
+    handlers,
+    sent,
+    /** Someone else saves the bug: its version moves on. */
+    changeElsewhere() {
+      if (bug) bug = { ...bug, version: (bug.version ?? 0) + 1, shortDescription: 'Changed elsewhere' };
+    },
+  };
+}

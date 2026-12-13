@@ -41,3 +41,18 @@ export function peopleQuery(client: ApiClient) {
     },
   });
 }
+
+export type Bug = components['schemas']['BugDto'];
+
+/** One bug, to edit (W8.S2). A 404 is an answer, not a fault: the form shows an empty add form (BHV-022). */
+export function bugQuery(client: ApiClient, id: number) {
+  return queryOptions({
+    queryKey: ['bugs', 'one', id],
+    queryFn: async () => {
+      const { data, error, response } = await client.GET('/api/v1/bugs/{id}', { params: { path: { id } } });
+      if (response.status === 404) return null;
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+  });
+}

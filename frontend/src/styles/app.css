@@ -221,3 +221,35 @@ th[aria-sort='descending'] .sort-button::after {
 input.error {
   outline: 2px solid var(--bz-color-error);
 }
+
+table.leftRightForm th {
+  background-color: var(--bz-color-form-label);
+  text-align: right;
+  vertical-align: top;
+  padding: var(--bz-space-1);
+}
+
+table.leftRightForm td {
+  padding: var(--bz-space-1);
+}
+
+.wide {
+  width: min(500px, 100%);
+}
+
+.radio {
+  margin-right: var(--bz-space-3);
+}
+
+.errors {
+  margin: 0 0 var(--bz-space-2);
+  padding-left: 1.5em;
+}
+
+select.error,
+textarea.error,
+input.error[type='text'],
+input.error[type='date'] {
+  background-color: var(--bz-color-error-field);
+  color: var(--bz-color-error);
+}

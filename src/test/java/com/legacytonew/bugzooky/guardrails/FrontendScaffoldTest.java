@@ -193,7 +193,7 @@ class FrontendScaffoldTest {
         assertThat(vite).contains("thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 }")
                 .contains("include: ['src/**/*.{ts,tsx}']");
         assertThat(Files.readString(FRONTEND.resolve("scripts/bundle-budget.ts"), StandardCharsets.UTF_8))
-                .contains("BUDGET_KB = { js: 130, css: 5 }");
+                .contains("BUDGET_KB = { firstLoad: 130, allScripts: 250, styles: 5 }");
 
         Map<String, Object> ci = new Yaml().load(Files.readString(Path.of(".github", "workflows", "ci.yml"),
                 StandardCharsets.UTF_8));

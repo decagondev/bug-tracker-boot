@@ -401,8 +401,9 @@ is, except in CI.
 
 **Frontend guardrails (W7.S7, GR-13).** `npm run test:coverage` runs the unit tests and fails under 80 % of the
 app's code (`src/`, less `src/test/` and `main.tsx`); the report is in `frontend/coverage/`.
-`npm run size` checks the build against its budget: 130 kB of script and 5 kB of styles, gzipped
-(`scripts/bundle-budget.ts`). Raising either budget is a reviewed change. CI runs both.
+`npm run size` checks the build against its budget, gzipped (`scripts/bundle-budget.ts`): 130 kB for the
+scripts the first page loads (what every reader waits for), 250 kB for all scripts, pages loaded on demand
+included (W8.S2), and 5 kB of styles. Raising a budget is a reviewed change. CI runs both.
 
 **The bug list (W8.S1).** `/examples/app/bugs` (`pages/BugList.tsx`) asks `GET /api/v1/bugs` for one page
 of 100 (the API's largest, so every bug shows on one page as on the pages until there are more). Its
@@ -410,8 +411,19 @@ filters, sort and page live in the address (`bugs/listParams.ts`), so a list can
 values it doesn't know are dropped rather than sent. Column headings sort (click again for the other way;
 `aria-sort` says which). The boxes pick bugs for a bulk edit, Shift-click picks a range
 (`bugs/rangeSelection.ts`, BHV-018), and Bulk Edit with none picked says so (BHV-019). Bulk Edit goes to
-`/bugs/bulk?ids=…`, and Edit to `/bugs/{id}`, placeholders until W8.S4 and W8.S2. Open dates print in the
+`/bugs/bulk?ids=…` (a placeholder until W8.S4), and Edit to `/bugs/{id}`. Open dates print in the
 reader's language, on the day the server gives (`bugs/format.ts`).
+
+**Adding and editing a bug (W8.S2).** `/examples/app/bugs/new` and `/examples/app/bugs/{id}`
+(`pages/BugForm.tsx`, loaded when first opened) have the pages' fields in their order (BHV-020): a new bug
+is Medium and New, with the first component (by ID) and owner (by username). React Hook Form and a zod
+schema (`bugs/bugForm.ts`) check it before anything is sent, with the pages' messages: both descriptions
+required, spaces counting as blank, and Percent Complete typed as a percentage the pages' way
+(`bugs/percent.ts`: "50" is 50 %, 0 to 100) and kept as a fraction. The API's own refusals land at their
+fields, focus on the first. An edit sends the version it read; if someone saved first (409, DEV-036), the
+form says so, changes nothing, and offers to load their version. Save and Return goes to the list; Save and
+Add Another re-opens the saved bug, as the pages do (BHV-027; DEV-008 decided against changing it). An id
+with no bug shows an empty add form, as the pages do (BHV-022).
 
 ## Running the tests
 

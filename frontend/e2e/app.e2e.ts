@@ -92,3 +92,33 @@ test('the bug list shows every bug and sorts by a column', async ({ page }) => {
 
   expect(problems).toEqual([]);
 });
+
+test('someone files a bug, is taken back to it, edits it and finds it in the list', async ({ page }) => {
+  const problems = watch(page);
+  const title = `Filed end to end ${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2Fnew');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Login' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Add Bug' })).toBeVisible();
+  await page.getByLabel('Short Description').fill(title);
+  await page.getByLabel('Long Description').fill('Filed by the end-to-end test.');
+  await page.getByLabel('Percent Complete').fill('40');
+  await page.getByRole('button', { name: 'Save and Add Another' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Edit Bug' })).toBeVisible();
+  await expect(page).toHaveURL(/\/examples\/app\/bugs\/\d+$/);
+  await expect(page.getByLabel('Short Description')).toHaveValue(title);
+  await expect(page.getByLabel('Percent Complete')).toHaveValue('40%');
+
+  await page.getByRole('radio', { name: 'Assigned' }).check();
+  await page.getByRole('button', { name: 'Save and Return' }).click();
+
+  const row = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr', { hasText: title });
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('td:nth-child(7)')).toHaveText('Assigned');
+
+  expect(problems).toEqual([]);
+});
