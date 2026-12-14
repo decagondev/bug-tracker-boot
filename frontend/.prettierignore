@@ -5,3 +5,5 @@ src/api/schema.d.ts
 test-results
 playwright-report
 coverage
+# The original app's stylesheet, kept as it was for the design-token check (shell.test.tsx).
+src/test/original/

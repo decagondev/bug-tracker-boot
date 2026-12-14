@@ -55,6 +55,23 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-055 — The frontend's unit tests failed in CI after the pages were deleted
+
+- **Status:** Fixed
+- **Severity:** Medium
+- **Found:** 2026-12-14 in W9.S5 (CI run of W9.S4)
+- **Symptom:** CI's `frontend` job: `FAIL src/shell.test.tsx > the design tokens`, `ENOENT: no such file or
+  directory, open '…/src/main/resources/static/bugzooky/bugzooky.css'`.
+- **Root cause:** The design-token test compares the app's colours with the original's stylesheet, which
+  W9.S4 deleted with the pages. That slice ran the frontend's lint, typecheck and end-to-end tests but not
+  its unit tests, since no frontend source had changed.
+- **Mitigation:** A real fix: the original's stylesheet is kept as a test fixture
+  (`frontend/src/test/original/bugzooky.css`, left unformatted) and the test reads it there.
+- **Verified by:** `npm run test:coverage` (139 tests) and the other frontend gates.
+- **Regression test:** `shell.test.tsx > the design tokens > take every colour from the original's stylesheet`
+- **Parity:** none
+- **Follow-up:** none. A slice that deletes files outside `frontend/` runs the frontend's unit tests too.
+
 ### BUG-054 — An address the server refused was redirected instead, again and again
 
 - **Status:** Fixed

@@ -96,8 +96,9 @@ describe('the routes', () => {
 describe('the design tokens', () => {
   it("take every colour from the original's stylesheet", () => {
     const tokens = readFileSync(new URL('./styles/tokens.css', import.meta.url), 'utf8');
+    // The original's stylesheet, kept for this check since the pages that used it were deleted (W9.S4).
     const original = readFileSync(
-      new URL('../../src/main/resources/static/bugzooky/bugzooky.css', import.meta.url),
+      new URL('./test/original/bugzooky.css', import.meta.url),
       'utf8',
     ).toLowerCase();
     const colours = [...tokens.matchAll(/--bz-color-[\w-]+:\s*(#[0-9a-f]{3,6}|\w+);/gi)].map(

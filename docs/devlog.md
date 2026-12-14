@@ -82,7 +82,9 @@ Copy this template to the top of **Entries**:
   - **`sendRedirect(location, 301)`** exists since Servlet 6.1, and keeps the absolute `Location` that
     `use-relative-redirects=false` gives the other redirects.
   - **The test client's form finder still knew the pages' addresses;** only the original has forms now.
-- **Bugs:** BUG-054
+  - **A follow-up commit fixes CI (BUG-055):** a frontend unit test read the original's stylesheet, which
+    W9.S4 deleted; that slice hadn't rerun the frontend's unit tests. The file is a test fixture now.
+- **Bugs:** BUG-054, BUG-055
 - **Verified by:**
   - 13 tests failed before the change (`LegacyAddressesTest`, `OldAttachmentLinksTest`, `AppRoutesTest`)
     and pass after; `RootRedirectTest.BUG054_…` failed with a 302 before the fix.

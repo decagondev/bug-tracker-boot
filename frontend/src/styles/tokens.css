@@ -1,6 +1,6 @@
 /*
  * Bugzooky's look as design tokens (W7.S4): every colour is one the original's stylesheet uses
- * (src/main/resources/static/bugzooky/bugzooky.css, checked by shell.test.tsx); the names say what each is for.
+ * (kept in src/test/original/bugzooky.css, checked by shell.test.tsx); the names say what each is for.
  */
 :root {
   --bz-color-page: #e6eadb; /* body background */
