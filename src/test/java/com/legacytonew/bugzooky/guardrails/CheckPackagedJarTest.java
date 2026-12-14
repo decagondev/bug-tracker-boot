@@ -36,6 +36,7 @@ class CheckPackagedJarTest {
                 public static void main(String[] args) throws Exception {
                     int port = Integer.parseInt(args[0].substring("--server.port=".length()));
                     boolean scriptLoads = FakeApp.class.getResource("/script-loads") != null;
+                    boolean deepLinks = FakeApp.class.getResource("/no-deep-links") == null;
                     HttpServer server = HttpServer.create(new InetSocketAddress("localhost", port), 0);
                     server.createContext("/", exchange -> {
                         String path = exchange.getRequestURI().getPath();
@@ -43,6 +44,7 @@ class CheckPackagedJarTest {
                             case "/examples/login" -> "<form>";
                             case "/examples/api/v1/openapi.json" -> "{\\"openapi\\":\\"3.1.0\\"}";
                             case "/examples/swagger-ui/index.html" -> "swagger-ui";
+                            case "/examples/app/bugs/3" -> deepLinks ? "<div id=\\"root\\"></div>" : null;
                             case "/examples/app/" -> "<div id=\\"root\\"></div>"
                                     + "<script type=\\"module\\" crossorigin src=\\"/examples/app/assets/index-1.js\\"></script>";
                             case "/examples/app/assets/index-1.js" -> scriptLoads ? "run()" : null;
@@ -86,6 +88,9 @@ class CheckPackagedJarTest {
             if (scriptLoads) {
                 add(out, "script-loads", new byte[0]);
             }
+            if (name.equals("no-deep-links")) {
+                add(out, "no-deep-links", new byte[0]);
+            }
         }
         return jar;
     }
@@ -123,7 +128,11 @@ class CheckPackagedJarTest {
     void withTheAppTheJarMustHoldItServeItAndLoadItsScripts() throws Exception {
         Run good = check(jar("app", true, true), "--with-app");
         assertThat(good.exit()).as(good.output()).isZero();
-        assertThat(good.output()).contains("answers 4 addresses, the React app's scripts included");
+        assertThat(good.output()).contains("answers 5 addresses, the React app's scripts included");
+
+        Run noDeepLinks = check(jar("no-deep-links", true, true), "--with-app");
+        assertThat(noDeepLinks.exit()).isEqualTo(1);
+        assertThat(noDeepLinks.output()).contains("/app/bugs/3 answered 404");
 
         Run noApp = check(jar("no-app", false, true), "--with-app");
         assertThat(noApp.exit()).isEqualTo(1);

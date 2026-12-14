@@ -25,6 +25,8 @@ public class CheckPackagedJar {
     /** Where {@code -Pfrontend} puts the React app's page in the jar, and what its address must answer. */
     static final String APP_ENTRY = "BOOT-INF/classes/static/app/index.html";
     static final String[] APP_CHECK = {"/app/", "<div id=\"root\">"};
+    /** W9.S1: an address of one of the app's own screens gets the app's page too (a link, a reload, a bookmark). */
+    static final String[] APP_DEEP_LINK = {"/app/bugs/3", "<div id=\"root\">"};
 
     /** Addresses that must answer 200 under the context root, with text each body must contain. */
     static final List<String[]> CHECKS = List.of(
@@ -57,6 +59,7 @@ public class CheckPackagedJar {
                 }
             }
             checks.add(APP_CHECK);
+            checks.add(APP_DEEP_LINK);
         }
         int port = freePort();
         Path log = Files.createTempFile("gr18-", ".log");

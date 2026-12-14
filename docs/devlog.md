@@ -46,11 +46,47 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W9.S1: the app's own addresses open the app
+
+- **Wave / slice:** W9.S1 — Serve the SPA (decision: ADR-004) with history-API fallback
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Deep links:** an address under `/examples/app/` that isn't one of the build's files gets the app's
+    page, so `/examples/app/bugs/3` works as a link, a reload and a bookmark; the app's router shows the
+    screen, or its login for a visitor who isn't signed in. `SpaHosting` does it in the resource chain: the
+    file if the build has it, the page if the address names no file, not found for a missing file.
+  - **GR-18** (`CheckPackagedJar --with-app`) asks the real jar for a deep link as well as the folder.
+  - **The parity driver** opens screens by their address now, as a link does; its workaround (load the
+    folder, then route inside the app) is gone.
+- **Why this way:**
+  - **A resource resolver, not a controller:** a controller mapped to `/app/**` would answer before the
+    files and have to serve them itself.
+  - **A dot in the last part means a file:** none of the app's routes has one, and a missing script
+    answered with a page would fail in the browser as a syntax error far from its cause.
+  - **Open to anyone:** it is the same static page as the folder; the data behind it still needs a login.
+- **Learned:** every response already says `no-cache` (Spring Security's default headers), so the page is
+  asked for again on each visit without anything added here.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: `SpaHostingTest.anAddressInsideTheAppThatIsNotAFileGetsTheAppsPage`.
+  - `SpaHostingTest` 7; `CheckPackagedJarTest` 3 (a jar without deep links is refused).
+  - `-Pfrontend,spa` with the driver using addresses: `SpaDriverContractTest` 13; `ParityTest` 442 run,
+    0 failed; spa 44 of 44.
+  - The real jar (`-Pfrontend`): `CheckPackagedJar --with-app` answers 5 addresses, the deep link among them.
+  - The default Maven suite: 1670 run, 0 failures, 1 error: `PostgresProfileTest`'s container didn't start
+    in time. Docker on this machine was overloaded (a bare `postgres:18` took over 25 s to initialise);
+    the PostgreSQL parity run passed here two hours earlier, and CI runs it for this commit.
+  - Breakage: 5 of 5 caught: no fallback, a missing file given the page, the dot looked for in the whole
+    path, the jar check without its deep link, the driver opening only the folder.
+- **Docs site:** Plan: W9.S1 Done; README: deep links; ADR-004; rebuilt `dist/docs-site`.
+- **Next:** W9.S2 — switching the pages' routes to the app, one at a time, behind a flag.
+
 ### 2026-12-14 — Wave 8 gate: every page in React, scored at 100 %
 
 - **Wave / slice:** W8 gate — React feature parity (W8.S1–W8.S10)
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `07ff5af`
 - **What:**
   - **The exit criteria, met on commit `3db237c` (GitHub Actions run 49192757527):**
     - Every user story US-09 to US-16 works in the app, with component tests: the list, the bug form and

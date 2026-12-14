@@ -373,8 +373,11 @@ pages of the menu, each a placeholder linking to its working page until Wave 8, 
 sent on to the bug list. `src/layout/Layout.tsx` is the pages' layout rebuilt: header with the greeting,
 menu (the current page marked), the page, footer. `src/styles/tokens.css` names Bugzooky's look as CSS
 custom properties; every colour must be one `bugzooky.css` uses (a test checks). The shell's tests render
-to HTML in Node (`react-dom/server` with a memory router), so they need no DOM. Refreshing a deep link in
-the jar (`/examples/app/bugs`) is not found until W9.S1's fallback; Vite's dev server already handles it.
+to HTML in Node (`react-dom/server` with a memory router), so they need no DOM. Since W9.S1 the jar
+answers the app's own addresses (`/examples/app/bugs/3`) with the app's page, so a link, a reload and a
+bookmark work: `SpaHosting` serves the build's file when the address names one, the app's page when it
+names none, and not found for a file the build lacks (a last part with a dot). GR-18's jar check asks for a
+deep link too.
 
 **Signing in (W7.S5, ADR-007).** `/examples/app/login` posts to `POST /api/v1/auth/login` and then goes to
 `?next=`, when that is a path in the app (`auth/safeNext.ts`, the pages' DEV-004 rule), else to the bug

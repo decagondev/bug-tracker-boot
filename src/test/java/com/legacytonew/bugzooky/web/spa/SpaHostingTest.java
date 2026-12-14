@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 /**
@@ -47,8 +49,38 @@ class SpaHostingTest extends BugzookyWebTest {
         assertThat(web.get("/app/index.html").status()).isEqualTo(200);
     }
 
+    /**
+     * W9.S1 (US-22): an address inside the app that is one of its routes, not a file, gets the app's page, so a
+     * link to a screen, a reload and a bookmark all work; the app then shows the screen, or its login.
+     */
+    @Test
+    void anAddressInsideTheAppThatIsNotAFileGetsTheAppsPage() {
+        for (String route : List.of("/app/bugs", "/app/bugs/3", "/app/bugs/new", "/app/admin/people", "/app/login?next=%2Fbugs",
+                "/app/register", "/app/no/such/screen")) {
+            Page page = web.get(route);
+
+            assertThat(page.status()).as(route).isEqualTo(200);
+            assertThat(page.header("Content-Type")).as(route).hasValueSatisfying(t -> assertThat(t).startsWith("text/html"));
+            assertThat(page.body()).as(route).contains("<div id=\"root\"></div>");
+        }
+    }
+
+    /** The page is asked for again each time (it names the build's files); a route is no place to keep it. */
+    @Test
+    void theAppsPageIsNotKeptByTheBrowser() {
+        assertThat(web.get("/app/bugs/3").header("Cache-Control")).hasValueSatisfying(c -> assertThat(c).contains("no-cache"));
+        assertThat(web.get("/app/").header("Cache-Control")).hasValueSatisfying(c -> assertThat(c).contains("no-cache"));
+    }
+
+    @Test
+    void anAddressOutsideTheAppIsNotTheApps() {
+        assertThat(web.get("/application").status()).isEqualTo(404);
+        assertThat(web.get("/api/v1/no-such-thing").body()).doesNotContain("<div id=\"root\">");
+    }
+
     @Test
     void aFileTheBuildDoesNotHaveIsNotFound() {
+        assertThat(web.get("/app/bugs/picture.png").status()).isEqualTo(404);
         assertThat(web.get("/app/assets/missing.js").status()).isEqualTo(404);
     }
 }

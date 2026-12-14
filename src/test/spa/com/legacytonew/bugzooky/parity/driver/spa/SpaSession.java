@@ -624,30 +624,24 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
 
     // --- Reading the screen ---
 
-    /**
-     * Opens one of the app's screens as a person would: by its menu entry where the menu has one (which shows
-     * it afresh even when it is already shown, as the pages' links do), else by its address. The app loads
-     * once, at {@code /app/}; an address is then followed by the app's own routing, as a link in it is: the jar
-     * serves the app's folder, and deep links into its routes come with W9.S1.
-     */
-    /** Loads the app again and opens the screen: what is stored, not what a form shown still holds. */
+    /** Loads the screen by its address: what is stored, not what a form shown still holds. */
     private void fresh(String path) {
-        page.navigate(app + "/");
+        page.navigate(app + path);
         settle();
-        go(path);
     }
 
+    /**
+     * Opens one of the app's screens as a person would: by its menu entry where the menu has one (which shows
+     * it afresh even when it is already shown, as the pages' links do), else by its address, as a link or a
+     * bookmark does (the jar answers the app's own addresses with the app since W9.S1).
+     */
     private void go(String path) {
-        if (!page.url().startsWith(app + "/")) {
-            page.navigate(app + "/");
-            settle();
-        }
         String entry = MENU.get(path);
-        if (entry != null) {
+        if (entry != null && page.url().startsWith(app + "/")) {
             page.locator("nav[aria-label=Main]").getByRole(AriaRole.LINK,
                     new Locator.GetByRoleOptions().setName(entry).setExact(true)).click();
         } else {
-            page.evaluate("p => { history.pushState(null, '', p); dispatchEvent(new PopStateEvent('popstate')); }", app + path);
+            page.navigate(app + path);
         }
         settle();
     }
