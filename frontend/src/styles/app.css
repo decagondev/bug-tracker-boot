@@ -11,11 +11,12 @@ body {
   max-width: var(--bz-page-width);
   font-family: var(--bz-font-family);
   font-size: var(--bz-font-size);
-  background-color: var(--bz-color-page);
+  background-color: var(--bz-page);
+  color: var(--bz-text);
 }
 
 a {
-  color: var(--bz-color-link);
+  color: var(--bz-link);
   font-weight: bold;
   text-decoration: none;
 }
@@ -34,7 +35,7 @@ a:focus-visible {
   left: var(--bz-space-2);
   top: var(--bz-space-2);
   padding: var(--bz-space-2);
-  background: var(--bz-color-panel);
+  background: var(--bz-surface);
 }
 
 .panel {
@@ -42,8 +43,8 @@ a:focus-visible {
      admin page's row of people's inputs (W8.S6). Text still wraps. */
   display: table;
   width: 100%;
-  border: 1px solid var(--bz-color-border);
-  background-color: var(--bz-color-panel);
+  border: 1px solid var(--bz-border-strong);
+  background-color: var(--bz-surface);
 }
 
 .header {
@@ -59,7 +60,7 @@ a:focus-visible {
   display: flex;
   justify-content: space-between;
   gap: var(--bz-space-3);
-  color: var(--bz-color-heading);
+  color: var(--bz-text);
 }
 
 .header-title {
@@ -82,10 +83,10 @@ a:focus-visible {
   display: block;
   width: 200px;
   padding: 4px 4px 4px var(--bz-space-3);
-  border: 1px solid var(--bz-color-border);
+  border: 1px solid var(--bz-border-strong);
   border-left: none;
-  background-color: var(--bz-color-brand);
-  color: var(--bz-color-on-brand);
+  background-color: var(--bz-accent);
+  color: var(--bz-on-accent);
 }
 
 .menu a[aria-current='page'] {
@@ -100,18 +101,18 @@ a:focus-visible {
   margin: 0 0 15px;
   font-size: larger;
   font-weight: normal;
-  color: var(--bz-color-heading);
+  color: var(--bz-text);
 }
 
 .footer {
   padding: 4px;
   text-align: center;
-  background-color: var(--bz-color-brand);
-  color: var(--bz-color-on-brand);
+  background-color: var(--bz-accent);
+  color: var(--bz-on-accent);
 }
 
 .footer a {
-  color: var(--bz-color-on-brand);
+  color: var(--bz-on-accent);
 }
 
 .login-info {
@@ -125,7 +126,7 @@ a:focus-visible {
   background: none;
   font: inherit;
   font-weight: bold;
-  color: var(--bz-color-link);
+  color: var(--bz-link);
   cursor: pointer;
 }
 
@@ -150,12 +151,12 @@ a:focus-visible {
 }
 
 .field input[aria-invalid='true'] {
-  background-color: var(--bz-color-error-field);
-  color: var(--bz-color-error);
+  background-color: var(--bz-surface);
+  color: var(--bz-danger);
 }
 
 .error {
-  color: var(--bz-color-error);
+  color: var(--bz-danger);
 }
 
 .visually-hidden {
@@ -176,16 +177,16 @@ table.display,
 table.display th,
 table.display td {
   vertical-align: middle;
-  border: 1px solid var(--bz-color-border);
+  border: 1px solid var(--bz-border-strong);
   padding: var(--bz-space-1);
 }
 
 table.display tr.even {
-  background-color: var(--bz-color-row-even);
+  background-color: var(--bz-surface-subtle);
 }
 
 table.display th {
-  background-color: var(--bz-color-table-head);
+  background-color: var(--bz-surface-subtle);
 }
 
 .sort-button {
@@ -215,7 +216,7 @@ th[aria-sort='descending'] .sort-button::after {
   display: flex;
   flex-wrap: wrap;
   gap: var(--bz-space-3);
-  border: 1px solid var(--bz-color-border);
+  border: 1px solid var(--bz-border-strong);
   padding: var(--bz-space-2);
 }
 
@@ -225,11 +226,11 @@ th[aria-sort='descending'] .sort-button::after {
 }
 
 input.error {
-  outline: 2px solid var(--bz-color-error);
+  outline: 2px solid var(--bz-danger);
 }
 
 table.leftRightForm th {
-  background-color: var(--bz-color-form-label);
+  background-color: var(--bz-surface-subtle);
   text-align: right;
   vertical-align: top;
   padding: var(--bz-space-1);
@@ -263,8 +264,8 @@ textarea.error,
 input.error[type='file'],
 input.error[type='text'],
 input.error[type='date'] {
-  background-color: var(--bz-color-error-field);
-  color: var(--bz-color-error);
+  background-color: var(--bz-surface);
+  color: var(--bz-danger);
 }
 
 /* The admin page's form titles, as the pages' div.subtitle. */
@@ -272,14 +273,14 @@ input.error[type='date'] {
   margin: var(--bz-space-3) 0 var(--bz-space-2);
   font-size: inherit;
   font-weight: bold;
-  color: var(--bz-color-subtitle);
+  color: var(--bz-text-secondary);
 }
 
 /* A non-error note, as the pages' ul.messages. */
 .note {
-  color: var(--bz-color-link);
+  color: var(--bz-link);
   font-style: italic;
-  font-size: var(--bz-font-size-message);
+  font-size: var(--bz-font-size);
 }
 
 table.display.narrow {
@@ -291,6 +292,11 @@ table.display.narrow {
 @media (max-width: 776px) {
   .panel {
     display: block;
+  }
+
+  /* The wider spacing of Daylight's tokens must still fit a phone until the screens are rebuilt. */
+  .content {
+    margin: var(--bz-space-1);
   }
 
   .scroll {

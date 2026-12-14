@@ -1,28 +1,113 @@
 /*
- * Bugzooky's look as design tokens (W7.S4): every colour is one the original's stylesheet uses
- * (kept in src/test/original/bugzooky.css, checked by shell.test.tsx); the names say what each is for.
+ * Daylight's design tokens (W11.S1): every colour has a light and a dark value, as specified in
+ * docs/design.md (shell.test.tsx holds this file to that page's tables). Components use a token,
+ * never a colour of their own.
  */
-:root {
-  --bz-color-page: #e6eadb; /* body background */
-  --bz-color-panel: white; /* #contentPanel */
-  --bz-color-border: #a9a9a9; /* panel, menu and table borders */
-  --bz-color-heading: #446644; /* page header, section titles, login info */
-  --bz-color-brand: #4a7520; /* menu buttons and footer */
-  --bz-color-on-brand: white;
-  --bz-color-link: green;
-  --bz-color-subtitle: #444444;
-  --bz-color-row-even: #ffffe9; /* table.display tr.even */
-  --bz-color-table-head: #dcdcdc; /* table.display th */
-  --bz-color-form-label: #eeeeee; /* table.leftRightForm th */
-  --bz-color-error: #b72222;
-  --bz-color-error-field: #fafad2; /* input.error */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
 
-  --bz-font-family: sans-serif;
-  --bz-font-size: 10pt;
-  --bz-font-size-message: 11pt;
-  --bz-page-width: 777px; /* the original's fixed width, now the widest the page grows */
-  --bz-header-height: 197px; /* the height of bug.png */
-  --bz-space-1: 3px;
-  --bz-space-2: 5px;
-  --bz-space-3: 10px;
+:root {
+  color-scheme: light;
+  --bz-page: #f6f7fb;
+  --bz-surface: #ffffff;
+  --bz-surface-subtle: #fafbfe;
+  --bz-surface-sunken: #eceef6;
+  --bz-track: #e9ebf3;
+  --bz-border: #e6e8f0;
+  --bz-border-strong: #d5d8e4;
+  --bz-row-line: #eceef4;
+  --bz-text: #1c1f2e;
+  --bz-text-label: #3d4259;
+  --bz-text-secondary: #4a5068;
+  --bz-text-muted: #5b6177;
+  --bz-accent: #4f46e5;
+  --bz-on-accent: #ffffff;
+  --bz-accent-tint: #eef0ff;
+  --bz-accent-ink: #3730a3;
+  --bz-link: #4338ca;
+  --bz-link-hover: #312e81;
+  --bz-avatar: #dfe3ff;
+  --bz-danger: #b42318;
+  --bz-pill-blocker-bg: #fde2e1;
+  --bz-pill-blocker-fg: #8f1d18;
+  --bz-pill-critical-bg: #ffe6cf;
+  --bz-pill-critical-fg: #8a3a06;
+  --bz-pill-high-bg: #fdf0c2;
+  --bz-pill-high-fg: #6f4d00;
+  --bz-pill-medium-bg: #e3e8f4;
+  --bz-pill-medium-fg: #33415c;
+  --bz-pill-low-bg: #eceef2;
+  --bz-pill-low-fg: #4b5263;
+  --bz-pill-new-bg: #e0e7ff;
+  --bz-pill-new-fg: #3730a3;
+  --bz-pill-assigned-bg: #d9f0ff;
+  --bz-pill-assigned-fg: #0b4a73;
+  --bz-pill-resolved-bg: #d8f3e2;
+  --bz-pill-resolved-fg: #14532d;
+
+  --bz-font-family: 'Inter Variable', system-ui, sans-serif;
+  --bz-font-size: 14px;
+  --bz-font-size-label: 13px;
+  --bz-font-size-small: 12px;
+  --bz-font-size-section: 18px;
+  --bz-font-size-title: 28px;
+  --bz-page-width: 1160px; /* the widest the content grows */
+  --bz-header-height: 60px;
+  --bz-control-height: 44px;
+  --bz-radius-card: 14px;
+  --bz-radius-control: 10px;
+  --bz-radius-menu: 8px;
+  --bz-space-1: 4px;
+  --bz-space-2: 8px;
+  --bz-space-3: 12px;
+  --bz-space-4: 16px;
+  --bz-space-5: 20px;
+  --bz-space-6: 24px;
+  --bz-space-8: 32px;
+}
+
+/* The dark theme (switched on in W11.S3): the same tokens, other values. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bz-page: #0f1117;
+  --bz-surface: #181b25;
+  --bz-surface-subtle: #1d2130;
+  --bz-surface-sunken: #12151e;
+  --bz-track: #090b10;
+  --bz-border: #2a2e3d;
+  --bz-border-strong: #343a4d;
+  --bz-row-line: #242837;
+  --bz-text: #e8eaf2;
+  --bz-text-label: #c3c8d8;
+  --bz-text-secondary: #b3b9cc;
+  --bz-text-muted: #9aa1b8;
+  --bz-accent: #5b54ec;
+  --bz-on-accent: #ffffff;
+  --bz-accent-tint: #262b52;
+  --bz-accent-ink: #c7ceff;
+  --bz-link: #a5a6ff;
+  --bz-link-hover: #c7ceff;
+  --bz-avatar: #2f3566;
+  --bz-danger: #ff8a80;
+  --bz-pill-blocker-bg: #4a1c1a;
+  --bz-pill-blocker-fg: #ffb9b3;
+  --bz-pill-critical-bg: #4a2a10;
+  --bz-pill-critical-fg: #ffc999;
+  --bz-pill-high-bg: #453509;
+  --bz-pill-high-fg: #ffe28a;
+  --bz-pill-medium-bg: #2a3145;
+  --bz-pill-medium-fg: #c3cde3;
+  --bz-pill-low-bg: #2a2e3a;
+  --bz-pill-low-fg: #b3b9c8;
+  --bz-pill-new-bg: #262b52;
+  --bz-pill-new-fg: #c7ceff;
+  --bz-pill-assigned-bg: #12354d;
+  --bz-pill-assigned-fg: #a9dcff;
+  --bz-pill-resolved-bg: #14382a;
+  --bz-pill-resolved-fg: #a6ecc3;
 }

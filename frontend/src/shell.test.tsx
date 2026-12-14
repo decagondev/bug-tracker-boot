@@ -94,21 +94,53 @@ describe('the routes', () => {
 });
 
 describe('the design tokens', () => {
-  it("take every colour from the original's stylesheet", () => {
-    const tokens = readFileSync(new URL('./styles/tokens.css', import.meta.url), 'utf8');
-    // The original's stylesheet, kept for this check since the pages that used it were deleted (W9.S4).
-    const original = readFileSync(
-      new URL('./test/original/bugzooky.css', import.meta.url),
-      'utf8',
-    ).toLowerCase();
-    const colours = [...tokens.matchAll(/--bz-color-[\w-]+:\s*(#[0-9a-f]{3,6}|\w+);/gi)].map(
-      (m) => m[1] ?? '',
-    );
+  const tokens = readFileSync(new URL('./styles/tokens.css', import.meta.url), 'utf8');
+  const design = readFileSync(new URL('../../docs/design.md', import.meta.url), 'utf8');
+  const colour = design.slice(design.indexOf('## Colour'), design.indexOf('## Type, spacing'));
+  const light = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf("[data-theme='dark']"));
+  const dark = tokens.slice(tokens.indexOf("[data-theme='dark']"));
+  const hexes = (cell: string) => [...cell.matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0]);
 
-    expect(colours.length).toBeGreaterThanOrEqual(10);
-    for (const colour of colours) {
-      expect(original, colour).toContain(colour.toLowerCase());
+  /** Every token the design names, with its light and dark values: [name, light, dark]. */
+  const specified: [string, string, string][] = [];
+  for (const row of colour.matchAll(/^\| (`[^|]+`) \| [^|]+ \| ([^|]+) \| ([^|]+) \|$/gm)) {
+    const names = [...(row[1] ?? '').matchAll(/`([\w-]+)`/g)].map((m) => m[1] ?? '');
+    const [lights, darks] = [hexes(row[2] ?? ''), hexes(row[3] ?? '')];
+    names.forEach((name, n) => specified.push([name, lights[n] ?? '', darks[n] ?? '']));
+  }
+  for (const row of colour.matchAll(/^\| (?:Priority|Status) (\w+)[^|]* \| ([^|]+) \| ([^|]+) \|$/gm)) {
+    const name = `pill-${(row[1] ?? '').toLowerCase()}`;
+    const [lights, darks] = [hexes(row[2] ?? ''), hexes(row[3] ?? '')];
+    specified.push(
+      [`${name}-bg`, lights[0] ?? '', darks[0] ?? ''],
+      [`${name}-fg`, lights[1] ?? '', darks[1] ?? ''],
+    );
+  }
+
+  it('are the colours of the design (docs/design.md), each in the light and the dark theme', () => {
+    expect(specified.length).toBe(36);
+    for (const [name, lightValue, darkValue] of specified) {
+      expect(light, `${name} in the light theme`).toContain(`--bz-${name}: ${lightValue};`);
+      expect(dark, `${name} in the dark theme`).toContain(`--bz-${name}: ${darkValue};`);
     }
+  });
+
+  it('hold no colour the design does not name', () => {
+    const named = new Set(specified.map(([name]) => `--bz-${name}`));
+    const coloured = [...tokens.matchAll(/(--bz-[\w-]+):\s*#[0-9a-f]{3,6};/gi)].map((m) => m[1] ?? '');
+
+    expect(coloured.filter((name) => !named.has(name))).toEqual([]);
+  });
+
+  it('are the only colours in the stylesheet', () => {
+    const app = readFileSync(new URL('./styles/app.css', import.meta.url), 'utf8');
+
+    expect(app.match(/#[0-9a-f]{3,6}\b|\brgb\(/gi) ?? []).toEqual([]);
+  });
+
+  it("serve the design's typeface from the app itself", () => {
+    expect(tokens).toMatch(/@font-face[^}]*url\('@fontsource-variable\/inter\/files\/[^']+\.woff2'\)/);
+    expect(tokens).not.toMatch(/https?:\/\//);
   });
 });
 

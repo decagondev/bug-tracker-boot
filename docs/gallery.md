@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The bug list in Daylight's colours, before its layout changes
+
+- **Slice:** W11.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-tokens-bug-list.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The old layout drawn with the new tokens and the Inter typeface: the half-way state
+  between the original's look and Daylight.
+
 ### Daylight: the bug list
 
 - **Slice:** W10.S2

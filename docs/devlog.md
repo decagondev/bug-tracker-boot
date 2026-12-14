@@ -46,6 +46,35 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W11.S1: Daylight's design tokens, in light and dark, replace the original's colours
+
+- **Wave / slice:** W11.S1 — Design tokens: Daylight's light and dark colours, type and spacing replace the original's; the check that held the tokens to the original's stylesheet is retired
+- **Status:** Done
+- **Commit:** this commit
+- **What:** `tokens.css` now holds the 36 colours of design.md, each with a light value (`:root`) and a
+  dark one (`[data-theme='dark']`, switched on in W11.S3), plus the type, spacing and shape tokens.
+  Inter is bundled with the app (`@fontsource-variable/inter`, the Latin file only, 48 kB). The
+  stylesheet uses the new tokens; layout and wording are as they were, so the screens are the old
+  shape in the new colours until their own slices.
+- **Why this way:** Tokens first, so every later slice restyles with names, not hex values, and the
+  dark theme is a second set of values, not a second stylesheet. The token test reads design.md's
+  tables, so the document and the code can't drift apart; the alternative, a copy of the values in
+  the test, would be a third place to keep in step. Our own `@font-face` for one file, over the
+  package's stylesheet (dozens of `@font-face` rules against a 5 kB style budget).
+- **Learned:** Wider spacing and a 14 px font pushed the bug form to 377 px on a 375 px phone; the
+  phone-width check (W8.S8) caught it. Fixed with a tighter phone margin until the form is rebuilt
+  (W11.S7). No deviation entry for colours: the ledger's guardrail wants a scenario for every
+  entry, and no driver observes a colour; ADR-020 records the look. Entries come with what a driver
+  does see change, the menu first (W11.S2).
+- **Bugs:** none
+- **Verified by:** `shell.test.tsx` (the tokens against design.md in both themes, no colour outside
+  the tokens, the typeface from the app itself), red first on a wrong dark value; the frontend gates;
+  26 browser tests with the Windows pictures approved again after looking at them; the full gate.
+  CI's own pictures follow in the next commit, from this one's run.
+- **Docs site:** Plan: W11.S1 Done; Gallery: the bug list in the new colours;
+  dist rebuilt.
+- **Next:** W11.S2 — The app shell
+
 ### 2026-12-14 — W10.S3: the redesign is written down and planned: the design doc, ADR-020, Waves 11 to 13
 
 - **Wave / slice:** W10.S3 — The design doc with mock-ups in the repository; the original's look retired as a requirement (ADR-020); Waves 11–13 planned and ticketed
