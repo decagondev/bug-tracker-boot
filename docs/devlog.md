@@ -46,11 +46,50 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W9.S3: parity certified before the pages go
+
+- **Wave / slice:** W9.S3 — Parity certification: all drivers + differential run; final scorecard committed
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The certification** is in `docs/parity/scorecards.md`: every deviation decided, every behaviour
+    proven where it will live, every driver at 100 %, the differential clean.
+  - **Three guarantees moved to the API's column.** Only the pages' crafted posts proved them, and the
+    pages are about to go: a change can't set a bug's id or open date (BHV-055), a write without the CSRF
+    token is refused (BHV-047), an id nobody has is refused (BHV-052). `ApiDetailsDriver` makes the
+    requests no screen sends; the scenarios are for the API column only.
+  - **DEV-040 recorded:** the API refuses a component or owner id nobody has, where the pages saved the
+    bug with none. It was built in W6.S3 and never written down as a difference.
+  - **Two cells settled as not applicable** for the API: choosing no bug to bulk-edit (BHV-019, the
+    screen's step) and the server's date format (BHV-049, the API sends ISO dates).
+  - **A check that keeps it true:** `BehaviourInventoryTest` fails on an undecided deviation, a planned
+    API or app cell, or a behaviour proven by neither that isn't one of the nine listed.
+- **Why this way:**
+  - **Certify before deleting:** W9.S4 removes the pages and their driver; anything only they proved
+    had to be moved or named first, or it would vanish without a decision.
+  - **Scenarios, not a note:** the API already had unit tests for these three; the parity column is
+    what the scorecard and the gate read.
+- **Learned:** the API's column had six "planned" cells since Wave 6 that no gate questioned, because a
+  planned cell isn't a failure. The certification check now treats one as a failure.
+- **Bugs:** none.
+- **Verified by:**
+  - Embedded, `-Pfrontend,spa`: `ParityTest` 451 run, 0 failed; html 53 of 53, rest 33 of 33, spa 44 of
+    44; both driver contracts 13 of 13; `RouteSwitchInChromeTest` 3.
+  - `PostgresParityTest`: 152 tests, 0 failures; 54 of 54.
+  - The differential against `baseline/wave-0`: 150 scenarios, 69 match, 62 differ by design, 6 are listed baseline gaps, 13 don't apply to the baseline, none unexplained, none stale.
+  - The default Maven suite: 1689 run, 0 failed.
+  - Breakage: 7 of 7 caught: PUTs needing no token, an unknown id saved, the open date settable, the
+    driver dropping its extra properties or sending the token, DEV-040 left Approved, an API cell planned
+    again.
+- **Docs site:** Plan: W9.S3 Done; Parity: the certification scorecard, DEV-040, the matrix's API column;
+  Quality: `ApiDetailsDriver`, the certification check; rebuilt `dist/docs-site`.
+- **Next:** W9.S4 — delete the Thymeleaf templates and the page controllers.
+
 ### 2026-12-14 — W9.S2: a flag hands the pages over to the app, a route at a time
 
 - **Wave / slice:** W9.S2 — Feature-flagged, route-by-route switch from Thymeleaf pages to SPA routes
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `3eefc55`
 - **What:**
   - **The flag:** `bugzooky.ui.app-routes` names the routes that have moved: `login`, `register`, `bugs`,
     `bug`, `bulk`, `admin`, or `all`. Blank (the default) or `none` moves nothing; a name that is no route

@@ -1,6 +1,7 @@
 package com.legacytonew.bugzooky.parity.driver.rest;
 
 import com.legacytonew.bugzooky.parity.driver.AdminDriver;
+import com.legacytonew.bugzooky.parity.driver.ApiDetailsDriver;
 import com.legacytonew.bugzooky.parity.driver.AttachmentDriver;
 import com.legacytonew.bugzooky.parity.driver.AttachmentInfo;
 import com.legacytonew.bugzooky.parity.driver.BugDriver;
@@ -51,7 +52,7 @@ import tools.jackson.databind.json.JsonMapper;
  * as a number of percent (sent as the fraction the API takes). A value no SPA input could send (a date
  * typed as text) is a UI behaviour, not the API's, and stops the scenario.
  */
-final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver {
+final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver, ApiDetailsDriver {
 
     static final String API = "/api/v1";
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -289,7 +290,34 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
         return saveForm(form, Screen.BUG_FORM);
     }
 
+    @Override
+    public Outcome changeBugWithExtraProperties(BugForm form, Map<String, Object> extra) {
+        return saveForm(form, Screen.BUG_LIST, extra);
+    }
+
+    @Override
+    public int changeBugWithoutTheToken(BugForm form) {
+        int id = form.bugId().orElseThrow();
+        Map<String, Object> body = changeOf(form, read(expect(web.get(API + "/bugs/" + id), 200)));
+        return web.jsonWithoutToken("PUT", API + "/bugs/" + id, json(body)).status();
+    }
+
+    /** The body of a change: the form's values, the stored bug's where the form has none, and its version. */
+    private Map<String, Object> changeOf(BugForm form, JsonNode bug) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        BugForm current = form(bug);
+        for (Field f : FORM_FIELDS) {
+            put(body, f, form.value(f).orElseGet(() -> current.value(f).orElse("")), bug);
+        }
+        body.put("version", bug.get("version").asInt());
+        return body;
+    }
+
     private Outcome saveForm(BugForm form, Screen next) {
+        return saveForm(form, next, Map.of());
+    }
+
+    private Outcome saveForm(BugForm form, Screen next, Map<String, Object> extra) {
         Map<String, Object> body = new LinkedHashMap<>();
         Page answer;
         if (form.bugId().isPresent()) {
@@ -298,12 +326,8 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
             if (stored.status() != 200) {
                 return stored.status() == 401 ? outcome(Screen.LOGIN) : refused(stored, Screen.BUG_FORM);
             }
-            JsonNode bug = read(stored);
-            BugForm current = form(bug);
-            for (Field f : FORM_FIELDS) {
-                put(body, f, form.value(f).orElseGet(() -> current.value(f).orElse("")), bug);
-            }
-            body.put("version", bug.get("version").asInt());
+            body.putAll(changeOf(form, read(stored)));
+            body.putAll(extra);
             answer = send("PUT", "/bugs/" + id, json(body));
         } else {
             for (Field f : FORM_FIELDS) {

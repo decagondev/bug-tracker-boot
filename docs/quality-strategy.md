@@ -462,6 +462,12 @@ matrix is covered or marked: 47 pass on the HTML driver, BHV-018 and BHV-047 are
   submit with renames, one addition and deletions); `LayoutDriver.navigation`; and
   `HtmlDetailsDriver` (it replaces `MalformedRequestDriver`) for what only the HTML pages have: event
   names, URLs, the source viewer and the date printed for a given Accept-Language.
+- **`ApiDetailsDriver`** (W9.S3) is its counterpart for the API: requests no screen sends, a body with
+  properties the screens don't have and a write without the CSRF header. Its scenarios are `onlyIn("API")`
+  and carry what the pages' crafted posts proved (BHV-047, BHV-052, BHV-055) to the surface that stays.
+- **The certification check** (`BehaviourInventoryTest`, W9.S3): every deviation is Implemented or
+  Rejected; no API or SPA cell is ⬜ except BHV-046's (a restart); and the behaviours neither the API nor
+  the app proves are exactly the nine listed there, the pages' own. A new unproven behaviour fails it.
 - **BHV-046 needs a restart.** `DriverFactory.restart()` is not covered by default; the differential
   run's baseline factory restarts the war, so the scenario runs there. BHV-043 is covered by the
   field-error scenarios (`alsoCovers`), not a scenario of its own.

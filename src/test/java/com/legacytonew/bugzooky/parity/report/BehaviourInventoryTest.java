@@ -17,7 +17,7 @@ class BehaviourInventoryTest {
             assertThat(b.area()).isEqualTo("Auth");
             assertThat(b.policy()).isEqualTo("Preserve");
         });
-        assertThat(inventory.deviations()).hasSize(39);
+        assertThat(inventory.deviations()).hasSize(40);
         assertThat(inventory.deviations().get(0)).satisfies(d -> {
             assertThat(d.id()).isEqualTo("DEV-001");
             assertThat(d.behaviours()).containsExactly("BHV-003", "BHV-004", "BHV-005", "BHV-014");
@@ -26,6 +26,26 @@ class BehaviourInventoryTest {
         });
         assertThat(inventory.deviations()).extracting(BehaviourInventory.Deviation::status)
                 .allMatch(s -> s.matches("Proposed|Under review|Approved|Implemented|Rejected"));
+    }
+
+    /**
+     * W9.S3, the certification: every deviation is decided, and every behaviour is proven through the API
+     * or the app, the two surfaces that stay, except the ones listed here, which belong to the pages and go
+     * with them (W9.S4), and the one that needs a restart, proven by the PostgreSQL parity run.
+     */
+    @Test
+    void everyDeviationIsDecidedAndEveryBehaviourIsProvenWhereItWillLive() {
+        BehaviourInventory inventory = BehaviourInventory.load();
+
+        assertThat(inventory.deviations()).allSatisfy(d -> assertThat(d.status()).as(d.id()).matches("Implemented|Rejected"));
+        assertThat(inventory.behaviours()).allSatisfy(b -> assertThat(b.coverage().get("SPA")).as(b.id() + " in the app").isIn("✅", "➖"));
+        assertThat(inventory.behaviours()).filteredOn(b -> !"BHV-046".equals(b.id()))
+                .allSatisfy(b -> assertThat(b.coverage().get("API")).as(b.id() + " in the API").isIn("✅", "➖"));
+        assertThat(inventory.behaviours())
+                .filteredOn(b -> !"✅".equals(b.coverage().get("API")) && !"✅".equals(b.coverage().get("SPA")))
+                .extracting(BehaviourInventory.Behaviour::id)
+                .as("proven only by the pages, or only after a restart")
+                .containsExactlyInAnyOrder("BHV-015", "BHV-041", "BHV-045", "BHV-048", "BHV-049", "BHV-053", "BHV-054", "BHV-056", "BHV-046");
     }
 
     @Test

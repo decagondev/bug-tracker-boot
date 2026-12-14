@@ -1,6 +1,7 @@
 package com.legacytonew.bugzooky.parity.scenario;
 
 import com.legacytonew.bugzooky.parity.driver.AdminDriver;
+import com.legacytonew.bugzooky.parity.driver.ApiDetailsDriver;
 import com.legacytonew.bugzooky.parity.driver.AttachmentDriver;
 import com.legacytonew.bugzooky.parity.driver.BugDriver;
 import com.legacytonew.bugzooky.parity.driver.DriverFactory;
@@ -34,6 +35,8 @@ public final class ScenarioContext {
     public AdminDriver admin() { return port(AdminDriver.class); }
 
     public HtmlDetailsDriver html() { return port(HtmlDetailsDriver.class); }
+
+    public ApiDetailsDriver api() { return port(ApiDetailsDriver.class); }
 
     public LayoutDriver layout() { return port(LayoutDriver.class); }
 

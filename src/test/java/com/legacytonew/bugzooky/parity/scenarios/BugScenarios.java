@@ -241,6 +241,43 @@ public final class BugScenarios implements ScenarioCatalog {
                         .then(landedOn(Screen.BUG_LIST))
                         .and(listRow(3, "is still bug 3", row -> assertThat(row.shortDescription()).isEqualTo("Crafted save"))),
 
+                // W9.S3: the same guarantee on the API, which stays when the pages are gone. Its input has no
+                // id and no open date, so a body naming them changes neither.
+                scenario("BHV-055", "A change through the API can't set the bug's id or its open date")
+                        .implementsDeviation("DEV-024")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            BugRow before = c.bugs().list().stream().filter(r -> r.id() == 3).findFirst().orElseThrow();
+                            Outcome saved = c.api().changeBugWithExtraProperties(BugForm.edit(3).shortDescription("Crafted change"),
+                                    Map.of("id", 77, "openDate", "2001-02-03"));
+                            assertThat(saved.screen()).as("the change is taken").isEqualTo(Screen.BUG_LIST);
+                            List<BugRow> after = c.bugs().list();
+                            assertThat(after).as("no bug is renumbered").extracting(BugRow::id).doesNotContain(77);
+                            return after.stream().filter(r -> r.id() == 3).findFirst().orElseThrow().openedOn().equals(before.openedOn());
+                        })
+                        .then(that("bug 3 keeps the open date it had", (Boolean kept) -> kept))
+                        .and(listRow(3, "has the new text", row -> assertThat(row.shortDescription()).isEqualTo("Crafted change"))),
+
+                // DEV-040 (W6.S3, recorded in W9.S3): the pages dropped such an id and saved the bug with none.
+                scenario("BHV-052", "The API refuses a component id that nobody has, and changes nothing")
+                        .implementsDeviation("DEV-040")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().changeBugWithExtraProperties(BugForm.edit(3).shortDescription("Never saved"),
+                                Map.of("componentId", 999)))
+                        .then(fieldErrorsExactly(new FieldError(Field.COMPONENT, "no component has id 999")))
+                        .and(listRow(3, "keeps its text", row -> assertThat(row.shortDescription()).isNotEqualTo("Never saved"))),
+
+                // DEV-005 on the API: a write needs the token the app reads from its cookie.
+                scenario("BHV-047", "A change sent to the API without the CSRF token is refused")
+                        .implementsDeviation("DEV-005")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().changeBugWithoutTheToken(BugForm.edit(3).shortDescription("From another site")))
+                        .then(that("the answer is 403", (Integer status) -> status == 403))
+                        .and(listRow(3, "keeps its text", row -> assertThat(row.shortDescription()).isNotEqualTo("From another site"))),
+
                 scenario("BHV-029", "A rejected save changes nothing")
                         .implementsDeviation("DEV-013")
                         .given(goldenSeed(), loggedInAs("scooby"))
