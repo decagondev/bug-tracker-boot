@@ -79,7 +79,9 @@ test('the bug list shows every bug and sorts by a column', async ({ page }) => {
   const { totalItems } = (await page1.json()) as { totalItems: number };
   const rows = table.locator('tbody tr');
   await expect(rows).toHaveCount(totalItems);
-  const ids = (await rows.locator('td:nth-child(2)').allTextContents()).map(Number);
+  // An ID is shown as "#3".
+  const ids = (await rows.locator('td:nth-child(2)').allTextContents()).map((id) => Number(id.slice(1)));
+  expect(ids.every(Number.isInteger)).toBe(true);
   expect(ids, 'ordered by ID').toEqual([...ids].sort((a, b) => a - b));
 
   await page.getByRole('button', { name: 'Priority' }).click();
@@ -95,6 +97,31 @@ test('the bug list shows every bug and sorts by a column', async ({ page }) => {
   expect(ranks, 'ordered by priority').toEqual([...ranks].sort((a, b) => a - b));
 
   expect(problems).toEqual([]);
+});
+
+test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
+  await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const table = page.getByRole('table', { name: 'Bugs' });
+  await expect(table.locator('tbody tr').first()).toBeVisible();
+  const inList = await table.locator('tbody tr').count();
+
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Board' }).click();
+  await expect(page).toHaveURL(/\/bugs\?priority=High&view=board$/);
+  const board = page.getByRole('region', { name: 'Bugs by status' });
+  await expect(board.getByRole('heading', { level: 2 })).toHaveCount(4);
+  await expect(table).toHaveCount(0);
+
+  // The address is the board's: a reload, or a link someone was sent, opens on it.
+  await page.reload();
+  await expect(board).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: 'List' }).click();
+  await expect(page).toHaveURL(/\/bugs\?priority=High$/);
+  await expect(table.locator('tbody tr')).toHaveCount(inList);
 });
 
 test('someone files a bug, is taken back to it, edits it and finds it in the list', async ({ page }) => {

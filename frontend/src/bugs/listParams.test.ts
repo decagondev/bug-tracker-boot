@@ -23,6 +23,7 @@ describe("the bug list's address", () => {
       sort: 'priority',
       desc: true,
       page: 2,
+      view: 'list',
     });
     expect(toSearch(params).toString()).toBe(search.toString());
     expect(toQuery(params)).toEqual({
@@ -45,5 +46,14 @@ describe("the bug list's address", () => {
     );
 
     expect(params).toEqual(DEFAULTS);
+  });
+
+  it('carries the board view, which is nothing to the API (W12.S1)', () => {
+    const params = parseParams(new URLSearchParams('status=New&view=board'));
+
+    expect(params.view).toBe('board');
+    expect(toSearch(params).toString()).toBe('status=New&view=board');
+    expect(toQuery(params)).toEqual({ status: ['New'], sort: 'id', page: 0, size: PAGE_SIZE });
+    expect(parseParams(new URLSearchParams('view=cards')).view).toBe('list');
   });
 });

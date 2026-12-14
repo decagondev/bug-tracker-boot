@@ -487,6 +487,81 @@ th[aria-sort='descending'] .sort-button::after {
   margin-bottom: var(--bz-space-5);
 }
 
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bz-space-3);
+}
+
+/* The List / Board switch: two buttons on a track, the pressed one raised. */
+.view-switch button {
+  min-height: 38px;
+  padding: 0 var(--bz-space-4);
+  border: 0;
+  border-radius: var(--bz-radius-menu);
+  background: none;
+  font-weight: 500;
+  color: var(--bz-text-label);
+}
+
+.view-switch button[aria-pressed='true'] {
+  background-color: var(--bz-surface);
+  box-shadow: 0 1px 2px var(--bz-border-strong);
+  font-weight: 600;
+  color: var(--bz-text);
+}
+
+/* The board (W12): a column for each status. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--bz-space-4);
+}
+
+.board-column {
+  display: grid;
+  gap: var(--bz-space-3);
+  padding: var(--bz-space-3);
+  border-radius: var(--bz-radius-card);
+  background-color: var(--bz-track);
+}
+
+.board-column h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--bz-space-2);
+  margin: 0;
+  padding: var(--bz-space-1);
+  font-size: var(--bz-font-size);
+}
+
+.board-count {
+  font-weight: 500;
+  color: var(--bz-text-secondary);
+}
+
+.board-column ul {
+  display: grid;
+  gap: var(--bz-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-card {
+  padding: var(--bz-space-3);
+  border: 1px solid var(--bz-border);
+  border-radius: var(--bz-radius-control);
+  background-color: var(--bz-surface);
+}
+
+.board-card a {
+  font-weight: 600;
+  color: var(--bz-text);
+}
+
 .page-head .section-title {
   margin-bottom: var(--bz-space-1);
 }

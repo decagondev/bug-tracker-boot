@@ -8,6 +8,7 @@ import {
   PAGE_SIZE,
   PRIORITIES,
   STATUSES,
+  VIEWS,
   parseParams,
   toQuery,
   toSearch,
@@ -16,6 +17,7 @@ import {
   type SortField,
   type Status,
 } from '../bugs/listParams.ts';
+import { Board } from '../bugs/Board.tsx';
 import { bugListQuery, componentsQuery, peopleQuery } from '../bugs/queries.ts';
 import { clickBox } from '../bugs/rangeSelection.ts';
 import { Pill } from '../components/Pill.tsx';
@@ -94,10 +96,27 @@ export function BugList() {
             <p className="lead">{`${String(page.totalItems)} ${page.totalItems === 1 ? 'bug' : 'bugs'}`}</p>
           ) : null}
         </div>
-        {/* The menu's "Add Bug" moved here (W11.S2, DEV-043). */}
-        <Link to="/bugs/new" className="button primary">
-          New bug
-        </Link>
+        <div className="page-actions">
+          {/* The same bugs as a table or as a board; the address holds the choice (W12.S1). */}
+          <div role="group" aria-label="View" className="segmented view-switch">
+            {VIEWS.map((view) => (
+              <button
+                key={view}
+                type="button"
+                aria-pressed={params.view === view}
+                onClick={() => {
+                  show({ ...params, view });
+                }}
+              >
+                {view === 'list' ? 'List' : 'Board'}
+              </button>
+            ))}
+          </div>
+          {/* The menu's "Add Bug" moved here (W11.S2, DEV-043). */}
+          <Link to="/bugs/new" className="button primary">
+            New bug
+          </Link>
+        </div>
       </div>
       {registered ? (
         <p role="status" className="note">
@@ -115,7 +134,10 @@ export function BugList() {
       ) : null}
       {list.isPending ? <p role="status">Loading the bugs…</p> : null}
       {page && page.items.length === 0 ? <p role="status">No bugs match.</p> : null}
-      {page && page.items.length > 0 ? (
+      {page && page.items.length > 0 && params.view === 'board' ? (
+        <Board bugs={items} busy={list.isFetching} />
+      ) : null}
+      {page && page.items.length > 0 && params.view === 'list' ? (
         <>
           <div className="scroll">
             <table className="display" aria-label="Bugs" aria-busy={list.isFetching}>
@@ -327,7 +349,7 @@ function Filters({ params, onApply }: { params: ListParams; onApply: (next: List
         <button
           type="button"
           onClick={() => {
-            onApply(DEFAULTS);
+            onApply({ ...DEFAULTS, view: params.view });
           }}
         >
           Clear

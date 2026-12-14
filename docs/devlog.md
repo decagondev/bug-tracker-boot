@@ -46,6 +46,33 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W12.S1: the List / Board switch, kept in the address
+
+- **Wave / slice:** W12.S1 — The List / Board switch on the bug list, kept in the address (`?view=board`)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Beside "New bug", a group named "View" with two buttons, List and Board; the shown one is
+    pressed (`aria-pressed`). Board puts `view=board` in the address after the filters, sort and
+    page; List takes it out. A reload or a shared link opens on the view it names.
+  - The board is the same answer from the API as the table: switching asks for nothing. Filter
+    and Clear keep the view.
+  - A first board: a region "Bugs by status" with a column for each status, its count, and each
+    bug's description as a link. The cards proper are W12.S2.
+- **Why this way:** Two buttons with `aria-pressed` and not tabs: they change what one region
+  shows without owning a panel each, and the mock-up draws them so. The view is one more field of
+  the list's address, so everything that already keeps the address (filters, sort, Back) keeps it.
+- **Learned:** A browser test of the list was checking nothing since W11.S6: it read the ID cells
+  as numbers, and "#3" is not one, so it compared a list of not-a-numbers with itself. It now
+  strips the "#" and says each is a whole number.
+- **Bugs:** none
+- **Verified by:** `board.test.tsx` (4) and two address tests written first, 6 failing; then 185
+  unit tests; 41 browser tests, the new one switching, reloading and switching back against the
+  real app; the app's parity driver; both platforms' pictures approved; the full gate.
+- **Docs site:** Plan: W12.S1 Done; Gallery: the switch on the bug list; dist rebuilt. The ledger
+  row for the board comes with W12.S2, with its scenario.
+- **Next:** W12.S2 — The board
+
 ### 2026-12-14 — Wave 11 gate: every screen is in Daylight, in both themes
 
 - **Wave / slice:** W11.S10 — Wave gate: the gallery re-shot in both themes, the parity scorecard, the deviation ledger complete

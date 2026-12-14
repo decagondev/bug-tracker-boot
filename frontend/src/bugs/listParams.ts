@@ -34,9 +34,21 @@ export interface ListParams {
   sort: SortField;
   desc: boolean;
   page: number;
+  /** A table, or a board of columns by status (W12.S1). Nothing to the API: the same bugs either way. */
+  view: View;
 }
 
-export const DEFAULTS: ListParams = { status: [], priority: [], sort: 'id', desc: false, page: 0 };
+export const VIEWS = ['list', 'board'] as const;
+export type View = (typeof VIEWS)[number];
+
+export const DEFAULTS: ListParams = {
+  status: [],
+  priority: [],
+  sort: 'id',
+  desc: false,
+  page: 0,
+  view: 'list',
+};
 
 const isOneOf = <T extends string>(values: readonly T[], value: string): value is T =>
   (values as readonly string[]).includes(value);
@@ -60,6 +72,7 @@ export function parseParams(search: URLSearchParams): ListParams {
     sort: isOneOf(SORT_FIELDS, sort) ? sort : 'id',
     desc: search.get('desc') === '1',
     page: wholeNumber(search.get('page')) ?? 0,
+    view: search.get('view') === 'board' ? 'board' : 'list',
   };
 }
 
@@ -74,6 +87,7 @@ export function toSearch(params: ListParams): URLSearchParams {
   if (params.sort !== 'id') search.set('sort', params.sort);
   if (params.desc) search.set('desc', '1');
   if (params.page > 0) search.set('page', String(params.page));
+  if (params.view === 'board') search.set('view', 'board');
   return search;
 }
 
