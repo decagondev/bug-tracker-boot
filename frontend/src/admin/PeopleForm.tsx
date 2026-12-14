@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { useApi } from '../api/apiContext.ts';
 import { BatchError } from '../api/batchError.ts';
 import { ApiError } from '../api/client.ts';
-import trash from '../assets/trash.png';
 import { peopleQuery } from '../bugs/queries.ts';
 import {
   BLANK_PERSON,
@@ -27,8 +26,8 @@ const at = (row: number, field: PersonField) =>
 
 const COLUMNS: readonly (readonly [PersonField, string])[] = [
   ['username', 'Username'],
-  ['firstName', 'First Name'],
-  ['lastName', 'Last Name'],
+  ['firstName', 'First name'],
+  ['lastName', 'Last name'],
   ['email', 'Email'],
 ];
 
@@ -142,9 +141,7 @@ export function PeopleForm() {
         <table className="display" aria-busy={people.isPending}>
           <thead>
             <tr>
-              <th>
-                <img src={trash} alt="Delete" title="Delete" />
-              </th>
+              <th>Delete</th>
               <th>ID</th>
               {COLUMNS.map(([field, label]) => (
                 <th key={field}>{label}</th>
@@ -191,7 +188,7 @@ export function PeopleForm() {
       </div>
       <div className="buttons">
         <button type="submit" disabled={save.isPending || people.isPending}>
-          Save Changes
+          Save changes
         </button>
       </div>
     </form>

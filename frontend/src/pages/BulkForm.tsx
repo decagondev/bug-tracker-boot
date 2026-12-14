@@ -20,6 +20,7 @@ import {
 import { PRIORITIES } from '../bugs/listParams.ts';
 import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
 import { ErrorList } from '../layout/ErrorList.tsx';
+import { shownLabel } from '../text/shownLabel.ts';
 
 const byUsername = new Intl.Collator(undefined);
 
@@ -145,20 +146,28 @@ export function BulkForm() {
   );
   const errorsOf = (row: number) => formState.errors.rows?.[row];
   const said = [...(idErrors ?? []), ...messages];
+  // Bulk edit when the address names bugs, Bulk add otherwise (Daylight, W11.S8, DEV-044).
+  const editing = search.has('ids');
+  const title = editing ? 'Bulk edit' : 'Bulk add';
 
   return (
     <>
-      <title>Bugzooky - Bulk Add/Edit Bugs</title>
-      <h1 className="section-title">Bulk Add/Edit Bugs</h1>
+      <title>{`Bugzooky - ${title}`}</title>
+      <h1 className="section-title">{title}</h1>
+      <p className="lead">
+        {editing
+          ? 'Change the bugs you picked, then save them together.'
+          : 'Fill in as many rows as you need. Rows left blank are skipped.'}
+      </p>
       <ErrorList messages={said} />
-      <form aria-label="Bulk Add/Edit Bugs" onSubmit={submit} noValidate>
+      <form aria-label={title} onSubmit={submit} noValidate>
         <div className="scroll">
           <table className="display" aria-label="Bugs to add or edit" aria-busy={loading}>
             <thead>
               <tr>
-                <th>ID</th>
+                <th>{bugs.length > 0 ? 'ID' : 'Row'}</th>
                 {COLUMNS.map(([field, label]) => (
-                  <th key={field}>{label}</th>
+                  <th key={field}>{shownLabel(label)}</th>
                 ))}
               </tr>
             </thead>
@@ -174,7 +183,7 @@ export function BulkForm() {
                 const owners = withOwn(ownerList, row?.owner ?? null);
                 return (
                   <tr key={row ? row.id : `new-${n}`}>
-                    <td>{row ? row.id : ''}</td>
+                    <td>{row ? `#${String(row.id)}` : n}</td>
                     <td>
                       <select
                         aria-label={`Component, row ${n}`}
@@ -191,7 +200,7 @@ export function BulkForm() {
                     </td>
                     <td>
                       <select
-                        aria-label={`Assigned To, row ${n}`}
+                        aria-label={`Assigned to, row ${n}`}
                         {...register(name('ownerId'))}
                         {...invalid('ownerId')}
                       >
@@ -217,14 +226,14 @@ export function BulkForm() {
                     </td>
                     <td>
                       <textarea
-                        aria-label={`Short Description, row ${n}`}
+                        aria-label={`Short description, row ${n}`}
                         {...register(name('shortDescription'))}
                         {...invalid('shortDescription')}
                       />
                     </td>
                     <td>
                       <textarea
-                        aria-label={`Long Description, row ${n}`}
+                        aria-label={`Long description, row ${n}`}
                         {...register(name('longDescription'))}
                         {...invalid('longDescription')}
                       />

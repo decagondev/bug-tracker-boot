@@ -28,7 +28,7 @@ const rows = () => screen.getAllByRole('row').slice(1);
 async function table() {
   const found = await screen.findByRole('table', { name: 'Bugs to add or edit' });
   await waitFor(() => {
-    expect(cell('Assigned To', 1).options.length).toBeGreaterThan(1);
+    expect(cell('Assigned to', 1).options.length).toBeGreaterThan(1);
   });
   return found;
 }
@@ -38,14 +38,23 @@ describe('arriving at the bulk page (BHV-033)', () => {
     showBulk('/bugs/bulk');
     await table();
 
-    expect(document.title).toBe('Bugzooky - Bulk Add/Edit Bugs');
+    expect(document.title).toBe('Bugzooky - Bulk add');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bulk add');
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Row',
+      'Component',
+      'Assigned to',
+      'Priority',
+      'Short description',
+      'Long description',
+    ]);
     expect(rows()).toHaveLength(5);
     expect([...cell('Component', 1).options].map((o) => o.text)).toEqual([
       'Select One',
       'Web Interface',
       'Persistence',
     ]);
-    expect([...cell('Assigned To', 1).options].map((o) => o.text)).toEqual([
+    expect([...cell('Assigned to', 1).options].map((o) => o.text)).toEqual([
       'Select One',
       'scooby',
       'shaggy',
@@ -69,12 +78,15 @@ describe('arriving at the bulk page (BHV-033)', () => {
       expect(rows()).toHaveLength(2);
     });
 
-    expect(rows().map((r) => r.querySelector('td')?.textContent)).toEqual(['3', '4']);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bulk edit');
+    expect(document.title).toBe('Bugzooky - Bulk edit');
+    expect(screen.getAllByRole('columnheader')[0]?.textContent).toBe('ID');
+    expect(rows().map((r) => r.querySelector('td')?.textContent)).toEqual(['#3', '#4']);
     expect(cell('Component', 1).value).toBe('1');
-    expect(cell('Assigned To', 1).value).toBe('1');
+    expect(cell('Assigned to', 1).value).toBe('1');
     expect(cell('Priority', 1).value).toBe('Critical');
-    expect(text('Short Description', 1).value).toBe('Oh good lord');
-    expect(text('Long Description', 2).value).toBe('Its component was deleted later on.');
+    expect(text('Short description', 1).value).toBe('Oh good lord');
+    expect(text('Long description', 2).value).toBe('Its component was deleted later on.');
     expect(cell('Component', 2).value).toBe('9');
     expect([...cell('Component', 2).options].map((o) => o.text)).toContain('Retired');
     expect([...cell('Component', 1).options].map((o) => o.text)).not.toContain('Retired');
@@ -86,7 +98,7 @@ describe('arriving at the bulk page (BHV-033)', () => {
 
     expect(screen.getByRole('alert').textContent).toBe('The number abc is not a valid Bug ID');
     expect(rows()).toHaveLength(5);
-    expect(text('Short Description', 1).value).toBe('');
+    expect(text('Short description', 1).value).toBe('');
   });
 });
 
@@ -97,10 +109,10 @@ describe('saving the rows (BHV-034…BHV-036)', () => {
     await table();
 
     await user.selectOptions(cell('Component', 2), 'Persistence');
-    await user.selectOptions(cell('Assigned To', 2), 'shaggy');
+    await user.selectOptions(cell('Assigned to', 2), 'shaggy');
     await user.selectOptions(cell('Priority', 2), 'Low');
-    await user.type(text('Short Description', 2), 'Second row only');
-    await user.type(text('Long Description', 2), LONG);
+    await user.type(text('Short description', 2), 'Second row only');
+    await user.type(text('Long description', 2), LONG);
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
@@ -124,11 +136,11 @@ describe('saving the rows (BHV-034…BHV-036)', () => {
     const user = userEvent.setup();
     await table();
     await waitFor(() => {
-      expect(text('Short Description', 2).value).toBe('Fourth');
+      expect(text('Short description', 2).value).toBe('Fourth');
     });
 
-    await user.clear(text('Short Description', 1));
-    await user.type(text('Short Description', 1), 'Edited in bulk');
+    await user.clear(text('Short description', 1));
+    await user.type(text('Short description', 1), 'Edited in bulk');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
@@ -145,9 +157,9 @@ describe('saving the rows (BHV-034…BHV-036)', () => {
     const user = userEvent.setup();
     await table();
 
-    await user.type(text('Short Description', 1), 'Too short below');
-    await user.type(text('Long Description', 1), 'Short');
-    await user.type(text('Short Description', 3), 'Another');
+    await user.type(text('Short description', 1), 'Too short below');
+    await user.type(text('Long description', 1), 'Short');
+    await user.type(text('Short description', 3), 'Another');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     const summary = await screen.findByRole('alert');
@@ -160,8 +172,8 @@ describe('saving the rows (BHV-034…BHV-036)', () => {
     ]);
     expect(cell('Component', 1).getAttribute('aria-invalid')).toBe('true');
     expect(cell('Component', 3).getAttribute('aria-invalid')).toBe('true');
-    expect(text('Long Description', 3).getAttribute('aria-invalid')).toBe('true');
-    expect(text('Short Description', 1).getAttribute('aria-invalid')).toBeNull();
+    expect(text('Long description', 3).getAttribute('aria-invalid')).toBe('true');
+    expect(text('Short description', 1).getAttribute('aria-invalid')).toBeNull();
     expect(cell('Component', 2).getAttribute('aria-invalid')).toBeNull();
     expect(cell('Component', 1)).toBe(document.activeElement);
     expect(batch.batches).toEqual([]);
@@ -174,7 +186,7 @@ describe('saving the rows (BHV-034…BHV-036)', () => {
     const user = userEvent.setup();
     await table();
     await waitFor(() => {
-      expect(text('Short Description', 1).value).toBe('Fourth');
+      expect(text('Short description', 1).value).toBe('Fourth');
     });
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -192,18 +204,18 @@ describe('saving the rows (BHV-034…BHV-036)', () => {
     const user = userEvent.setup();
     await table();
     await waitFor(() => {
-      expect(text('Short Description', 1).value).toBe('Oh good lord');
+      expect(text('Short description', 1).value).toBe('Oh good lord');
     });
     batch.changeElsewhere(3);
 
-    await user.clear(text('Short Description', 1));
-    await user.type(text('Short Description', 1), 'Mine');
+    await user.clear(text('Short description', 1));
+    await user.type(text('Short description', 1), 'Mine');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Bug 3 was saved by someone else after you opened this page, so nothing was saved. The rows show what you typed: save again to replace the other changes with yours.',
     );
-    expect(text('Short Description', 1).value).toBe('Mine');
+    expect(text('Short description', 1).value).toBe('Mine');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {

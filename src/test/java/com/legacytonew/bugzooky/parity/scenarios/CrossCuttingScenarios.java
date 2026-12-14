@@ -109,11 +109,12 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")
                         .given(goldenSeed(), loggedInAs("scooby"))
-                        .when(c -> List.of(Screen.BUG_LIST, Screen.BUG_FORM, Screen.LOGIN, Screen.REGISTER).stream()
+                        .when(c -> List.of(Screen.BUG_LIST, Screen.BUG_FORM, Screen.BULK_FORM, Screen.ADMIN, Screen.LOGIN, Screen.REGISTER).stream()
                                 .collect(Collectors.toMap(s -> s, s -> c.layout().title(s), (a, b) -> a, LinkedHashMap::new)))
-                        .then(new Expectation<Map<Screen, String>>("\"Bugs\", \"New bug\", \"Sign in\" and \"Create an account\"", (titles, c) ->
+                        .then(new Expectation<Map<Screen, String>>("\"Bugs\", \"New bug\", \"Bulk add\", \"Administer\", \"Sign in\" and \"Create an account\"", (titles, c) ->
                                 assertThat(titles).containsExactly(Map.entry(Screen.BUG_LIST, "Bugs"),
-                                        Map.entry(Screen.BUG_FORM, "New bug"), Map.entry(Screen.LOGIN, "Sign in"),
+                                        Map.entry(Screen.BUG_FORM, "New bug"), Map.entry(Screen.BULK_FORM, "Bulk add"),
+                                        Map.entry(Screen.ADMIN, "Administer"), Map.entry(Screen.LOGIN, "Sign in"),
                                         Map.entry(Screen.REGISTER, "Create an account")))),
 
                 // DEV-003 (W3.S12): every legacy page's footer offered "View this JSP" and a menu of the JSPs and

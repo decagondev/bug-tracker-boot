@@ -170,13 +170,13 @@ test('someone adds a bug on the bulk page, then picks it in the list and edits i
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Bulk Add/Edit Bugs' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bulk add' })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Bugs to add or edit' }).locator('tbody tr')).toHaveCount(5);
   await page.getByLabel('Component, row 1').selectOption({ index: 1 });
-  await page.getByLabel('Assigned To, row 1').selectOption({ index: 1 });
+  await page.getByLabel('Assigned to, row 1').selectOption({ index: 1 });
   await page.getByLabel('Priority, row 1').selectOption('High');
-  await page.getByLabel('Short Description, row 1').fill(title);
-  await page.getByLabel('Long Description, row 1').fill('Added on the bulk page by the end-to-end test.');
+  await page.getByLabel('Short description, row 1').fill(title);
+  await page.getByLabel('Long description, row 1').fill('Added on the bulk page by the end-to-end test.');
   await page.getByRole('button', { name: 'Save' }).click();
 
   const row = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr', { hasText: title });
@@ -186,7 +186,7 @@ test('someone adds a bug on the bulk page, then picks it in the list and edits i
 
   await row.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Bulk edit' }).click();
-  await expect(page.getByLabel('Short Description, row 1')).toHaveValue(title);
+  await expect(page.getByLabel('Short description, row 1')).toHaveValue(title);
   await page.getByLabel('Priority, row 1').selectOption('Trivial');
   await page.getByRole('button', { name: 'Save' }).click();
 
@@ -205,12 +205,12 @@ test('someone adds a component, renames it, then deletes it on the admin page', 
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Administer Bugzooky' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Administer' })).toBeVisible();
   // The heading shows before the components arrive: count the rows once the first one has its name.
   await expect(rows.first().getByRole('textbox')).not.toHaveValue('');
   const before = await rows.count();
   await rows.last().getByRole('textbox').fill(`Added ${stamp}`);
-  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await form.getByRole('button', { name: 'Save changes' }).click();
   await expect(form.getByRole('status')).toHaveText('Components saved.');
 
   // Sorted by id, a new component is the last stored row, above the blank one.
@@ -220,13 +220,13 @@ test('someone adds a component, renames it, then deletes it on the admin page', 
   const id = (await added.locator('td:nth-child(2)').textContent()) ?? '';
 
   await added.getByRole('textbox').fill(`Renamed ${stamp}`);
-  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await form.getByRole('button', { name: 'Save changes' }).click();
   await expect(form.getByRole('status')).toHaveText('Components saved.');
   await page.reload();
   await expect(rows.nth(before - 1).getByRole('textbox')).toHaveValue(`Renamed ${stamp}`);
 
   await form.getByRole('checkbox', { name: `Delete component ${id}` }).check();
-  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await form.getByRole('button', { name: 'Save changes' }).click();
   await expect(form.getByRole('checkbox', { name: `Delete component ${id}` })).toHaveCount(0);
   await expect(rows).toHaveCount(before);
 
@@ -244,7 +244,7 @@ test('someone adds a person, changes their email, then deletes them on the admin
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Administer Bugzooky' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Administer' })).toBeVisible();
   await expect(rows.first().getByRole('textbox').first()).not.toHaveValue('');
   const before = await rows.count();
   const added = rows.last();
@@ -252,7 +252,7 @@ test('someone adds a person, changes their email, then deletes them on the admin
   await added.getByRole('textbox').nth(1).fill('End');
   await added.getByRole('textbox').nth(2).fill('ToEnd');
   await added.locator('input[type=password]').fill('secret123');
-  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await form.getByRole('button', { name: 'Save changes' }).click();
   await expect(form.getByRole('status')).toHaveText('People saved.');
 
   // Sorted by id, a new person is the last stored row, above the blank one.
@@ -262,7 +262,7 @@ test('someone adds a person, changes their email, then deletes them on the admin
   const id = (await row.locator('td:nth-child(2)').textContent()) ?? '';
 
   await row.getByRole('textbox').nth(3).fill(`${username}@example.test`);
-  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await form.getByRole('button', { name: 'Save changes' }).click();
   await expect(form.getByRole('status')).toHaveText('People saved.');
   await page.reload();
   await expect(
@@ -273,7 +273,7 @@ test('someone adds a person, changes their email, then deletes them on the admin
   ).toHaveValue(`${username}@example.test`);
 
   await form.getByRole('checkbox', { name: `Delete person ${id}` }).check();
-  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await form.getByRole('button', { name: 'Save changes' }).click();
   await expect(form.getByRole('checkbox', { name: `Delete person ${id}` })).toHaveCount(0);
   await expect(rows).toHaveCount(before);
 

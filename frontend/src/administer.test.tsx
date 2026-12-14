@@ -17,10 +17,10 @@ function showAdmin(path = '/admin/components', api = adminApi()) {
 
 const section = () => screen.getByRole('form', { name: 'Components' });
 const name = (row: number) =>
-  within(section()).getByLabelText<HTMLInputElement>(`Components Name, row ${String(row)}`);
+  within(section()).getByLabelText<HTMLInputElement>(`Component name, row ${String(row)}`);
 const box = (id: number) =>
   within(section()).getByRole<HTMLInputElement>('checkbox', { name: `Delete component ${String(id)}` });
-const save = () => within(section()).getByRole('button', { name: 'Save Changes' });
+const save = () => within(section()).getByRole('button', { name: 'Save changes' });
 
 async function loaded() {
   await waitFor(() => {
@@ -33,8 +33,8 @@ describe('administering components (BHV-037, BHV-038)', () => {
     showAdmin();
     await loaded();
 
-    expect(document.title).toBe('Bugzooky - Administer Bugzooky');
-    expect(screen.getByRole('heading', { name: 'Administer Bugzooky' })).toBeTruthy();
+    expect(document.title).toBe('Bugzooky - Administer');
+    expect(screen.getByRole('heading', { name: 'Administer' })).toBeTruthy();
     const rows = within(section()).getAllByRole('row').slice(1);
     expect(rows.map((r) => r.querySelectorAll('td')[1]?.textContent)).toEqual(['0', '1', '2', '']);
     expect([name(1).value, name(2).value, name(3).value, name(4).value]).toEqual([
@@ -51,7 +51,7 @@ describe('administering components (BHV-037, BHV-038)', () => {
     showAdmin('/admin/people');
     await loaded();
 
-    expect(screen.getByRole('heading', { name: 'Administer Bugzooky' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Administer' })).toBeTruthy();
   });
 
   it('renames, adds and deletes in one save, then shows the list as it now is', async () => {
@@ -142,7 +142,7 @@ describe('administering people (BHV-039)', () => {
   const people = () => screen.getByRole('form', { name: 'People' });
   const field = (label: string, row: number) =>
     within(people()).getByLabelText<HTMLInputElement>(`${label}, row ${String(row)}`);
-  const savePeople = () => within(people()).getByRole('button', { name: 'Save Changes' });
+  const savePeople = () => within(people()).getByRole('button', { name: 'Save changes' });
 
   async function peopleLoaded() {
     await waitFor(() => {
@@ -156,7 +156,7 @@ describe('administering people (BHV-039)', () => {
 
     const forms = screen.getAllByRole('form').map((form) => form.getAttribute('aria-label'));
     expect(forms.indexOf('People')).toBeLessThan(forms.indexOf('Components'));
-    expect([field('Username', 2).value, field('First Name', 2).value, field('Email', 1).value]).toEqual([
+    expect([field('Username', 2).value, field('First name', 2).value, field('Email', 1).value]).toEqual([
       'shaggy',
       'Shaggy',
       'scooby@mystery.inc',
@@ -174,8 +174,8 @@ describe('administering people (BHV-039)', () => {
 
     await user.type(field('Email', 2), 'shaggy@mystery.inc');
     await user.type(field('Username', 3), 'velma');
-    await user.type(field('First Name', 3), 'Velma');
-    await user.type(field('Last Name', 3), 'Dinkley');
+    await user.type(field('First name', 3), 'Velma');
+    await user.type(field('Last name', 3), 'Dinkley');
     await user.type(field('Password', 3), 'jinkies1');
     await user.click(within(people()).getByRole('checkbox', { name: 'Delete person 0' }));
     await user.click(savePeople());
@@ -206,7 +206,7 @@ describe('administering people (BHV-039)', () => {
     const user = userEvent.setup();
     await peopleLoaded();
 
-    await user.clear(field('Last Name', 2));
+    await user.clear(field('Last name', 2));
     await user.type(field('Username', 3), 'velma');
     await user.click(savePeople());
 
@@ -216,11 +216,11 @@ describe('administering people (BHV-039)', () => {
       'People Last Name is a required field',
       'People Password is a required field',
     ]);
-    expect(field('Last Name', 2).getAttribute('aria-invalid')).toBe('true');
-    expect(field('First Name', 3).getAttribute('aria-invalid')).toBe('true');
+    expect(field('Last name', 2).getAttribute('aria-invalid')).toBe('true');
+    expect(field('First name', 3).getAttribute('aria-invalid')).toBe('true');
     expect(field('Password', 3).getAttribute('aria-invalid')).toBe('true');
     expect(field('Username', 3).getAttribute('aria-invalid')).toBeNull();
-    expect(field('Last Name', 2)).toBe(document.activeElement);
+    expect(field('Last name', 2)).toBe(document.activeElement);
     expect(api.peopleBatches).toEqual([]);
   });
 

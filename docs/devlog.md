@@ -46,6 +46,34 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W11.S8: Bulk add and Administer in Daylight
+
+- **Wave / slice:** W11.S8 — Bulk add and Administer in Daylight
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The bulk page: "Bulk add", or "Bulk edit" when the address names bugs, with a line of help.
+    The first column is "Row" with the row's number when adding and "ID" with "#3" when editing.
+    Headings and the cells' names are in sentence case ("Assigned to, row 1").
+  - Administer: the title is "Administer", with a line of help; People, then Components, each
+    under its own heading. The delete columns say "Delete" in words (the bin picture is gone, and
+    its file). "First name", "Last name", "Component name", "Save changes".
+  - Messages, rules and what is sent are as they were. DEV-044 and its scenario now cover the
+    bulk page's and Administer's titles.
+- **Why this way:** The mock-up puts People beside Components. Tried: at the page's width the
+  people table (seven columns of boxes) ran under the components card and cut the emails short.
+  So they stack, people at full width, and the email column takes the most room. The mock-up's
+  "Add 5 more rows" and "Save 2 bugs" are not built: more rows is W13.S4.
+- **Learned:** The app's driver told a stored row from a new one by a number in the first cell;
+  with row numbers there, every new row would have read as a bug. It now looks for "#3".
+- **Bugs:** none
+- **Verified by:** the bulk and admin tests' wording changed before the screens (not run red
+  first this time); 180 unit tests; 28 browser tests; the app's parity driver and contract
+  (`-Pfrontend,spa`, `test`); both platforms' pictures approved after looking at them; the full gate.
+- **Docs site:** Plan: W11.S8 Done; Quality: DEV-044 extended; Gallery: Bulk add and Administer;
+  dist rebuilt.
+- **Next:** W11.S9 — Not found, and the accessibility, contrast and phone checks
+
 ### 2026-12-14 — W11.S7: the bug form in Daylight: two columns, status as a segmented control
 
 - **Wave / slice:** W11.S7 — The bug form in Daylight: two columns, status as a segmented control, the attachments panel

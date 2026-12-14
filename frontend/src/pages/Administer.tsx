@@ -8,12 +8,19 @@ import { PeopleForm } from '../admin/PeopleForm.tsx';
 export function Administer() {
   return (
     <>
-      <title>Bugzooky - Administer Bugzooky</title>
-      <h1 className="section-title">Administer Bugzooky</h1>
-      <h2 className="subtitle">People</h2>
-      <PeopleForm />
-      <h2 className="subtitle">Components</h2>
-      <ComponentsForm />
+      <title>Bugzooky - Administer</title>
+      <h1 className="section-title">Administer</h1>
+      <p className="lead">The people who can be assigned bugs, and the components bugs belong to.</p>
+      <div className="admin-columns">
+        <section className="admin-people">
+          <h2 className="subtitle">People</h2>
+          <PeopleForm />
+        </section>
+        <section className="admin-components">
+          <h2 className="subtitle">Components</h2>
+          <ComponentsForm />
+        </section>
+      </div>
     </>
   );
 }

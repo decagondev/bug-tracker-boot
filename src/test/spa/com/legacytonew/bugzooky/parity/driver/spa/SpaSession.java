@@ -58,7 +58,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
 
     private static final Map<String, Screen> HEADINGS = Map.of("Sign in", Screen.LOGIN, "Create an account", Screen.REGISTER,
             "Bugs", Screen.BUG_LIST, "New bug", Screen.BUG_FORM, "Edit bug", Screen.BUG_FORM,
-            "Bulk Add/Edit Bugs", Screen.BULK_FORM, "Administer Bugzooky", Screen.ADMIN, "Not found", Screen.NOT_FOUND);
+            "Bulk add", Screen.BULK_FORM, "Bulk edit", Screen.BULK_FORM, "Administer", Screen.ADMIN, "Not found", Screen.NOT_FOUND);
     /** The app's input ids. */
     private static final Map<String, Field> IDS = Map.ofEntries(Map.entry("username", Field.USERNAME),
             Map.entry("password", Field.PASSWORD), Map.entry("confirmPassword", Field.CONFIRM_PASSWORD),
@@ -69,14 +69,14 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
             Map.entry("dueDate", Field.DUE_DATE), Map.entry("percentComplete", Field.PERCENT_COMPLETE));
     /** What the bulk and admin forms' cells are called ("Username, row 2"). */
     private static final Map<String, Field> CELLS = Map.ofEntries(Map.entry("Username", Field.USERNAME),
-            Map.entry("First Name", Field.FIRST_NAME), Map.entry("Last Name", Field.LAST_NAME),
+            Map.entry("First name", Field.FIRST_NAME), Map.entry("Last name", Field.LAST_NAME),
             Map.entry("Email", Field.EMAIL), Map.entry("Password", Field.PASSWORD),
-            Map.entry("Component", Field.COMPONENT), Map.entry("Assigned To", Field.OWNER),
-            Map.entry("Priority", Field.PRIORITY), Map.entry("Short Description", Field.SHORT_DESCRIPTION),
-            Map.entry("Long Description", Field.LONG_DESCRIPTION), Map.entry("Components Name", Field.COMPONENT_NAME));
-    private static final Map<Field, String> BULK_CELLS = Map.of(Field.COMPONENT, "Component", Field.OWNER, "Assigned To",
-            Field.PRIORITY, "Priority", Field.SHORT_DESCRIPTION, "Short Description", Field.LONG_DESCRIPTION,
-            "Long Description");
+            Map.entry("Component", Field.COMPONENT), Map.entry("Assigned to", Field.OWNER),
+            Map.entry("Priority", Field.PRIORITY), Map.entry("Short description", Field.SHORT_DESCRIPTION),
+            Map.entry("Long description", Field.LONG_DESCRIPTION), Map.entry("Component name", Field.COMPONENT_NAME));
+    private static final Map<Field, String> BULK_CELLS = Map.of(Field.COMPONENT, "Component", Field.OWNER, "Assigned to",
+            Field.PRIORITY, "Priority", Field.SHORT_DESCRIPTION, "Short description", Field.LONG_DESCRIPTION,
+            "Long description");
     private static final List<Field> BULK_FIELDS = List.of(Field.COMPONENT, Field.OWNER, Field.PRIORITY,
             Field.SHORT_DESCRIPTION, Field.LONG_DESCRIPTION);
     private static final Pattern ROW_CELL = Pattern.compile("^(.+), row \\d+$");
@@ -388,7 +388,8 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         for (int i = 0; i < body.count(); i++) {
             Locator row = body.nth(i);
             String id = row.locator("td").first().textContent().strip();
-            BugForm form = id.matches("\\d+") ? BugForm.edit(Integer.parseInt(id)) : BugForm.create();
+            // A stored bug's row shows "#3"; a new row shows its number.
+            BugForm form = id.matches("#\\d+") ? BugForm.edit(Integer.parseInt(id.substring(1))) : BugForm.create();
             for (Field f : BULK_FIELDS) {
                 Locator cell = bulkCell(f, i);
                 form = form.with(f, f == Field.SHORT_DESCRIPTION || f == Field.LONG_DESCRIPTION ? cell.inputValue() : selected(cell));
@@ -414,7 +415,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
                 }
             }
         }
-        page.locator("form[aria-label=\"Bulk Add/Edit Bugs\"] button[type=submit]").click();
+        page.locator("main form button[type=submit]").click();
         settle();
         return outcome();
     }
@@ -560,7 +561,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         edits.delete().forEach(name -> rows.nth(indexOf(names, name)).locator("input[type=checkbox]").check());
         Locator form = page.locator("form[aria-label=Components]");
         edits.add().forEach(name -> type(form.locator("tbody tr").last().locator("input[type=text]"), name));
-        form.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save Changes")).click();
+        form.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save changes")).click();
         settle();
         return outcome();
     }
@@ -583,7 +584,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
                 type(blank.locator("input[type=password]"), edits.newPassword());
             }
         }
-        form.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save Changes")).click();
+        form.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save changes")).click();
         settle();
         return outcome();
     }

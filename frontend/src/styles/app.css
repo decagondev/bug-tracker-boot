@@ -597,12 +597,39 @@ ul.attachments {
   padding: 0;
 }
 
-/* The admin page's form titles, as the pages' div.subtitle. */
+/* Administer (W11.S8): people, then components. Seven columns of boxes need the page's whole width. */
+.admin-columns {
+  display: grid;
+  gap: var(--bz-space-6);
+}
+
+.admin-columns section {
+  min-width: 0;
+}
+
+.admin-components {
+  max-width: 520px;
+}
+
+.admin-columns td > input:not([type='checkbox']) {
+  width: 100%;
+}
+
+/* An address needs more room than a name. */
+.admin-people td:has(> input[type='email']) {
+  width: 28%;
+}
+
 .subtitle {
-  margin: var(--bz-space-3) 0 var(--bz-space-2);
-  font-size: inherit;
-  font-weight: bold;
-  color: var(--bz-text-secondary);
+  margin: 0 0 var(--bz-space-3);
+  font-size: var(--bz-font-size-section);
+  font-weight: 600;
+  color: var(--bz-text);
+}
+
+/* Under a table of boxes to fill in: its save button. */
+.scroll + .buttons {
+  margin-top: var(--bz-space-4);
 }
 
 /* A success or information message: a card-coloured banner. */
@@ -613,10 +640,6 @@ ul.attachments {
   border-radius: var(--bz-radius-control);
   background-color: var(--bz-accent-tint);
   color: var(--bz-accent-ink);
-}
-
-table.display.narrow {
-  width: auto;
 }
 
 /* The bug form (W11.S7): what the bug is on the left, how it stands on the right; one column when narrow. */

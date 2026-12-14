@@ -111,14 +111,14 @@ const SCREENS = [
     name: 'bulk-add',
     path: '/bugs/bulk',
     signedIn: true,
-    heading: 'Bulk Add/Edit Bugs',
+    heading: 'Bulk add',
     loaded: 'tbody select option',
   },
   {
     name: 'admin',
     path: '/admin/people',
     signedIn: true,
-    heading: 'Administer Bugzooky',
+    heading: 'Administer',
     loaded: 'form[aria-label=Components] tbody tr',
   },
 ] as const;

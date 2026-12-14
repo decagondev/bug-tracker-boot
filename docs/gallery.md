@@ -28,6 +28,22 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Bulk add in Daylight
+
+- **Slice:** W11.S8
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-bulk-add.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The title with its line of help, five numbered rows in the table card, and Save.
+
+### Administer in Daylight
+
+- **Slice:** W11.S8
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-administer.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** People at full width, then Components, each with its own "Save changes".
+
 ### The bug form in Daylight
 
 - **Slice:** W11.S7

@@ -2,13 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useApi } from '../api/apiContext.ts';
-import trash from '../assets/trash.png';
 import { BatchError } from '../api/batchError.ts';
 import { ApiError } from '../api/client.ts';
 import { componentsQuery } from '../bugs/queries.ts';
 import {
   checkComponents,
-  LABEL,
   NAME_MAX,
   placeComponentErrors,
   toComponentBatch,
@@ -106,14 +104,12 @@ export function ComponentsForm() {
         </p>
       ) : null}
       <div className="scroll">
-        <table className="display narrow" aria-busy={components.isPending}>
+        <table className="display" aria-busy={components.isPending}>
           <thead>
             <tr>
-              <th>
-                <img src={trash} alt="Delete" title="Delete" />
-              </th>
+              <th>Delete</th>
               <th>ID</th>
-              <th>Component Name</th>
+              <th>Component name</th>
             </tr>
           </thead>
           <tbody>
@@ -133,7 +129,7 @@ export function ComponentsForm() {
                   <input
                     type="text"
                     maxLength={NAME_MAX}
-                    aria-label={`${LABEL}, row ${String(index + 1)}`}
+                    aria-label={`Component name, row ${String(index + 1)}`}
                     {...register(nameField(index))}
                     {...invalid(index)}
                   />
@@ -148,7 +144,7 @@ export function ComponentsForm() {
                   <input
                     type="text"
                     maxLength={NAME_MAX}
-                    aria-label={`${LABEL}, row ${String(stored.length + 1)}`}
+                    aria-label={`Component name, row ${String(stored.length + 1)}`}
                     {...register(nameField(stored.length))}
                     {...invalid(stored.length)}
                   />
@@ -160,7 +156,7 @@ export function ComponentsForm() {
       </div>
       <div className="buttons">
         <button type="submit" disabled={save.isPending || components.isPending}>
-          Save Changes
+          Save changes
         </button>
       </div>
     </form>
