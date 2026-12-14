@@ -6,8 +6,10 @@
   Runs RemoteSmokeTest (src/test/java/.../smoke) against -BaseUrl, the app's context root, and
   prints one line per check (docs/quality-strategy.md section 5). Exits 0 only if every check passed.
 
-  The checks log in as the seed user scooby, through the REST API (the pages left in W9.S4). S7 edits
-  the first bug and restores it; S8 adds a small attachment to it. -ReadOnly skips S7 and S8.
+  The checks log in through the REST API as the seed user scooby, or as the account the environment
+  variables SMOKE_USERNAME and SMOKE_PASSWORD name (production has no seed user). S7 edits the first bug
+  and restores it; S8 adds a small attachment to it. -ReadOnly skips S7 and S8 and accepts an instance
+  with no bugs yet.
 
 .EXAMPLE
   .\scripts\smoke.ps1                                          # http://localhost:8080/examples

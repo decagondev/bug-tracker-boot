@@ -4,8 +4,9 @@
 # Runs RemoteSmokeTest (src/test/java/.../smoke) against BASE_URL, the app's context root, and prints
 # one line per check (docs/quality-strategy.md section 5). Exits 0 only if every check passed.
 #
-# The checks log in as the seed user scooby, through the REST API (the pages left in W9.S4). S7 edits
-# the first bug and restores it; S8 adds a small attachment to it. --read-only skips S7 and S8.
+# The checks log in through the REST API as the seed user scooby, or as the account SMOKE_USERNAME and
+# SMOKE_PASSWORD name (production has no seed user). S7 edits the first bug and restores it; S8 adds a
+# small attachment to it. --read-only skips S7 and S8 and accepts an instance with no bugs yet.
 #
 # Usage: scripts/smoke.sh [BASE_URL] [--read-only]
 #        BASE_URL defaults to http://localhost:8080/examples
@@ -18,7 +19,7 @@ READ_ONLY=false
 for arg in "$@"; do
   case "$arg" in
     --read-only) READ_ONLY=true ;;
-    -h | --help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) BASE_URL="$arg" ;;
   esac
 done

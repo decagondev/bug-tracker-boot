@@ -548,6 +548,28 @@ On macOS/Linux/CI: `scripts/smoke.sh http://localhost:8080/examples`. Add `-Read
 `--read-only`) for shared environments: otherwise S7 edits and restores the first bug, and S8 leaves one
 small attachment on it.
 
+**Watching production (W9.S7).** `.github/workflows/smoke-production.yml` runs the read-only checks
+against production twice an hour and opens an issue labelled `production-smoke` when they fail twice in
+a row; the issue closes itself when they pass again. It does nothing until it is set up, in the
+repository's settings under *Secrets and variables → Actions*:
+
+| Name | Kind | What it is |
+|---|---|---|
+| `PRODUCTION_URL` | Variable | The app's context root, such as `https://bugs.example.org/examples`. Unset: the schedule does nothing |
+| `SMOKE_USERNAME`, `SMOKE_PASSWORD` | Secrets | An account for the checks. Register it in production through the app's Register screen; it needs no special rights and changes nothing |
+| `ALERT_WEBHOOK_URL` | Secret, optional | A Slack-style webhook that is also told when the alert opens and closes |
+
+To hear about the issue, watch the repository on GitHub (*Watch → Custom → Issues*). To try the checks
+against another address, run the workflow by hand (*Actions → Production smoke checks → Run workflow*)
+with its `url`; the monitoring account is not sent there, and no alert is raised unless you tick
+`alert`. The same checks from your machine, with the account in the environment and not on the command
+line:
+
+```powershell
+$env:SMOKE_USERNAME = "monitor"; $env:SMOKE_PASSWORD = Read-Host "Password"
+.\scripts\smoke.ps1 -BaseUrl https://bugs.example.org/examples -ReadOnly
+```
+
 After changing source files in place to check that a test can fail (mutation checks), run
 `.\mvnw clean` before the real build. Restoring a file can give it an older timestamp than its
 compiled class, so an incremental build keeps the broken class (see the W1.S3 devlog entry).

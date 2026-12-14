@@ -46,11 +46,62 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W9.S7: production is watched: scheduled smoke checks that open an issue when they fail
+
+- **Wave / slice:** W9.S7 — Scheduled smoke checks against production (synthetic monitoring) with alerting
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **A scheduled workflow,** `.github/workflows/smoke-production.yml`: the read-only smoke checks against
+    the repository variable `PRODUCTION_URL`, twice an hour. It does nothing until that variable is set.
+  - **A monitoring account:** the checks log in as the account `SMOKE_USERNAME` and `SMOKE_PASSWORD` name
+    in the environment (`SmokeAccount`), and as the seed user without one. Production has no seed user.
+  - **Read-only checks accept an empty production:** no bugs or components yet skips S6 and lets S4, S5
+    and S9 pass on empty lists. A seeded instance must still have its data.
+  - **The alert,** `scripts/smoke-alert.sh`: after two failures a minute apart it opens an issue labelled
+    `production-smoke` with the checks' output, and posts to a chat webhook if one is set. Later failures
+    add nothing. The first passing run comments and closes the issue.
+- **Why this way:**
+  - **A GitHub issue as the alert:** it needs no new service or account, GitHub already notifies whoever
+    watches the repository, and the issue is the outage's record. A webhook is there for a team chat.
+  - **One issue per outage:** at two runs an hour, a comment per failure would bury the first report. The
+    workflow's own run list shows how long it lasted.
+  - **Two tries before alerting:** one dropped connection from a runner should not wake anyone.
+  - **The account in the environment:** a `-D` argument shows in the process list; a secret env var does
+    not. It is sent only to `PRODUCTION_URL`, never to an address typed into a manual run.
+  - **Compiling in its own step:** otherwise a broken test build would be reported as a production outage.
+  - **Twice an hour:** GitHub's schedule is not exact to the minute anyway, and each run costs about a
+    minute of a runner. The repository is public, so the minutes are free.
+- **Learned:**
+  - **The smoke checks assumed a seeded instance in four places,** not only at login: a first bug, a
+    component, and `scooby` among the people. Running them against the `prod` profile found each.
+  - **A test password over the app's 20-character limit** made registration answer 400; the checks now
+    say which account the login was for when it fails, without the password.
+  - **Quoting a shell command for `bash -c` from Java on Windows** loses inner double quotes. The test
+    passes paths in the environment instead.
+- **Bugs:** none
+- **Verified by:**
+  - `ProductionSmokeTest` 11 (`prod` profile, PostgreSQL in a container, a registered account, no data: 8
+    pass, 3 skipped, 0 failed), `SmokeAlertScriptTest` 7 (stand-ins for `gh` and `curl`),
+    `SmokeWorkflowTest` 6, `EmbeddedSmokeTest` 10. All failed or did not compile before the change.
+  - `scripts/smoke.sh --read-only` against a locally started jar: 0 failed with the default account; with
+    an unknown account named in the environment, every login check failed with 401 and the password
+    appeared nowhere in the output.
+  - `./mvnw -o clean verify -Pfrontend`: 1034 run, 0 failed, 180 skipped; line coverage 100 %; GR-18 OK.
+    Frontend: 139 unit tests and every other gate pass; e2e 27 passed.
+  - Deliberate breakage: 17 of 17 caught. Three survived the first run (a seeded instance allowed to
+    be empty, half an account taken as one, only the second try read-only); the tests were tightened
+    and each is caught now.
+  - Not yet run on GitHub: the workflow can only be started once this commit is pushed. The next entry
+    records a manual run against an address where nothing answers.
+- **Docs site:** Plan: W9.S7 Done; Quality: the scheduled run and its diagram; dist rebuilt.
+- **Next:** the Wave 9 gate — the full harness, the differential run, and the final scorecards.
+
 ### 2026-12-14 — W9.S6: ready to run: health, JSON logs, a container image, and parity against it
 
 - **Wave / slice:** W9.S6 — Production readiness: Actuator health, structured logging, Dockerfile, config profiles; the parity harness's External mode against the deployed app
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `907ef0b`
 - **What:**
   - **Health:** `/examples/actuator/health`, with liveness and readiness probes, needs no login and says
     `UP` or `DOWN` and nothing else. Readiness also needs the database. No other Actuator endpoint answers.

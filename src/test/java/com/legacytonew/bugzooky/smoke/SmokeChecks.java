@@ -29,10 +29,14 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>Written once, run two ways: {@link EmbeddedSmokeTest} against the app this build starts, and
  * {@link RemoteSmokeTest} against any running instance ({@code scripts/smoke.ps1} / {@code .sh}).
  * Since W9.S4 they ask for what the React app asks for: its page and scripts, then the API with the
- * session cookie and the CSRF header. They assume the seed user {@code scooby} exists.
+ * session cookie and the CSRF header. They log in as {@link #account()}: the seed user {@code scooby}
+ * unless the run names another (W9.S7; production has no seed).
  *
  * <p>Writes: S7 edits a bug and restores it. S8 adds an attachment, which nothing can delete; it stays
- * behind on a remote instance. Read-only mode ({@code smoke.readOnly=true}) skips S7 and S8.
+ * behind on a remote instance. Read-only mode ({@code smoke.readOnly=true}) skips S7 and S8, and
+ * expects no data: where there is no bug or no component yet, as in a new production, the checks that
+ * need one are skipped (S6) or pass without it (S4, S5, S9). With writes allowed the instance is a
+ * seeded one, and missing data fails.
  */
 @Tag("smoke")
 @TestMethodOrder(MethodOrderer.DisplayName.class)
@@ -49,8 +53,13 @@ public abstract class SmokeChecks {
     /** The context root under test, e.g. {@code http://localhost:8080/examples}. */
     protected abstract URI target();
 
-    /** False skips the checks that change data (S7, S8). */
+    /** False skips the checks that change data (S7, S8), and lets the instance hold no bugs or components. */
     protected abstract boolean writesAllowed();
+
+    /** Who the checks log in as: the seed user, unless a run against a real environment names its own. */
+    protected SmokeAccount account() {
+        return SmokeAccount.SEED;
+    }
 
     @BeforeEach
     void freshSession() {
@@ -83,7 +92,7 @@ public abstract class SmokeChecks {
     @Test
     @DisplayName("S03 wrong password is refused and gives no session")
     void s03WrongPasswordIsRefused() {
-        Page login = loginAs("scooby", "not-the-password");
+        Page login = loginAs(account().username(), "not-the-password-" + System.nanoTime());
 
         assertThat(login.status()).as(login.toString()).isEqualTo(401);
         // DEV-037: one message, whether the name is unknown or the password wrong.
@@ -94,25 +103,32 @@ public abstract class SmokeChecks {
     @Test
     @DisplayName("S04 valid login lists the bugs")
     void s04LoginListsTheBugs() {
-        loginAsScooby();
+        login();
         Page list = web.get(API + "/bugs?sort=id&size=100");
 
         assertThat(list.status()).as(list.toString()).isEqualTo(200);
         JsonNode items = JSON.readTree(list.body()).get("items");
-        assertThat(items.size()).as("bugs listed").isPositive();
-        assertThat(items.get(0).get("shortDescription").asString()).isNotBlank();
-        assertThat(JSON.readTree(web.get(API + "/auth/me").body()).get("username").asString()).isEqualTo("scooby");
+        assertThat(items.isArray()).as("the list of bugs").isTrue();
+        if (writesAllowed()) {
+            assertThat(items.size()).as("bugs listed").isPositive();
+        }
+        assertThat(items).allSatisfy(bug -> assertThat(bug.get("shortDescription").asString()).isNotBlank());
+        assertThat(JSON.readTree(web.get(API + "/auth/me").body()).get("username").asString()).isEqualTo(account().username());
     }
 
     @Test
     @DisplayName("S05 the form's choices are offered: components, owners, priorities, statuses")
     void s05TheFormsChoicesAreOffered() {
-        loginAsScooby();
+        login();
 
         for (String choices : List.of("/components", "/people", "/priorities", "/statuses")) {
             Page answer = web.get(API + choices);
             assertThat(answer.status()).as(answer.toString()).isEqualTo(200);
-            assertThat(JSON.readTree(answer.body()).size()).as(choices).isPositive();
+            JsonNode offered = JSON.readTree(answer.body());
+            assertThat(offered.isArray()).as(choices).isTrue();
+            if (writesAllowed() || !choices.equals("/components")) {
+                assertThat(offered.size()).as(choices).isPositive();
+            }
         }
         assertThat(web.get(API + "/priorities").body()).contains("Blocker");
     }
@@ -120,7 +136,8 @@ public abstract class SmokeChecks {
     @Test
     @DisplayName("S06 save with a missing required field names the field and saves nothing")
     void s06MissingRequiredFieldIsNamed() {
-        loginAsScooby();
+        login();
+        assumeTrue(writesAllowed() || hasABug(), "no bug to try it on yet");
         JsonNode bug = bug(firstBugId());
         ObjectNode change = changeOf(bug);
         change.put("shortDescription", "");
@@ -136,7 +153,7 @@ public abstract class SmokeChecks {
     @DisplayName("S07 valid edit saves, shows on the list, and is restored")
     void s07EditSavesAndIsRestored() {
         assumeTrue(writesAllowed(), "read-only smoke run");
-        loginAsScooby();
+        login();
         JsonNode bug = bug(firstBugId());
         int id = bug.get("id").asInt();
         String edited = "Smoke check " + System.currentTimeMillis();
@@ -158,7 +175,7 @@ public abstract class SmokeChecks {
     @DisplayName("S08 attachment upload and download round-trip byte for byte")
     void s08AttachmentRoundTrip() {
         assumeTrue(writesAllowed(), "read-only smoke run");
-        loginAsScooby();
+        login();
         int id = firstBugId();
 
         Page uploaded = web.upload(API + "/bugs/" + id + "/attachments", "file", "smoke.txt", "text/plain", ATTACHMENT, true);
@@ -173,17 +190,21 @@ public abstract class SmokeChecks {
     @Test
     @DisplayName("S09 the admin lists have the people and the components")
     void s09AdminListsPeopleAndComponents() {
-        loginAsScooby();
+        login();
 
-        assertThat(JSON.readTree(web.get(API + "/people").body()).findValuesAsString("username")).as("people").contains("scooby");
-        assertThat(JSON.readTree(web.get(API + "/components").body()).size()).as("components").isPositive();
+        assertThat(JSON.readTree(web.get(API + "/people").body()).findValuesAsString("username")).as("people").contains(account().username());
+        JsonNode components = JSON.readTree(web.get(API + "/components").body());
+        assertThat(components.isArray()).as("components").isTrue();
+        if (writesAllowed()) {
+            assertThat(components.size()).as("components").isPositive();
+        }
         assertThat(web.get(API + "/people").body()).as("no password leaves the server").doesNotContain("password");
     }
 
     @Test
     @DisplayName("S10 logout ends the session")
     void s10LogoutEndsSession() {
-        loginAsScooby();
+        login();
         assertThat(web.get(API + "/auth/me").status()).as("logged in").isEqualTo(200);
 
         Page out = web.json("POST", API + "/auth/logout", "");
@@ -195,9 +216,13 @@ public abstract class SmokeChecks {
         return web.json("POST", API + "/auth/login", JSON.createObjectNode().put("username", username).put("password", password).toString());
     }
 
-    private void loginAsScooby() {
-        Page result = loginAs("scooby", "scooby");
-        assertThat(result.status()).as("login " + result).isEqualTo(200);
+    private void login() {
+        Page result = loginAs(account().username(), account().password());
+        assertThat(result.status()).as("login as " + account().username() + ": " + result).isEqualTo(200);
+    }
+
+    private boolean hasABug() {
+        return !JSON.readTree(web.get(API + "/bugs?sort=id&size=1").body()).get("items").isEmpty();
     }
 
     private int firstBugId() {

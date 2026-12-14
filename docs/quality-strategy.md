@@ -532,6 +532,31 @@ and restores it in a `finally`; S8 adds a small attachment to bug 0, which the l
 to delete, so it stays behind on a remote instance. `-ReadOnly` / `--read-only` skips S7 and S8 (use
 it against shared environments). Each check has a 10-second timeout, so a hung server fails fast.
 
+**Against production, on a schedule (W9.S7).** `.github/workflows/smoke-production.yml` runs the
+read-only checks twice an hour against the address in the repository variable `PRODUCTION_URL`, and does
+nothing until that is set. Production has no seed user, so the checks log in as the account the secrets
+`SMOKE_USERNAME` and `SMOKE_PASSWORD` name, and accept a production with no bugs or components yet: S6
+is skipped there, and S4, S5 and S9 pass on empty lists (`ProductionSmokeTest` runs exactly this against
+the `prod` profile on PostgreSQL). A failure is tried once more after a minute. If it fails again,
+`scripts/smoke-alert.sh` opens an issue labelled `production-smoke` with the checks' output, which GitHub
+sends to whoever watches the repository, and posts to a chat webhook if the secret `ALERT_WEBHOOK_URL`
+is set. One issue covers one outage: later failures add nothing, and the first passing run closes it.
+A problem compiling the checks fails the run before the checks start, so it is never reported as an
+outage.
+
+```mermaid
+flowchart LR
+    c["schedule<br/>:07 and :37"] --> s["smoke.sh --read-only"]
+    s -- pass --> p{"alert issue open?"}
+    p -- yes --> close["comment and close it"]
+    p -- no --> done["nothing to do"]
+    s -- fail --> r["wait a minute, try again"]
+    r -- pass --> p
+    r -- fail --> o{"alert issue open?"}
+    o -- no --> open["open the issue,<br/>post to the webhook"]
+    o -- yes --> quiet["add nothing"]
+```
+
 Checked against HEAD and `baseline/wave-0`: 10/10 pass on both. Breaking S3 (right password) or S6
 (field not blanked) makes exactly that check fail. After cutover (W9) they run on a schedule against production
 (synthetic monitoring).

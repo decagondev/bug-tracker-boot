@@ -1,0 +1,97 @@
+# Synthetic monitoring (W9.S7, US-24): the read-only smoke checks against production, twice an hour.
+# When they fail twice in a row, scripts/smoke-alert.sh opens an issue labelled production-smoke (and posts
+# to a chat webhook, if one is set); when they next pass, it closes the issue.
+#
+# Set up, in the repository's settings (docs/README.md has the detail):
+#   variable PRODUCTION_URL                 the app's context root, such as https://bugs.example.org/examples.
+#                                           Until it is set, the schedule does nothing.
+#   secrets SMOKE_USERNAME, SMOKE_PASSWORD  an account registered in production for these checks
+#   secret ALERT_WEBHOOK_URL                optional: a Slack-style webhook
+name: Production smoke checks
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Check this context root instead (a throwaway environment: it is logged in to as the seed user)"
+        required: false
+        default: ""
+      alert:
+        description: "Raise and clear the alert for this manual run too"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke
+  cancel-in-progress: false
+
+env:
+  # Maven Central sometimes refuses a runner for a while (ENV-006): retry it for longer, as ci.yml does.
+  MAVEN_ARGS: >-
+    -B --no-transfer-progress
+    -Daether.connector.http.retryHandler.count=10
+    -Daether.connector.http.retryHandler.interval=15000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+
+jobs:
+  smoke:
+    name: Smoke checks against production (read-only)
+    if: ${{ vars.PRODUCTION_URL != '' || inputs.url != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    env:
+      TARGET: ${{ inputs.url || vars.PRODUCTION_URL }}
+      ALERTING: ${{ github.event_name == 'schedule' || inputs.alert }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
+      - name: Compile the checks (a build problem fails here, and is not reported as an outage)
+        run: ./mvnw test-compile -DskipGuardrails
+      - name: The smoke checks, read-only; a failure is tried once more after a minute
+        id: smoke
+        continue-on-error: true
+        env:
+          # The monitoring account goes to production only, never to an address typed in by hand.
+          SMOKE_USERNAME: ${{ inputs.url == '' && secrets.SMOKE_USERNAME || '' }}
+          SMOKE_PASSWORD: ${{ inputs.url == '' && secrets.SMOKE_PASSWORD || '' }}
+        run: |
+          scripts/smoke.sh "$TARGET" --read-only | tee smoke.log && exit 0
+          echo "Failed; trying once more in a minute."
+          sleep 60
+          scripts/smoke.sh "$TARGET" --read-only | tee smoke.log
+      - name: Alert (open the issue, unless it is open already)
+        if: ${{ steps.smoke.outcome == 'failure' && env.ALERTING == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: scripts/smoke-alert.sh failed "$TARGET" smoke.log
+      - name: Recovered (close the issue, if one is open)
+        if: ${{ steps.smoke.outcome == 'success' && env.ALERTING == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: scripts/smoke-alert.sh passed "$TARGET"
+      - name: A failed check fails the run
+        if: ${{ steps.smoke.outcome == 'failure' }}
+        run: exit 1
