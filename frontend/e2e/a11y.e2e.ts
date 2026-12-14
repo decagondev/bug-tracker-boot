@@ -44,7 +44,7 @@ async function logIn(page: Page) {
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Bug List' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bugs', level: 1 })).toBeVisible();
 }
 
 for (const size of WIDTHS) {
@@ -111,7 +111,7 @@ test('someone using only a keyboard logs in, skips to the page, and sorts the li
   await expect(page.getByLabel('Password')).toBeFocused();
   await page.keyboard.type(USER.password);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Bug List' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bugs', level: 1 })).toBeVisible();
   await expect(page.locator('tbody tr').first()).toBeVisible();
 
   // On a page opened afresh, the first Tab reaches the skip link, which moves on past the header and menu.

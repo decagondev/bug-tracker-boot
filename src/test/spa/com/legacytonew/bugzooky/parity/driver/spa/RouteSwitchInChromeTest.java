@@ -76,7 +76,7 @@ class RouteSwitchInChromeTest {
         page.navigate(root() + "/");
 
         logIn();
-        heading("Bug List");
+        heading("Bugs");
         assertThat(page.url()).isEqualTo(root() + "/app/bugs");
     }
 

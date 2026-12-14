@@ -46,6 +46,33 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W11.S6: the bug list in Daylight
+
+- **Wave / slice:** W11.S6 — The bug list in Daylight: the table, status and priority pills, filters, select-all, paging
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - "Bugs", the number of bugs under it, and a primary "New bug" button. The filters are a card over
+    the table. The table is ID ("#3"), Description, Component, Priority, Status, Owner, Opened; the
+    description is the link to the bug, so the "Edit" column is gone; priority and status are pills.
+  - New: a tick-box in the heading ticks every bug on the page, or unticks them when all are ticked.
+    Shift-click for a range still works. "Bulk edit" and the paging sit under the table.
+  - Sorting, filters, paging and what the address holds are as they were. DEV-044 has the wording;
+    its scenario now reads the bug list's title too.
+- **Why this way:** The filters keep their form (tick-boxes, two lists, a text box, Filter and
+  Clear) restyled, not the design's row of drop-down chips with a search box: the chips need new
+  controls and the search box is W13.S1, and the filters behave exactly as the scenarios hold them.
+  Select-all is in, though new: the design's heading has the box, and an empty box that does nothing
+  would be worse than either leaving it out or making it work.
+- **Learned:** nothing new
+- **Bugs:** none
+- **Verified by:** `bugList.test.tsx` updated first (columns, links, pills, title, count, the new
+  select-all test); 180 unit tests; 28 browser tests; the app's parity driver and contract
+  (`-Pfrontend,spa`, `test`); both platforms' pictures approved after looking at them; the full gate.
+- **Docs site:** Plan: W11.S6 Done; Quality: DEV-044 extended; Gallery: the bug list at desktop and
+  phone width; dist rebuilt.
+- **Next:** W11.S7 — The bug form in Daylight
+
 ### 2026-12-14 — W11.S5: Sign in and Create an account, as centred cards
 
 - **Wave / slice:** W11.S5 — Sign in and Register in Daylight

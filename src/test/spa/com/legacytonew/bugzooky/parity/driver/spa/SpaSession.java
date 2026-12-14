@@ -57,7 +57,7 @@ import java.util.regex.Pattern;
 final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver, LayoutDriver {
 
     private static final Map<String, Screen> HEADINGS = Map.of("Sign in", Screen.LOGIN, "Create an account", Screen.REGISTER,
-            "Bug List", Screen.BUG_LIST, "Add Bug", Screen.BUG_FORM, "Edit Bug", Screen.BUG_FORM,
+            "Bugs", Screen.BUG_LIST, "Add Bug", Screen.BUG_FORM, "Edit Bug", Screen.BUG_FORM,
             "Bulk Add/Edit Bugs", Screen.BULK_FORM, "Administer Bugzooky", Screen.ADMIN, "Not found", Screen.NOT_FOUND);
     /** The app's input ids. */
     private static final Map<String, Field> IDS = Map.ofEntries(Map.entry("username", Field.USERNAME),
@@ -205,7 +205,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
             Locator body = page.locator("table[aria-label=Bugs] tbody tr");
             for (int i = 0; i < body.count(); i++) {
                 List<String> cells = body.nth(i).locator("td").allTextContents().stream().map(String::strip).toList();
-                rows.add(new BugRow(Integer.parseInt(cell(cells, headers, "ID")), opened(cell(cells, headers, "Opened On")),
+                rows.add(new BugRow(Integer.parseInt(cell(cells, headers, "ID").replace("#", "")), opened(cell(cells, headers, "Opened")),
                         cell(cells, headers, "Description"), cell(cells, headers, "Component"),
                         cell(cells, headers, "Priority"), cell(cells, headers, "Status"), cell(cells, headers, "Owner")));
             }
@@ -357,7 +357,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         for (int id : bugIds) {
             page.getByLabel("Select bug " + id, new Page.GetByLabelOptions().setExact(true)).check();
         }
-        button("Bulk Edit").click();
+        button("Bulk edit").click();
         settle();
         return outcome();
     }
@@ -370,7 +370,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         page.getByLabel("Select bug " + firstBugId, exact).click();
         page.getByLabel("Select bug " + lastBugId, exact)
                 .click(new Locator.ClickOptions().setModifiers(List.of(com.microsoft.playwright.options.KeyboardModifier.SHIFT)));
-        button("Bulk Edit").click();
+        button("Bulk edit").click();
         settle();
         return outcome();
     }

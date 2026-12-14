@@ -44,48 +44,38 @@ describe('the bug list (BHV-017)', () => {
     showList('/bugs', bugs);
 
     const headers = [...(await table()).querySelectorAll('thead th')].map((th) => th.textContent);
-    expect(headers).toEqual([
-      'Select',
-      'ID',
-      'Opened On',
-      'Description',
-      'Component',
-      'Priority',
-      'Status',
-      'Owner',
-      'Edit',
-    ]);
+    expect(headers).toEqual(['', 'ID', 'Description', 'Component', 'Priority', 'Status', 'Owner', 'Opened']);
     expect(await rows()).toEqual([
       [
         '',
-        '1',
-        formatOpened('2026-12-10T09:30:00Z'),
+        '#1',
         'Bug number 1',
         'Web Interface',
         'High',
         'New',
         'scooby',
-        'Edit',
-      ],
-      [
-        '',
-        '2',
         formatOpened('2026-12-10T09:30:00Z'),
-        '<b>not bold</b>',
-        '',
-        'Low',
-        'Assigned',
-        'shaggy',
-        'Edit',
       ],
+      ['', '#2', '<b>not bold</b>', '', 'Low', 'Assigned', 'shaggy', formatOpened('2026-12-10T09:30:00Z')],
     ]);
-    expect(screen.getAllByRole('link', { name: /^Edit bug / }).map((a) => a.getAttribute('href'))).toEqual([
-      '/examples/app/bugs/1',
-      '/examples/app/bugs/2',
+    // The description is the way to the bug (Daylight, W11.S6): no Edit column.
+    const links = [...(await table()).querySelectorAll('tbody a')];
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Bug number 1', '/examples/app/bugs/1'],
+      ['<b>not bold</b>', '/examples/app/bugs/2'],
     ]);
+    // Priority and status are pills: the word, on its colour.
+    const pills = [...(await table()).querySelectorAll('tbody tr:first-child .pill')];
+    expect(pills.map((pill) => [pill.textContent, pill.className])).toEqual([
+      ['High', 'pill pill-high'],
+      ['New', 'pill pill-new'],
+    ]);
+    expect(screen.getByRole('heading', { level: 1, name: 'Bugs' })).toBeTruthy();
+    expect(screen.getByText('2 bugs')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'New bug' }).className).toBe('button primary');
     // Every bug on one page, as the pages show them, up to the API's largest page.
     expect(lastQuery(bugs)).toBe('sort=id&page=0&size=100');
-    expect(document.title).toBe('Bugzooky - Bug List');
+    expect(document.title).toBe('Bugzooky - Bugs');
   });
 
   it('prints the open date as a date, the day the server gives', () => {
@@ -222,10 +212,41 @@ describe('selecting bugs for a bulk edit', () => {
     const user = userEvent.setup();
     await table();
 
-    await user.click(screen.getByRole('button', { name: 'Bulk Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Bulk edit' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe('You must select at least one bug to edit.');
     expect(where()).toBe('/examples/app/bugs');
+  });
+
+  it('ticks every bug on the page with the box in the heading, and unticks them with it', async () => {
+    const { where } = showList();
+    const user = userEvent.setup();
+    await table();
+    const all = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all bugs' });
+    const boxes = () => screen.getAllByRole<HTMLInputElement>('checkbox', { name: /^Select bug / });
+
+    await user.click(all);
+
+    expect(boxes().every((box) => box.checked)).toBe(true);
+    expect(all.checked).toBe(true);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select bug 2' }));
+
+    expect(all.checked).toBe(false);
+
+    // Not all ticked: the box ticks the rest. All ticked: it unticks them.
+    await user.click(all);
+    expect(boxes().every((box) => box.checked)).toBe(true);
+    await user.click(all);
+    expect(boxes().some((box) => box.checked)).toBe(false);
+
+    await user.click(all);
+    const ids = boxes().map((box) => box.getAttribute('aria-label')?.replace('Select bug ', ''));
+    await user.click(screen.getByRole('button', { name: 'Bulk edit' }));
+
+    await waitFor(() => {
+      expect(where()).toBe(`/examples/app/bugs/bulk?ids=${ids.join('%2C')}`);
+    });
   });
 
   it('takes the selected bugs to the bulk edit page, in list order', async () => {
@@ -235,7 +256,7 @@ describe('selecting bugs for a bulk edit', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Select bug 3' }));
     await user.click(screen.getByRole('checkbox', { name: 'Select bug 1' }));
-    await user.click(screen.getByRole('button', { name: 'Bulk Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Bulk edit' }));
 
     await waitFor(() => {
       expect(where()).toBe('/examples/app/bugs/bulk?ids=1%2C3');
@@ -264,7 +285,7 @@ describe('opening the list again (W8.S9)', () => {
     const items = [bug(1), bug(2)];
     const { router } = showList('/bugs', bugsApi(items));
     await waitFor(async () => {
-      expect((await rows()).map((cells) => cells[3])).toEqual(['Bug number 1', 'Bug number 2']);
+      expect((await rows()).map((cells) => cells[2])).toEqual(['Bug number 1', 'Bug number 2']);
     });
 
     items[1] = bug(2, { shortDescription: 'Changed by someone else' });
@@ -273,7 +294,7 @@ describe('opening the list again (W8.S9)', () => {
     await router.navigate('/bugs');
 
     await waitFor(async () => {
-      expect((await rows()).map((cells) => cells[3])).toEqual(['Bug number 1', 'Changed by someone else']);
+      expect((await rows()).map((cells) => cells[2])).toEqual(['Bug number 1', 'Changed by someone else']);
     });
   });
 
@@ -282,14 +303,14 @@ describe('opening the list again (W8.S9)', () => {
     showList('/bugs', bugsApi(items));
     const user = userEvent.setup();
     await waitFor(async () => {
-      expect((await rows()).map((cells) => cells[3])).toEqual(['Bug number 1', 'Bug number 2']);
+      expect((await rows()).map((cells) => cells[2])).toEqual(['Bug number 1', 'Bug number 2']);
     });
 
     items[0] = bug(1, { shortDescription: 'Changed by someone else' });
     await user.click(screen.getByRole('link', { name: 'Bugs' }));
 
     await waitFor(async () => {
-      expect((await rows()).map((cells) => cells[3])).toEqual(['Changed by someone else', 'Bug number 2']);
+      expect((await rows()).map((cells) => cells[2])).toEqual(['Changed by someone else', 'Bug number 2']);
     });
   });
 });

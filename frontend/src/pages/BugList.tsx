@@ -18,15 +18,16 @@ import {
 } from '../bugs/listParams.ts';
 import { bugListQuery, componentsQuery, peopleQuery } from '../bugs/queries.ts';
 import { clickBox } from '../bugs/rangeSelection.ts';
+import { Pill } from '../components/Pill.tsx';
 
 const COLUMNS: { field: SortField; label: string }[] = [
   { field: 'id', label: 'ID' },
-  { field: 'openDate', label: 'Opened On' },
   { field: 'shortDescription', label: 'Description' },
   { field: 'component', label: 'Component' },
   { field: 'priority', label: 'Priority' },
   { field: 'status', label: 'Status' },
   { field: 'owner', label: 'Owner' },
+  { field: 'openDate', label: 'Opened' },
 ];
 
 const NONE_SELECTED = 'You must select at least one bug to edit.';
@@ -63,6 +64,12 @@ export function BugList() {
     lastClicked.current = id;
     setNoneSelected(false);
   };
+  const allSelected = order.length > 0 && order.every((id) => selected.has(id));
+  const selectAll = () => {
+    setSelected(allSelected ? new Set() : new Set(order));
+    lastClicked.current = null;
+    setNoneSelected(false);
+  };
   const bulkEdit = () => {
     const ids = order.filter((id) => selected.has(id));
     if (ids.length === 0) {
@@ -79,12 +86,19 @@ export function BugList() {
 
   return (
     <>
-      <title>Bugzooky - Bug List</title>
-      <h1 className="section-title">Bug List</h1>
-      {/* The menu's "Add Bug" moved here (W11.S2, DEV-043). */}
-      <p className="page-actions">
-        <Link to="/bugs/new">New bug</Link>
-      </p>
+      <title>Bugzooky - Bugs</title>
+      <div className="page-head">
+        <div>
+          <h1 className="section-title">Bugs</h1>
+          {page ? (
+            <p className="lead">{`${String(page.totalItems)} ${page.totalItems === 1 ? 'bug' : 'bugs'}`}</p>
+          ) : null}
+        </div>
+        {/* The menu's "Add Bug" moved here (W11.S2, DEV-043). */}
+        <Link to="/bugs/new" className="button primary">
+          New bug
+        </Link>
+      </div>
       {registered ? (
         <p role="status" className="note">
           {registered}
@@ -108,7 +122,12 @@ export function BugList() {
               <thead>
                 <tr>
                   <th scope="col">
-                    <span className="visually-hidden">Select</span>
+                    <input
+                      type="checkbox"
+                      aria-label="Select all bugs"
+                      checked={allSelected}
+                      onChange={selectAll}
+                    />
                   </th>
                   {COLUMNS.map((column) => (
                     <th
@@ -129,14 +148,11 @@ export function BugList() {
                       </button>
                     </th>
                   ))}
-                  <th scope="col">
-                    <span className="visually-hidden">Edit</span>
-                  </th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((item, index) => (
-                  <tr key={item.id} className={index % 2 === 1 ? 'even' : 'odd'}>
+                {items.map((item) => (
+                  <tr key={item.id}>
                     <td>
                       <input
                         type="checkbox"
@@ -147,24 +163,29 @@ export function BugList() {
                         className={noneSelected ? 'error' : undefined}
                       />
                     </td>
-                    <td>{item.id}</td>
-                    <td>{formatOpened(item.openDate)}</td>
-                    <td>{item.shortDescription}</td>
-                    <td>{item.component?.name}</td>
-                    <td>{item.priority}</td>
-                    <td>{item.status}</td>
-                    <td>{item.owner?.username}</td>
+                    <td className="quiet">{`#${String(item.id)}`}</td>
                     <td>
-                      <Link to={`/bugs/${String(item.id)}`} aria-label={`Edit bug ${String(item.id)}`}>
-                        Edit
-                      </Link>
+                      <Link to={`/bugs/${String(item.id)}`}>{item.shortDescription}</Link>
                     </td>
+                    <td>{item.component?.name}</td>
+                    <td>
+                      <Pill value={item.priority} />
+                    </td>
+                    <td>
+                      <Pill value={item.status} />
+                    </td>
+                    <td>{item.owner?.username}</td>
+                    <td className="quiet">{formatOpened(item.openDate)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="list-footer">
+            <button type="button" onClick={bulkEdit}>
+              Bulk edit
+            </button>
+            <span className="spacer" />
             <span>{`Bugs ${String(first)}–${String(Math.min(first + PAGE_SIZE - 1, page.totalItems))} of ${String(page.totalItems)}, page ${String(page.page + 1)} of ${String(page.totalPages)}`}</span>{' '}
             <button
               type="button"
@@ -187,11 +208,6 @@ export function BugList() {
           </div>
         </>
       ) : null}
-      <div className="buttons">
-        <button type="button" onClick={bulkEdit}>
-          Bulk Edit
-        </button>
-      </div>
     </>
   );
 }
@@ -233,7 +249,7 @@ function Filters({ params, onApply }: { params: ListParams; onApply: (next: List
   };
 
   return (
-    <form role="search" aria-label="Filter the bugs" className="filters" onSubmit={submit}>
+    <form role="search" aria-label="Filter the bugs" className="filters card" onSubmit={submit}>
       <fieldset>
         <legend>Status</legend>
         {STATUSES.map((status) => (

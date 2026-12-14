@@ -25,6 +25,10 @@ describe('a pill', () => {
     expect(renderToString(<Pill value="Urgent" />)).toBe('<span class="pill pill-low">Urgent</span>');
   });
 
+  it('is nothing for a bug with no priority or status', () => {
+    expect(renderToString(<Pill value={null} />)).toBe('');
+  });
+
   it.each(['blocker', 'critical', 'high', 'medium', 'low', 'new', 'assigned', 'resolved'])(
     'has the tint and ink of the design for %s',
     (name) => {

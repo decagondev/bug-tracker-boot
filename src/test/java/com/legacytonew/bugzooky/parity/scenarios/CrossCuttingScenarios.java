@@ -108,12 +108,12 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")
-                        .given(goldenSeed())
-                        .when(c -> List.of(Screen.LOGIN, Screen.REGISTER).stream()
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> List.of(Screen.BUG_LIST, Screen.LOGIN, Screen.REGISTER).stream()
                                 .collect(Collectors.toMap(s -> s, s -> c.layout().title(s), (a, b) -> a, LinkedHashMap::new)))
-                        .then(new Expectation<Map<Screen, String>>("\"Sign in\" and \"Create an account\"", (titles, c) ->
-                                assertThat(titles).containsExactly(Map.entry(Screen.LOGIN, "Sign in"),
-                                        Map.entry(Screen.REGISTER, "Create an account")))),
+                        .then(new Expectation<Map<Screen, String>>("\"Bugs\", \"Sign in\" and \"Create an account\"", (titles, c) ->
+                                assertThat(titles).containsExactly(Map.entry(Screen.BUG_LIST, "Bugs"),
+                                        Map.entry(Screen.LOGIN, "Sign in"), Map.entry(Screen.REGISTER, "Create an account")))),
 
                 // DEV-003 (W3.S12): every legacy page's footer offered "View this JSP" and a menu of the JSPs and
                 // the Java sources, opening the source viewer (the menu had to list exactly the original's classes,

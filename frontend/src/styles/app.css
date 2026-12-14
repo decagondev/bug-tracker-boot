@@ -165,10 +165,6 @@ a:focus-visible {
   color: var(--bz-text);
 }
 
-.page-actions {
-  margin: 0 0 var(--bz-space-4);
-}
-
 .link-button {
   padding: 0;
   border: none;
@@ -456,6 +452,7 @@ table.display th {
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
+  white-space: nowrap;
   color: inherit;
   cursor: pointer;
 }
@@ -480,23 +477,104 @@ th[aria-sort='descending'] .sort-button::after {
   border-top: 6px solid currentColor;
 }
 
+/* A screen's title with its actions beside it. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bz-space-3);
+  margin-bottom: var(--bz-space-5);
+}
+
+.page-head .section-title {
+  margin-bottom: var(--bz-space-1);
+}
+
+.page-head .lead {
+  margin: 0;
+}
+
+/* The bug list's filters: a card over the table. */
 .filters {
   display: grid;
-  gap: var(--bz-space-2);
-  margin-bottom: var(--bz-space-3);
+  gap: var(--bz-space-3);
+  margin-bottom: var(--bz-space-4);
+  padding: var(--bz-space-4) var(--bz-space-5);
 }
 
 .filters fieldset {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--bz-space-3);
-  border: 1px solid var(--bz-border-strong);
-  padding: var(--bz-space-2);
+  align-items: center;
+  gap: var(--bz-space-2) var(--bz-space-4);
+  margin: 0;
+  padding: 0;
+  border: none;
 }
 
-.list-footer,
+.filters legend {
+  float: left;
+  width: 72px;
+  padding: 0;
+}
+
+.filters fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--bz-text);
+}
+
+.filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bz-space-2) var(--bz-space-3);
+}
+
+.filter-fields label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bz-space-2);
+}
+
+/* Under the table: what to do with the ticked bugs, then the pages. */
+.list-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bz-space-2) var(--bz-space-3);
+  margin-top: var(--bz-space-4);
+  color: var(--bz-text-secondary);
+}
+
+.spacer {
+  flex: 1;
+}
+
 .buttons {
-  margin-top: var(--bz-space-2);
+  margin-top: var(--bz-space-4);
+}
+
+/* A cell that is there to be glanced at, not read: an ID, a date. */
+.quiet {
+  color: var(--bz-text-secondary);
+  white-space: nowrap;
+}
+
+table.display td a {
+  color: var(--bz-text);
+}
+
+/* A cell of prose keeps a readable width when the table is squeezed; the table scrolls instead. */
+table.display td:has(> a) {
+  min-width: 220px;
+}
+
+table.display td a:hover {
+  color: var(--bz-link-hover);
 }
 
 /* A field in error: a danger edge; its message is under it or in the list above. */

@@ -28,6 +28,23 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The bug list in Daylight
+
+- **Slice:** W11.S6
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-bug-list.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The title with the count and "New bug", the filters card, and the table with pills,
+  the description as the link, select-all, and "Bulk edit" with the paging underneath.
+
+### The bug list in Daylight on a phone
+
+- **Slice:** W11.S6
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-bug-list-phone.png
+- **App version:** HEAD (the approved picture of the visual check, 375 px wide)
+- **Shows:** The filters wrap; the table scrolls sideways inside its card.
+
 ### Sign in
 
 - **Slice:** W11.S5

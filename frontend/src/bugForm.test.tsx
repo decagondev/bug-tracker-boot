@@ -116,7 +116,7 @@ describe('after a save', () => {
     await screen.findByRole('table', { name: 'Bugs' });
     expect(list.requests).toHaveLength(1);
 
-    await user.click(screen.getByRole('link', { name: 'Edit bug 3' }));
+    await user.click(document.querySelector<HTMLAnchorElement>('tbody a[href$="/bugs/3"]') ?? document.body);
     await waitFor(() => {
       expect(field('Short Description').value).toBe('Oh good lord');
     });

@@ -91,7 +91,7 @@ test('the bug list shows every bug and sorts by a column', async ({ page }) => {
   // The last list stays on screen, marked busy, until the sorted one arrives.
   await expect(table).toHaveAttribute('aria-busy', 'false');
   const rank = ['Blocker', 'Critical', 'High', 'Medium', 'Low', 'Trivial'];
-  const ranks = (await rows.locator('td:nth-child(6)').allTextContents()).map((p) => rank.indexOf(p));
+  const ranks = (await rows.locator('td:nth-child(5)').allTextContents()).map((p) => rank.indexOf(p));
   expect(ranks, 'ordered by priority').toEqual([...ranks].sort((a, b) => a - b));
 
   expect(problems).toEqual([]);
@@ -122,7 +122,7 @@ test('someone files a bug, is taken back to it, edits it and finds it in the lis
 
   const row = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr', { hasText: title });
   await expect(row).toHaveCount(1);
-  await expect(row.locator('td:nth-child(7)')).toHaveText('Assigned');
+  await expect(row.locator('td:nth-child(6)')).toHaveText('Assigned');
 
   expect(problems).toEqual([]);
 });
@@ -181,16 +181,16 @@ test('someone adds a bug on the bulk page, then picks it in the list and edits i
 
   const row = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr', { hasText: title });
   await expect(row).toHaveCount(1);
-  await expect(row.locator('td:nth-child(6)')).toHaveText('High');
-  await expect(row.locator('td:nth-child(7)'), 'bulk-added bugs have no status (BHV-036)').toHaveText('');
+  await expect(row.locator('td:nth-child(5)')).toHaveText('High');
+  await expect(row.locator('td:nth-child(6)'), 'bulk-added bugs have no status (BHV-036)').toHaveText('');
 
   await row.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Bulk Edit' }).click();
+  await page.getByRole('button', { name: 'Bulk edit' }).click();
   await expect(page.getByLabel('Short Description, row 1')).toHaveValue(title);
   await page.getByLabel('Priority, row 1').selectOption('Trivial');
   await page.getByRole('button', { name: 'Save' }).click();
 
-  await expect(row.locator('td:nth-child(6)')).toHaveText('Trivial');
+  await expect(row.locator('td:nth-child(5)')).toHaveText('Trivial');
   expect(problems).toEqual([]);
 });
 
