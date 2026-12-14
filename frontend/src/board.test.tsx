@@ -67,7 +67,7 @@ describe('the List / Board switch (W12.S1)', () => {
       within(board)
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(['New2', 'Assigned0', 'Resolved1', 'Closed0']);
+    ).toEqual(['New2 bugs', 'Assigned0 bugs', 'Resolved1 bug', 'Closed0 bugs']);
     expect(
       within(board)
         .getAllByRole('link')
@@ -140,7 +140,10 @@ describe('the board (W12.S2)', () => {
         .queryAllByRole('link')
         .map((a) => a.textContent),
     );
-    expect(columns).toEqual([['Bug number 5', 'Bug number 9'], [], [], ['Bug number 2', 'Bug number 1']]);
+    expect(columns).toEqual([
+      ['Bug number 5', 'Bug number 9'],
+      ['Bug number 2', 'Bug number 1'],
+    ]);
   });
 
   it('has a column for bugs with no status only when there are some (BHV-036)', async () => {
@@ -152,7 +155,7 @@ describe('the board (W12.S2)', () => {
       within(shown)
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(['New1', 'Assigned0', 'Resolved0', 'Closed0', 'No status1']);
+    ).toEqual(['New1 bug', 'Assigned0 bugs', 'Resolved0 bugs', 'Closed0 bugs', 'No status1 bug']);
   });
 
   it('sorts from the board, as the list’s headings do', async () => {
@@ -189,5 +192,35 @@ describe('the board (W12.S2)', () => {
     await waitFor(() => {
       expect(where()).toBe('/examples/app/bugs?page=1&view=board');
     });
+  });
+});
+
+describe('the board with a screen reader (W12.S3)', () => {
+  it('names each column with its count, and says so when a column is empty', async () => {
+    showList('/bugs?view=board', bugsApi([bug(1), bug(2)]));
+
+    const shown = await board();
+    await within(shown).findByRole('link', { name: 'Bug number 1' });
+    expect(within(shown).getAllByRole('region')).toHaveLength(4);
+    expect(within(shown).getByRole('region', { name: 'New, 2 bugs' })).toBeTruthy();
+    const empty = within(shown).getByRole('region', { name: 'Assigned, 0 bugs' });
+    expect(within(empty).getByText('No bugs')).toBeTruthy();
+    expect(within(empty).queryByRole('list')).toBeNull();
+  });
+
+  it('reads a card as a sentence would: what each part is, not only its value', async () => {
+    showList('/bugs?view=board', bugsApi([bug(7, { priority: 'Blocker', owner: shaggy })]));
+
+    const card = (await within(await board()).findByRole('link', { name: 'Bug number 7' })).closest('li');
+    expect(card?.textContent).toBe(
+      `Priority: Blocker#7Bug number 7Component: Web InterfaceOpened ${formatOpened('2026-12-10T09:30:00Z')}SRAssigned to Shaggy Rogers`,
+    );
+    // The words for a screen reader are not drawn.
+    expect([...(card?.querySelectorAll('.visually-hidden') ?? [])].map((each) => each.textContent)).toEqual([
+      'Priority: ',
+      'Component: ',
+      'Opened ',
+      'Assigned to Shaggy Rogers',
+    ]);
   });
 });

@@ -570,6 +570,20 @@ th[aria-sort='descending'] .sort-button::after {
   list-style: none;
 }
 
+/* An empty column says so, quietly. */
+.board-empty {
+  margin: 0;
+  padding: var(--bz-space-2) var(--bz-space-1);
+  font-size: var(--bz-font-size-label);
+  color: var(--bz-text-secondary);
+}
+
+.board-card a:focus-visible {
+  outline: 2px solid var(--bz-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .board-card {
   display: grid;
   gap: var(--bz-space-2);

@@ -148,3 +148,53 @@ test('someone using only a keyboard logs in, skips to the page, and sorts the li
     'ascending',
   );
 });
+
+// W12.S3: the board without a mouse.
+test('someone using only a keyboard switches to the board, sorts it, and opens a bug from a card', async ({
+  page,
+}) => {
+  await logIn(page);
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+
+  const tabTo = async (target: ReturnType<Page['locator']>) => {
+    for (let i = 0; i < 60 && !(await target.evaluate((e) => e === document.activeElement)); i++) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(target).toBeFocused();
+  };
+
+  // The switch is two buttons: Enter presses the one in focus, and focus stays on it.
+  const boardButton = page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Board' });
+  await tabTo(boardButton);
+  await page.keyboard.press('Enter');
+  const board = page.getByRole('region', { name: 'Bugs by status' });
+  await expect(board).toBeVisible();
+  await expect(boardButton).toBeFocused();
+  await expect(boardButton).toHaveAttribute('aria-pressed', 'true');
+
+  // The sort control comes before the cards, and works from the keyboard.
+  const direction = page.getByRole('button', { name: 'Ascending' });
+  await tabTo(direction);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/desc=1&view=board$/);
+  await expect(page.getByRole('button', { name: 'Descending' })).toBeFocused();
+
+  // Tab goes through the cards column by column; each card is one stop, its link, and shows its focus.
+  const cards = board.locator('.board-card a');
+  const first = cards.first();
+  await tabTo(first);
+  expect(await first.evaluate((a) => getComputedStyle(a).outlineStyle)).not.toBe('none');
+  if ((await cards.count()) > 1) {
+    await page.keyboard.press('Tab');
+    await expect(cards.nth(1)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+  }
+  const title = (await first.textContent()) ?? '';
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit bug' })).toBeVisible();
+  await expect(page.locator('#shortDescription')).toHaveValue(title);
+
+  // The way back to the list keeps the board (the form's link is to the list as it was left: Back).
+  await page.goBack();
+  await expect(board).toBeVisible();
+});

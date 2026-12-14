@@ -31,40 +31,55 @@ export function Board({ bugs, busy }: { bugs: Summary[]; busy: boolean }) {
       aria-busy={busy}
     >
       {columns.map((column) => {
-        const id = `board-${column.name.replace(' ', '-')}`;
+        const count = `${String(column.bugs.length)} ${column.bugs.length === 1 ? 'bug' : 'bugs'}`;
         return (
-          <section key={column.name} className="board-column" aria-labelledby={id}>
-            <h2 id={id}>
+          <section key={column.name} className="board-column" aria-label={`${column.name}, ${count}`}>
+            <h2>
               {column.name === NO_STATUS ? (
                 <span className="pill pill-low">{NO_STATUS}</span>
               ) : (
                 <Pill value={column.name} />
               )}
-              <span className="board-count">{column.bugs.length}</span>
+              <span className="board-count">
+                {column.bugs.length}
+                <span className="visually-hidden">{column.bugs.length === 1 ? ' bug' : ' bugs'}</span>
+              </span>
             </h2>
-            <ul>
-              {column.bugs.map((each) => (
-                <li key={each.id} className="board-card">
-                  <div className="board-card-row">
-                    <Pill value={each.priority} />
-                    <span className="board-card-id">{`#${String(each.id)}`}</span>
-                  </div>
-                  <Link to={`/bugs/${String(each.id)}`}>{each.shortDescription}</Link>
-                  <div className="board-card-row board-card-foot">
-                    <span>{each.component?.name}</span>
-                    <span className="board-card-who">
-                      {formatOpened(each.openDate)}
-                      {each.owner ? (
-                        <span className="avatar avatar-small" title={fullName(each.owner)}>
-                          <span aria-hidden="true">{initials(each.owner)}</span>
-                          <span className="visually-hidden">{`Assigned to ${fullName(each.owner)}`}</span>
+            {column.bugs.length === 0 ? <p className="board-empty">No bugs</p> : null}
+            {column.bugs.length > 0 ? (
+              <ul>
+                {column.bugs.map((each) => (
+                  <li key={each.id} className="board-card">
+                    <div className="board-card-row">
+                      <span>
+                        {each.priority ? <span className="visually-hidden">Priority: </span> : null}
+                        <Pill value={each.priority} />
+                      </span>
+                      <span className="board-card-id">{`#${String(each.id)}`}</span>
+                    </div>
+                    <Link to={`/bugs/${String(each.id)}`}>{each.shortDescription}</Link>
+                    <div className="board-card-row board-card-foot">
+                      <span>
+                        {each.component ? <span className="visually-hidden">Component: </span> : null}
+                        {each.component?.name}
+                      </span>
+                      <span className="board-card-who">
+                        <span>
+                          <span className="visually-hidden">Opened </span>
+                          {formatOpened(each.openDate)}
                         </span>
-                      ) : null}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                        {each.owner ? (
+                          <span className="avatar avatar-small" title={fullName(each.owner)}>
+                            <span aria-hidden="true">{initials(each.owner)}</span>
+                            <span className="visually-hidden">{`Assigned to ${fullName(each.owner)}`}</span>
+                          </span>
+                        ) : null}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </section>
         );
       })}

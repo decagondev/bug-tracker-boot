@@ -46,6 +46,34 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W12.S3: the board on a phone, by keyboard and with a screen reader
+
+- **Wave / slice:** W12.S3 — The board on a phone, by keyboard and with a screen reader
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Screen reader:** each column is a region named with its count ("New, 2 bugs"), under the
+    region "Bugs by status". An empty column says "No bugs" and has no empty list. A card's parts
+    say what they are, in words that are not drawn: "Priority: Blocker", "Component: Web
+    Interface", "Opened 10 Dec 2026", "Assigned to Shaggy Rogers".
+  - **Keyboard:** the switch is two buttons, and focus stays on the one pressed; then the sort
+    control; then the cards, column by column, one stop each (the link), with a focus ring.
+    Enter opens the bug; Back returns to the board.
+  - **Phone:** done in W12.S2, when the accessibility check first ran on the board: one column
+    below 560 px, two below 900 px. Its picture and its axe run at 375 px are in the suite.
+- **Why this way:** A column's name is an `aria-label` on its region, not a reference to its
+  heading: the heading is a pill and a number with no space between them, and read as "New2bugs".
+  Cards are links in a list, not a grid with arrow keys: there is nothing to do to a card but
+  open it, and Tab through links is what every screen reader user already knows. Arrow keys
+  belong with dragging, which is W13.S5.
+- **Learned:** nothing new
+- **Bugs:** none
+- **Verified by:** two screen-reader tests written first (failing), then 192 unit tests; a
+  keyboard-only browser test against the real app (switch, sort, tab to a card, open it, back);
+  45 browser tests; no picture changed; the app's parity driver; the full gate.
+- **Docs site:** Plan: W12.S3 Done; Quality: DEV-045 extended; dist rebuilt.
+- **Next:** W12.S4 — Wave gate
+
 ### 2026-12-14 — W12.S2: the board: a column per status, a card per bug
 
 - **Wave / slice:** W12.S2 — The board: a column per status with a card per bug, under the list's filters and sort
