@@ -73,7 +73,9 @@ jobs:
           # The monitoring account goes to production only, never to an address typed in by hand.
           SMOKE_USERNAME: ${{ inputs.url == '' && secrets.SMOKE_USERNAME || '' }}
           SMOKE_PASSWORD: ${{ inputs.url == '' && secrets.SMOKE_PASSWORD || '' }}
+        # pipefail: without it the pipe's result is tee's, and failing checks pass (BUG-056).
         run: |
+          set -o pipefail
           scripts/smoke.sh "$TARGET" --read-only | tee smoke.log && exit 0
           echo "Failed; trying once more in a minute."
           sleep 60

@@ -55,6 +55,25 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-056 — The scheduled smoke run passed when its checks failed, so it would never have alerted
+
+- **Status:** Fixed
+- **Severity:** High
+- **Found:** 2026-12-14 in W9.S7 (the first run of the workflow on GitHub, by hand, against an address
+  where nothing answers)
+- **Symptom:** The run was green. Its log said "Nothing answers at http://127.0.0.1:9/examples", twice,
+  yet the smoke step succeeded, the alert step was skipped and the "recovered" step ran.
+- **Root cause:** The step keeps the checks' output with `scripts/smoke.sh … | tee smoke.log`. GitHub
+  runs a step as `bash -e` without `pipefail` unless the step names its shell, so the pipe's result was
+  `tee`'s, which is always 0. `SmokeWorkflowTest` read the workflow's text and never ran the step.
+- **Mitigation:** A real fix: the step sets `pipefail` first.
+- **Verified by:** The regression test, which failed before the fix. A second manual run on GitHub
+  follows the push; the devlog's next entry records it.
+- **Regression test:** `SmokeWorkflowTest.BUG056_theStepFailsWhenTheChecksFailAndPassesWhenTheyPass`, which
+  runs the step's own script as GitHub does, with stand-ins for the checks: failing twice, passing, and
+  failing then passing.
+- **Parity:** none
+
 ### BUG-055 — The frontend's unit tests failed in CI after the pages were deleted
 
 - **Status:** Fixed

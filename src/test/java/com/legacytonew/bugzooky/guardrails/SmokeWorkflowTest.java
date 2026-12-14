@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.yaml.snakeyaml.Yaml;
 
 /**
@@ -75,6 +76,48 @@ class SmokeWorkflowTest {
         assertThat(String.valueOf(env.get("SMOKE_PASSWORD"))).as("the account is not sent to an address typed in by hand")
                 .contains("inputs.url == ''");
         assertThat(smoke.get("continue-on-error")).as("the alert step runs after a failure").isEqualTo(true);
+    }
+
+    /**
+     * BUG-056: the step pipes the checks into {@code tee} to keep their output. GitHub runs a step with
+     * {@code bash -e} and no {@code pipefail}, so the pipe's result was {@code tee}'s and failing checks
+     * passed. The step's own script is run here as GitHub runs it, with stand-ins for the checks.
+     */
+    @Test
+    void BUG056_theStepFailsWhenTheChecksFailAndPassesWhenTheyPass(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("step.sh"), String.valueOf(step("scripts/smoke.sh").get("run")).replace("\r", ""));
+        Files.createDirectories(dir.resolve("scripts"));
+        Files.createDirectories(dir.resolve("bin"));
+        Path sleep = dir.resolve("bin/sleep");
+        Files.writeString(sleep, "#!/usr/bin/env bash\nexit 0\n");
+        sleep.toFile().setExecutable(true);
+
+        assertThat(runStep(dir, "echo 'Nothing answers'; exit 2").exit()).as("nothing answers, twice").isNotZero();
+        assertThat(runStep(dir, "echo '10 checks, 1 failed'; exit 1").exit()).as("a check fails, twice").isNotZero();
+        Run passes = runStep(dir, "echo '10 checks, 0 failed'; exit 0");
+        assertThat(passes.exit()).as(passes.output()).isZero();
+        assertThat(Files.readString(dir.resolve("smoke.log"))).as("the output is kept for the alert").contains("10 checks, 0 failed");
+        Run second = runStep(dir, "[ -f tried ] && { echo recovered; exit 0; }; touch tried; echo dropped; exit 1");
+        assertThat(second.exit()).as("a failure that passes on the second try: " + second.output()).isZero();
+        assertThat(Files.readString(dir.resolve("smoke.log"))).as("the second try's output").contains("recovered").doesNotContain("dropped");
+    }
+
+    private record Run(int exit, String output) { }
+
+    private static Run runStep(Path dir, String checks) throws Exception {
+        Path smoke = dir.resolve("scripts/smoke.sh");
+        Files.writeString(smoke, "#!/usr/bin/env bash\n" + checks + "\n");
+        smoke.toFile().setExecutable(true);
+        String gitBash = "C:/Program Files/Git/bin/bash.exe";
+        ProcessBuilder builder = new ProcessBuilder(new java.io.File(gitBash).exists() ? gitBash : "bash", "-e", "step.sh")
+                .directory(dir.toFile()).redirectErrorStream(true);
+        builder.environment().put("TARGET", "https://bugs.example.test/examples");
+        builder.environment().put("BASH_ENV", dir.resolve("bin/path.sh").toString().replace('\\', '/'));
+        Files.writeString(dir.resolve("bin/path.sh"), "export PATH=\"$PWD/bin:$PATH\"\n");
+        Process p = builder.start();
+        String output = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertThat(p.waitFor(60, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        return new Run(p.exitValue(), output);
     }
 
     @Test

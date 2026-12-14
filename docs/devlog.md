@@ -50,7 +50,7 @@ Copy this template to the top of **Entries**:
 
 - **Wave / slice:** W9.S7 — Scheduled smoke checks against production (synthetic monitoring) with alerting
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `b613401`, and this commit (the fix for BUG-056)
 - **What:**
   - **A scheduled workflow,** `.github/workflows/smoke-production.yml`: the read-only smoke checks against
     the repository variable `PRODUCTION_URL`, twice an hour. It does nothing until that variable is set.
@@ -77,9 +77,12 @@ Copy this template to the top of **Entries**:
     component, and `scooby` among the people. Running them against the `prod` profile found each.
   - **A test password over the app's 20-character limit** made registration answer 400; the checks now
     say which account the login was for when it fails, without the password.
+  - **A test that reads a workflow is not a test that runs it (BUG-056).** The first run on GitHub was
+    green against an address where nothing answers: a step is `bash -e` without `pipefail`, so
+    `smoke.sh | tee` always passed. The step's script is now run in a test, as GitHub runs it.
   - **Quoting a shell command for `bash -c` from Java on Windows** loses inner double quotes. The test
     passes paths in the environment instead.
-- **Bugs:** none
+- **Bugs:** BUG-056
 - **Verified by:**
   - `ProductionSmokeTest` 11 (`prod` profile, PostgreSQL in a container, a registered account, no data: 8
     pass, 3 skipped, 0 failed), `SmokeAlertScriptTest` 7 (stand-ins for `gh` and `curl`),
@@ -92,8 +95,9 @@ Copy this template to the top of **Entries**:
   - Deliberate breakage: 17 of 17 caught. Three survived the first run (a seeded instance allowed to
     be empty, half an account taken as one, only the second try read-only); the tests were tightened
     and each is caught now.
-  - Not yet run on GitHub: the workflow can only be started once this commit is pushed. The next entry
-    records a manual run against an address where nothing answers.
+  - On GitHub, by hand, against `http://127.0.0.1:9/examples` with `alert` ticked: the run was green
+    when it should have been red (BUG-056). Fixed in the follow-up commit; the next entry records the
+    run after the fix.
 - **Docs site:** Plan: W9.S7 Done; Quality: the scheduled run and its diagram; dist rebuilt.
 - **Next:** the Wave 9 gate — the full harness, the differential run, and the final scorecards.
 
