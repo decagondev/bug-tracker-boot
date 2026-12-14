@@ -121,12 +121,20 @@ const SCREENS = [
     heading: 'Administer',
     loaded: 'form[aria-label=Components] tbody tr',
   },
+  { name: 'not-found', path: '/no/such/page', signedIn: true, heading: 'Not found', loaded: 'main a' },
 ] as const;
 
-for (const size of WIDTHS) {
+/** Each screen at both widths in the light theme, and once in the dark theme (W11.S9). */
+const PICTURES = [
+  ...WIDTHS.map((size) => ({ ...size, theme: 'light' as const, suffix: size.name })),
+  { ...WIDTHS[0], theme: 'dark' as const, suffix: 'dark' },
+];
+
+for (const size of PICTURES) {
   for (const screen of SCREENS) {
-    test(`${screen.name} looks as approved: ${size.name} (${String(size.width)} px)`, async ({ page }) => {
+    test(`${screen.name} looks as approved: ${size.suffix} (${String(size.width)} px)`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
+      await page.emulateMedia({ colorScheme: size.theme });
       await fixedApi(page, screen.signedIn);
 
       await page.goto(`/examples/app${screen.path}`);
@@ -145,7 +153,7 @@ for (const size of WIDTHS) {
         document.body.style.display = '';
       });
 
-      await expect(page).toHaveScreenshot(`${screen.name}-${size.name}.png`, { fullPage: true });
+      await expect(page).toHaveScreenshot(`${screen.name}-${size.suffix}.png`, { fullPage: true });
     });
   }
 }

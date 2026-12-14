@@ -135,7 +135,12 @@ describe('the routes', () => {
     expect(html).toContain('<title>Bugzooky - Not found</title>');
     expect(html).toMatch(/<h1[^>]*>Not found<\/h1>/);
     const page = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
-    expect(page).toContain('href="/examples/app/bugs"');
+    expect(page).toMatch(
+      /<a class="button primary" href="\/examples\/app\/bugs"[^>]*>Go to the bug list<\/a>/,
+    );
+    expect(page).toContain('It may have moved, or the link may be mistyped.');
+    // The big "404" is decoration drawn by the style sheet: the title says it in words.
+    expect(page).toMatch(/<p class="not-found-code" aria-hidden="true"><\/p>/);
   });
 });
 

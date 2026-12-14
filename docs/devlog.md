@@ -46,6 +46,35 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W11.S9: Not found, both themes checked, a dark picture of every screen
+
+- **Wave / slice:** W11.S9 — Not found in Daylight; accessibility, contrast and phone-width checks of every screen in both themes
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Not found: centred in the shell, a large faint "404", the title, two sentences and a
+    "Go to the bug list" button.
+  - The accessibility check (axe, WCAG 2.1 A and AA, and nothing wider than the screen) now runs
+    every screen at both widths in both themes, and the not-found screen with them: four runs
+    where there were two.
+  - The pictures: every screen has a dark one at desktop width beside its two light ones, and the
+    not-found screen has all three. 24 pictures a platform, where there were 14. The guardrail
+    holds the set.
+- **Why this way:** One dark picture a screen, at desktop width, not two: the phone layout is
+  the same in both themes and the light pictures hold it; axe checks the dark theme at phone
+  width. The "404" is drawn by the style sheet on an element hidden from screen readers: it is
+  decoration and faint on purpose, which the contrast rule allows for decoration but axe can't
+  know of text in the page.
+- **Learned:** The first run in the dark theme found nothing on any screen but that "404": the
+  design's dark values hold their contrast as drawn.
+- **Bugs:** none
+- **Verified by:** the not-found test changed first and failed; 180 unit tests; 40 browser tests
+  (4 accessibility runs, 24 pictures); the app's parity driver and contract; both platforms'
+  pictures approved after looking at the new ones; the full gate.
+- **Docs site:** Plan: W11.S9 Done; Quality: DEV-044 extended; Gallery: the bug list and form in
+  the dark theme, and Not found; dist rebuilt.
+- **Next:** W11.S10 — Wave gate
+
 ### 2026-12-14 — W11.S8: Bulk add and Administer in Daylight
 
 - **Wave / slice:** W11.S8 — Bulk add and Administer in Daylight

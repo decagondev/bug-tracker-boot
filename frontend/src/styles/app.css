@@ -554,10 +554,6 @@ th[aria-sort='descending'] .sort-button::after {
   flex: 1;
 }
 
-.buttons {
-  margin-top: var(--bz-space-4);
-}
-
 /* A cell that is there to be glanced at, not read: an ID, a date. */
 .quiet {
   color: var(--bz-text-secondary);
@@ -628,11 +624,7 @@ ul.attachments {
 }
 
 /* Under a table of boxes to fill in: its save button. */
-.scroll + .buttons {
-  margin-top: var(--bz-space-4);
-}
-
-/* A success or information message: a card-coloured banner. */
+.scroll + /* A success or information message: a card-coloured banner. */
 .note {
   margin: 0 0 var(--bz-space-4);
   padding: var(--bz-space-3) var(--bz-space-4);
@@ -743,6 +735,32 @@ input.headline {
   display: flex;
   flex-wrap: wrap;
   gap: var(--bz-space-3);
+  margin-top: var(--bz-space-4);
+}
+
+/* Not found (W11.S9): centred in the page, the number as decoration over the title. */
+.not-found {
+  max-width: 520px;
+  margin: 90px auto 0;
+  text-align: center;
+}
+
+.not-found-code {
+  margin: 0 0 var(--bz-space-3);
+  font-size: 96px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--bz-accent);
+  opacity: 0.3;
+}
+
+.not-found-code::before {
+  content: '404';
+}
+
+.not-found .lead {
+  margin: 0 0 var(--bz-space-6);
 }
 
 /* A table wider than its place scrolls sideways in its own box, so the page never runs past the screen

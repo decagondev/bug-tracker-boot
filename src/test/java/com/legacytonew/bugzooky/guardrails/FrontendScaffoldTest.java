@@ -180,7 +180,7 @@ class FrontendScaffoldTest {
     }
 
     /**
-     * W8.S10 (GR-15): every screen has an approved picture at each width, for every platform that has any; a
+     * W8.S10 (GR-15): every screen has an approved picture at each width and in the dark theme, for every platform that has any; a
      * plain run never writes one (a missing picture fails), and the pictures' own project runs with the rest.
      */
     @Test
@@ -196,8 +196,10 @@ class FrontendScaffoldTest {
         while (names.find()) {
             screens.add(names.group(1));
         }
-        assertThat(screens).contains("login", "register", "bug-list", "add-bug", "edit-bug", "bulk-add", "admin");
-        List<String> expected = screens.stream().flatMap(s -> java.util.stream.Stream.of(s + "-desktop.png", s + "-phone.png"))
+        assertThat(screens).contains("login", "register", "bug-list", "add-bug", "edit-bug", "bulk-add", "admin", "not-found");
+        // Each screen at both widths in the light theme, and once in the dark theme (W11.S9).
+        List<String> expected = screens.stream()
+                .flatMap(s -> java.util.stream.Stream.of(s + "-dark.png", s + "-desktop.png", s + "-phone.png"))
                 .sorted().toList();
         List<Path> platforms;
         try (var folders = Files.list(FRONTEND.resolve("e2e/visual"))) {

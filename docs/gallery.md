@@ -28,6 +28,30 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The bug list in the dark theme
+
+- **Slice:** W11.S9
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-bug-list-dark.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The same list on the dark surfaces, with the pills in their dark colours.
+
+### The bug form in the dark theme
+
+- **Slice:** W11.S9
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-bug-form-dark.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The two cards and the segmented status control in the dark theme.
+
+### Not found in Daylight
+
+- **Slice:** W11.S9
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-not-found.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The faint 404, the title, and the button back to the bug list.
+
 ### Bulk add in Daylight
 
 - **Slice:** W11.S8
