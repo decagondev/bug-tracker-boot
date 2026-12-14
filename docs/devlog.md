@@ -46,6 +46,69 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W10.S3: the redesign is written down and planned: the design doc, ADR-020, Waves 11 to 13
+
+- **Wave / slice:** W10.S3 — The design doc with mock-ups in the repository; the original's look retired as a requirement (ADR-020); Waves 11–13 planned and ticketed
+- **Status:** Done
+- **Commit:** this commit
+- **What:** `docs/design.md` specifies Daylight: tokens with light and dark values, type, spacing,
+  components, each screen, the dark theme's and the board's behaviour, and the wording that changes.
+  The mock-ups are in the repository as static pages (`docs/design/mockups/`) and as gallery shots.
+  The PRD gains epic E11, stories US-30 to US-33, Waves 10 to 13 and ADR-020; the docs site gains a
+  Design page.
+- **Why this way:** The product owner decided three things: the scope is the look, the dark theme
+  and the board view, with the smaller extras as later tickets (Wave 13); the original's look and
+  wording stop being a requirement while behaviour and API parity stay (ADR-020), over keeping the
+  wording or keeping a switchable "Classic" theme; and the build follows straight on. The mock-ups
+  are kept as plain HTML because the design canvas is private to the owner and a picture can't be
+  measured.
+- **Learned:** The mock-ups had only been checked by reading their markup; rendering them for the
+  gallery was the first real look, and they held up. The docs site's markdown has no images, so the
+  Design page shows the Wave 10 gallery shots under the text instead.
+- **Bugs:** none
+- **Verified by:** `DocsConventionsTest` and `DocsSiteBuildTest` (design.md is held to the same rules
+  as the other docs, and every mock-up page is copied into the built site); the full gate.
+- **Docs site:** Design: the specification and 31 mock-up shots; Plan: Waves 10 to 13, W10 done;
+  Gallery: Wave 10 (31); dist rebuilt.
+- **Next:** W11.S1 — Design tokens
+
+### 2026-12-14 — W10.S2: Daylight on every screen, a List / Board switch, and a dark theme
+
+- **Wave / slice:** W10.S2 — Daylight for every screen, with a List / Board switch and a dark theme behind a sun/moon toggle
+- **Status:** Done
+- **Commit:** this commit
+- **What:** Seven screens mocked up in Daylight (bug list, bug form, Bulk add, Administer, Sign in,
+  Register, Not found), the bug list with a working switch between the table and a board by status,
+  and every screen again in a dark theme, switched by a sun or moon icon beside the avatar.
+- **Why this way:** The owner liked Daylight's table and wanted the kanban idea as a second view of
+  the same list, not as a separate design; and asked for the theme switch to be a small icon after
+  seeing it as a labelled button, which "felt a bit off".
+- **Learned:** Turning every colour into a variable with a light and a dark value made the dark
+  theme a table of 37 pairs, which is the token table in design.md.
+- **Bugs:** none
+- **Verified by:** The owner's review on the design canvas; the gallery shots, rendered from the
+  same markup.
+- **Docs site:** Gallery: 16 Daylight shots under Wave 10; dist rebuilt.
+- **Next:** W10.S3 — The design doc and the plan
+
+### 2026-12-14 — W10.S1: ten directions and five colour schemes; Daylight chosen
+
+- **Wave / slice:** W10.S1 — Design exploration: ten directions and five colour schemes; Daylight with Indigo chosen
+- **Status:** Done
+- **Commit:** this commit
+- **What:** Ten different looks for the app, mocked up with the app's real fields and seed people,
+  and five colour schemes shown in light and dark. The owner chose direction 01 (Daylight) with its
+  indigo scheme, and asked for direction 03's board as a view.
+- **Why this way:** The app still looked like the 2000s demo it was ported from, which was right
+  while parity was being proven and is wrong for a product that will keep growing. Ten cheap
+  alternatives were shown before choosing, over refining one guess.
+- **Learned:** "Bugzooky" is a working name: a new one is planned (W13.S6), so the mock-ups keep
+  the name in one place.
+- **Bugs:** none
+- **Verified by:** The owner's choice; the gallery shots of all fifteen boards.
+- **Docs site:** Gallery: 15 exploration shots under Wave 10; dist rebuilt.
+- **Next:** W10.S2 — Daylight for every screen
+
 ### 2026-12-14 — Wave 9 gate: the cutover is done, and the plan with it
 
 - **Wave / slice:** W9 gate — Cutover and decommission (W9.S1–W9.S7)

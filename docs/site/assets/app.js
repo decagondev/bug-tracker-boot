@@ -15,6 +15,7 @@
     parity: '../parity-matrix.md',
     strategy: '../quality-strategy.md',
     gallery: '../gallery.md',
+    design: '../design.md',
     scorecards: '../parity/scorecards.md'
   };
   var LAYERS = ['Smoke', 'Golden', 'HTML', 'API', 'SPA'];
@@ -345,6 +346,7 @@
           card('#/plan', 'Plan', 'PRD: epics, features, user stories, and every wave broken into commit-sized slices.') +
           card('#/quality', 'Quality & Parity', 'The golden behaviour inventory, test coverage per layer, deviations, and guardrails.') +
           card('#/devlog', 'Devlog', 'What changed in each slice, why we did it that way, and what we learned.') +
+          card('#/design', 'Design', 'Daylight: the look the app is being rebuilt in, its colours and components, and every screen in light and dark.') +
           card('#/gallery', 'Gallery', 'Screenshots slice by slice: the legacy screens first, then each new UI as it lands.') +
           card('#/bugs', 'Bugs & Mitigations', 'Every error, environment problem and legacy risk, with root cause and fix.') +
           card('#/guide', 'How we work', 'The slice loop, commit conventions, and how to run the app and this site.') +
@@ -629,6 +631,20 @@
     return 'planned';
   }
 
+  /** The design specification (design.md) with the Wave 10 mock-up shots under it. */
+  function viewDesign() {
+    // Links to the mock-up pages are relative to docs/, like the gallery's images.
+    var html = md.render(docs.design).replace(/href="(design\/[^"]+)"/g, function (m, path) {
+      return 'href="' + esc(imageUrl(path)) + '" target="_blank" rel="noopener"';
+    });
+    var shots = model.gallery.filter(function (s) { return s.wave === 10; });
+    main.innerHTML = '<article class="prose guide">' + html + '</article>' +
+      (shots.length ? '<section class="gallery-wave"><h2>The mock-ups <span class="muted">(' + shots.length +
+        ')</span></h2><div class="gallery-grid">' + shots.map(function (s) { return shotFigure(s, false); }).join('') +
+        '</div></section>' : '');
+    wireLightbox(main);
+  }
+
   function viewGuide() {
     main.innerHTML = '<article class="prose guide">' + md.render(docs.guide) + '</article>';
   }
@@ -692,7 +708,7 @@
       a.classList.toggle('active', a.getAttribute('data-route') === page);
     });
     document.getElementById('nav').classList.remove('open');
-    var titles = { '': 'Home', plan: 'Plan', devlog: 'Devlog', bugs: 'Bugs & Mitigations', guide: 'How we work', quality: 'Quality & Parity', gallery: 'Gallery' };
+    var titles = { '': 'Home', plan: 'Plan', devlog: 'Devlog', bugs: 'Bugs & Mitigations', guide: 'How we work', quality: 'Quality & Parity', gallery: 'Gallery', design: 'Design' };
     document.title = (titles[page] || 'Home') + ' · Bugzooky Modernization';
     if (page === 'plan') viewPlan(target);
     else if (page === 'quality') viewQuality(target);
@@ -700,6 +716,7 @@
     else if (page === 'bugs') viewBugs(target);
     else if (page === 'guide') viewGuide();
     else if (page === 'gallery') viewGallery();
+    else if (page === 'design') viewDesign();
     else viewHome();
     renderDiagrams(false);
   }

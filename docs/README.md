@@ -10,6 +10,7 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
 | [bugs-and-mitigations.md](bugs-and-mitigations.md) | Every bug, environment problem and legacy risk, and what we did about it | Whenever something breaks or a risk is spotted |
 | [parity-matrix.md](parity-matrix.md) | Golden behaviour inventory (`BHV-nnn`) with test coverage per layer, plus the deviation ledger (`DEV-nnn`) | A behaviour is discovered, coverage changes, or a deviation is proposed or approved |
 | [quality-strategy.md](quality-strategy.md) | Smoke, regression, golden sets, parity eval harness, guardrails | When the strategy itself changes |
+| [design.md](design.md) + `design/mockups/` | The look the app is built in (Daylight): tokens, components, every screen, in light and dark | The design changes |
 | [gallery.md](gallery.md) + `gallery/` | Screenshots, slice by slice (the legacy "before" screens first) | A slice changes anything visible |
 | `site/` | Static HTML/CSS/JS docs site | Only when changing the site itself |
 

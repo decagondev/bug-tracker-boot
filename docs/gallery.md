@@ -28,6 +28,254 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Daylight: the bug list
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-list.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The table view, with the List / Board switch, the filter bar and the theme toggle (a moon) beside the avatar.
+
+### Daylight: the bug list, dark
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-list-dark.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The dark theme of the same screen: near-black page, slate cards, the pills in deep tints.
+
+### Daylight: the bug list as a board
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-board.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The same bugs as columns by status; the header and filters stay where they are.
+
+### Daylight: the bug list as a board, dark
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-board-dark.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The dark theme of the same screen: near-black page, slate cards, the pills in deep tints.
+
+### Daylight: the bug form
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-bug.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Descriptions and attachments on the left; status, priority, component, owner, due date and percent complete in a side panel.
+
+### Daylight: the bug form, dark
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-bug-dark.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The dark theme of the same screen: near-black page, slate cards, the pills in deep tints.
+
+### Daylight: Bulk add
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-bulk.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Five rows, two filled in; the save button counts the bugs.
+
+### Daylight: Bulk add, dark
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-bulk-dark.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The dark theme of the same screen: near-black page, slate cards, the pills in deep tints.
+
+### Daylight: Administer
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-admin.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** People and Components side by side, edited in place, with a "New" row each.
+
+### Daylight: Administer, dark
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-admin-dark.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The dark theme of the same screen: near-black page, slate cards, the pills in deep tints.
+
+### Daylight: Sign in
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-signin.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** A centred card; the theme toggle sits under it.
+
+### Daylight: Sign in, dark
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-signin-dark.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The dark theme of the same screen: near-black page, slate cards, the pills in deep tints.
+
+### Daylight: Register, step 1
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-register.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Step 1 of 2 with a validation message under the username.
+
+### Daylight: Register, step 1, dark
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-register-dark.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The dark theme of the same screen: near-black page, slate cards, the pills in deep tints.
+
+### Daylight: Not found
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-notfound.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The 404 page inside the app's shell.
+
+### Daylight: Not found, dark
+
+- **Slice:** W10.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-daylight-notfound-dark.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The dark theme of the same screen: near-black page, slate cards, the pills in deep tints.
+
+### Direction 01, Daylight: a clean light table
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-main.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The direction that was chosen: top bar, filter buttons, status and priority pills.
+
+### Direction 02, Night Shift: dark and dense
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-night-shift.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** A sidebar and a dense list grouped by status, keyboard-first.
+
+### Direction 03, Board: kanban by status
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-board.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Columns by status with a card per bug; the idea kept as Daylight's Board view.
+
+### Direction 04, Inbox: list and detail
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-inbox.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The list on the left and the selected bug on the right.
+
+### Direction 05, Overview: a dashboard home
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-overview.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Counts, bars by status and component, and a "needs attention" list.
+
+### Direction 06, Cards: friendly and rounded
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-cards.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Warm colours and one card per bug.
+
+### Direction 07, Console: monospace
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-console.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** A terminal feel with a typed filter line.
+
+### Direction 08, Editorial: big type
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-editorial.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Almost no chrome and one blue accent.
+
+### Direction 09, Bug page: the form rethought
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-bug-page.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Descriptions on the left, the other fields in a side panel; kept for Daylight's bug form.
+
+### Direction 10, Sign in: a split screen
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-sign-in.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** A drawn bug and a tagline beside the form.
+
+### Colour scheme A, Moss
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-colour-moss.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The original green, grown up, in light and dark.
+
+### Colour scheme B, Indigo ink
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-colour-indigo.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** The scheme that was chosen with Daylight.
+
+### Colour scheme C, Graphite and amber
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-colour-graphite.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Neutral greys with one warm accent.
+
+### Colour scheme D, Lagoon teal
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-colour-lagoon.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** A fresh blue-green.
+
+### Colour scheme E, Plum and coral
+
+- **Slice:** W10.S1
+- **Date:** 2026-12-14
+- **Image:** gallery/w10-explore-colour-plum.jpg
+- **App version:** Design mock-up (no app code)
+- **Shows:** Deep purple by day, coral by night.
+
 ### The React app on a phone: the admin page at 375 px
 
 - **Slice:** W8.S8

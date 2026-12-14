@@ -4,10 +4,10 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–9 done: every slice of the plan is delivered and the Wave 9 gate passed on 2026-12-14. Open: the stretch goal of offering the original's defects upstream as fixes |
-| **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
+| **Status** | Waves 0–10 done: the migration is delivered (Wave 9 gate passed on 2026-12-14) and the redesign is designed (Wave 10, [design.md](design.md)). Next: Wave 11, the Daylight look on every screen, then Wave 12, the board view. Open: the stretch goal of offering the original's defects upstream as fixes (on hold) |
+| **Living docs** | [design.md](design.md) · [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
-| **Last updated** | 2026-12-10 |
+| **Last updated** | 2026-12-14 |
 
 ---
 
@@ -356,6 +356,24 @@ Prove at every step that the app is still true to the original and feature compl
   from W1.S12 `DocsConventionsTest` (GR-17) fails the build if a doc breaks the formats the site
   parses or references an ID that doesn't exist. → W0.S7, W0.S9, W1.S12, W7.S6
 
+### E11 — Front-end redesign ("Daylight")
+
+- **F11.1 Design (directions, the chosen look, the design doc)** · **F11.2 The Daylight look on every
+  screen** · **F11.3 Dark theme** · **F11.4 Board view of the bug list**
+- **US-30** As the *product owner*, I want the redesign chosen from real alternatives and written
+  down, so that everyone builds the same thing. *AC:* directions and colour schemes compared; the
+  chosen look specified in [design.md](design.md) with mock-ups of every screen in both themes. → Wave 10
+- **US-31** As a *team member*, I want the app to look like a current product, so that it is
+  pleasant to use and easy to scan. *AC:* every screen follows design.md; behaviour and the API are
+  unchanged; each wording change is a recorded deviation; axe has no serious violations in either
+  theme; works at 375 px wide. → Wave 11
+- **US-32** As a *team member*, I want a dark theme I can switch to with one click, so that the app
+  is comfortable in a dark room. *AC:* a sun/moon toggle on every screen; the first visit follows the
+  device setting; the choice is remembered in the browser; no light flash on load. → W11.S3
+- **US-33** As a *team member*, I want to see the bug list as a board of columns by status, so that
+  I can see at a glance where work stands. *AC:* a List / Board switch; the board shows what the
+  list would show under the same filters; the choice is kept in the address. → Wave 12
+
 ## 8. Waves and slices
 
 Status legend: **✅ Done** · **🚧 In progress** · **⬜ Planned**. One slice = one commit.
@@ -557,6 +575,66 @@ against production.
 | W9.S6 | Production readiness: Actuator health, structured logging, Dockerfile, config profiles; the parity harness's External mode against the deployed app | E1 / US-04 | ✅ Done |
 | W9.S7 | Scheduled smoke checks against production (synthetic monitoring) with alerting | E2 / US-24 | ✅ Done |
 
+### Wave 10 — Design the redesign
+
+*Exit criteria:* a look is chosen from real alternatives; every screen is mocked up in it, in a
+light and a dark theme; the design is written down in [design.md](design.md) with the mock-ups in
+the repository; the decision to stop holding the app to the original's look is recorded (ADR-020);
+the build is planned as slices with tickets.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W10.S1 | Design exploration: ten directions and five colour schemes; Daylight with Indigo chosen | E11 / US-30 | ✅ Done |
+| W10.S2 | Daylight for every screen, with a List / Board switch and a dark theme behind a sun/moon toggle | E11 / US-30 | ✅ Done |
+| W10.S3 | The design doc with mock-ups in the repository; the original's look retired as a requirement (ADR-020); Waves 11–13 planned and ticketed | E11 / US-30 | ✅ Done |
+
+### Wave 11 — The Daylight look on every screen
+
+*Exit criteria:* every screen follows [design.md](design.md) in both themes; the original's colours,
+fixed width, header image and footer are gone; behaviour and the API are unchanged and their parity
+checks are green; every wording change is in the deviation ledger; no serious accessibility
+violation in either theme; the gallery shows the new screens.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W11.S1 | Design tokens: Daylight's light and dark colours, type and spacing replace the original's; the check that held the tokens to the original's stylesheet is retired | E11 / US-31 | ⬜ Planned |
+| W11.S2 | The app shell: header with logo, menu, avatar and Log out; the page container; the footer and header image removed | E11 / US-31 | ⬜ Planned |
+| W11.S3 | Dark theme: the sun/moon toggle, following the device setting on a first visit, remembered in the browser, no flash on load | E11 / US-32 | ⬜ Planned |
+| W11.S4 | Shared pieces in Daylight: buttons, inputs, cards, tables, pills, messages and the error list | E11 / US-31 | ⬜ Planned |
+| W11.S5 | Sign in and Register in Daylight | E11 / US-31 | ⬜ Planned |
+| W11.S6 | The bug list in Daylight: the table, status and priority pills, the filter bar | E11 / US-31 | ⬜ Planned |
+| W11.S7 | The bug form in Daylight: two columns, status as a segmented control, the attachments panel | E11 / US-31 | ⬜ Planned |
+| W11.S8 | Bulk add and Administer in Daylight | E11 / US-31 | ⬜ Planned |
+| W11.S9 | Not found in Daylight; accessibility, contrast and phone-width checks of every screen in both themes | E11 / US-31 | ⬜ Planned |
+| W11.S10 | Wave gate: the gallery re-shot in both themes, the parity scorecard, the deviation ledger complete | E11 / US-31 | ⬜ Planned |
+
+### Wave 12 — The board view
+
+*Exit criteria:* the bug list can be switched between a table and a board of columns by status; the
+board shows what the list would show; the choice is kept in the address; the board works by
+keyboard, with a screen reader and at 375 px wide.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W12.S1 | The List / Board switch on the bug list, kept in the address (`?view=board`) | E11 / US-33 | ⬜ Planned |
+| W12.S2 | The board: a column per status with a card per bug, under the list's filters and sort | E11 / US-33 | ⬜ Planned |
+| W12.S3 | The board on a phone, by keyboard and with a screen reader | E11 / US-33 | ⬜ Planned |
+| W12.S4 | Wave gate: the board in the gallery, the parity scorecard, the docs | E11 / US-33 | ⬜ Planned |
+
+### Wave 13 — Later extras (not scheduled)
+
+*Exit criteria:* none as a wave: these are the things drawn in the Wave 10 mock-ups that Waves 11
+and 12 leave out. Each is built when it is chosen.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W13.S1 | A search box on the bug list (a text filter in the API first) | E11 / US-31 | ⬜ Planned |
+| W13.S2 | Drop a file onto the attachments panel to upload it | E11 / US-31 | ⬜ Planned |
+| W13.S3 | Percent complete as a slider | E11 / US-31 | ⬜ Planned |
+| W13.S4 | "Add more rows" on Bulk add | E11 / US-31 | ⬜ Planned |
+| W13.S5 | Drag a card between board columns to change a bug's status | E11 / US-33 | ⬜ Planned |
+| W13.S6 | A new product name and logo in place of "Bugzooky" | E11 / US-30 | ⬜ Planned |
+
 ## 9. Architecture decisions
 
 | ID | Decision | Status |
@@ -580,6 +658,7 @@ against production.
 | ADR-018 | The React app's toolchain (W7.S1): `frontend/` holds a Vite 8 + React 19 + TypeScript app built with npm; every package is pinned to one version (`save-exact`) and installed from the committed lockfile (`npm ci`), and a Java test holds the package, the lockfile and CI to that. TypeScript 6.0, not 7.0: typescript-eslint supports TypeScript below 6.1. ESLint 10 with typescript-eslint's `strictTypeChecked` rules and the React hooks rules, warnings failing the run; Prettier formats, and ESLint leaves formatting to it. Hand-written rather than generated by `create-vite`, so every file is one we chose. *Added in W7.S3:* the API client's types are generated from the kept contract by openapi-typescript (`npm run api:types`, checked in CI by `api:check`) and used through `openapi-fetch`; TanStack Query holds the answers. openapi-typescript asks for TypeScript 5 as a peer, and one npm `overrides` entry gives it the pinned 6.0, which it generates with unchanged. Vitest runs unit tests from W7.S3, ahead of W7.S6's harness, because the client's CSRF header needed them | Accepted (W7.S1, client W7.S3) |
 | ADR-019 | How the app runs in production (W9.S6): one container image, the executable jar on the official Eclipse Temurin 21 runtime, pinned by digest, run as its own user; the `prod` profile (PostgreSQL, no seed, no test hook, the session cookie over https only, `X-Forwarded-*` believed, a graceful stop); logs as one JSON object a line on stdout in Elastic Common Schema, Boot's built-in format, so no logging library or agent is added; of Actuator only `health` with its liveness and readiness probes, without details, since everything else it offers describes the app's insides to whoever asks. The image is built from a jar made beforehand, not in a multi-stage build: the build already needs the JDK and Node.js CI has, and building inside Docker would download both again. Buildpacks (`spring-boot:build-image`) were the alternative: no Dockerfile to keep, but a base image and layout the project doesn't choose or pin | Accepted (W9.S6) |
 | ADR-017 | The API in the parity harness (W6.S10). `RestApiDriver` drives the API as the SPA will: the screen it would show next, the fields a refusal names, who is signed in, and what changed; every scenario that applies to the matrix's API column runs on it. The pages' presentation isn't asked of it: on a driver that words its own refusals (`checksPresentation`), a scenario checks which fields are refused and what happens, not the words, their order, how often a message shows or how a value is formatted; the API's own words and shapes are pinned by its golden files (`ApiGoldenTest`, `src/test/resources/api-golden`, outside the GR-04 parity goldens). A behaviour ➖ in a driver's column isn't run on it (typed dates and percentages are the SPA's to read). A deliberate API difference is a ledger deviation with its own scenario for that column (`onlyIn`), and the page scenario it replaces leaves that column (`exceptIn`); the catalogue check holds both to the ledger (DEV-007, DEV-037–039). Each run checks the matrix's driver columns: ✅ exactly where the scenarios pass. A breaking change to the kept contract needs a new major version (GR-14: `scripts/CheckApiCompatibility.java`, in-house like `OpenApiContract` rather than openapi-diff, which brings a parser and its dependencies for OpenAPI 3.1 as springdoc writes it) | Accepted (W6.S10) |
+| ADR-020 | The original's look is no longer a requirement (W10.S3). Through Wave 9 the React app kept the Stripes demo's colours, fixed width, header image, footer and page wording, so that parity could be proven screen by screen. From Wave 11 the app follows [design.md](design.md) instead. What stays: behaviour and API parity (the REST and SPA drivers, the differential run) and every validation message. What goes: the test that held the design tokens to the original's stylesheet, and the checks of layout files and page wording; each on-screen wording change is recorded as a deviation when its screen is rebuilt. Considered and not taken: keeping the wording and changing only the colours (the menu and titles are part of what dates the app), and keeping the old look as a switchable "Classic" theme (two looks to test for no user) | Accepted (W10) |
 
 ## 10. Risks
 

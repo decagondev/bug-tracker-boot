@@ -15,6 +15,7 @@
     'parity-matrix.md': '#/quality',
     'quality-strategy.md': '#/quality/strategy',
     'gallery.md': '#/gallery',
+    'design.md': '#/design',
     'scorecards.md': '#/quality/scorecard-history'
   };
 

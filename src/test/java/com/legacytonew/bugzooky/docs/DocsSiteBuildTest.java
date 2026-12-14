@@ -25,7 +25,8 @@ class DocsSiteBuildTest {
 
     private static final Map<String, String> SOURCES = Map.of("prd", "PRD.md", "devlog", "devlog.md",
             "bugs", "bugs-and-mitigations.md", "guide", "README.md", "parity", "parity-matrix.md",
-            "strategy", "quality-strategy.md", "gallery", "gallery.md", "scorecards", "parity/scorecards.md");
+            "strategy", "quality-strategy.md", "gallery", "gallery.md", "scorecards", "parity/scorecards.md",
+            "design", "design.md");
 
     @TempDir
     static Path out;
@@ -82,6 +83,13 @@ class DocsSiteBuildTest {
     void everyScreenshotIsCopied() throws Exception {
         try (var shots = Files.list(Path.of("docs", "gallery"))) {
             shots.forEach(shot -> assertThat(out.resolve("gallery").resolve(shot.getFileName())).exists());
+        }
+    }
+
+    @Test
+    void everyDesignMockUpIsCopied() throws Exception {
+        try (var pages = Files.list(Path.of("docs", "design", "mockups"))) {
+            pages.forEach(page -> assertThat(out.resolve("design").resolve("mockups").resolve(page.getFileName())).exists());
         }
     }
 
