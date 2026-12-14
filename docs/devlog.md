@@ -46,11 +46,46 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — Wave 8 gate: every page in React, scored at 100 %
+
+- **Wave / slice:** W8 gate — React feature parity (W8.S1–W8.S10)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The exit criteria, met on commit `3db237c` (GitHub Actions run 49192757527):**
+    - Every user story US-09 to US-16 works in the app, with component tests: the list, the bug form and
+      its attachments, bulk add and edit, components, people and registration (139 unit and component tests,
+      97.7 % of statements).
+    - The Playwright driver runs the scenario catalogue at 100 % of applicable behaviours: 44 of 44, none
+      not covered, BHV-018 (Shift-click ranges) among them.
+    - Visual baselines approved: 14 pictures per platform (Windows and CI's Linux), checked on every CI run.
+    - No serious axe violation on any page at 1280 or 375 px.
+  - **Scorecard:** the Wave 8 section in `docs/parity/scorecards.md`, and the coverage row in the parity
+    matrix. html 53 of 53, rest 30 of 30, spa 44 of 44, PostgreSQL 54 of 54.
+  - **Housekeeping:** the DEV-008 issue is closed as decided in W8.S2 (not changed); the W8 milestone is
+    closed.
+- **Why this way:**
+  - **No gate slice in the plan for this wave:** the gate is recorded as the Wave 2 gate was, on the wave.
+  - **The differential is against the pages and API only:** the baseline has no React app to compare.
+- **Learned:** the driver found what 130 unit tests and 13 end-to-end tests hadn't: data kept fresh for 30
+  seconds. A second kind of check, written from the user's side, pays for itself the first time it runs.
+- **Bugs:** none new. ENV-006 (Maven Central refusing CI's dependency-scan job) recurred once on `2e20593`;
+  the two runs since were green.
+- **Verified by:**
+  - CI on commit `3db237c` (GitHub Actions run 49192757527): every job green.
+  - `./mvnw clean verify -Pmutation`: 1664 tests, 0 failures; PIT 202 of 202.
+  - `-Pfrontend,spa`: `ParityTest` 442 run, 0 failed; `SpaDriverContractTest` 13.
+  - Differential against `baseline/wave-0`: 69 MATCH, 62 DEVIATION, 6 KNOWN_GAP, 0 NOT_COVERED,
+    10 NOT_APPLICABLE, 0 UNEXPLAINED, 0 STALE.
+  - `-Psecurity verify` (GR-08): 111 dependencies, 0 advisories.
+- **Docs site:** Quality: the Wave 8 scorecard and coverage row; rebuilt `dist/docs-site`.
+- **Next:** Wave 9 — cutover, starting with W9.S1 (serve the app with history-API fallback).
+
 ### 2026-12-14 — W8.S10: CI checks the pictures; the driver covers what was left
 
 - **Wave / slice:** W8.S10 — Visual regression baselines (1280 px, 375 px) + axe gate in CI (GR-15)
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `3db237c`
 - **What:**
   - **CI's own pictures** (`e2e/visual/linux/`, 14): written by the frontend job of `ab312f2` (GitHub
     Actions run 49186590088), downloaded, looked at, and committed. CI no longer writes pictures: its

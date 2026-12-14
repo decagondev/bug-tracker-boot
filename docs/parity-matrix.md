@@ -170,6 +170,7 @@ Updated at each wave gate from the parity scorecard.
 
 | Wave gate | Behaviours | HTML driver | API driver | SPA driver | Deviations implemented |
 |---|---|---|---|---|---|
+| Wave 8 (2026-12-14) | 56 | 53 pass, 1 not covered, 2 ➖ (100 %); on PostgreSQL 54 pass, 2 ➖ (100 %) | 30 pass, 6 not covered, 20 ➖ (100 %) | 44 pass, 0 not covered, 12 ➖ (100 %): the first wave the React app is scored in (W8.S9) | 38 / 38 (none planned for Wave 8; DEV-008 was rejected in W8.S2) |
 | Wave 7 (2026-12-13) | 56 | 53 pass, 1 not covered, 2 ➖ (100 %); on PostgreSQL 54 pass, 2 ➖ (100 %) | 30 pass, 6 not covered, 20 ➖ (100 %) | ➖ (the React app has no pages yet: its driver comes with them, W8.S9) | 38 / 39 (none planned for Wave 7; DEV-008 is under review) |
 | Wave 6 (2026-12-13) | 56 | 53 pass, 1 not covered, 2 ➖ (100 %); on PostgreSQL 54 pass, 2 ➖ (100 %, BHV-046 included) | 30 pass, 6 not covered, 20 ➖ (100 %) | ➖ | 38 / 39 (all planned for Wave 6; DEV-008 is under review) |
 | Wave 5 (2026-12-12) | 56 | 52 pass, 1 not covered, 3 ➖ (100 %); on PostgreSQL 53 pass, 3 ➖ (100 %, BHV-046 included) | ➖ | ➖ | 34 / 36 (all planned for Wave 5; DEV-007 is planned for Wave 6, DEV-008 is under review) |
