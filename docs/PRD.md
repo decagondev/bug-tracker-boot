@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–11 done: the migration is delivered (Wave 9 gate passed on 2026-12-14), the redesign is designed (Wave 10, [design.md](design.md)) and every screen has the Daylight look in both themes (Wave 11 gate passed on 2026-12-14). Next: Wave 12, the board view. Open: the stretch goal of offering the original's defects upstream as fixes (on hold) |
+| **Status** | Waves 0–12 done: the migration is delivered (Wave 9 gate passed on 2026-12-14), the redesign is designed (Wave 10, [design.md](design.md)) every screen has the Daylight look in both themes (Wave 11) and the bug list has a board view (Wave 12 gate passed on 2026-12-14). Wave 13 is tickets for later extras, not scheduled. Open: the stretch goal of offering the original's defects upstream as fixes (on hold) |
 | **Living docs** | [design.md](design.md) · [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-14 |
@@ -619,7 +619,7 @@ keyboard, with a screen reader and at 375 px wide.
 | W12.S1 | The List / Board switch on the bug list, kept in the address (`?view=board`) | E11 / US-33 | ✅ Done |
 | W12.S2 | The board: a column per status with a card per bug, under the list's filters and sort | E11 / US-33 | ✅ Done |
 | W12.S3 | The board on a phone, by keyboard and with a screen reader | E11 / US-33 | ✅ Done |
-| W12.S4 | Wave gate: the board in the gallery, the parity scorecard, the docs | E11 / US-33 | ⬜ Planned |
+| W12.S4 | Wave gate: the board in the gallery, the parity scorecard, the docs | E11 / US-33 | ✅ Done |
 
 ### Wave 13 — Later extras (not scheduled)
 

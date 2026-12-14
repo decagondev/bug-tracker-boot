@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — Wave 12 gate: the board view is done, and the redesign with it
+
+- **Wave / slice:** W12.S4 — Wave gate: the board in the gallery, the parity scorecard, the docs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The exit criteria are met** (the Wave 12 section of `docs/parity/scorecards.md` lists each
+    with its proof).
+  - **Scorecard:** rest 34 of 34, spa 44 of 44. `ParityTest` 311 run, 0 failed.
+  - **Ledger:** 45 deviations, 44 Implemented, 1 Rejected. The board is DEV-045.
+  - **Gallery:** the switch, the board in both themes and on a phone (from W12.S1 and W12.S2).
+  - **`design.md`** has the board as built. The plan's status line says Waves 0–12 are done.
+  - **The redesign (E11) is built:** Waves 10–12. Wave 13's six tickets stay open, unscheduled:
+    the search box, drag-and-drop upload, the percent slider, more bulk rows, dragging cards and
+    the product's name.
+- **Why this way:** As at the Wave 11 gate, PostgreSQL parity and the differential were left to
+  CI: nothing behind the API changed.
+- **Learned:**
+  - **An interface with two implementers needs both compiled before CI is asked.** The board's
+    driver method went into the pages' old driver with a missing import; the local run and CI's
+    scratch run both failed on it and the round trip was done twice.
+  - **Maven Central failed a download on CI three times in these two waves.** Each time the next
+    run was green. A dependency cache in the workflow would take most of that away.
+- **Bugs:** none
+- **Verified by:** `ParityTest` 311, `SpaDriverContractTest` 13, `RouteSwitchInChromeTest` 4
+  (`-Pfrontend,spa`); the full gate; CI on main green for `d9ce3be` (W12.S2).
+- **Docs site:** Quality: the Wave 12 scorecard; Plan: W12.S4 Done and the status line; Design:
+  the board as built; dist rebuilt.
+- **Next:** nothing scheduled. Wave 13 is tickets; the upstream stretch goal is on hold.
+
 ### 2026-12-14 — W12.S3: the board on a phone, by keyboard and with a screen reader
 
 - **Wave / slice:** W12.S3 — The board on a phone, by keyboard and with a screen reader

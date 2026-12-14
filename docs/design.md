@@ -154,6 +154,10 @@ as a card, not a row of drop-down chips with a search box; Administer is stacked
 - The List / Board switch sits beside the page's buttons. The choice is kept in the address
   (`?view=board`), so it survives a reload and can be shared as a link.
 - The board shows the bugs the list would show: the same filters and the same sort within a column.
+- As built (Wave 12): a card has the priority, the ID, the description, the component, the open
+  date and the owner's initials. Bugs with no status have a column of their own when there are
+  any. A sort control sits over the board, since it has no headings to click, and the list's
+  paging under it. Two columns below 900 px, one below 560 px.
 - Cards are links to the bug form. Moving a card between columns by dragging is not part of
   Wave 12 (it is W13.S5); status changes on the bug form, as today.
 
