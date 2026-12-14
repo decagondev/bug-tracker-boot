@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–3 done (Wave 3 gate passed); Wave 4 (remove Stripes, upgrade the platform) in progress: W4.S1–W4.S4 done |
+| **Status** | Waves 0–9 done: every slice of the plan is delivered and the Wave 9 gate passed on 2026-12-14. Open: the stretch goal of offering the original's defects upstream as fixes |
 | **Living docs** | [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-10 |

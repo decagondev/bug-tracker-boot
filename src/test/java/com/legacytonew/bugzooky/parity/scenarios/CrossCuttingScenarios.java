@@ -38,13 +38,14 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
             "text/javascript", "bug.png", "image/png", "trash.png", "image/png");
 
     /**
-     * As shipped: the bytes of the copy on the classpath, under {@code static/bugzooky/}, and its type. The
+     * As shipped: the bytes of the original's copy kept among the test resources, under
+     * {@code original/bugzooky/} (the app's own copies left with the pages in W9.S4; BUG-057), and its type. The
      * text files are compared up to their line endings, which are the checkout's: a Windows worktree of
      * {@code baseline/wave-0} has CRLF, the repository LF ({@code LayoutFilesTest} pins the bytes).
      */
     private static void isServedAsShipped(String name, com.legacytonew.bugzooky.parity.driver.Download file) {
-        try (java.io.InputStream shipped = CrossCuttingScenarios.class.getResourceAsStream("/static/bugzooky/" + name)) {
-            assertThat(shipped).as("static/bugzooky/%s on the classpath", name).isNotNull();
+        try (java.io.InputStream shipped = CrossCuttingScenarios.class.getResourceAsStream("/original/bugzooky/" + name)) {
+            assertThat(shipped).as("original/bugzooky/%s among the test resources", name).isNotNull();
             assertThat(file.status()).as(name).isEqualTo(200);
             byte[] expected = shipped.readAllBytes();
             if (name.endsWith(".png")) {

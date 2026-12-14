@@ -55,6 +55,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-057 — The differential run could not check the original's stylesheet and images
+
+- **Status:** Fixed
+- **Severity:** Medium (a gap in the harness, not in the app: one scenario of the weekly comparison with
+  the original failed as UNEXPLAINED)
+- **Found:** 2026-12-14 at the Wave 9 gate, by the differential run against `baseline/wave-0`
+- **Symptom:** `ParityDifferentialTest` failed: "BHV-056 The stylesheet and images are served as shipped:
+  UNEXPLAINED, expected: each file's bytes and type". Every other scenario was as recorded.
+- **Root cause:** The scenario compares what the original serves with the copies of its stylesheet,
+  script and images on the classpath, which were the app's own (`static/bugzooky/`). W9.S4 deleted those
+  with the pages. The scenario runs only against the original, and the differential run was not repeated
+  in W9.S4 or W9.S5, so nothing in a normal build read the missing files.
+- **Mitigation:** A real fix: the original's four files are kept among the test resources
+  (`src/test/resources/original/bugzooky/`, not under `static/`, so the app does not serve them) and the
+  scenario reads them there.
+- **Verified by:** The differential run, repeated in full (devlog, Wave 9 gate).
+- **Regression test:** `OriginalLayoutFilesTest`, in every build: each file is there and has the original's
+  bytes.
+- **Parity:** BHV-056
+
 ### BUG-056 — The scheduled smoke run passed when its checks failed, so it would never have alerted
 
 - **Status:** Fixed
@@ -841,7 +861,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ### BUG-019 — Dates are formatted in the server's locale, not the user's
 
-- **Status:** Open (legacy behaviour, preserved; tests pin the locale)
+- **Status:** Fixed (W9.S4, DEV-041: the pages that printed dates are gone. The React app prints a date
+  in the reader's own locale, `Intl.DateTimeFormat(undefined, …)` in `frontend/src/bugs/format.ts`, and
+  the API sends ISO 8601. What follows is the record of the original's behaviour, which stays as it is
+  in `baseline/wave-0`)
 - **Severity:** Medium (users see dates in whatever locale the server has; tests depended on the
   machine)
 - **Found:** 2026-12-10 in W1.S7, reading the bug list in the new driver

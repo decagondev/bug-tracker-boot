@@ -46,11 +46,56 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — Wave 9 gate: the cutover is done, and the plan with it
+
+- **Wave / slice:** W9 gate — Cutover and decommission (W9.S1–W9.S7)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The exit criteria are met** (the Wave 9 section of `docs/parity/scorecards.md` lists each with its
+    proof): the React app is the only UI, the pages are deleted, old addresses lead to the app, the app
+    runs as a container image, the parity certification is committed, and scheduled smoke checks are in
+    place for production.
+  - **Scorecard after the pages:** rest 34 of 34, spa 44 of 44, PostgreSQL 35 of 35; the differential
+    against the original has nothing unexplained.
+  - **BUG-057 fixed:** the differential run could not check the original's stylesheet and images, because
+    the copies it compared with were deleted with the pages. They are kept as test fixtures now.
+  - **BUG-019 closed:** dates in the server's locale left with the pages; the app uses the reader's.
+  - **The scheduled smoke run, after the fix for BUG-056,** was run on GitHub by hand against an address
+    where nothing answers: the run was red and opened an alert issue with the output, which was then
+    closed by hand as a test.
+  - **Housekeeping:** every issue is assigned; the W9 milestone is closed.
+- **Why this way:**
+  - **No gate slice in the plan for this wave:** recorded on the wave, as the Wave 8 gate was.
+  - **The original's files under `original/`, not `static/`:** test resources under `static/` are served
+    by the app in tests, which would bring a page file back.
+- **Learned:**
+  - **A check that runs weekly has to be run after a large deletion.** The differential was last run in
+    W9.S3; W9.S4 broke one of its scenarios and two slices went by before the gate ran it. A fast test now
+    covers what that scenario needs.
+  - **Both bugs of this gate were found by running the real thing once:** the workflow on GitHub
+    (BUG-056) and the differential against the original (BUG-057). Neither showed in 1,000 unit tests.
+- **Bugs:** BUG-057; BUG-019 closed
+- **Verified by:**
+  - CI on commit `bd1ef33` (GitHub Actions run 49234079596): every job green, the `container` job among
+    them.
+  - `./mvnw -o clean verify -Pmutation`: BUILD SUCCESS; PIT 202 of 202.
+  - `-Pfrontend,spa`: `ParityTest` 305 run, 0 failed; `SpaDriverContractTest` 13; `RouteSwitchInChromeTest`
+    4; `PostgresParityTest` 154 run, 0 failed.
+  - `-Psecurity verify` (GR-08): 115 dependencies, 0 advisories.
+  - Differential against `baseline/wave-0`, after the fix: 69 MATCH, 62 DEVIATION, 6 KNOWN_GAP,
+    0 NOT_COVERED, 15 NOT_APPLICABLE, 0 UNEXPLAINED, 0 STALE. Before it: 1 UNEXPLAINED (BUG-057).
+  - `OriginalLayoutFilesTest` 4.
+- **Docs site:** Quality: the Wave 9 scorecard and coverage row; Plan: status; Bugs: BUG-057, BUG-019;
+  rebuilt `dist/docs-site`.
+- **Next:** nothing left in the plan. The stretch goal is under way: the first fix is offered upstream
+  (StripesFramework/stripes issue 119, pull request 120, for BUG-017).
+
 ### 2026-12-14 — W9.S7: production is watched: scheduled smoke checks that open an issue when they fail
 
 - **Wave / slice:** W9.S7 — Scheduled smoke checks against production (synthetic monitoring) with alerting
 - **Status:** Done
-- **Commit:** `b613401`, and this commit (the fix for BUG-056)
+- **Commit:** `b613401`, and `bd1ef33` (the fix for BUG-056)
 - **What:**
   - **A scheduled workflow,** `.github/workflows/smoke-production.yml`: the read-only smoke checks against
     the repository variable `PRODUCTION_URL`, twice an hour. It does nothing until that variable is set.
