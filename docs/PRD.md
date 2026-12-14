@@ -538,7 +538,7 @@ BHV-018 range selection); visual baselines approved; no serious axe violations.
 | W8.S7 | Two-step registration screen | E9 / US-16 | ✅ Done |
 | W8.S8 | Accessibility (axe) and responsive pass | E9 / US-21 | ✅ Done |
 | W8.S9 | `PlaywrightDriver` (Playwright for Java) for the parity harness | E2 / US-26 | ✅ Done |
-| W8.S10 | Visual regression baselines (1280 px, 375 px) + axe gate in CI (GR-15) | E2 / US-27 | ⬜ Planned |
+| W8.S10 | Visual regression baselines (1280 px, 375 px) + axe gate in CI (GR-15) | E2 / US-27 | 🔄 In progress |
 
 ### Wave 9 — Cutover and decommission
 

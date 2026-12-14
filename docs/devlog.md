@@ -46,11 +46,48 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W8.S10: approved pictures of every screen
+
+- **Wave / slice:** W8.S10 — Visual regression baselines (1280 px, 375 px) + axe gate in CI (GR-15)
+- **Status:** In progress
+- **Commit:** this commit
+- **What:**
+  - **A `visual` end-to-end project** (`e2e/visual.e2e.ts`): the login, registration, list, add, edit, bulk
+    and admin screens, each at 1280 px and 375 px, against an approved picture
+    (`e2e/visual/<platform>/`, 14 per platform). The API's answers are fixed in the test, so a picture
+    doesn't depend on the jar's data or on today's date.
+  - **A plain run writes nothing:** a picture that is missing fails, as one that differs does.
+    `VISUAL_WRITE=1 npm run e2e:approve` writes them, to be looked at and committed.
+  - **Windows pictures are approved** (looked at, one by one). CI's Linux runner draws text differently, so
+    it needs its own: this commit's CI run writes them and uploads them; the next commit adds them and takes
+    the writing out of CI, which is when the slice is done.
+  - The axe half of GR-15 has been in CI since W8.S8.
+- **Why this way:**
+  - **Fixed answers, not the jar:** the seed's open dates are today's, and the other end-to-end tests change
+    the data.
+  - **50 pixels, not a ratio:** a tolerance of 1 % is 10,000 pixels of a desktop picture; a reworded button
+    passed under it.
+  - **Pictures per platform**, since each platform has its own fonts.
+- **Learned:** the first pictures showed a mistake in the test's own data (a status the app doesn't have,
+  so no status chosen). Looking at each picture before approving it is the check.
+- **Bugs:** none.
+- **Verified by:**
+  - Failed first: all 14, with no pictures; `FrontendScaffoldTest.everyScreenHasAnApprovedPicture…`.
+  - `npm run e2e`: 27 pass (13 before, 14 pictures); the pictures pass on five runs in a row. Typecheck,
+    lint, format check. The docs-site check's time limit is raised: it ran out beside the new tests.
+  - Breakage: 7 of 7 caught: the headings larger, the phone's panel not a block, a button reworded (only
+    after the tolerance was tightened), a missing picture written, the tolerance loosened, the project
+    renamed, a screen dropped.
+  - CI for the previous commit (`d1658c3`) is green, with the parity suite in Chrome.
+- **Docs site:** Plan: W8.S10 In progress; README: the `visual` project, `APP_PORT`; Quality strategy: GR-15;
+  rebuilt `dist/docs-site`.
+- **Next:** W8.S10 — CI's own pictures, approved; then the Wave 8 gate.
+
 ### 2026-12-14 — W8.S9: the parity suite runs against the React app
 
 - **Wave / slice:** W8.S9 — Playwright parity driver
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `d1658c3`
 - **What:**
   - **A third parity driver** (`src/test/spa/.../SpaDriver`, `SpaSession`; Playwright for Java 1.65.2 in
     the installed Chrome): a person using the React app. `ActiveDrivers` adds it when the build has it

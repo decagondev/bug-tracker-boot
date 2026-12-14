@@ -287,7 +287,16 @@ jobs:
         # The runner's own Chrome: Playwright downloads no browser.
         env:
           PW_CHANNEL: chrome
+          # W8.S10: this runner's pictures aren't approved yet; this run writes them, to be looked at and committed.
+          VISUAL_WRITE: "1"
         run: npm run e2e
+      - name: The pictures of every screen on this runner (GR-15)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-linux
+          path: frontend/e2e/visual/linux/
+          if-no-files-found: ignore
       - name: Parity with the app in Chrome (W8.S9; the browser driver, -Pspa, beside the HTML and REST drivers)
         working-directory: .
         env:

@@ -180,6 +180,42 @@ class FrontendScaffoldTest {
     }
 
     /**
+     * W8.S10 (GR-15): every screen has an approved picture at each width, for every platform that has any; a
+     * plain run never writes one (a missing picture fails), and the pictures' own project runs with the rest.
+     */
+    @Test
+    void everyScreenHasAnApprovedPictureAtEachWidthAndAPlainRunWritesNone() throws Exception {
+        String config = Files.readString(FRONTEND.resolve("playwright.config.ts"), StandardCharsets.UTF_8);
+        assertThat(config).contains("name: 'visual'").contains("updateSnapshots: process.env.VISUAL_WRITE ? 'all' : 'none'")
+                .contains("snapshotPathTemplate: '{testDir}/visual/{platform}/{arg}{ext}'").contains("maxDiffPixels: 50,");
+        assertThat(packageJson().path("scripts").path("e2e:approve").asString()).contains("--project visual");
+
+        String test = Files.readString(FRONTEND.resolve("e2e/visual.e2e.ts"), StandardCharsets.UTF_8);
+        List<String> screens = new ArrayList<>();
+        var names = java.util.regex.Pattern.compile("\\{\\s*name: '([a-z-]+)',\\s*path:").matcher(test);
+        while (names.find()) {
+            screens.add(names.group(1));
+        }
+        assertThat(screens).contains("login", "register", "bug-list", "add-bug", "edit-bug", "bulk-add", "admin");
+        List<String> expected = screens.stream().flatMap(s -> java.util.stream.Stream.of(s + "-desktop.png", s + "-phone.png"))
+                .sorted().toList();
+        List<Path> platforms;
+        try (var folders = Files.list(FRONTEND.resolve("e2e/visual"))) {
+            platforms = folders.filter(Files::isDirectory).toList();
+        }
+        assertThat(platforms).extracting(p -> p.getFileName().toString()).contains(PICTURE_PLATFORMS);
+        for (Path platform : platforms) {
+            try (var files = Files.list(platform)) {
+                assertThat(files.map(p -> p.getFileName().toString()).sorted().toList()).as("pictures for " + platform)
+                        .isEqualTo(expected);
+            }
+        }
+    }
+
+    /** The platforms whose pictures are approved: a developer's Windows machine (CI's Linux follows). */
+    private static final String[] PICTURE_PLATFORMS = {"win32"};
+
+    /**
      * W7.S7 (GR-13): CI fails under 80 % coverage of the app's code and when the built app is over its size
      * budget, checked after the build.
      */

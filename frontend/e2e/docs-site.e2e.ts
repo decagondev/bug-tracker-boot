@@ -20,7 +20,8 @@ function watch(page: Page): string[] {
  * to keep up to date.
  */
 test('every page of the docs site loads without console errors', async ({ page }) => {
-  test.setTimeout(240_000);
+  // About two and a half minutes alone; longer beside the other projects (W8.S10 added 14 picture tests).
+  test.setTimeout(480_000);
   const problems = watch(page);
   const seen = new Set<string>();
   const queue = ['#/'];

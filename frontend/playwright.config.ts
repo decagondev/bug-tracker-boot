@@ -13,18 +13,29 @@ const APP = `http://localhost:${process.env.APP_PORT ?? '4173'}`;
  * - `docs-site`: every page of the built docs site (`dist/docs-site`) loads without console errors (GR-17).
  * - `app`: the React app, built and served by `vite preview`, against the API of the jar on :8080.
  * - `a11y`: the same app, every page checked by axe and for fitting the screen at 1280 and 375 px (W8.S8).
+ * - `visual`: every screen against its approved picture at 1280 and 375 px, with fixed API answers
+ *   (W8.S10, GR-15). A missing or different picture fails; `npm run e2e:approve` writes them (`VISUAL_WRITE`).
  */
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
   forbidOnly: CI,
   retries: 0,
+  // A picture is never written by a plain run: one that is missing fails, as one that differs does.
+  updateSnapshots: process.env.VISUAL_WRITE ? 'all' : 'none',
+  snapshotPathTemplate: '{testDir}/visual/{platform}/{arg}{ext}',
+  expect: { toHaveScreenshot: { maxDiffPixels: 50, animations: 'disabled' } },
   reporter: CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { channel: process.env.PW_CHANNEL ?? 'chrome', headless: true, trace: 'retain-on-failure' },
   projects: [
     { name: 'docs-site', testMatch: 'docs-site.e2e.ts', use: { baseURL: 'http://127.0.0.1:8001' } },
     { name: 'app', testMatch: 'app.e2e.ts', use: { baseURL: APP } },
     { name: 'a11y', testMatch: 'a11y.e2e.ts', use: { baseURL: APP } },
+    {
+      name: 'visual',
+      testMatch: 'visual.e2e.ts',
+      use: { baseURL: APP, locale: 'en-GB', timezoneId: 'UTC', colorScheme: 'light', deviceScaleFactor: 1 },
+    },
   ],
   webServer: [
     {

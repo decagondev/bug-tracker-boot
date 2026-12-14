@@ -399,8 +399,13 @@ installed (`PW_CHANNEL=msedge` for Edge), so Playwright downloads no browser:
 - `a11y` (W8.S8, US-21, the axe half of GR-15): every page, including its refused states, at 1280 px and
   375 px, has no serious or critical axe violation (WCAG 2.1 A and AA) and is no wider than the screen; and
   someone using only a keyboard logs in, skips to the page and sorts the list.
+- `visual` (W8.S10, US-27, the other half of GR-15): every screen at 1280 px and 375 px against its approved
+  picture in `e2e/visual/<platform>/`, with the API's answers fixed in the test, so the pictures don't depend
+  on the data or the date. A picture that is missing or differs by more than 50 pixels fails. After a change
+  that is meant to be seen: `npm run e2e:approve` with `VISUAL_WRITE=1`, look at the pictures that changed,
+  and commit them. Fonts differ by platform, so each platform has its own pictures.
 Playwright starts what isn't running (the docs site on :8001, the jar, the preview on :4173) and reuses what
-is, except in CI.
+is, except in CI. `APP_PORT` moves the preview when another program has that port.
 
 **Frontend guardrails (W7.S7, GR-13).** `npm run test:coverage` runs the unit tests and fails under 80 % of the
 app's code (`src/`, less `src/test/` and `main.tsx`); the report is in `frontend/coverage/`.
