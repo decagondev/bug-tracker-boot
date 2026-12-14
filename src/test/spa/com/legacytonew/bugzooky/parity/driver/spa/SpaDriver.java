@@ -75,7 +75,7 @@ public final class SpaDriver implements DriverFactory {
     }
 
     /** One browser for the whole run, closed when the JVM stops; each session gets its own context. */
-    private static synchronized Browser browser() {
+    static synchronized Browser browser() {
         if (browser == null) {
             playwright = Playwright.create(new Playwright.CreateOptions()
                     .setEnv(Map.of("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")));

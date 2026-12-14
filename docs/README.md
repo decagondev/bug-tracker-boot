@@ -379,6 +379,15 @@ bookmark work: `SpaHosting` serves the build's file when the address names one, 
 names none, and not found for a file the build lacks (a last part with a dot). GR-18's jar check asks for a
 deep link too.
 
+**Handing the pages over (W9.S2).** `bugzooky.ui.app-routes` (`BUGZOOKY_UI_APP_ROUTES`) names the routes
+whose pages have moved to the app: `login`, `register`, `bugs`, `bug`, `bulk`, `admin`, separated by
+commas, or `all`; blank or `none`, the default, moves nothing, and a name that is no route stops the start.
+`web/spa/AppRoutesFilter` sends a browser reading a moved route's page to the app's screen for it with a
+302 (the switch can be undone; a browser would remember a 301), before the login check, so a visitor not
+logged in gets the app's login. Posts are still taken by the pages, so a form open when the switch is made
+still saves. The entry address and the original's `.action` addresses follow, since they lead to the
+pages' addresses. Try it: `java -jar target/bugzooky-boot.jar --bugzooky.ui.app-routes=bugs,bug`.
+
 **Signing in (W7.S5, ADR-007).** `/examples/app/login` posts to `POST /api/v1/auth/login` and then goes to
 `?next=`, when that is a path in the app (`auth/safeNext.ts`, the pages' DEV-004 rule), else to the bug
 list. The other pages sit under `auth/RequireLogin.tsx`: while the app asks who is signed in it says so, and

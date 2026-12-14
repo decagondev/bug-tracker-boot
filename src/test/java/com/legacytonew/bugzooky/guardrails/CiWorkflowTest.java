@@ -118,7 +118,8 @@ class CiWorkflowTest {
         Map<String, Object> parity = steps.stream().filter(s -> String.valueOf(s.get("run")).contains("ParityTest"))
                 .findFirst().orElseThrow(() -> new AssertionError("No parity step in the frontend job"));
 
-        assertThat(String.valueOf(parity.get("run"))).contains("-Pfrontend,spa").contains("SpaDriverContractTest");
+        assertThat(String.valueOf(parity.get("run"))).contains("-Pfrontend,spa").contains("SpaDriverContractTest")
+                .as("W9.S2: the route switch is tried in the browser too").contains("RouteSwitchInChromeTest");
         assertThat((Map<String, Object>) parity.get("env")).containsEntry("PW_CHANNEL", "chrome");
     }
 

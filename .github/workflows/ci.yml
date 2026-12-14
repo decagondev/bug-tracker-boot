@@ -292,7 +292,7 @@ jobs:
         working-directory: .
         env:
           PW_CHANNEL: chrome
-        run: ./mvnw $MAVEN_ARGS -Pfrontend,spa test -Dtest=SpaDriverContractTest,ParityTest -DskipGuardrails -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false
+        run: ./mvnw $MAVEN_ARGS -Pfrontend,spa test -Dtest=SpaDriverContractTest,ParityTest,RouteSwitchInChromeTest -DskipGuardrails -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false
       - name: The parity scorecard, with the SPA column
         if: always()
         uses: actions/upload-artifact@v4

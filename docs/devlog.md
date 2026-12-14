@@ -46,11 +46,45 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W9.S2: a flag hands the pages over to the app, a route at a time
+
+- **Wave / slice:** W9.S2 — Feature-flagged, route-by-route switch from Thymeleaf pages to SPA routes
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The flag:** `bugzooky.ui.app-routes` names the routes that have moved: `login`, `register`, `bugs`,
+    `bug`, `bulk`, `admin`, or `all`. Blank (the default) or `none` moves nothing; a name that is no route
+    stops the start with the list of names.
+  - **The switch:** `AppRoutesFilter` sends a browser that reads a moved route's page to the app's screen
+    for it (`/bugs/3` to `/app/bugs/3`; `/bugs/form` to `/app/bugs/new`), before the login check. The
+    entry address and the original's `.action` addresses follow, since they lead to the pages' addresses.
+  - **In a browser:** `RouteSwitchInChromeTest` (with `-Pspa`, and in CI) opens a page's address, the entry
+    address and an original address with everything moved, logs in on the app, and reloads.
+- **Why this way:**
+  - **302, not 301:** the switch is meant to be undone if a route misbehaves; a browser remembers a 301.
+  - **Reads only:** a form open in a browser when the switch is made still posts to the page and saves.
+  - **The query is dropped:** the app's screens take none of the pages' parameters.
+  - **Off by default:** the parity suite's page column still measures the pages until W9.S3 certifies the
+    app; W9.S4 then deletes the pages and W9.S5 makes these redirects the permanent ones.
+- **Learned:** a `OncePerRequestFilter` skips a forward inside a request it has already seen, so the entry
+  address (which forwards to the login page) slipped past; the filter is a plain `HttpFilter`.
+- **Bugs:** none.
+- **Verified by:**
+  - `AppRoutesTest` 9 (the entry case failed until the filter ran on forwards);
+    `RouteSwitchInChromeTest` 3 in Chrome against the real app.
+  - The default Maven suite: 1679 run, 0 failed (PostgreSQL's container started this time).
+  - Breakage: 9 of 10 caught: posts sent too, no forwards, after the login check, everything moved by
+    default, the bulk page taken for a bug, `/bugs/form` kept, an unknown name ignored, the query kept, the
+    wrong screen in the browser. The survivor was a line that switched the filter off while nothing had
+    moved, which changes nothing anyone can see; the line is gone.
+- **Docs site:** Plan: W9.S2 Done; README: handing the pages over; rebuilt `dist/docs-site`.
+- **Next:** W9.S3 — parity certification: every driver and the differential, the final scorecard.
+
 ### 2026-12-14 — W9.S1: the app's own addresses open the app
 
 - **Wave / slice:** W9.S1 — Serve the SPA (decision: ADR-004) with history-API fallback
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `fa951b0`
 - **What:**
   - **Deep links:** an address under `/examples/app/` that isn't one of the build's files gets the app's
     page, so `/examples/app/bugs/3` works as a link, a reload and a bookmark; the app's router shows the
