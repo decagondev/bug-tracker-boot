@@ -79,7 +79,7 @@ class CiWorkflowTest {
         }
         Matcher tests = Pattern.compile("-Dtest=(\\w+)").matcher(text);
         while (tests.find()) {
-            try (var files = Files.walk(Path.of("src", "test", "java"))) {
+            try (var files = Files.walk(Path.of("src", "test"))) {
                 String name = tests.group(1) + ".java";
                 if (files.noneMatch(p -> p.getFileName().toString().equals(name))) {
                     missing.add(name);
@@ -110,6 +110,18 @@ class CiWorkflowTest {
     }
 
     /** W6.S9: when the contract snapshot check fails, the run keeps the live contract to compare. */
+    /** W8.S9: the parity suite runs with the browser driver too, on the app the job built, in the runner's Chrome. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theFrontendJobRunsTheParitySuiteAgainstTheApp() throws Exception {
+        List<Map<String, Object>> steps = (List<Map<String, Object>>) ((Map<String, Object>) jobs().get("frontend")).get("steps");
+        Map<String, Object> parity = steps.stream().filter(s -> String.valueOf(s.get("run")).contains("ParityTest"))
+                .findFirst().orElseThrow(() -> new AssertionError("No parity step in the frontend job"));
+
+        assertThat(String.valueOf(parity.get("run"))).contains("-Pfrontend,spa").contains("SpaDriverContractTest");
+        assertThat((Map<String, Object>) parity.get("env")).containsEntry("PW_CHANNEL", "chrome");
+    }
+
     @Test
     void theBuildKeepsTheLiveContractForTheSnapshotCheck() throws Exception {
         String text = Files.readString(WORKFLOW, StandardCharsets.UTF_8);

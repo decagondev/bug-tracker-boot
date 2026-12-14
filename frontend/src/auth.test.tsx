@@ -119,7 +119,7 @@ describe('the login page', () => {
     });
     expect(screen.getByLabelText('Password').getAttribute('aria-invalid')).toBe('true');
     const usernameError = document.getElementById(username.getAttribute('aria-describedby') ?? '');
-    expect(usernameError?.textContent).toBe('Username is required.');
+    expect(usernameError?.textContent).toBe('Username is a required field');
   });
 
   it('says who is signed in to someone who already is', async () => {
@@ -140,7 +140,8 @@ describe('logging out', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Logout' }));
 
-    expect((await screen.findByRole('status')).textContent).toBe('You have been logged out.');
+    // The list's own "Loading the bugs…" note may still be shown at first.
+    expect((await screen.findByText('You have been logged out.')).getAttribute('role')).toBe('status');
     expect(where()).toBe('/examples/app/login');
     expect(screen.queryByText(/^Welcome:/)).toBeNull();
     const logout = api.requests.findIndex((r) => r.url.endsWith('/api/v1/auth/logout'));

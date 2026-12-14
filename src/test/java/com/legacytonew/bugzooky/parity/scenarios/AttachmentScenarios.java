@@ -118,7 +118,8 @@ public final class AttachmentScenarios implements ScenarioCatalog {
 
     /**
      * BHV-030: listed with name, size and preview; downloaded byte for byte with type and name. The pages
-     * add ";charset=UTF-8" to the type, as Stripes did; the API serves the type the file came with (DEV-038).
+     * add ";charset=UTF-8" to the type, as Stripes did; the API serves the type the file came with (DEV-038), and
+     * so does the app, whose links download from it.
      */
     private static Scenario<?> roundTrip(AttachmentFixture f, boolean api) {
         byte[] bytes = f.bytes();
@@ -128,8 +129,9 @@ public final class AttachmentScenarios implements ScenarioCatalog {
         String type = api ? f.contentType() : f.contentType() + ";charset=UTF-8";
         Scenario.Draft draft = api
                 ? scenario("BHV-030", "Attachment " + f.fileName() + " round-trips through the API with its own type")
-                        .implementsDeviation("DEV-038").onlyIn("API")
-                : scenario("BHV-030", "Attachment " + f.fileName() + " round-trips").exceptIn("API", "DEV-038");
+                        .implementsDeviation("DEV-038").onlyIn("API").onlyIn("SPA")
+                : scenario("BHV-030", "Attachment " + f.fileName() + " round-trips").exceptIn("API", "DEV-038")
+                        .exceptIn("SPA", "DEV-038");
         return draft
                 .given(goldenSeed(), loggedInAs("scooby"))
                 .when(c -> {

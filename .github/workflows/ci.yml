@@ -231,10 +231,10 @@ jobs:
           path: dist/docs-site/
 
   frontend:
-    name: Frontend (GR-13; typecheck, lint, format, API types, tests, coverage, build, size, the jar with the app, end to end)
+    name: Frontend (GR-13; typecheck, lint, format, API types, tests, coverage, build, size, the jar with the app, end to end, parity in Chrome)
     needs: guardrails
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: frontend
@@ -288,6 +288,18 @@ jobs:
         env:
           PW_CHANNEL: chrome
         run: npm run e2e
+      - name: Parity with the app in Chrome (W8.S9; the browser driver, -Pspa, beside the HTML and REST drivers)
+        working-directory: .
+        env:
+          PW_CHANNEL: chrome
+        run: ./mvnw $MAVEN_ARGS -Pfrontend,spa test -Dtest=SpaDriverContractTest,ParityTest -DskipGuardrails -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false
+      - name: The parity scorecard, with the SPA column
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-scorecard-spa
+          path: target/parity/
+          if-no-files-found: ignore
       - name: Playwright's report
         if: failure()
         uses: actions/upload-artifact@v4

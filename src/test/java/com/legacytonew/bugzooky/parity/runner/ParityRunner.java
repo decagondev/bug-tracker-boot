@@ -42,8 +42,9 @@ public final class ParityRunner {
         boolean marked = inventory.behaviour(scenario.behaviours().get(0)).map(b -> b.appliesTo(column)).orElse(true);
         if (!marked || !scenario.runsOn(column)) {
             String why = !marked ? scenario.behaviours().get(0) + " is ➖ in the matrix's " + column + " column"
-                    : scenario.onlyIn().map(only -> "written for the " + only + " column only")
-                            .orElseGet(() -> "replaced in the " + column + " column by " + scenario.exceptIn().get(column));
+                    : !scenario.onlyIn().isEmpty() ? "written for the " + String.join(" and ", scenario.onlyIn())
+                            + (scenario.onlyIn().size() == 1 ? " column only" : " columns only")
+                            : "replaced in the " + column + " column by " + scenario.exceptIn().get(column);
             return new ScenarioResult(scenario.name(), scenario.behaviours(), factory.name(), Verdict.NOT_APPLICABLE, why,
                     scenario.knownLegacyDefect().orElse(null), scenario.deviation().orElse(null), 0);
         }

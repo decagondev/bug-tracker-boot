@@ -37,7 +37,7 @@ class ScenarioDslTest {
         assertThat(apiOnly.runsOn("API")).isTrue();
         assertThat(apiOnly.runsOn("HTML")).isFalse();
         assertThat(apiOnly.runsOn(null)).isFalse();
-        assertThat(apiOnly.onlyIn()).hasValue("API");
+        assertThat(apiOnly.onlyIn()).containsExactly("API");
         assertThat(notInApi.runsOn("HTML")).isTrue();
         assertThat(notInApi.runsOn(null)).isTrue();
         assertThat(notInApi.runsOn("API")).isFalse();
@@ -49,6 +49,18 @@ class ScenarioDslTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> Scenario.scenario("BHV-005", "x").exceptIn("SPA", "BUG-008"))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aDeviationsScenarioCanBeForTheApiAndTheAppBoth() {
+        Scenario<?> both = Scenario.scenario("BHV-004", "x").onlyIn("API").onlyIn("SPA").when(c -> null)
+                .then(Expectations.that("a", o -> true));
+
+        assertThat(both.onlyIn()).containsExactly("API", "SPA");
+        assertThat(both.runsOn("API")).isTrue();
+        assertThat(both.runsOn("SPA")).isTrue();
+        assertThat(both.runsOn("HTML")).isFalse();
+        assertThat(both.runsOn(null)).isFalse();
     }
 
     @Test

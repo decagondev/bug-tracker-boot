@@ -52,6 +52,13 @@ and passes its API calls to Spring. To put the app in the jar, served at
 .\mvnw -Pfrontend package -DskipTests
 ```
 
+The parity suite also runs against the React app in Chrome (the `spa` profile adds the browser driver; the
+installed Chrome is used, nothing is downloaded but the Playwright library):
+
+```powershell
+.\mvnw -Pfrontend,spa test "-Dtest=SpaDriverContractTest,ParityTest" -DskipGuardrails "-Djacoco.skip=true"
+```
+
 ## Documentation
 
 | | |

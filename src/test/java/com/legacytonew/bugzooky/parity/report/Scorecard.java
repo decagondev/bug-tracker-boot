@@ -111,7 +111,7 @@ public record Scorecard(String generatedAt, List<DriverInfo> drivers, List<Drive
                 if (d.isEmpty() || !"Implemented".equalsIgnoreCase(d.get().status())) {
                     problems.add("Scenario '" + s.name() + "' is replaced in the " + column + " column by " + dev
                             + ", which isn't an implemented deviation");
-                } else if (catalogue.stream().noneMatch(other -> other.onlyIn().filter(column::equals).isPresent()
+                } else if (catalogue.stream().noneMatch(other -> other.onlyIn().contains(column)
                         && other.deviation().filter(dev::equals).isPresent())) {
                     problems.add("Scenario '" + s.name() + "' is replaced in the " + column + " column by " + dev
                             + ", but no scenario for that column asserts it");

@@ -86,8 +86,11 @@ describe('adding a bug (BHV-020)', () => {
     const { where, bug } = showForm('/bugs/new', bugApi(null));
     const user = userEvent.setup();
     await form();
+    // Both lists, and the first of each chosen: a save before then would send neither.
     await waitFor(() => {
       expect(options('Assigned To')).toHaveLength(2);
+      expect(select('Component').value).not.toBe('');
+      expect(select('Assigned To').value).not.toBe('');
     });
 
     await user.type(field('Short Description'), 'Again');
@@ -293,5 +296,25 @@ describe('editing a bug (BHV-021)', () => {
     expect(screen.getByText('n/a')).toBeTruthy();
     expect(field('Short Description').value).toBe('');
     expect(screen.queryByRole('alert'), 'no error: the pages say nothing either').toBeNull();
+  });
+});
+
+describe('an address naming no bug (BHV-022, BHV-051)', () => {
+  it('shows an empty add form for an id no bug has, with no error, as the pages do', async () => {
+    showForm('/bugs/999');
+
+    expect(await screen.findByRole('heading', { name: 'Add Bug' })).toBeTruthy();
+    await waitFor(() => {
+      expect(select('Component').value).not.toBe('');
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(field('Short Description').value).toBe('');
+  });
+
+  it('names an id that is not a number, as the pages do (DEV-016), over an empty add form', async () => {
+    showForm('/bugs/abc');
+
+    expect((await screen.findByRole('alert')).textContent).toBe('The number abc is not a valid Bug ID');
+    expect(screen.getByRole('heading', { name: 'Add Bug' })).toBeTruthy();
   });
 });

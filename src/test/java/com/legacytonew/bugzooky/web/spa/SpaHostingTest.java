@@ -14,6 +14,13 @@ import org.junit.jupiter.api.Test;
  */
 class SpaHostingTest extends BugzookyWebTest {
 
+    /** -Pspa serves the real app instead of the stand-in, so the stand-in's own words aren't there to check. */
+    @org.junit.jupiter.api.BeforeEach
+    void theStandInIsServed() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(getClass().getResource("/static/app/assets/app.js") != null,
+                "the real app is served (-Pspa), not the stand-in");
+    }
+
     @Test
     void theAppsPageIsServedToAnyoneAtItsFolder() {
         Page page = web.get("/app/");

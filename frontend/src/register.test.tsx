@@ -46,7 +46,9 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
       ['lastName', 50],
       ['username', 20],
     ]);
-    expect(box('First Name')).toBe(document.activeElement);
+    await waitFor(() => {
+      expect(box('First Name')).toBe(document.activeElement);
+    });
   });
 
   it("shows step one's problems beside their fields, focuses the first, and asks the API nothing", async () => {

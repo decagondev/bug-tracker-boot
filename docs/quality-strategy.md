@@ -410,7 +410,15 @@ the legacy app's exact text, captured from `baseline/wave-0`. Things it settled:
 - **Login keeps the destination.** After a protected page sends the user to login, `login()` submits
   that same login page, so `targetUrl` survives as it does in a browser.
 - **Registration is one port call** (`register(Registration)`): the HTML driver does both wizard
-  steps and stops where a user would be stopped. The REST and SPA drivers may do it in one step.
+  steps and stops where a user would be stopped. The REST driver does it in one request; the SPA driver
+  takes the app's two steps, as a person does.
+- **The SPA driver (W8.S9)** is a person in Chrome using the React app (`src/test/spa`, Playwright for
+  Java, built only with `-Pspa`; run with `-Pfrontend,spa`). It opens screens by the menu, types and picks
+  by what is shown, waits until the app has settled, and reads the screen: the heading, the fields marked
+  invalid with the messages they name, listed messages tied to the field whose label they name, notes,
+  and who the header greets. It checks presentation, as the HTML driver does. What a person can't do in
+  the app is not covered (⬜), not failed: typing past a box's length limit, or text into a date box. A
+  scenario for a deviation the API makes can be for the SPA column too (`onlyIn("API").onlyIn("SPA")`).
 - **Malformed requests** have their own port (`MalformedRequestDriver`, part of `HtmlDetailsDriver` since W1.S10), implemented only by the
   HTML driver: BHV-015 is ➖ for API and SPA.
 - **Known legacy defects asserted as-is:** BUG-009 (BHV-014). BUG-008's four scenarios were flipped

@@ -39,7 +39,12 @@ export function Login() {
   const fieldErrors = new Map<Field, string>();
   for (const error of failure?.problem?.errors ?? []) {
     if (error.field === 'username' || error.field === 'password') {
-      fieldErrors.set(error.field, `${LABELS[error.field]} ${error.message}.`);
+      // In the pages' words (BHV-003): "Username is a required field".
+      const label = LABELS[error.field];
+      fieldErrors.set(
+        error.field,
+        error.message === 'is required' ? `${label} is a required field` : `${label} ${error.message}.`,
+      );
     }
   }
   const refusal = failure && fieldErrors.size === 0 ? failure.message : login.error?.message;

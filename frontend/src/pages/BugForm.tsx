@@ -40,6 +40,8 @@ export function BugForm() {
   const notAttached = (useLocation().state as SavedState | null)?.notAttached;
   const { id: idParam } = useParams();
   const id = idParam === undefined ? undefined : Number(idParam);
+  // An address whose id isn't a number shows the add form and says so, as the pages do (BHV-051, DEV-016).
+  const notAnId = idParam !== undefined && !/^\d+$/.test(idParam);
   const stored = useQuery({
     ...bugQuery(client, id ?? -1),
     enabled: id !== undefined && Number.isInteger(id),
@@ -172,6 +174,7 @@ export function BugForm() {
     <>
       <title>{`Bugzooky - ${title}`}</title>
       <h1 className="section-title">{title}</h1>
+      {notAnId ? <p role="alert" className="error">{`The number ${idParam} is not a valid Bug ID`}</p> : null}
       {stored.isError ? (
         <p role="alert" className="error">{`The bug couldn’t be loaded: ${stored.error.message}`}</p>
       ) : null}

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { ApiError } from '../api/client.ts';
 import { currentUserQuery } from '../api/queries.ts';
@@ -19,6 +19,7 @@ export function Layout() {
   const queries = useQueryClient();
   const navigate = useNavigate();
   const me = useQuery(currentUserQuery(client));
+  const here = useLocation().pathname;
   // Logging out ends the session (the API gives the CSRF token a new value) and forgets every answer kept for
   // the person who was signed in.
   const logout = useMutation({
@@ -61,7 +62,14 @@ export function Layout() {
           <ul className="menu">
             {MENU.map((item) => (
               <li key={item.to}>
-                <NavLink to={item.to} end={item.end}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  onClick={() => {
+                    // The menu entry for the screen shown shows it afresh, as the pages' links do (W8.S9).
+                    if (here === item.to) void queries.invalidateQueries();
+                  }}
+                >
                   {item.label}
                 </NavLink>
               </li>

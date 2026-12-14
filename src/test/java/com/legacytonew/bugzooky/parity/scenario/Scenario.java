@@ -82,12 +82,12 @@ public final class Scenario<O> {
      * @param column the driver's column (HTML, API, SPA), or null for a driver that fills none
      */
     public boolean runsOn(String column) {
-        return (columns.only() == null || columns.only().equals(column))
+        return (columns.only().isEmpty() || columns.only().contains(column))
                 && (column == null || !columns.except().containsKey(column));
     }
 
-    /** The one column this scenario is for, if it is written for one only. */
-    public Optional<String> onlyIn() { return Optional.ofNullable(columns.only()); }
+    /** The columns this scenario is for, if it is written for some only; empty when it runs in every column. */
+    public java.util.Set<String> onlyIn() { return columns.only(); }
 
     /** The columns where a deviation replaces this scenario, each with that deviation's id. */
     public Map<String, String> exceptIn() { return columns.except(); }
@@ -115,9 +115,9 @@ public final class Scenario<O> {
         return id;
     }
 
-    /** Where a scenario runs: every column but those in {@code except}, or only {@code only}. */
-    private record Columns(String only, Map<String, String> except) {
-        static final Columns EVERY = new Columns(null, Map.of());
+    /** Where a scenario runs: every column but those in {@code except}, or only those in {@code only}. */
+    private record Columns(java.util.Set<String> only, Map<String, String> except) {
+        static final Columns EVERY = new Columns(java.util.Set.of(), Map.of());
     }
 
     /** A scenario before its action and first expectation. */
@@ -140,13 +140,18 @@ public final class Scenario<O> {
             this.givens = givens;
         }
 
-        /** Runs only on drivers filling this column: the scenario of a deviation made there alone. */
+        /**
+         * Runs only on drivers filling this column (and any other it is also for): the scenario of a deviation
+         * made there alone. The React app is the API's client, so one the API makes may be the app's too (W8.S9).
+         */
         public Draft onlyIn(String column) {
             if (!columns.except().isEmpty()) {
                 throw new IllegalStateException("A scenario is for one column, or for all but some, not both");
             }
+            java.util.Set<String> only = new java.util.LinkedHashSet<>(columns.only());
+            only.add(Objects.requireNonNull(column));
             return new Draft(behaviours, title, knownLegacyDefect, deviation,
-                    new Columns(Objects.requireNonNull(column), Map.of()), givens);
+                    new Columns(java.util.Collections.unmodifiableSet(only), Map.of()), givens);
         }
 
         /** Doesn't run in this column, where the deviation replaces it (its own scenario runs there instead). */
@@ -154,12 +159,12 @@ public final class Scenario<O> {
             if (deviationId == null || !deviationId.matches("DEV-\\d{3}")) {
                 throw new IllegalArgumentException("Not a deviation id (DEV-nnn): " + deviationId);
             }
-            if (columns.only() != null) {
+            if (!columns.only().isEmpty()) {
                 throw new IllegalStateException("A scenario is for one column, or for all but some, not both");
             }
             Map<String, String> except = new java.util.LinkedHashMap<>(columns.except());
             except.put(Objects.requireNonNull(column), deviationId);
-            return new Draft(behaviours, title, knownLegacyDefect, deviation, new Columns(null, Map.copyOf(except)), givens);
+            return new Draft(behaviours, title, knownLegacyDefect, deviation, new Columns(java.util.Set.of(), Map.copyOf(except)), givens);
         }
 
         /** More behaviours this scenario also checks. */

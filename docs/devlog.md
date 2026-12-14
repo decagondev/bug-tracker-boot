@@ -46,11 +46,59 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W8.S9: the parity suite runs against the React app
+
+- **Wave / slice:** W8.S9 — Playwright parity driver
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **A third parity driver** (`src/test/spa/.../SpaDriver`, `SpaSession`; Playwright for Java 1.65.2 in
+    the installed Chrome): a person using the React app. `ActiveDrivers` adds it when the build has it
+    (`-Pspa`) and the real app is served (`-Pfrontend`), so `ParityTest` runs every scenario on the pages,
+    the API and the app. It passes the same `DriverContract` as the other two (13 tests).
+  - **The scorecard:** the app scores 100 %: 42 behaviours pass, 3 are not covered, 11 don't apply. The
+    matrix's SPA column is filled from that run. CI's frontend job runs it after the end-to-end tests.
+  - **What the first run found (73.8 %), fixed in the app:**
+    - A screen opened again showed data up to 30 s old. Queries are no longer kept fresh (who is signed in
+      still is, for 30 s), and the menu entry of the screen shown fetches it again, as the pages' links do.
+    - The login said "Username is required."; the pages say "Username is a required field".
+    - `/bugs/abc` showed the add form and said nothing; it now says "The number abc is not a valid Bug ID"
+      (BHV-051, DEV-016).
+  - **Scoping:** a scenario can be for several columns. The app is the API's client, so DEV-037 (a refused
+    login doesn't say which was wrong) and DEV-038 (a download keeps its own type) are the app's too; the
+    API's wire answers for a bad bug id and one-request registration are not, and the app runs the pages'
+    scenarios there.
+  - **Also:** the end-to-end preview port can be moved (`APP_PORT`); four unit tests that raced were fixed.
+- **Why this way:**
+  - **Its own profile:** Playwright's library is about 230 MB; only the job that uses it downloads it.
+    `-Pspa` also leaves `SpaHostingTest`'s stand-in page out, which would hide the real app.
+  - **Not covered, not failed,** where the app's inputs stop a person: a box with a length limit, a date
+    box. The API still refuses those values (the REST column).
+  - **The app loads once, then routes itself:** the jar serves the app's folder only; deep links come with
+    W9.S1.
+- **Learned:** "fresh for 30 s" looked harmless in unit tests and was the largest difference a user would
+  see. Only a driver that acts as two people found it.
+- **Bugs:** none recorded: found by the new driver before release.
+- **Verified by:**
+  - Failed first: `SpaDriverContractTest.resetPutsTheSeedBack` (stale list); 11 behaviours on the first
+    parity run; two new list tests, the login wording test and the bad-id test, each without its fix.
+  - `-Pfrontend,spa`: `SpaDriverContractTest` 13; `ParityTest` 439 run, 0 failed (html, rest and spa each
+    100 %). The default Maven suite: 1663 run, 1 failed (`ParityRunnerTest`, a reason's wording), fixed and
+    rerun with `ScenarioDslTest`, `ScorecardTest` and `CiWorkflowTest` (9).
+  - In `frontend/`: 139 tests; coverage 97.7 % of statements; typecheck, lint, format check, `api:check`,
+    build; first load 117.1 of 130 kB. `npm run e2e`: 13 pass (on port 4174: another program had 4173).
+  - Breakage: 12 of 12 caught: the list kept fresh, the menu not refreshing, the login wording, the bad id
+    unsaid and reworded, `onlyIn` ignored and not adding, CI without `-Pspa` and without Chrome, DEV-037
+    not the app's, the bug id read from the address, a lone alert tied by label.
+- **Docs site:** Plan: W8.S9 Done; README: running parity against the app; Quality strategy: the SPA
+  driver; Parity matrix: the SPA column, DEV-007, DEV-037, DEV-038; rebuilt `dist/docs-site`.
+- **Next:** W8.S10 — visual baselines and the axe gate (GR-15).
+
 ### 2026-12-13 — W8.S8: accessibility (axe) and phones
 
 - **Wave / slice:** W8.S8 — Accessibility (axe) and responsive pass
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `2e20593`
 - **What:**
   - **An `a11y` end-to-end project** (`e2e/a11y.e2e.ts`, `@axe-core/playwright` 4.14.1): the login page
     (also refused), both registration steps refused, the list, adding a bug (also refused), editing one,

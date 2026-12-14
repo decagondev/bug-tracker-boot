@@ -33,11 +33,13 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
     showForm('/bugs/3');
     await loaded();
 
-    const items = screen.getAllByRole('listitem').filter((li) => li.closest('#attachments'));
-    expect(items.map((li) => li.textContent)).toEqual([
-      'trace.txt (45 bytes) - java.lang.NullPointerException...',
-      'screen.png (2048 bytes) - [Binary File]...',
-    ]);
+    await waitFor(() => {
+      const items = screen.getAllByRole('listitem').filter((li) => li.closest('#attachments'));
+      expect(items.map((li) => li.textContent)).toEqual([
+        'trace.txt (45 bytes) - java.lang.NullPointerException...',
+        'screen.png (2048 bytes) - [Binary File]...',
+      ]);
+    });
     expect(screen.getByRole('link', { name: 'java.lang.NullPointerException...' }).getAttribute('href')).toBe(
       '/examples/api/v1/bugs/3/attachments/0',
     );

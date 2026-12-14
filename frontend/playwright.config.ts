@@ -4,6 +4,8 @@ import { defineConfig } from '@playwright/test';
 const CI = Boolean(process.env.CI);
 // jwebserver on JDK 21 takes only an absolute folder (JDK 25 also takes a relative one).
 const DOCS_SITE = resolve(import.meta.dirname, '../dist/docs-site');
+// Where `vite preview` serves the app; `APP_PORT` moves it when another program has the port (W8.S9).
+const APP = `http://localhost:${process.env.APP_PORT ?? '4173'}`;
 
 /**
  * End-to-end tests in a real browser (W7.S6). They use a Chrome or Edge already installed (`PW_CHANNEL`,
@@ -21,8 +23,8 @@ export default defineConfig({
   use: { channel: process.env.PW_CHANNEL ?? 'chrome', headless: true, trace: 'retain-on-failure' },
   projects: [
     { name: 'docs-site', testMatch: 'docs-site.e2e.ts', use: { baseURL: 'http://127.0.0.1:8001' } },
-    { name: 'app', testMatch: 'app.e2e.ts', use: { baseURL: 'http://localhost:4173' } },
-    { name: 'a11y', testMatch: 'a11y.e2e.ts', use: { baseURL: 'http://localhost:4173' } },
+    { name: 'app', testMatch: 'app.e2e.ts', use: { baseURL: APP } },
+    { name: 'a11y', testMatch: 'a11y.e2e.ts', use: { baseURL: APP } },
   ],
   webServer: [
     {
@@ -37,8 +39,8 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: 'npm run -s build && npx vite preview --port 4173 --strictPort',
-      url: 'http://localhost:4173/examples/app/',
+      command: `npm run -s build && npx vite preview --port ${new URL(APP).port} --strictPort`,
+      url: `${APP}/examples/app/`,
       reuseExistingServer: !CI,
       timeout: 120_000,
     },

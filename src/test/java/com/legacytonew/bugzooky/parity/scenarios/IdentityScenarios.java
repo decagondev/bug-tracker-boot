@@ -79,6 +79,7 @@ public final class IdentityScenarios implements ScenarioCatalog {
                 scenario("BHV-004", "An unknown username is refused with the reason")
                         .implementsDeviation("DEV-001")
                         .exceptIn("API", "DEV-037")
+                        .exceptIn("SPA", "DEV-037")
                         .given(goldenSeed())
                         .when(c -> c.identity().login("nobody", "whatever"))
                         .then(landedOn(Screen.LOGIN))
@@ -90,6 +91,7 @@ public final class IdentityScenarios implements ScenarioCatalog {
                 scenario("BHV-005", "A wrong password is refused with the reason")
                         .implementsDeviation("DEV-001")
                         .exceptIn("API", "DEV-037")
+                        .exceptIn("SPA", "DEV-037")
                         .given(goldenSeed())
                         .when(c -> c.identity().login("scooby", "wrong"))
                         .then(landedOn(Screen.LOGIN))
@@ -114,11 +116,13 @@ public final class IdentityScenarios implements ScenarioCatalog {
                         .then(landedOn(Screen.BUG_FORM))
                         .and(showsBug(1)),
 
-                // DEV-037 (W6.S10): the API doesn't say which of the two was wrong, so it can't be asked who has an account.
+                // DEV-037 (W6.S10): the API doesn't say which of the two was wrong, so it can't be asked who has an
+                // account; nor, then, can the app.
                 scenario("BHV-004", "The API refuses an unknown username as it refuses a wrong password")
                         .alsoCovers("BHV-005")
                         .implementsDeviation("DEV-037")
                         .onlyIn("API")
+                        .onlyIn("SPA") // the app shows the API's refusal as it is
                         .given(goldenSeed())
                         .when(c -> List.of(c.identity().login("nobody", "whatever"), c.identity().login("scooby", "wrong")))
                         .then(that("both stay on the login, naming no field, with the same message", (List<Outcome> both) ->

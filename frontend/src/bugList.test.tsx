@@ -258,3 +258,38 @@ describe('selecting bugs for a bulk edit', () => {
     expect([1, 2, 3, 4].map((id) => box(id).checked)).toEqual([true, true, true, false]);
   });
 });
+
+describe('opening the list again (W8.S9)', () => {
+  it("shows a change someone else made since, as the pages do: the list's data isn't kept fresh", async () => {
+    const items = [bug(1), bug(2)];
+    const { router } = showList('/bugs', bugsApi(items));
+    await waitFor(async () => {
+      expect((await rows()).map((cells) => cells[3])).toEqual(['Bug number 1', 'Bug number 2']);
+    });
+
+    items[1] = bug(2, { shortDescription: 'Changed by someone else' });
+    await router.navigate('/bugs/new');
+    await screen.findByRole('heading', { name: 'Add Bug' });
+    await router.navigate('/bugs');
+
+    await waitFor(async () => {
+      expect((await rows()).map((cells) => cells[3])).toEqual(['Bug number 1', 'Changed by someone else']);
+    });
+  });
+
+  it("shows it afresh when its menu entry is clicked while it is shown, as the pages' link does", async () => {
+    const items = [bug(1), bug(2)];
+    showList('/bugs', bugsApi(items));
+    const user = userEvent.setup();
+    await waitFor(async () => {
+      expect((await rows()).map((cells) => cells[3])).toEqual(['Bug number 1', 'Bug number 2']);
+    });
+
+    items[0] = bug(1, { shortDescription: 'Changed by someone else' });
+    await user.click(screen.getByRole('link', { name: 'Bug List' }));
+
+    await waitFor(async () => {
+      expect((await rows()).map((cells) => cells[3])).toEqual(['Changed by someone else', 'Bug number 2']);
+    });
+  });
+});
