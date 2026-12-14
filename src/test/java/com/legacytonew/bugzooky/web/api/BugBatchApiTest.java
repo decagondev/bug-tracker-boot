@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
-import com.legacytonew.bugzooky.web.mvc.admin.AdministerController;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -169,7 +168,7 @@ class BugBatchApiTest extends BugzookyWebTest {
     @Test
     void aDeletedComponentTheBugAlreadyHasIsKeptButNotGivenToAnother() {
         loginAsScooby();
-        web.get(AdministerController.COMPONENTS).formFor("AdministerComponents.action").add("deleteIds", "2").submit("save");
+        assertThat(web.json("DELETE", ApiPaths.BASE + "/components/2", "").status()).isEqualTo(204);
         String keeps = """
                 {"id": 1, "version": %d, "componentId": 2, "ownerId": 4, "priority": "Low",
                  "shortDescription": "Still component 2", "longDescription": "%s"}""".formatted(version(1), LONG);

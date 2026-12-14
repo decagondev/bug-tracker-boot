@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * GR-18 (since W6.S2, BUG-050): the packaged jar starts and answers. The tests run the app from the test
  * classpath, which holds test-only libraries the jar doesn't; this starts {@code java -jar} on a free port
- * and asks it for the login page and the API contract. With {@code --with-app} (W7.S2, a jar built with
+ * and asks it for the API's contract and Swagger UI (and, until W9.S4 deleted the pages, the login page). With {@code --with-app} (W7.S2, a jar built with
  * {@code -Pfrontend}) the jar must also hold the React app and serve it at {@code /examples/app/}, with the
  * scripts its page loads.
  *
@@ -30,7 +30,6 @@ public class CheckPackagedJar {
 
     /** Addresses that must answer 200 under the context root, with text each body must contain. */
     static final List<String[]> CHECKS = List.of(
-            new String[] {"/login", "<form"},
             new String[] {"/api/v1/openapi.json", "\"openapi\":\"3."},
             new String[] {"/swagger-ui/index.html", "swagger-ui"});
 

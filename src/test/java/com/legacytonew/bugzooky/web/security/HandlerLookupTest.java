@@ -21,9 +21,9 @@ class HandlerLookupTest extends BugzookyWebTest {
 
     @Test
     void findingTheHandlerLeavesTheRequestAsItWas() {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/examples/bugs/form");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/examples/api/v1/bugs/3");
         request.setContextPath("/examples");
-        request.setServletPath("/bugs/form");
+        request.setServletPath("/api/v1/bugs/3");
 
         assertThat(new HandlerLookup(mappings).find(request)).isNotNull();
         assertThat(Collections.list(request.getAttributeNames())).isEmpty();

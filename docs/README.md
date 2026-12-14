@@ -140,11 +140,12 @@ Then open <http://localhost:8000/site/>. Any static host that serves the `docs/`
 ## Running the app
 
 ```powershell
-.\mvnw package -DskipTests; java -jar target\bugzooky-boot.jar
+.\mvnw -Pfrontend package -DskipTests; java -jar target\bugzooky-boot.jar
 ```
 
-Open <http://localhost:8080/examples/> and log in as `scooby` / `scooby` (seed data). Only a JDK is
-needed: `mvnw` downloads the pinned Maven 3.9.9 (SHA-256 verified) on first use.
+Open <http://localhost:8080/examples/> and log in as `scooby` / `scooby` (seed data). `-Pfrontend` builds
+the React app into the jar (it needs Node.js 22.12+); without it the jar is the API alone, since the pages
+left in W9.S4. `mvnw` downloads the pinned Maven 3.9.9 (SHA-256 verified) on first use.
 
 **Profiles (W5.S4).** No profile means `dev` (`spring.profiles.default`): H2 in memory and the seed from
 `bootstrap/DevDataSeeder`. `postgres` (`application-postgres.properties`) uses PostgreSQL: `docker compose
@@ -153,104 +154,26 @@ seed too, or `postgres` alone for only what the database holds (`BUGZOOKY_DB_URL
 point it elsewhere). The tests run in `test`, which also seeds. The `storage/postgres` tests run the
 repository contracts and a few app checks on PostgreSQL through Testcontainers (`support/PostgresContainer`,
 the same image); they skip themselves when Docker isn't running. `parity/postgres/PostgresParityTest` runs the whole
-parity catalogue through the HTML driver against the app started on PostgreSQL (`PostgresApp`, on one
-port, so `PostgresHtmlDriver.restart()` can stop and start it): the restart scenario (BHV-046, DEV-006)
+parity catalogue through the REST driver against the app started on PostgreSQL (`PostgresApp`, on one
+port, so `PostgresRestDriver.restart()` can stop and start it): the restart scenario (BHV-046, DEV-006)
 runs there, and in the embedded build it shows ⬜.
 
-**Where the pages live.** The JSPs are gone (Wave 3); the original CSS, script and images are in
-`src/main/resources/static/bugzooky/` since the app became a jar (W4.S4, BHV-056). Pages are Thymeleaf templates in `src/main/resources/templates/`, with controllers in
-`web.mvc`; they all use `templates/layout/standard.html`, the twin of the JSP layout, and start with
-the same XHTML DOCTYPE (`LayoutTest` checks both). A Spring mapping on a legacy URL takes over from
-Stripes automatically. Every Spring handler needs a login unless it is marked `@PublicEndpoint`; the
-login keeps the legacy session attribute (`user`, `SessionUser`). Form fields bind bugs,
-components and people by id, and `@Percent` fields as percentages, exactly as the Stripes converters
-did (`web.mvc.convert`; `LegacyConversionParityTest` runs both side by side).
+**No server-rendered pages (W9.S4).** The Thymeleaf templates, their controllers (`web.mvc`), the
+original's CSS, script and images (`static/bugzooky/`) and the form plumbing that carried Stripes' hidden
+fields are deleted; `NoPagesLeftTest` keeps them out (no template, no `Model`, no Thymeleaf on the
+classpath or in `pom.xml`). The screens are the React app's, at `/examples/app/…`, and everything they do
+goes through the REST API. The history of the pages (Stripes to Spring MVC in Wave 3, Spring Security and
+clean addresses in Wave 4) is in the [devlog](devlog.md).
 
-The first moved page is the bug list (`web.mvc.bugs.BugListController`, `templates/bugzooky/bug-list.html`).
-Its form still posts to a Stripes action, so it carries Stripes' hidden fields, and Stripes' errors and
-messages reach it through `LegacyForms` (implemented in `web.legacy`, the only module that may use
-Stripes). When you move a page: delete its JSP and action bean (until W3.S12 the bean's source stayed in
-`src/main/viewer-only` for the source viewer, and the JSP went into `SiteWideDeviations.MOVED_JSPS`,
-DEV-021). JSPs are never served directly (`JspViewsOnlyFilter`, DEV-022).
-
-The bug form (`SingleBugController`, `templates/bugzooky/bug-form.html`) is the first page Spring
-both shows (W3.S5) and saves (W3.S6). `BugSave` reads a post the way Stripes did (first value, trimmed,
-Stripes' messages and order) into `BugForm`, which holds only the form's fields and carries its rules as
-Bean Validation constraints with Stripes' messages (since W4.S3), and the bug changes only when there are
-no errors. Uploads are parsed by Spring's multipart support since W4.S2
-(by Stripes' filter until then), with Stripes' limit of 10 MB for a whole post; Spring reads the file through
-`LegacyForms.upload`. `BugFormPage` picks each
-field's value as Stripes' tags did; read `SingleBugPageTest` and `SingleBugSaveTest` before changing
-either. Stripes' error messages are HTML (it escapes the typed value inside them), so pages print them
-with `layout/errors.html`, unescaped, and Spring's own messages escape the value the same way. Until W4.S2 a
-Spring handler couldn't set an error status of its own: Stripes' `DynamicMappingFilter` turned it into
-the container's error page, so the 400 page was written beneath the response's wrappers; since W4.S2
-handlers call `BadRequestPage.write` directly.
-
-Downloads (`AttachmentController`, W3.S7) are the first Spring handler at an address that doesn't end
-in `.action`, so Stripes' filter never sees them: whatever it did to every response, the controller
-or (since W4.S5) `LoginPageEntryPoint` now does itself (the response's character encoding, and the server's
-language as Content-Language). A 404 goes through `response.sendError` and Spring's error
-page answers (until W4.S2 Stripes' `DynamicMappingFilter` looked for an action bean there first).
-The file name is built by `AttachmentController.contentDisposition`; `ContentDispositionTest` lists
-what each kind of name becomes.
-
-Bulk Add and Bulk Edit (`MultiBugController`, `templates/bugzooky/bulk-bugs.html`, W3.S8) take indexed
-rows (`bugs[0]`, `bugs[0].component`, …). `BulkSave` reads them by row number, skips blank rows, and
-lists errors as Stripes did, with one fixed order inside a column (DEV-026); `BulkPage` picks what each
-row shows. The list's "Bulk Edit" button posts here, and with no bug the list is shown again through
-`BugListController.show`, so no Stripes form forwards to a Spring page any more. With the last JSP that
-used them gone, the legacy managers, `Priority`, `BugTypeConverter` and `BugFormatter` moved to the
-viewer-only sources, and
-`ArchitectureTest` now checks that nothing in the legacy domain package is built at all.
-
-The admin page (`AdministerController`, `templates/bugzooky/administer.html`, W3.S9 and W3.S10) is
-Spring's at both addresses, `/admin/components` and `/admin/people` (`AdministerComponents.action` and
-`AdministerPeople.action` until W4.S6), and reads nothing from the address. Both forms save here: `ComponentSave` and `PeopleSave` read the rows by number and check
-them with Stripes' rules, `LegacyIntegers` reads the delete boxes as Stripes read whole numbers,
-`LegacyEmails` reads an email as Stripes' JavaMail converter did (with Jakarta Mail since W4.S3, which
-refuses stray dots and takes non-ASCII letters, DEV-032), and `AdminPage` picks what a failed save
-shows. A new person needs a password (DEV-009). `AdministerBugzooky.jsp` and both admin beans are gone from
-the build; the beans stay in the viewer-only sources.
-`LegacyEvents` picks the event a post names, for every Spring form that took over a Stripes one.
-
-Login and logout (`web.mvc.login.LoginController`, `login.html`, `exit.html`, W3.S11) are Spring's too, at
-the same addresses; `Login.jsp`, `Exit.jsp` and both beans are gone from the build. The pages build every
-address from the context path, so the app no longer needs to run at `/examples` (BUG-004); it still does,
-to keep every legacy URL.
-
-Registration is Spring's too (`web.mvc.register.RegisterController`, `register.html`, `register2.html`, W3.S13):
-the same two steps, checks and messages, with step one waiting in the session for step two (DEV-031) rather
-than in hidden fields. The thanks reaches the bug list through Stripes' flash scope (`?__fsk=`), as before
-(`LegacyForms.keepForRedirect`). No Stripes action bean or JSP is left: the JSP layout went with the
-last page, and since the Wave 3 gate the entry address `/bugzooky/index.jsp` is answered by
-`JspViewsOnlyFilter`, which forwards to the login page as the JSP did. Since W4.S2 Stripes is out of the application
-(`ArchitectureTest.noStripesIsLeft`; the tests keep the jar only to compare the Spring converters with the
-originals). `web.legacy.SealedLegacyForms` does what its filter did for the pages, with the same fields and
-addresses: `_sourcePage` and `__fp` are sealed with AES-GCM under `bugzooky.forms.key` (environment
-`BUGZOOKY_FORMS_KEY`; the old `STRIPES_ENCRYPTION_KEY` is still read), registration's thanks waits in the
-session under the `__fsk` number its redirect carries, and Spring reads uploads. `LegacyLanguageFilter`
-declares the server's language on every page's response, as Stripes' filter did on `.action` ones. A page opened before
-an upgrade to W4.S2 carries a Stripes-encrypted `_sourcePage`, so posting it is refused (400); reopening the
-page fixes it.
-
-The source viewer is retired (W3.S12, DEV-003): no footer offers "View this JSP" or the source menu, its
-`/bugzooky/view…` addresses are not found, and the build no longer copies sources into `WEB-INF/src`. With
-it went Stripes' own login check (`SecurityInterceptor`, `@Public`), which guarded nothing else; Spring's
-`LoginRequiredInterceptor` was the only one until W4.S5.
-
-The pages are at clean addresses since W4.S6 (DEV-011, ADR-013): `/bugs`, `/bugs/new`, `/bugs/{id}` (the
-bug form posts to `/bugs/form`), `/bugs/bulk`, `/admin/components`, `/admin/people`, `/login`, `/logout`,
-`/register`. `web.legacy.LegacyAddresses` answers the original's `.action` addresses: a GET or HEAD gets a
-301 to the new address with the same query (`SingleBug.action?bug=2` → `/bugs/2`), any other method a
-308. Scenarios name pages as the original addressed them. The parity driver opens them through its
-target's route table (`parity/driver/html/Routes`, W4.S7): `Routes.ORIGINAL` for the baseline,
-`Routes.CLEAN` for this app, which opens the new addresses directly. The driver's client refuses any 301
-or 308 (`WebClient.refusingMovedAddresses`), so an old address in a scenario, a page or the table fails. `RoutesTest` checks the table against the app's own mapping. The
-goldens still open the original's addresses: their client follows a 301 on a read
-(`WebClient.followingMovedAddresses`), and their DEV-011 site-wide change moves the original's addresses
-(`SiteWideDeviations.moveAddresses`). The `BHV-048-moved-*` goldens record each legacy address's
-redirect, unfollowed.
+What is left of the pages is their addresses, so bookmarks keep working. `web/spa/AppRoutesFilter` sends a
+GET or HEAD of a page's address (`/login`, `/register`, `/bugs`, `/bugs/new`, `/bugs/{id}`, `/bugs/bulk`,
+`/admin/components`, `/admin/people`) to the app's screen for it with a 302 (`AppRoutes.appScreenFor`),
+before the login check. `web.legacy.LegacyAddresses` answers a GET or HEAD of the original's `.action`
+addresses with a 301 to the page's address with the same query (`SingleBug.action?bug=2` → `/bugs/2`),
+which then leads to the app; any other method is a 405, since nothing takes a form's post any more. The
+entry address `/bugzooky/index.jsp` and the directory addresses lead to `/login` (`JspViewsOnlyFilter`,
+`WebConfig`); any other `.jsp` is not found (DEV-022). An old bookmark with `;jsessionid=` in it is still
+read (`SecurityConfig.sessionIdsInOldBookmarks`). W9.S5 settles the final scheme (ADR-005).
 
 Storage (W5.S1, W5.S2, ADR-015): each repository port has an in-memory adapter (`*/adapter/InMemory*`,
 the legacy managers' rules on `SequencedStore`) and a JPA adapter (`*/adapter/jpa/Jpa*Repository`, rows in
@@ -261,35 +184,33 @@ the other with `-Dbugzooky.storage=memory`. A bug row names its component and ow
 (`findEvenIfDeleted`: a deleted row is only marked deleted, BHV-040). Attachment bytes are kept apart
 behind `bugs/application/port/AttachmentStore` (ADR-006, table `attachment_content`): a bug read from
 the database carries `StoredAttachment`s, which fetch their bytes on the first `getData()`. Each bug
-counts its saves (`Bug.version`, JPA `@Version`, W5.S5): the edit forms carry it in a hidden field
-(`bug.version`, `bugs[n].version`), `BugService.checkUnchanged` refuses a form opened before another save,
-and the repositories refuse a stale version atomically (`ConcurrentEditException`, DEV-036). The golden
-snapshots show the field's value as `<VERSION>`. The repository contracts
+counts its saves (`Bug.version`, JPA `@Version`, W5.S5): the API's answers carry it, a change sends it back,
+`BugService.checkUnchanged` refuses a change made from an older copy,
+and the repositories refuse a stale version atomically (`ConcurrentEditException`, DEV-036). The repository contracts
 (`*RepositoryContract`) run against both adapters. A JPA adapter hands out new objects on every read, so
 code must save what it changes and re-read what it holds (`PersonService.asStored` for the login's
 person).
 
 The platform is Spring Boot 4.2 (Spring Framework 7, Spring Security 7, Tomcat 11) since W4.S8 (ADR-014).
-Three settings keep the original's behaviour on it: `server.tomcat.servlet.use-relative-redirects=false`
-(absolute `Location` headers), `MalformedRequestFilter` catching Tomcat 11's `InvalidParameterException`
-(a badly encoded form gets the app's 400 page), and `spring.autoconfigure.exclude` of Boot's default user.
-The tests use Jackson 2 (`jackson-databind`, test scope) for the golden files; the app has no JSON yet.
+`server.tomcat.servlet.use-relative-redirects=false` keeps the original's absolute `Location` headers,
+`web/problem/MalformedRequestFilter` catches Tomcat 11's `InvalidParameterException` and an oversized post
+(the API answers a 400 or 413 problem, any other address the bare status), and
+`spring.autoconfigure.exclude` drops Boot's default user.
 
 Spring Security (W4.S5, ADR-012, package `web/security`) decides who must log in:
 `PublicEndpointAuthorization` asks Spring MVC which handler will answer (`HandlerLookup`), and requires a
-login for an application handler not marked `@PublicEndpoint`. `LoginPageEntryPoint` sends the user to
-the login page with `targetUrl`. The pages keep their own login: `LoginController` and
-`RegisterController` check the password and call `Logins.logIn`, which gives the session a new id and a
-new CSRF token and stores the login. `Logins.current()` is the logged-in person (`loggedInUser` in the
-templates). Passwords are BCrypt hashes (`PersonService`, strength from `bugzooky.security.bcrypt-strength`,
-4 in tests). Every posting form carries `_csrf`, which Thymeleaf writes. `CsrfRequired` checks it only on
-a post a handler would act on, so 405s and login redirects come first. A test that posts without a page
-gets a token from `WebClient.csrfToken()`.
+login for an application handler not marked `@PublicEndpoint`. Someone not logged in gets a 401 problem
+from the API, the only thing that needs a login; the app's own files and screens are public, and the app
+shows its login when the API says 401. `POST /api/v1/auth/login` checks the password and calls `Logins.logIn`,
+which gives the session a new id and a new CSRF token and stores the login. Passwords are BCrypt hashes
+(`PersonService`, strength from `bugzooky.security.bcrypt-strength`, 4 in tests). A change sends the
+`XSRF-TOKEN` cookie's value in the `X-XSRF-TOKEN` header; `CsrfRequired` checks it only on a request a
+handler would act on, so 405s and 401s come first. The test client does this itself (`WebClient.json`).
 
 **The REST API (Wave 6, ADR-016).** Under `/api/v1` (`web/api`, `ApiPaths`): `GET /api/v1` names the
 version and links the OpenAPI contract, served publicly at `/api/v1/openapi.json` (springdoc, the API's
 controllers only). **Swagger UI** shows it at http://localhost:8080/examples/api-docs: log in through
-the app's login page first, then "Try it out" sends requests with that session.
+the app's login screen first, then "Try it out" sends requests with that session.
 
 **Everything is under `/examples`** (the context path, kept from the original). An address outside
 it, `http://localhost:8080/` included, redirects to the same address inside it, so `/api-docs` goes to
@@ -297,7 +218,7 @@ it, `http://localhost:8080/` included, redirects to the same address inside it, 
 engine valve, since Spring never sees those requests). Errors are RFC 9457 problems: `ApiProblems` for Spring MVC's exceptions in the API's
 controllers, `ApiFallbackController` for an address nothing answers (404), and
 `web/problem/ApiProblemResponses` for Spring Security's refusals (401 not logged in, 403 refused). The API
-uses the pages' login session; since W6.S8 the SPA can log in to it itself. Resources so far:
+keeps its login in a session cookie (W6.S8, ADR-007). Resources so far:
 `GET /api/v1/components`, `/people` (no passwords), `/statuses` and `/priorities`
 (`ReferenceDataController`, DTO records `ComponentDto` and `PersonDto`); `GET /api/v1/bugs` with
 `status` and `priority` (repeatable), `componentId`, `ownerId`, `q`, `sort=field[,desc]`, `page` (from 0)
@@ -307,13 +228,13 @@ and `size` (1–100, default 20), and `GET /api/v1/bugs/{id}` (`BugsController`;
 older version a 409 problem. `POST /api/v1/bugs/batch` (W6.S5) adds and edits up to 100 bugs with the Bulk
 page's rules (`BulkBugInput` rows; errors named `bugs[n].field`); all or nothing, in one transaction. `POST /api/v1/bugs/{id}/attachments` (W6.S6, `AttachmentsController`) adds the
 multipart part `file`; `GET /api/v1/bugs/{id}/attachments/{index}` downloads it, named by
-`web/download/DownloadNames` as the page's download is. A body the pages' `MalformedRequestFilter` refuses
+`web/download/DownloadNames` as the page's download is. A body `MalformedRequestFilter` refuses
 gets a problem on the API (413 over 10 MB, 400 unreadable), written by `web/problem/ApiProblemResponses`.
 `AdminController` (W6.S7) adds, changes and deletes components (`/api/v1/components[/{id}]`) and people
 (`/api/v1/people[/{id}]`) one at a time, with the admin page's rules; a new person needs a password, a change
 can't set one. The email rule both use is `web/rules/LegacyEmails`.
 The SPA logs in with `POST /api/v1/auth/login` (W6.S8, `AuthController`; also `/logout`, `/register` and
-`GET /auth/me`), on the same session as the pages. Every write sends the `XSRF-TOKEN` cookie's value in the
+`GET /auth/me`). Every write sends the `XSRF-TOKEN` cookie's value in the
 `X-XSRF-TOKEN` header; Swagger UI does that itself, so "Try it out" can write.
 
 **The contract (W6.S9).** `docs/api/openapi-v1.json` is the API's OpenAPI contract, kept in the repository;
@@ -378,15 +299,6 @@ answers the app's own addresses (`/examples/app/bugs/3`) with the app's page, so
 bookmark work: `SpaHosting` serves the build's file when the address names one, the app's page when it
 names none, and not found for a file the build lacks (a last part with a dot). GR-18's jar check asks for a
 deep link too.
-
-**Handing the pages over (W9.S2).** `bugzooky.ui.app-routes` (`BUGZOOKY_UI_APP_ROUTES`) names the routes
-whose pages have moved to the app: `login`, `register`, `bugs`, `bug`, `bulk`, `admin`, separated by
-commas, or `all`; blank or `none`, the default, moves nothing, and a name that is no route stops the start.
-`web/spa/AppRoutesFilter` sends a browser reading a moved route's page to the app's screen for it with a
-302 (the switch can be undone; a browser would remember a 301), before the login check, so a visitor not
-logged in gets the app's login. Posts are still taken by the pages, so a form open when the switch is made
-still saves. The entry address and the original's `.action` addresses follow, since they lead to the
-pages' addresses. Try it: `java -jar target/bugzooky-boot.jar --bugzooky.ui.app-routes=bugs,bug`.
 
 **Signing in (W7.S5, ADR-007).** `/examples/app/login` posts to `POST /api/v1/auth/login` and then goes to
 `?next=`, when that is a path in the app (`auth/safeNext.ts`, the pages' DEV-004 rule), else to the bug
@@ -505,19 +417,13 @@ longer grows for a wide table: the list's, bulk page's and admin page's tables s
 
 Tests that drive the app extend `BugzookyWebTest` (in `src/test/java/.../support/`). It starts the
 whole app on a random port in the `test` profile, gives each test a fresh session, and resets the
-seed data first. Use `web.get(...)`, then `page.formFor("Login.action").set(...).submit("login")`:
-the form helper carries the hidden `_sourcePage`/`__fp`/`_csrf` fields, as a browser would, and finds a
-page's form by its legacy name at its new address too. Run tests
-through Maven, not only from an IDE: the build step that copies sources to `/WEB-INF/src` must run
-first (BUG-015).
+seed data first. `loginAsScooby()` logs in through the API; `web.get(...)` reads and
+`web.json("PUT", ApiPaths.BASE + "/bugs/2", body)` changes, sending the CSRF token as the app does.
 
 Shared test data lives in `src/test/resources/golden/`: `seed.json` is the exact seed (load it with
 `GoldenSeed.load()` instead of repeating literals), and `files/` holds the attachment fixtures listed in
-the `AttachmentFixture` enum. Compare pages with `Normalizer.standard()`, which masks session ids,
-Stripes' encrypted fields and generated dates. The test client sends `Accept-Language: en-US`, like a
-browser; without it, dates come out as `Date.toString()` (BHV-049). The pages then use the server
-JVM's locale, not the header's (BUG-019), so `pom.xml` runs the tests in en-GB. In an IDE, add
-`-Duser.language=en -Duser.country=GB` to the test run's VM options.
+the `AttachmentFixture` enum. `pom.xml` runs the tests in en-GB, the locale the baseline was
+characterized in; in an IDE, add `-Duser.language=en -Duser.country=GB` to the test run's VM options.
 
 ### Parity harness
 
@@ -526,7 +432,7 @@ JVM's locale, not the header's (BUG-019), so `pom.xml` runs the tests in en-GB. 
 To add scenarios, write a `ScenarioCatalog` for a feature area in `parity/scenarios/` (`IdentityScenarios`,
 `BugScenarios`, `AttachmentScenarios`, `BulkScenarios`, `AdminScenarios`, `CrossCuttingScenarios`) and list it in `ScenarioCatalogs`; cite the behaviour ids from the
 parity matrix, and copy message texts exactly from the baseline. A new driver implements the ports it supports, gets a
-`DriverContract` subclass (see `LegacyHtmlDriverContractTest`), and is added to `ActiveDrivers`; its `matrixColumn()` (HTML, API or SPA) lets the scorecard skip
+`DriverContract` subclass (see `RestApiDriverContractTest`), and is added to `ActiveDrivers`; its `matrixColumn()` (HTML, API or SPA) lets the scorecard skip
 behaviours the matrix marks ➖ for it. The harness design is in quality-strategy §4.
 
 ### Guardrails
@@ -560,29 +466,21 @@ gets `secrets:allow` on its line.
 
 `.github/workflows/ci.yml` runs the guardrails on the pushed commits, then the smoke checks, then
 `./mvnw verify` on JDK 21 and 25 (Java 21 since W4.S3), plus the dependency check, the docs site and the
-React app's checks (`frontend`, W7.S1); weekly it also compares
-the goldens with the baseline (quality-strategy §7). Every step is a command from this guide, so a red
+React app's checks (`frontend`, W7.S1); weekly it also runs the differential
+run against the baseline (quality-strategy §7). Every step is a command from this guide, so a red
 CI step can be reproduced locally. The parity ratchet (GR-03) runs in `verify` like the coverage one:
 commit `quality/parity-ratchet.properties` when it rises.
 
-### Golden master
+### Golden files
 
-`GoldenMasterTest` compares 44 HTTP exchanges with the files in `src/test/resources/golden/http/`,
-recorded from the baseline (quality-strategy G3). To compare the baseline itself with them, or to
-record new exchanges from it:
+The pages' golden master (44 exchanges recorded from the baseline, `GoldenMasterTest`) left with the pages
+in W9.S4; the differential run below compares this build with the baseline instead. The API's own golden
+files are checked by `ApiGoldenTest` (see "Compatibility and golden files" above). A change to a file under
+`src/test/resources/golden/` or to a `*CharacterizationTest` still needs a `DEV-nnn` in the deviation
+ledger in the same commit; check with `java scripts/CheckGoldenApproval.java --staged` before committing.
 
-```powershell
-.\scripts\baseline.ps1 start
-.\mvnw test "-Dtest=GoldenBaselineRecordingTest" "-Dgolden.baseline=http://localhost:18080/examples"
-```
-
-Add `"-Dgolden.update=true"` to rewrite the files that differ, then review the diff. A deliberate change
-to a golden file needs a `DEV-nnn` in the deviation ledger in the same commit; check with
-`java scripts/CheckGoldenApproval.java --staged` before committing.
-
-A run takes about 4 minutes, since the baseline restarts (through `scripts/baseline.sh`) after each
-exchange that changes data. If you change `baseline.sh`, run its own test, which starts and stops the
-baseline several times (about a minute):
+If you change `baseline.sh`, run its own test, which starts and stops the baseline several times (about a
+minute):
 
 ```powershell
 .\mvnw test "-Dtest=BaselineScriptTest" "-Dbaseline.scripts=true"
@@ -591,15 +489,16 @@ baseline several times (about a minute):
 ### Smoke checks
 
 The ten smoke checks run inside `.\mvnw test`; `.\mvnw test -Dgroups=smoke` runs only them. To
-check any running instance (your local app, the baseline, later a deployed one):
+check any running instance of this app (your local one, later a deployed one; not the baseline, which has
+no API):
 
 ```powershell
 .\scripts\smoke.ps1 -BaseUrl http://localhost:8080/examples
 ```
 
 On macOS/Linux/CI: `scripts/smoke.sh http://localhost:8080/examples`. Add `-ReadOnly` (or
-`--read-only`) for shared environments: otherwise S7 edits and restores bug 1, and S8 leaves one small
-attachment on bug 0, which the legacy app can't delete.
+`--read-only`) for shared environments: otherwise S7 edits and restores the first bug, and S8 leaves one
+small attachment on it.
 
 After changing source files in place to check that a test can fail (mutation checks), run
 `.\mvnw clean` before the real build. Restoring a file can give it an older timestamp than its

@@ -302,6 +302,24 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
         return web.jsonWithoutToken("PUT", API + "/bugs/" + id, json(body)).status();
     }
 
+    @Override
+    public String whereAPageAddressLeads(String address) {
+        // A visitor's own client, with no session: this one refuses the 301 a moved address answers.
+        WebClient visitor = new WebClient(java.net.URI.create(web.resolve("/x").toString().replaceFirst("/x$", "")));
+        StringBuilder hops = new StringBuilder();
+        String at = address;
+        for (int hop = 0; hop < 5; hop++) {
+            Page answer = visitor.get(at);
+            if (answer.status() / 100 != 3) {
+                java.net.URI end = visitor.resolve(at);
+                return hops + "-> " + end.getRawPath() + (end.getRawQuery() == null ? "" : "?" + end.getRawQuery());
+            }
+            hops.append(answer.status()).append(' ');
+            at = answer.location().orElseThrow();
+        }
+        throw new AssertionError(address + " is still being sent on after five redirects: " + hops);
+    }
+
     /** The body of a change: the form's values, the stored bug's where the form has none, and its version. */
     private Map<String, Object> changeOf(BugForm form, JsonNode bug) {
         Map<String, Object> body = new LinkedHashMap<>();

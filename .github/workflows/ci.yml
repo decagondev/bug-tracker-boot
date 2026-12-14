@@ -1,4 +1,4 @@
-# CI pipeline (W1.S13): guardrails -> smoke -> build (unit, golden, parity, ratchets) on JDK 21 and 25 (W4.S3)
+# CI pipeline (W1.S13): guardrails -> smoke -> build (unit, API golden, parity, ratchets) on JDK 21 and 25 (W4.S3)
 # and the mutation gate (W2.S7) -> security, the docs site, and the React app's checks (W7.S1). Every step runs a command you can also run locally (README).
 name: CI
 
@@ -115,7 +115,7 @@ jobs:
         run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
       - name: Maven runs on this JDK without warnings (ENV-002)
         run: ./mvnw $MAVEN_ARGS -v
-      - name: Unit, contract, golden and parity tests, coverage and parity ratchets
+      - name: Unit, contract, API golden and parity tests, coverage and parity ratchets
         # Includes the API's contract tests and the OpenAPI snapshot check (W6.S9): the build fails when
         # the contract differs from docs/api/openapi-v1.json.
         run: ./mvnw $MAVEN_ARGS verify
@@ -311,11 +311,11 @@ jobs:
           if-no-files-found: ignore
 
   baseline:
-    name: Golden master against baseline/wave-0 (weekly)
+    name: Differential run against baseline/wave-0 (weekly)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -334,8 +334,8 @@ jobs:
         run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
       - name: Start the baseline
         run: scripts/baseline.sh start
-      - name: Compare the golden files with the baseline
-        run: ./mvnw $MAVEN_ARGS test -Dtest=GoldenBaselineRecordingTest -Dgolden.baseline=http://localhost:18080/examples -Djacoco.skip=true
+      - name: Every parity scenario against the baseline (GR-16)
+        run: ./mvnw $MAVEN_ARGS test -Dtest=ParityDifferentialTest -Dparity.baseline=http://localhost:18080/examples -Djacoco.skip=true
       - name: Stop the baseline
         if: always()
         run: scripts/baseline.sh stop

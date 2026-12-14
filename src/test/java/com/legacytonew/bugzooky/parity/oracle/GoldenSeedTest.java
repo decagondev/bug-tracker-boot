@@ -24,6 +24,8 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class GoldenSeedTest extends BugzookyWebTest {
 
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
     private final GoldenSeed seed = GoldenSeed.load();
 
     @Autowired
@@ -92,12 +94,12 @@ class GoldenSeedTest extends BugzookyWebTest {
     }
 
     @Test
-    void bugListPageShowsTheSeed() {
+    void theApiListsTheSeedBugs() {
         loginAsScooby();
 
-        // Columns: id, opened, description, component, priority, status, owner, (edit link)
+        // Cells: id, opened, description, component, priority, status, owner
         List<List<String>> expected = seed.bugs().stream().map(b -> List.of(
-                String.valueOf(b.id()), collapse(b.shortDescription()), seed.componentOf(b).name(),
+                String.valueOf(b.id()), b.shortDescription(), seed.componentOf(b).name(),
                 b.priority(), b.status(), seed.ownerOf(b).username())).collect(Collectors.toList());
         List<List<String>> shown = bugListRows().stream()
                 .map(r -> List.of(r.get(0), r.get(2), r.get(3), r.get(4), r.get(5), r.get(6)))
@@ -107,26 +109,16 @@ class GoldenSeedTest extends BugzookyWebTest {
     }
 
     @Test
-    void adminPageShowsTheSeedPeopleAndComponents() {
+    void theApiListsTheSeedPeopleAndComponentsAndNoPassword() {
         loginAsScooby();
-        Page admin = web.get("/admin/people");
+        Page people = web.get("/api/v1/people");
+        Page components = web.get("/api/v1/components");
 
-        List<String> usernames = admin.doc().select("input[name~=^people\\[\\d+\\]\\.username$]").stream()
-                .map(e -> e.attr("value")).filter(v -> !v.isEmpty()) // the blank "add" row
-                .collect(Collectors.toList());
-        List<String> components = admin.doc().select("input[name~=^components\\[\\d+\\]\\.name$]").stream()
-                .map(e -> e.attr("value")).filter(v -> !v.isEmpty()) // the blank "add" row
-                .collect(Collectors.toList());
-
-        assertThat(usernames).containsExactlyElementsOf(
+        assertThat(JSON.readTree(people.body()).findValuesAsString("username")).containsExactlyElementsOf(
                 seed.people().stream().map(GoldenSeed.Person::username).collect(Collectors.toList()));
-        assertThat(components).containsExactlyElementsOf(
+        assertThat(JSON.readTree(components.body()).findValuesAsString("name")).containsExactlyElementsOf(
                 seed.components().stream().map(GoldenSeed.Component::name).collect(Collectors.toList()));
-        assertThat(admin.doc().select("input[type=password]")).as("the admin page never shows passwords: only the new row"
-                + " has a box, empty (DEV-009)").singleElement().satisfies(box -> {
-                    assertThat(box.attr("name")).isEqualTo("people[" + seed.people().size() + "].password");
-                    assertThat(box.hasAttr("value")).isFalse();
-                });
+        assertThat(people.body()).as("no password leaves the server").doesNotContain("password");
     }
 
     private int saveComponent() {

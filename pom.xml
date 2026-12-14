@@ -47,17 +47,10 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-        <!-- W3.S1: Thymeleaf pages replace the JSPs one at a time (ADR-003). -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-thymeleaf</artifactId>
-        </dependency>
+        <!-- W9.S4: no template engine; the React app (frontend/) is the only UI. -->
 
-        <!-- W4.S1: no JSP engine or JSTL; every page is Thymeleaf since Wave 3. -->
-
-        <!-- W4.S2: the legacy framework is out of the application. The tests keep it only to compare the
-             Spring converters and formatters with the originals they replace (the parity tests in
-             web.mvc.convert, NameFormattingRegressionTest). -->
+        <!-- W4.S2: the legacy framework is out of the application. One test keeps it as an oracle: the
+             email rule the API still applies is compared with Stripes' own (LegacyEmailsParityTest). -->
         <dependency>
             <groupId>net.sourceforge.stripes</groupId>
             <artifactId>stripes</artifactId>

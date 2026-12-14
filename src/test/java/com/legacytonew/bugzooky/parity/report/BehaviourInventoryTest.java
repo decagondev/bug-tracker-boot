@@ -17,7 +17,7 @@ class BehaviourInventoryTest {
             assertThat(b.area()).isEqualTo("Auth");
             assertThat(b.policy()).isEqualTo("Preserve");
         });
-        assertThat(inventory.deviations()).hasSize(40);
+        assertThat(inventory.deviations()).hasSize(41);
         assertThat(inventory.deviations().get(0)).satisfies(d -> {
             assertThat(d.id()).isEqualTo("DEV-001");
             assertThat(d.behaviours()).containsExactly("BHV-003", "BHV-004", "BHV-005", "BHV-014");
@@ -45,7 +45,7 @@ class BehaviourInventoryTest {
                 .filteredOn(b -> !"✅".equals(b.coverage().get("API")) && !"✅".equals(b.coverage().get("SPA")))
                 .extracting(BehaviourInventory.Behaviour::id)
                 .as("proven only by the pages, or only after a restart")
-                .containsExactlyInAnyOrder("BHV-015", "BHV-041", "BHV-045", "BHV-048", "BHV-049", "BHV-053", "BHV-054", "BHV-056", "BHV-046");
+                .containsExactlyInAnyOrder("BHV-015", "BHV-041", "BHV-045", "BHV-049", "BHV-053", "BHV-054", "BHV-056", "BHV-046");
     }
 
     @Test

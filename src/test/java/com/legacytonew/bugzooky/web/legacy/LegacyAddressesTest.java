@@ -6,7 +6,7 @@ import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
 import org.junit.jupiter.api.Test;
 
-/** DEV-011 (W4.S6, ADR-013): the original's addresses send a browser on to the pages' new ones. */
+/** DEV-011 (W4.S6, ADR-013): the original's addresses send a browser on, and so to the React app (W9.S4). */
 class LegacyAddressesTest extends BugzookyWebTest {
 
     private String movedTo(String path) {
@@ -45,23 +45,18 @@ class LegacyAddressesTest extends BugzookyWebTest {
     }
 
     @Test
-    void aHeadIsSentOnAndAPostKeepsItsMethodAndBody() {
+    void aHeadIsSentOnAndNothingAnswersAPost() {
         assertThat(web.send("HEAD", "/bugzooky/BugList.action").status()).isEqualTo(301);
-        Page post = web.post("/bugzooky/BugList.action?_csrf=" + web.csrfToken());
-        assertThat(post.status()).isEqualTo(308);
-        assertThat(post.header("Location").orElseThrow()).startsWith("/examples/bugs?_csrf=");
-        Page bugForm = web.post("/bugzooky/SingleBug.action?bug=2&_csrf=" + web.csrfToken());
-        assertThat(bugForm.header("Location").orElseThrow()).as("a post goes where the form posts")
-                .startsWith("/examples/bugs/form?bug=2&_csrf=");
+        assertThat(web.post("/bugzooky/BugList.action").status()).as("the pages that took posts are gone (W9.S4)").isEqualTo(405);
     }
 
     @Test
-    void aBookmarkStillOpensThePageAfterTheLogin() {
-        loginAsScooby();
+    void aBookmarkStillOpensTheScreenInTheApp() {
         Page page = web.follow(web.get("/bugzooky/SingleBug.action?bug=1"));
 
-        assertThat(page.uri().getPath()).isEqualTo("/examples/bugs/1");
-        assertThat(page.doc().select("input[name=bug.shortDescription]").val()).isNotBlank();
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.uri().getPath()).isEqualTo("/examples/app/bugs/1");
+        assertThat(page.body()).contains("<div id=\"root\">");
     }
 
     @Test

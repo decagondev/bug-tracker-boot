@@ -26,7 +26,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * The whole parity suite on PostgreSQL (W5.S6): every scenario through the HTML driver against the app
+ * The whole parity suite on PostgreSQL (W5.S6): every scenario through the REST driver (the HTML driver until the pages went, W9.S4) against the app
  * started on a database in a container, which this driver can restart, so the restart scenario runs here
  * (DEV-006). Skipped where Docker isn't running.
  */
@@ -48,7 +48,7 @@ class PostgresParityTest {
     @AfterAll
     static void stopTheApp() {
         if (app != null) {
-            Scorecard card = Scorecard.build(BehaviourInventory.load(), List.of(new PostgresHtmlDriver(app)),
+            Scorecard card = Scorecard.build(BehaviourInventory.load(), List.of(new PostgresRestDriver(app)),
                     ScenarioCatalogs.all(), List.copyOf(RESULTS), Clock.systemUTC());
             ScorecardWriter.write(card, SCORECARD_DIR);
             app.close();
@@ -60,7 +60,7 @@ class PostgresParityTest {
 
     @TestFactory
     Stream<DynamicNode> scenarios() {
-        Stream<DynamicNode> all = ParityRunner.dynamicTests(ScenarioCatalogs.all(), List.of(new PostgresHtmlDriver(app)),
+        Stream<DynamicNode> all = ParityRunner.dynamicTests(ScenarioCatalogs.all(), List.of(new PostgresRestDriver(app)),
                 RESULTS::add);
         return Stream.concat(all, Stream.of(DynamicTest.dynamicTest("the restart scenario ran and passed", () ->
                 assertThat(RESULTS).filteredOn(r -> r.behaviours().contains("BHV-046"))

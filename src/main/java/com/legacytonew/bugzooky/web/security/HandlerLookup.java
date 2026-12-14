@@ -3,7 +3,6 @@ package com.legacytonew.bugzooky.web.security;
 import java.util.HashMap;
 import java.util.Map;
 
-import com.legacytonew.bugzooky.web.mvc.PublicEndpoint;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import org.springframework.beans.factory.ObjectProvider;

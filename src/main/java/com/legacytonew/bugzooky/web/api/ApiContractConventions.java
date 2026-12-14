@@ -1,6 +1,6 @@
 package com.legacytonew.bugzooky.web.api;
 
-import com.legacytonew.bugzooky.web.mvc.PublicEndpoint;
+import com.legacytonew.bugzooky.web.security.PublicEndpoint;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.headers.Header;

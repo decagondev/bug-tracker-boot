@@ -14,16 +14,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 
 /**
- * W9.S2 in a real browser: with every route moved ({@code bugzooky.ui.app-routes=all}) a person who opens
- * one of the pages' addresses, the entry address or one of the original's lands on the app's screen for
+ * The pages' addresses in a real browser (W9.S2; for every address since W9.S4, when the pages went): a
+ * person who opens one of them, the entry address or one of the original's lands on the app's screen for
  * it, logs in there, and can reload it.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles(TestResetController.PROFILE)
-@TestPropertySource(properties = "bugzooky.ui.app-routes=all")
 class RouteSwitchInChromeTest {
 
     @LocalServerPort

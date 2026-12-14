@@ -11,15 +11,16 @@ import org.junit.jupiter.api.Test;
 /** The reset hook restores the legacy seed data, including ID sequences, and only answers POST. */
 class ResetHookTest extends BugzookyWebTest {
 
-    private static final String SEED_BUG_1 = "Another bug! Oh no!.";
+    private static final String SEED_BUG_1 = "Another bug!  Oh no!.";
+    private static final String BUGS = "/api/v1/bugs";
 
     @Test
     void resetUndoesAnEditToASeedBug() {
         loginAsScooby();
-        Page saved = web.get("/bugs/1").formFor("SingleBug.action")
-                .set("bug.shortDescription", "Edited by a test")
-                .submit("save");
-        assertThat(saved.status()).as(saved.toString()).isEqualTo(302);
+        int version = Integer.parseInt(web.get(BUGS + "/1").body().replaceFirst("(?s).*\"version\":(\\d+).*", "$1"));
+        Page saved = web.json("PUT", BUGS + "/1", """
+                {"shortDescription": "Edited by a test", "longDescription": "x", "version": %d}""".formatted(version));
+        assertThat(saved.status()).as(saved.toString()).isEqualTo(200);
         assertThat(bugListRows().get(1)).contains("Edited by a test");
 
         assertThat(web.post(TestResetController.PATH).status()).isEqualTo(204);
@@ -42,13 +43,14 @@ class ResetHookTest extends BugzookyWebTest {
     @Test
     void resetKeepsSharedReferencesBetweenBugsAndPeople() {
         loginAsScooby();
+
         web.post(TestResetController.PATH);
 
         // Bug 0 is owned by person 3 (daphne). After a reset the owner must still resolve to the
-        // same person the people admin page shows, not a stray copy.
+        // same person the people list shows, not a stray copy.
         List<String> bug0 = bugListRows().get(0);
         assertThat(bug0).contains("daphne");
-        assertThat(web.get("/admin/people").body()).contains("daphne");
+        assertThat(web.get("/api/v1/people").body()).contains("daphne");
     }
 
     @Test
@@ -56,13 +58,11 @@ class ResetHookTest extends BugzookyWebTest {
         assertThat(web.get(TestResetController.PATH).status()).isEqualTo(405);
     }
 
-    /** Adds a bug through the real form and returns the new bug's id as shown in the list. */
+    /** Adds a bug through the API and returns the new bug's id as the list shows it. */
     private String addBug(String shortDescription) {
-        Page saved = web.get("/bugs/new").formFor("SingleBug.action")
-                .set("bug.shortDescription", shortDescription)
-                .set("bug.longDescription", "Added by ResetHookTest")
-                .submit("save");
-        assertThat(saved.status()).as(saved.toString()).isEqualTo(302);
+        Page saved = web.json("POST", BUGS, """
+                {"shortDescription": "%s", "longDescription": "Added by ResetHookTest"}""".formatted(shortDescription));
+        assertThat(saved.status()).as(saved.toString()).isEqualTo(201);
         return bugListRows().stream()
                 .filter(row -> row.contains(shortDescription))
                 .map(row -> row.get(0))

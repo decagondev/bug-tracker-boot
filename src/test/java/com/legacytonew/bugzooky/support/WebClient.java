@@ -97,20 +97,12 @@ public final class WebClient {
     }
 
     /**
-     * A CSRF token for this client's cookies (DEV-005, W4.S5), read from the login page's form, for a test
-     * that posts without a page.
-     */
-    public String csrfToken() {
-        return get("/login").doc().select("input[name=_csrf]").attr("value");
-    }
-
-    /**
      * The CSRF token as the {@code XSRF-TOKEN} cookie holds it (W6.S8), which the SPA's scripts read and send
-     * back in the {@code X-XSRF-TOKEN} header. Asks for any page first if this client has no cookie yet.
+     * back in the {@code X-XSRF-TOKEN} header. Asks the API who is logged in first if this client has no cookie yet.
      */
     public String apiToken() {
         if (cookie("XSRF-TOKEN").isEmpty()) {
-            get("/login");
+            get("/api/v1/auth/me");
         }
         return cookie("XSRF-TOKEN").orElseThrow(() -> new IllegalStateException("No XSRF-TOKEN cookie was set"));
     }

@@ -46,8 +46,9 @@ class ApiConventionsTest extends BugzookyWebTest {
         assertThat(refused.status()).as(refused.body()).isEqualTo(400);
         assertThat(refused.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/problem+json"));
         assertThat(refused.body()).contains("can't be read");
-        assertThat(web.post("/bugs/form", "bugs=100%").header("Content-Type"))
-                .hasValueSatisfying(t -> assertThat(t).startsWith("text/html"));
+        Page elsewhere = web.post("/bugzooky/BugList.action", "bugs=100%");
+        assertThat(elsewhere.status()).as("outside the API: the bare status").isEqualTo(400);
+        assertThat(elsewhere.header("Content-Type").orElse("")).doesNotContain("problem");
     }
 
     @Test
@@ -87,10 +88,11 @@ class ApiConventionsTest extends BugzookyWebTest {
     }
 
     @Test
-    void theLegacyPagesStillSendSomeoneNotLoggedInToTheLoginPage() {
+    void anAddressOutsideTheApiIsNotAnsweredWithAProblem() {
         Page page = web.get("/bugs");
 
-        assertThat(page.status()).isEqualTo(302);
-        assertThat(page.location()).hasValueSatisfying(l -> assertThat(l).contains("/login"));
+        assertThat(page.status()).as("a page's old address leads to the app (W9.S4)").isEqualTo(302);
+        assertThat(page.location()).hasValueSatisfying(l -> assertThat(l).endsWith("/app/bugs"));
+        assertThat(page.header("Content-Type").orElse("")).doesNotContain("problem");
     }
 }

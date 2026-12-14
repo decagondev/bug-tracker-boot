@@ -49,7 +49,7 @@ class RootRedirectTest extends BugzookyWebTest {
 
     @Test
     void theAppsOwnAddressesAreUntouched() throws Exception {
-        assertThat(send("GET", "/examples/login").statusCode()).isEqualTo(200);
+        assertThat(send("GET", "/examples/app/").statusCode()).isEqualTo(200);
         assertThat(send("GET", "/examples/no-such-page").statusCode()).isEqualTo(404);
     }
 

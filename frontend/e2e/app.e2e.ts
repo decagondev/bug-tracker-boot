@@ -206,6 +206,8 @@ test('someone adds a component, renames it, then deletes it on the admin page', 
   await page.getByRole('button', { name: 'Login' }).click();
 
   await expect(page.getByRole('heading', { name: 'Administer Bugzooky' })).toBeVisible();
+  // The heading shows before the components arrive: count the rows once the first one has its name.
+  await expect(rows.first().getByRole('textbox')).not.toHaveValue('');
   const before = await rows.count();
   await rows.last().getByRole('textbox').fill(`Added ${stamp}`);
   await form.getByRole('button', { name: 'Save Changes' }).click();

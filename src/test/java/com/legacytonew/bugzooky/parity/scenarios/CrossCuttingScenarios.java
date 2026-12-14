@@ -197,6 +197,22 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                                 assertThat(answers).containsExactly("301 -> /examples/bugs?sort=id", "301 -> /examples/bugs/2",
                                         "301 -> /examples/bugs/new", "301 -> /examples/admin/people"))),
 
+                // DEV-041 (W9.S4): the pages are gone; their addresses, and the original's, open the app.
+                scenario("BHV-048", "A page's address, and the original's, lead to the app's screen for it")
+                        .implementsDeviation("DEV-041")
+                        .onlyIn("API")
+                        .given(goldenSeed())
+                        .when(c -> List.of(c.api().whereAPageAddressLeads("/bugs"),
+                                c.api().whereAPageAddressLeads("/login"),
+                                c.api().whereAPageAddressLeads("/bugzooky/SingleBug.action?bug=2"),
+                                c.api().whereAPageAddressLeads("/bugzooky/SingleBug.action"),
+                                c.api().whereAPageAddressLeads("/bugzooky/AdministerPeople.action"),
+                                c.api().whereAPageAddressLeads("/bugzooky/index.jsp")))
+                        .then(new Expectation<List<String>>("each ends in the app", (answers, c) ->
+                                assertThat(answers).containsExactly("302 -> /examples/app/bugs", "302 -> /examples/app/login",
+                                        "301 302 -> /examples/app/bugs/2", "301 302 -> /examples/app/bugs/new",
+                                        "301 302 -> /examples/app/admin/people", "302 -> /examples/app/login"))),
+
                 scenario("BHV-048", "Attachments are linked at /examples/attachment/{bug}/{index}")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> {

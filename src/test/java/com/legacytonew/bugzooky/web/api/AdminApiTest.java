@@ -112,7 +112,7 @@ class AdminApiTest extends BugzookyWebTest {
         assertThat(json(web.get(PEOPLE + "/6")).get("lastName").asString()).isEqualTo("Jones");
 
         startNewSession();
-        assertThat(loginAs("fred2", "ascot1").status()).as("the new person can log in").isEqualTo(302);
+        assertThat(loginAs("fred2", "ascot1").status()).as("the new person can log in").isEqualTo(200);
     }
 
     @Test
@@ -164,7 +164,7 @@ class AdminApiTest extends BugzookyWebTest {
         assertThat(json(changed).get("email").isNull()).as("a blank email clears it").isTrue();
         assertThat(fields(web.json("PUT", PEOPLE + "/0", person("scooby", "taken0")))).containsExactly("password");
         startNewSession();
-        assertThat(loginAs("scooby", "scooby").status()).as("the password is unchanged").isEqualTo(302);
+        assertThat(loginAs("scooby", "scooby").status()).as("the password is unchanged").isEqualTo(200);
         loginAsScooby();
         assertProblem(web.json("PUT", PEOPLE + "/99", person("nobody", null)), 404);
         assertProblem(deleteWithToken(PEOPLE + "/99"), 404);
@@ -212,7 +212,7 @@ class AdminApiTest extends BugzookyWebTest {
         assertThat(json(saved).valueStream().map(p -> p.get("username").asString()).toList())
                 .containsExactly("scooby", "shaggy2", "scrappy", "velma", "fred", "fred2");
         startNewSession();
-        assertThat(loginAs("fred2", "ascot1").status()).as("the new person can log in").isEqualTo(302);
+        assertThat(loginAs("fred2", "ascot1").status()).as("the new person can log in").isEqualTo(200);
     }
 
     @Test

@@ -3,7 +3,7 @@ package com.legacytonew.bugzooky.web.api;
 import com.legacytonew.bugzooky.identity.application.AuthService;
 import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.people.domain.Person;
-import com.legacytonew.bugzooky.web.mvc.PublicEndpoint;
+import com.legacytonew.bugzooky.web.security.PublicEndpoint;
 import com.legacytonew.bugzooky.web.security.Logins;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;

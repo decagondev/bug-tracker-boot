@@ -552,7 +552,7 @@ against production.
 | W9.S1 | Serve the SPA (decision: ADR-004) with history-API fallback | E10 / US-22 | ✅ Done |
 | W9.S2 | Feature-flagged, route-by-route switch from Thymeleaf pages to SPA routes | E10 / US-22 | ✅ Done |
 | W9.S3 | Parity certification: all drivers + differential run; final scorecard committed | E2 / US-26 | ✅ Done |
-| W9.S4 | Delete Thymeleaf templates and MVC page controllers | E10 / US-22 | ⬜ Planned |
+| W9.S4 | Delete Thymeleaf templates and MVC page controllers | E10 / US-22 | ✅ Done |
 | W9.S5 | Final URL scheme and context path (decision: ADR-005); redirects from all legacy URLs | E10 / US-22 | ⬜ Planned |
 | W9.S6 | Production readiness: Actuator health, structured logging, Dockerfile, config profiles; the parity harness's External mode against the deployed app | E1 / US-04 | ⬜ Planned |
 | W9.S7 | Scheduled smoke checks against production (synthetic monitoring) with alerting | E2 / US-24 | ⬜ Planned |

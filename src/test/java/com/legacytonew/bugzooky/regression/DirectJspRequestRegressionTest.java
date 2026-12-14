@@ -33,12 +33,8 @@ class DirectJspRequestRegressionTest extends BugzookyWebTest {
     }
 
     @Test
-    void BUG033_theEntryPageAndTheActionsStillWork() {
-        assertThat(web.get("/bugzooky/index.jsp").doc().title()).isEqualTo("Bugzooky - Login");
-        loginAs("scooby", "scooby");
-        assertThat(web.get("/admin/components").doc().select("input[value=scooby@mystery.machine.tv]"))
-                .isNotEmpty();
-        assertThat(web.get("/register").doc().title()).isEqualTo("Bugzooky - Register");
-        assertThat(web.get("/logout").doc().title()).isEqualTo("Bugzooky - Thank You For Using Bugzooky");
+    void BUG033_theEntryPageStillLeadsToTheLogin() {
+        // Since W9.S4 the login is the React app's: the entry address leads there.
+        assertThat(web.get("/bugzooky/index.jsp").location()).hasValue(web.resolve("/app/login").toString());
     }
 }

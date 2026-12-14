@@ -97,16 +97,16 @@ class AttachmentsApiTest extends BugzookyWebTest {
     }
 
     @Test
-    void aFileSentWithoutAContentTypeIsStoredAsBinaryAndTheBugFormStillShows() {
+    void aFileSentWithoutAContentTypeIsStoredAsBinaryAndTheBugStillShows() {
         loginAsScooby();
 
         Page added = upload("mystery", null, new byte[] {1, 2, 3});
 
         assertThat(added.status()).as(added.body()).isEqualTo(201);
         assertThat(json(added).get("contentType").asString()).isEqualTo("application/octet-stream");
-        Page form = web.get("/bugs/1");
-        assertThat(form.status()).isEqualTo(200);
-        assertThat(form.body()).contains("mystery").contains("[Binary File]");
+        Page bug = web.get(ApiPaths.BASE + "/bugs/1");
+        assertThat(bug.status()).isEqualTo(200);
+        assertThat(bug.body()).contains("mystery").contains("[Binary File]");
     }
 
     @Test

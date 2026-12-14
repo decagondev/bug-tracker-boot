@@ -30,7 +30,7 @@ class ModuleRulesTest {
     static final String BASE = "com.legacytonew.bugzooky.";
     static final List<String> FEATURES = List.of("bugs", "components", "people", "identity");
     static final List<String> MODULES = List.of("bugs", "components", "people", "identity", "shared",
-            "web.legacy", "web.mvc", "web.api", "bootstrap");
+            "web.legacy", "web.spa", "web.security", "web.api", "bootstrap");
 
     private static final String[] CORE = {BASE + "*.domain..", BASE + "*.application..", BASE + "shared.."};
     private static final String[] PORTS_AND_ADAPTERS = {BASE + "*.application.port..", BASE + "*.adapter.."};

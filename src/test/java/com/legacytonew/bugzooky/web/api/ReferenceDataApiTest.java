@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
-import com.legacytonew.bugzooky.web.mvc.admin.AdministerController;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -49,7 +48,7 @@ class ReferenceDataApiTest extends BugzookyWebTest {
     @Test
     void aDeletedComponentIsNoLongerListed() {
         loginAsScooby();
-        web.get(AdministerController.COMPONENTS).formFor("AdministerComponents.action").add("deleteIds", "4").submit("save");
+        assertThat(web.json("DELETE", ApiPaths.BASE + "/components/4", "").status()).isEqualTo(204);
 
         List<Map<String, Object>> components = get("/components", new TypeReference<>() { });
 

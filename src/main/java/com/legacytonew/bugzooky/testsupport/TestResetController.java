@@ -1,6 +1,6 @@
 package com.legacytonew.bugzooky.testsupport;
 
-import com.legacytonew.bugzooky.web.mvc.PublicEndpoint;
+import com.legacytonew.bugzooky.web.security.PublicEndpoint;
 import com.legacytonew.bugzooky.bootstrap.DevDataSeeder;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;

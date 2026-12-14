@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class CheckPackagedJarTest {
 
-    /** Answers like the app: the login form, the contract, Swagger UI, and the React app's page and script. */
+    /** Answers like the app: the contract, Swagger UI, and the React app's page and script. */
     private static final String SERVER = """
             import com.sun.net.httpserver.HttpServer;
             import java.net.InetSocketAddress;
@@ -41,7 +41,6 @@ class CheckPackagedJarTest {
                     server.createContext("/", exchange -> {
                         String path = exchange.getRequestURI().getPath();
                         String body = switch (path) {
-                            case "/examples/login" -> "<form>";
                             case "/examples/api/v1/openapi.json" -> "{\\"openapi\\":\\"3.1.0\\"}";
                             case "/examples/swagger-ui/index.html" -> "swagger-ui";
                             case "/examples/app/bugs/3" -> deepLinks ? "<div id=\\"root\\"></div>" : null;
@@ -121,14 +120,14 @@ class CheckPackagedJarTest {
         Run run = check(jar("plain", false, false));
 
         assertThat(run.exit()).as(run.output()).isZero();
-        assertThat(run.output()).contains("GR-18 OK").contains("answers 3 addresses").doesNotContain("React app");
+        assertThat(run.output()).contains("GR-18 OK").contains("answers 2 addresses").doesNotContain("React app");
     }
 
     @Test
     void withTheAppTheJarMustHoldItServeItAndLoadItsScripts() throws Exception {
         Run good = check(jar("app", true, true), "--with-app");
         assertThat(good.exit()).as(good.output()).isZero();
-        assertThat(good.output()).contains("answers 5 addresses, the React app's scripts included");
+        assertThat(good.output()).contains("answers 4 addresses, the React app's scripts included");
 
         Run noDeepLinks = check(jar("no-deep-links", true, true), "--with-app");
         assertThat(noDeepLinks.exit()).isEqualTo(1);

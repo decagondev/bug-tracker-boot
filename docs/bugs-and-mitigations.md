@@ -15,6 +15,10 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Severity:** `Blocker` (app or build unusable), `High` (a feature is broken), `Medium` (degraded or
   noisy), `Low` (cosmetic).
 - Newest entries go at the top of their section.
+- **Since W9.S4** the server-rendered pages are deleted, and with them the regression tests that drove
+  them (the `web/mvc` tests and most `*RegressionTest` classes). An entry about a defect in the pages keeps
+  its test's name as the record of how the fix was proven; the defect can't come back without the pages.
+  Where the same guarantee matters in the API or the app, a parity scenario or an API test holds it.
 
 ## Entry template
 
@@ -50,6 +54,21 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 ---
 
 ## Bugs
+
+### BUG-053 — The admin end-to-end test sometimes counted the components before they arrived
+
+- **Status:** Fixed
+- **Severity:** Low
+- **Found:** 2026-12-14 in W9.S4 (CI run of W9.S1)
+- **Symptom:** In CI, `app.e2e.ts` failed once in the component admin test: it counted the form's rows
+  and got one (the blank "new" row) where the seed has five and the new row. Locally it passed.
+- **Root cause:** The test waited for the page's heading, which shows before `GET /api/v1/components`
+  answers; on a slow runner it counted the rows in between.
+- **Mitigation:** A real fix to the test: it waits until the first row's name has a value before it counts.
+- **Verified by:** The admin end-to-end tests, run repeatedly locally; CI green since.
+- **Regression test:** the wait in `frontend/e2e/app.e2e.ts` (the component admin test).
+- **Parity:** none
+- **Follow-up:** none.
 
 ### BUG-052 — An upload just over the limit sometimes got a closed connection, not the reason
 

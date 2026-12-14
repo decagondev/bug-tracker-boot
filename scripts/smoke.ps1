@@ -6,12 +6,11 @@
   Runs RemoteSmokeTest (src/test/java/.../smoke) against -BaseUrl, the app's context root, and
   prints one line per check (docs/quality-strategy.md section 5). Exits 0 only if every check passed.
 
-  The checks log in as the seed user scooby. S7 edits bug 1 and restores it; S8 adds a small
-  attachment to bug 0, which the legacy app can't delete. -ReadOnly skips S7 and S8.
+  The checks log in as the seed user scooby, through the REST API (the pages left in W9.S4). S7 edits
+  the first bug and restores it; S8 adds a small attachment to it. -ReadOnly skips S7 and S8.
 
 .EXAMPLE
   .\scripts\smoke.ps1                                          # http://localhost:8080/examples
-  .\scripts\smoke.ps1 -BaseUrl http://localhost:18080/examples  # the baseline
   .\scripts\smoke.ps1 -BaseUrl https://staging.example.org/examples -ReadOnly
 #>
 param(

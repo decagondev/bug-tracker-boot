@@ -3,12 +3,12 @@ package com.legacytonew.bugzooky.parity.driver;
 import java.net.URI;
 import java.util.List;
 
-import com.legacytonew.bugzooky.parity.driver.html.LegacyHtmlDriver;
 
 /**
- * The drivers {@code ParityTest} runs every scenario against: the legacy HTML driver (W1.S7), the REST driver
- * (W6.S10) and, when the build has it, the browser driver for the React app (W8.S9): its code is built with
- * {@code -Pspa}, and the app is in the build with {@code -Pfrontend}.
+ * The drivers {@code ParityTest} runs every scenario against: the REST driver (W6.S10) and, when the build
+ * has it, the browser driver for the React app (W8.S9): its code is built with {@code -Pspa}, and the app
+ * is in the build with {@code -Pfrontend}. The HTML driver left with the pages (W9.S4); it still drives the
+ * original in the differential run ({@code BaselineDriver}).
  */
 public final class ActiveDrivers {
 
@@ -20,7 +20,6 @@ public final class ActiveDrivers {
     /** @param contextRoot the app the build started, with the test-profile reset hook */
     public static List<DriverFactory> embedded(URI contextRoot) {
         List<DriverFactory> drivers = new java.util.ArrayList<>(List.of(
-                new LegacyHtmlDriver(contextRoot, true, com.legacytonew.bugzooky.parity.driver.html.Routes.CLEAN),
                 new com.legacytonew.bugzooky.parity.driver.rest.RestApiDriver(contextRoot, true)));
         spa(contextRoot).ifPresent(drivers::add);
         return List.copyOf(drivers);

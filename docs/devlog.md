@@ -46,11 +46,70 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W9.S4: the pages are deleted; the React app is the only UI
+
+- **Wave / slice:** W9.S4 — Delete Thymeleaf templates and MVC page controllers
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Deleted:** the Thymeleaf templates, every page controller (`web.mvc`), the original's stylesheet,
+    script and images, the sealed-form plumbing (`SealedLegacyForms`, `bugzooky.forms.key`), the login-page
+    entry point, the masked CSRF token for forms, the Thymeleaf starter, and the W9.S2 flag: the hand-over is
+    now for every route and can't be switched back. About 17,000 lines go, 250 files.
+  - **Kept, on purpose:** the pages' addresses and the original's `.action` addresses. A GET goes to the
+    app's screen for it; a post is refused (405), since nothing takes a form any more. An old bookmark with
+    `;jsessionid=` is still read.
+  - **Moved, not lost:** the API's answers to an unreadable or oversized request lived in a page class;
+    they are `web/problem/MalformedRequestFilter` now.
+  - **DEV-041 recorded** (the pages are gone), with a scenario in the API's column that follows six old
+    addresses to the app.
+  - **Tests:** the golden master, the page normalizer, the pages' tests and 15 page regression tests are
+    deleted with what they tested. The test base class, the smoke checks and the PostgreSQL parity run go
+    through the API. `NoPagesLeftTest` keeps templates, `Model` and Thymeleaf out.
+  - **CI:** the weekly job runs the differential run against the original, where it compared goldens.
+  - **A flaky end-to-end test fixed** (BUG-053).
+  - **Coverage:** with the pages' tests gone, four lines had no test. Three small tests cover them and one
+    unreachable branch is removed (a refusal outside the API: nothing outside it needs a login now).
+- **Why this way:**
+  - **Redirect the addresses, don't 404 them:** bookmarks and links in old emails keep working; W9.S5
+    decides the final scheme (ADR-005). The alternative, dropping them now, would decide that early.
+  - **A post is refused, not redirected:** a redirect would turn it into a read and lose what was typed
+    without saying so.
+  - **Keep the HTML driver:** it still drives the original in the differential run, the only thing left
+    that compares this build with it.
+  - **Keep one Stripes test dependency:** `LegacyEmailsParityTest` compares the email rule the API still
+    applies with Stripes' own. The unused converter fixtures went.
+  - **The smoke script no longer runs against the baseline:** it uses the API, which the original lacks.
+    The differential run covers the original.
+- **Learned:**
+  - **A stale build hid two mistakes.** Deleting `src/test/resources/golden/` also removed the seed file and
+    the attachment fixtures the scenarios read, and a jar test still asked for the deleted stylesheet; both
+    passed until `mvnw clean`, on old copies in `target/`. After a large deletion, clean first.
+  - **Deleting a package can delete a behaviour that only lived there:** the API's 413 and 400 problems came
+    from the pages' filter. The API contract test caught it.
+  - **The firewall rule for `;` looked like page plumbing** and wasn't: old bookmarks carry a session id
+    in the address. `LegacyAddressesTest` caught its removal.
+  - **A jar built without `-Pfrontend` now has no UI,** only the API. The guide says so.
+- **Bugs:** BUG-053
+- **Verified by:**
+  - `NoPagesLeftTest` failed 6 of 6 before the deletion and passes after.
+  - `./mvnw -Pfrontend verify` from a clean build: 967 run, 0 failed (176 skipped: the browser driver and
+    the runs that need the baseline); line coverage 100 % (the floor rose from 99.92 %), the parity ratchet
+    and the packaged-jar check (GR-18, 4 addresses) pass.
+  - `-Pfrontend,spa`: `ParityTest` 303 run, 0 failed (API 34 of 34, the app 44 of 44); the SPA driver
+    contract 13; the address tests in Chrome 3.
+  - `PostgresParityTest` through the REST driver: 153 run, 0 failed, 35 of 35, the restart scenario included.
+  - Deliberate breakage: 10 of 10 caught (a `Model` import, Thymeleaf named in the pom, a post sent on to the app, the bug screen's address lost, an `.action` post taken, an API refusal without its problem, a problem outside the API, old bookmarks refused, the token made late, a web package unnamed).
+  - Frontend: lint, format and typecheck pass; 27 end-to-end tests pass against the jar.
+- **Docs site:** Plan: W9.S4 Done; Parity: DEV-041 and the "After the pages" row; Bugs: BUG-053 Fixed;
+  dist rebuilt.
+- **Next:** W9.S5 — final URL scheme and context path (ADR-005); redirects from all legacy URLs.
+
 ### 2026-12-14 — W9.S3: parity certified before the pages go
 
 - **Wave / slice:** W9.S3 — Parity certification: all drivers + differential run; final scorecard committed
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `1f14388`
 - **What:**
   - **The certification** is in `docs/parity/scorecards.md`: every deviation decided, every behaviour
     proven where it will live, every driver at 100 %, the differential clean.

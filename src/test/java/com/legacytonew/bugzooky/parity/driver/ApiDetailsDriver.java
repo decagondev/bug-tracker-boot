@@ -14,4 +14,10 @@ public interface ApiDetailsDriver extends ParityDriver {
 
     /** Sends the same change without the CSRF header; the HTTP status that came back. */
     int changeBugWithoutTheToken(BugForm form);
+
+    /**
+     * Reads an address a page had (W9.S4), following every redirect: the statuses on the way and where
+     * it ends, as "301 302 -> /examples/app/bugs/2".
+     */
+    String whereAPageAddressLeads(String address);
 }

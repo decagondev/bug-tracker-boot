@@ -2,7 +2,7 @@ package com.legacytonew.bugzooky.web.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.legacytonew.bugzooky.web.mvc.PublicEndpoint;
+import com.legacytonew.bugzooky.web.security.PublicEndpoint;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

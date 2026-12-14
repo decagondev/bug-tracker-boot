@@ -4,8 +4,8 @@
 # Runs RemoteSmokeTest (src/test/java/.../smoke) against BASE_URL, the app's context root, and prints
 # one line per check (docs/quality-strategy.md section 5). Exits 0 only if every check passed.
 #
-# The checks log in as the seed user scooby. S7 edits bug 1 and restores it; S8 adds a small
-# attachment to bug 0, which the legacy app can't delete. --read-only skips S7 and S8.
+# The checks log in as the seed user scooby, through the REST API (the pages left in W9.S4). S7 edits
+# the first bug and restores it; S8 adds a small attachment to it. --read-only skips S7 and S8.
 #
 # Usage: scripts/smoke.sh [BASE_URL] [--read-only]
 #        BASE_URL defaults to http://localhost:8080/examples

@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Map;
 
 import com.legacytonew.bugzooky.testsupport.TestResetController;
-import org.jsoup.nodes.Element;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,7 +17,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Base class for tests that drive the running app over HTTP, like a browser.
+ * Base class for tests that drive the running app over HTTP, as the React app's requests do.
  *
  * <p>Starts the whole app on a random port in the {@code test} profile. Before every test it opens a
  * fresh {@link WebClient} (new cookies, so no session) and resets the legacy data to its seed with
@@ -24,6 +26,8 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles(TestResetController.PROFILE)
 public abstract class BugzookyWebTest {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @LocalServerPort
     private int port;
@@ -45,32 +49,34 @@ public abstract class BugzookyWebTest {
         web = new WebClient(URI.create("http://localhost:" + port + contextPath));
     }
 
-    /** Logs in through the real login form and returns the page it redirects to (not followed). */
+    /** Logs in through the API, as the React app does, and returns its answer (200 with the person, or 401). */
     protected Page loginAs(String username, String password) {
-        return web.get("/login").formFor("Login.action")
-                .set("username", username)
-                .set("password", password)
-                .submit("login");
+        return web.json("POST", "/api/v1/auth/login", JSON.writeValueAsString(Map.of("username", username, "password", password)));
     }
 
     /** Logs in as the seed user {@code scooby} and checks it worked. */
     protected void loginAsScooby() {
         Page result = loginAs("scooby", "scooby");
-        assertThat(result.status()).as("login " + result).isEqualTo(302);
+        assertThat(result.status()).as("login " + result).isEqualTo(200);
     }
 
-    /** The bug list's rows as text cells, one list per bug: id, date, description, ... */
+    /**
+     * The bugs as the list shows them, in id order, one list of text cells per bug: id, the day it was opened
+     * (ISO, or ""), short description, component, priority, status, owner's username. Read from the API.
+     */
     protected List<List<String>> bugListRows() {
-        Page list = web.get("/bugs");
+        Page list = web.get("/api/v1/bugs?sort=id&size=100");
         assertThat(list.status()).as(list.toString()).isEqualTo(200);
-        return bugListRows(list);
+        List<List<String>> rows = new ArrayList<>();
+        for (JsonNode bug : JSON.readTree(list.body()).get("items")) {
+            rows.add(List.of(bug.get("id").asString(), text(bug.get("openDate")).replaceFirst("T.*", ""),
+                    text(bug.get("shortDescription")), text(bug.path("component").path("name")), text(bug.get("priority")),
+                    text(bug.get("status")), text(bug.path("owner").path("username"))));
+        }
+        return rows;
     }
 
-    /** The rows of an already fetched bug list page (also used by the smoke checks). */
-    public static List<List<String>> bugListRows(Page list) {
-        return list.doc().select("table.display tr.even, table.display tr.odd").stream()
-                // The first cell is the bulk-edit checkbox; skip cells that hold only form inputs.
-                .map(tr -> tr.select("td:not(:has(input))").stream().map(Element::text).collect(Collectors.toList()))
-                .collect(Collectors.toList());
+    private static String text(JsonNode node) {
+        return node == null || node.isNull() || node.isMissingNode() ? "" : node.asString();
     }
 }

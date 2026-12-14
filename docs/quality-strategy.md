@@ -60,11 +60,11 @@ state for every scenario. To keep runs deterministic:
   the services take a `Clock` bean, so tests can fix the time.
 - **Data:** `src/test/resources/golden/seed.json` holds the exact seed (every field, plus the next IDs).
   `GoldenSeed` loads it for scenarios; `GoldenSeedTest` proves the app matches it, inside the app and
-  on the pages.
+  through the API.
 - **Files:** attachment fixtures in `src/test/resources/golden/files/`, catalogued by the
   `AttachmentFixture` enum: `hello.txt`, `empty.txt` (0 bytes), `my résumé ü.txt` (Latin-1 name),
   `check ✓ 日本.txt` (name outside Latin-1, BUG-017), `pixel.png` (binary) and `large-300k.bin`
-  (truncation check). `AttachmentFixtureTest` pins how each one uploads, lists and downloads.
+  (truncation check). The attachment scenarios upload, list and download each one.
 - **Locale:** test clients send an `Accept-Language` header like a browser, because without one the JSTL
   pages printed dates with `Date.toString()`, and the Spring pages keep that (BHV-049; JSTL itself is gone
   since W4.S1). With one, the pages use the **server JVM's** default
@@ -73,6 +73,11 @@ state for every scenario. To keep runs deterministic:
   the same results on a US-locale CI runner. Typed dates are parsed in that locale too.
 
 ### G3 — Golden master HTTP snapshots
+
+**Retired in W9.S4 (DEV-041).** The golden master compared pages; with the pages deleted, its 44 files,
+`GoldenMasterTest`, the page normalizer and `SiteWideDeviations` went too. What it protected is now held by
+the parity scenarios in the API and the app, the API's own golden files (G4) and the differential run
+against the original (GR-16). The rest of this section is kept as the record of how it worked.
 
 Recorded once from the baseline (W1.S11) and replayed against every later build. 44 exchanges
 (`parity/golden/GoldenExchanges`) cover every page and its main error paths; each runs on a fresh
@@ -132,16 +137,14 @@ seed and is saved as `src/test/resources/golden/http/<BHV>-<slug>.json`. An abri
 - **Baseline gaps.** Five exchanges can't be served by `baseline/wave-0`: it drops the connection on
   404s (BUG-016) and on 500s (RISK-005), and it can't save the people form (BUG-021). They are recorded
   from HEAD, and their files say so in `recordedFrom`; the other 39 come from the baseline.
-- **Running:** `GoldenMasterTest` (part of `./mvnw test`) compares HEAD with every file and checks that
-  the matrix's Golden column marks exactly the behaviours with an exchange. `GoldenBaselineRecordingTest`
-  runs only with `-Dgolden.baseline=http://localhost:18080/examples`: it compares the baseline with
-  the files, restarting it after each exchange that changed data (it has no reset hook).
-- **Approval workflow:** add `-Dgolden.update=true` to either test to rewrite the files that differ
-  (new ones are recorded). A commit that modifies or deletes a golden file or a
-  `*CharacterizationTest.java` must change the deviation ledger too (GR-04):
-  `java scripts/CheckGoldenApproval.java [<base> [<head>]]` checks each commit (default: the last one),
-  `--staged` checks what is staged. Adding a file is recording, so it passes. `GoldenApprovalCheckTest`
-  runs the script against a throwaway repository.
+- **Running:** `GoldenMasterTest` (part of `./mvnw test`) compared HEAD with every file, and
+  `GoldenBaselineRecordingTest` compared the baseline with them, restarting it after each exchange that
+  changed data (it has no reset hook).
+- **Approval workflow (still in force for `src/test/resources/golden/` and characterization tests):** a
+  commit that modifies or deletes a golden file or a `*CharacterizationTest.java` must change the
+  deviation ledger too (GR-04): `java scripts/CheckGoldenApproval.java [<base> [<head>]]` checks each
+  commit (default: the last one), `--staged` checks what is staged. Adding a file is recording, so it
+  passes. `GoldenApprovalCheckTest` runs the script against a throwaway repository.
 
 ### G4 — API golden files (from Wave 6)
 
@@ -248,8 +251,9 @@ URLs and field names, so the same driver checks Waves 3–5.
 - attachments round-trip;
 - admin lists the seed people and components.
 
-`LegacyHtmlDriverContractTest` runs it on the embedded app, and the read-only checks also passed
-against `baseline/wave-0`.
+`LegacyHtmlDriverContractTest` ran it on the embedded app until the pages left (W9.S4); the REST and SPA
+drivers have their own contract tests, and the HTML driver now runs only against `baseline/wave-0`, in the
+differential run.
 
 ### 4.2 Scenarios
 
@@ -552,11 +556,11 @@ flowchart LR
     s --> b["build on JDK 17 and 21<br/>./mvnw verify: tests, goldens, parity,<br/>GR-01 · 03 · 05 · 06 · 12 · 17"]
     g --> sec["security<br/>GR-08 (OSV)"]
     g --> d["docs<br/>GR-17 + dist/docs-site"]
-    b -. "weekly" .-> base["baseline<br/>goldens vs baseline/wave-0"]
+    b -. "weekly" .-> base["baseline<br/>differential run vs baseline/wave-0<br/>(the goldens until W9.S4)"]
 ```
 
-- Pushes to `main`, pull requests, a weekly run (new advisories, and the golden comparison with
-  the baseline) and manual runs. Read-only permissions; actions pinned to major versions.
+- Pushes to `main`, pull requests, a weekly run (new advisories, and the differential run against
+  the baseline; the golden comparison until W9.S4) and manual runs. Read-only permissions; actions pinned to major versions.
 - Artefacts: the scorecard and the test and coverage reports per JDK, the OSV report, and the
   deployable docs site.
 - `CiWorkflowTest` checks the order of the stages, the JDK matrix, that each CI guardrail has a step,

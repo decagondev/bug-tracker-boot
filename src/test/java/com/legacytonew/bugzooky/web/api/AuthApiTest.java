@@ -11,7 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * W6.S8: the SPA's own login. {@code POST /api/v1/auth/login}, {@code /logout} and {@code /register}, and
- * {@code GET /auth/me}, on the session the pages use. The CSRF token is in the {@code XSRF-TOKEN} cookie,
+ * {@code GET /auth/me}, on the session cookie. The CSRF token is in the {@code XSRF-TOKEN} cookie,
  * which the app's own scripts can read and send back as the {@code X-XSRF-TOKEN} header; another site can
  * do neither. Every write needs it, the login and registration included (login CSRF).
  */
@@ -68,7 +68,6 @@ class AuthApiTest extends BugzookyWebTest {
                 .hasValueSatisfying(c -> assertThat(c.isHttpOnly()).isTrue());
         assertThat(json(web.get(AUTH + "/me")).get("id").asInt()).isZero();
         assertThat(web.get(ApiPaths.BASE + "/bugs").status()).isEqualTo(200);
-        assertThat(web.get("/bugs").status()).as("the pages share the session").isEqualTo(200);
     }
 
     @Test
@@ -94,14 +93,13 @@ class AuthApiTest extends BugzookyWebTest {
     }
 
     @Test
-    void theTokenWorksAsTheCookieHoldsItOrAsThePagesMaskIt() {
+    void theTokenWorksAsTheCookieHoldsItAndNoOtherValueDoes() {
         web.get(AUTH + "/me");
 
         Page raw = web.jsonWithToken("POST", AUTH + "/login", "{\"username\": \"scooby\", \"password\": \"scooby\"}",
                 web.cookie("XSRF-TOKEN").orElseThrow());
         assertThat(raw.status()).as(raw.body()).isEqualTo(200);
-        Page masked = web.jsonWithToken("POST", AUTH + "/logout", "", web.csrfToken());
-        assertThat(masked.status()).as(masked.body()).isEqualTo(204);
+        assertThat(web.json("POST", AUTH + "/logout", "").status()).isEqualTo(204);
         assertThat(web.jsonWithToken("POST", AUTH + "/login", "{\"username\": \"scooby\", \"password\": \"scooby\"}",
                 "not-the-token").status()).isEqualTo(403);
     }

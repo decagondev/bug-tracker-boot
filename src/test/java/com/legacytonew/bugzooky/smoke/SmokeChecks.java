@@ -7,12 +7,8 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
-import com.legacytonew.bugzooky.parity.oracle.GoldenSeed;
-import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
-import com.legacytonew.bugzooky.support.StripesForm;
 import com.legacytonew.bugzooky.support.WebClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +17,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.Timeout;
+import java.util.regex.Pattern;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The ten smoke checks (quality-strategy §5): does the app start and does the critical path work,
@@ -28,19 +28,20 @@ import org.junit.jupiter.api.Timeout;
  *
  * <p>Written once, run two ways: {@link EmbeddedSmokeTest} against the app this build starts, and
  * {@link RemoteSmokeTest} against any running instance ({@code scripts/smoke.ps1} / {@code .sh}).
- * Checks only use what a browser can do, and assume the seed user {@code scooby} exists.
+ * Since W9.S4 they ask for what the React app asks for: its page and scripts, then the API with the
+ * session cookie and the CSRF header. They assume the seed user {@code scooby} exists.
  *
- * <p>Writes: S7 edits a bug and restores it. S8 adds an attachment, which the legacy app can't
- * delete; it stays behind on a remote instance. Read-only mode ({@code smoke.readOnly=true}) skips
- * S7 and S8.
+ * <p>Writes: S7 edits a bug and restores it. S8 adds an attachment, which nothing can delete; it stays
+ * behind on a remote instance. Read-only mode ({@code smoke.readOnly=true}) skips S7 and S8.
  */
 @Tag("smoke")
 @TestMethodOrder(MethodOrderer.DisplayName.class)
 @Timeout(value = 10, unit = TimeUnit.SECONDS)
 public abstract class SmokeChecks {
 
-    private static final String LOGIN = "/login";
-    private static final String BUG_LIST = "/bugs";
+    private static final String API = "/api/v1";
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final Pattern SCRIPT = Pattern.compile("<script[^>]* src=\"([^\"]+)\"");
     private static final byte[] ATTACHMENT = "smoke check attachment\n".getBytes(StandardCharsets.UTF_8);
 
     protected WebClient web;
@@ -57,76 +58,78 @@ public abstract class SmokeChecks {
     }
 
     @Test
-    @DisplayName("S01 entry URL leads to the login page")
-    void s01EntryUrlLeadsToLogin() {
+    @DisplayName("S01 entry URL leads to the app's login, and the app's scripts load")
+    void s01EntryUrlLeadsToTheAppsLogin() {
         Page page = web.follow(web.get("/"));
 
         assertThat(page.status()).as(page.toString()).isEqualTo(200);
-        assertThat(page.doc().select("input[name=username]")).as("username field").hasSize(1);
-        assertThat(page.doc().select("input[name=password][type=password]")).as("password field").hasSize(1);
+        assertThat(page.uri().getPath()).endsWith("/app/login");
+        assertThat(page.body()).as("the app's page").contains("<div id=\"root\">");
+        List<String> scripts = SCRIPT.matcher(page.body()).results().map(m -> m.group(1)).toList();
+        assertThat(scripts).as("the page's scripts").isNotEmpty();
+        assertThat(scripts).allSatisfy(src -> assertThat(web.get(page.uri().resolve(src).toString()).status()).as(src).isEqualTo(200));
     }
 
     @Test
-    @DisplayName("S02 protected page without a session redirects to login with targetUrl")
-    void s02ProtectedPageRedirectsToLogin() {
-        Page page = web.get("/bugs/1");
+    @DisplayName("S02 the API refuses a read without a session with a 401 problem")
+    void s02TheApiNeedsALogin() {
+        Page bug = web.get(API + "/bugs/1");
 
-        assertThat(page.status()).as(page.toString()).isEqualTo(302);
-        assertThat(page.location()).hasValueSatisfying(location -> assertThat(location)
-                .contains(LOGIN)
-                .contains("targetUrl=%2Fbugs%2F1"));
+        assertThat(bug.status()).as(bug.toString()).isEqualTo(401);
+        assertThat(bug.header("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("application/problem+json"));
+        assertThat(bug.body()).doesNotContain("shortDescription");
     }
 
     @Test
     @DisplayName("S03 wrong password is refused and gives no session")
     void s03WrongPasswordIsRefused() {
-        Page page = loginAs("scooby", "not-the-password");
+        Page login = loginAs("scooby", "not-the-password");
 
-        assertThat(page.status()).as("back on the login page " + page).isEqualTo(200);
-        assertThat(page.formFor("Login.action").value("username")).isEqualTo("scooby");
-        assertThat(web.get(BUG_LIST).status()).as("still not logged in").isEqualTo(302);
-        // DEV-001 (W1.S14, fixing BUG-008): the reason is shown.
-        assertThat(page.doc().select("ol > li").eachText())
-                .containsExactly("The Password entered does not match the Password on file.");
+        assertThat(login.status()).as(login.toString()).isEqualTo(401);
+        // DEV-037: one message, whether the name is unknown or the password wrong.
+        assertThat(JSON.readTree(login.body()).get("detail").asString()).isEqualTo("The username or password is wrong.");
+        assertThat(web.get(API + "/auth/me").status()).as("still not logged in").isEqualTo(401);
     }
 
     @Test
-    @DisplayName("S04 valid login reaches the bug list with the seed bugs")
-    void s04LoginShowsBugList() {
+    @DisplayName("S04 valid login lists the bugs")
+    void s04LoginListsTheBugs() {
         loginAsScooby();
-        Page list = web.get(BUG_LIST);
+        Page list = web.get(API + "/bugs?sort=id&size=100");
 
         assertThat(list.status()).as(list.toString()).isEqualTo(200);
-        List<String> ids = BugzookyWebTest.bugListRows(list).stream().map(row -> row.get(0)).collect(Collectors.toList());
-        assertThat(ids).as("bug ids").containsAll(seedIds());
+        JsonNode items = JSON.readTree(list.body()).get("items");
+        assertThat(items.size()).as("bugs listed").isPositive();
+        assertThat(items.get(0).get("shortDescription").asString()).isNotBlank();
+        assertThat(JSON.readTree(web.get(API + "/auth/me").body()).get("username").asString()).isEqualTo("scooby");
     }
 
     @Test
-    @DisplayName("S05 edit form renders with component, owner and priority options")
-    void s05EditFormHasOptions() {
+    @DisplayName("S05 the form's choices are offered: components, owners, priorities, statuses")
+    void s05TheFormsChoicesAreOffered() {
         loginAsScooby();
-        Page form = web.get("/bugs/1");
 
-        assertThat(form.status()).as(form.toString()).isEqualTo(200);
-        GoldenSeed seed = GoldenSeed.load();
-        assertThat(options(form, "bug.component"))
-                .containsAll(seed.components().stream().map(GoldenSeed.Component::name).collect(Collectors.toList()));
-        assertThat(options(form, "bug.owner"))
-                .containsAll(seed.people().stream().map(GoldenSeed.Person::username).collect(Collectors.toList()));
-        assertThat(options(form, "bug.priority"))
-                .containsExactly("Blocker", "Critical", "High", "Medium", "Low", "Trivial");
-        assertThat(form.formFor("SingleBug.action").value("bug.shortDescription")).isNotBlank();
+        for (String choices : List.of("/components", "/people", "/priorities", "/statuses")) {
+            Page answer = web.get(API + choices);
+            assertThat(answer.status()).as(answer.toString()).isEqualTo(200);
+            assertThat(JSON.readTree(answer.body()).size()).as(choices).isPositive();
+        }
+        assertThat(web.get(API + "/priorities").body()).contains("Blocker");
     }
 
     @Test
-    @DisplayName("S06 save with a missing required field shows the field error")
-    void s06MissingFieldShowsError() {
+    @DisplayName("S06 save with a missing required field names the field and saves nothing")
+    void s06MissingRequiredFieldIsNamed() {
         loginAsScooby();
-        Page page = editForm(1).set("bug.shortDescription", "").submit("save");
+        JsonNode bug = bug(firstBugId());
+        ObjectNode change = changeOf(bug);
+        change.put("shortDescription", "");
 
-        assertThat(page.status()).as("form re-displayed " + page).isEqualTo(200);
-        assertThat(page.doc().select(".error, .errorHeader, ol li").text())
-                .as("error list").containsIgnoringCase("short description");
+        Page refused = web.json("PUT", API + "/bugs/" + bug.get("id").asInt(), change.toString());
+
+        assertThat(refused.status()).as(refused.toString()).isEqualTo(400);
+        assertThat(JSON.readTree(refused.body()).get("errors").findValuesAsString("field")).contains("shortDescription");
+        assertThat(bug(bug.get("id").asInt()).get("shortDescription")).isEqualTo(bug.get("shortDescription"));
     }
 
     @Test
@@ -134,18 +137,21 @@ public abstract class SmokeChecks {
     void s07EditSavesAndIsRestored() {
         assumeTrue(writesAllowed(), "read-only smoke run");
         loginAsScooby();
-        String original = editForm(1).value("bug.shortDescription");
-        String marker = "Smoke check edit " + System.nanoTime();
+        JsonNode bug = bug(firstBugId());
+        int id = bug.get("id").asInt();
+        String edited = "Smoke check " + System.currentTimeMillis();
+        ObjectNode change = changeOf(bug);
+        change.put("shortDescription", edited);
+
+        Page saved = web.json("PUT", API + "/bugs/" + id, change.toString());
         try {
-            Page saved = editForm(1).set("bug.shortDescription", marker).submit("save");
-            assertThat(saved.status()).as(saved.toString()).isEqualTo(302);
-            assertThat(saved.location()).hasValueSatisfying(l -> assertThat(l).contains(BUG_LIST));
-            assertThat(descriptionOf(web.follow(saved), "1")).isEqualTo(marker);
+            assertThat(saved.status()).as(saved.toString()).isEqualTo(200);
+            assertThat(web.get(API + "/bugs?sort=id&size=100").body()).contains(edited);
         } finally {
-            Page restored = editForm(1).set("bug.shortDescription", original).submit("save");
-            assertThat(restored.status()).as("restore " + restored).isEqualTo(302);
+            Page restored = web.json("PUT", API + "/bugs/" + id, changeOf(bug(id))
+                    .put("shortDescription", bug.get("shortDescription").asString()).toString());
+            assertThat(restored.status()).as("restored " + restored).isEqualTo(200);
         }
-        assertThat(editForm(1).value("bug.shortDescription")).as("restored").isEqualTo(original);
     }
 
     @Test
@@ -153,64 +159,65 @@ public abstract class SmokeChecks {
     void s08AttachmentRoundTrip() {
         assumeTrue(writesAllowed(), "read-only smoke run");
         loginAsScooby();
-        int index = web.get("/bugs/0").doc().select("a[href*=/attachment/0/]").size();
+        int id = firstBugId();
 
-        Page saved = editForm(0).file("newAttachment", "smoke.txt", "text/plain", ATTACHMENT).submit("save");
-        assertThat(saved.status()).as(saved.toString()).isEqualTo(302);
+        Page uploaded = web.upload(API + "/bugs/" + id + "/attachments", "file", "smoke.txt", "text/plain", ATTACHMENT, true);
+        assertThat(uploaded.status()).as(uploaded.toString()).isEqualTo(201);
+        int index = JSON.readTree(uploaded.body()).get("index").asInt();
 
-        Page download = web.get("/attachment/0/" + index);
+        Page download = web.get(API + "/bugs/" + id + "/attachments/" + index);
         assertThat(download.status()).as(download.toString()).isEqualTo(200);
         assertThat(download.bytes()).isEqualTo(ATTACHMENT);
     }
 
     @Test
-    @DisplayName("S09 admin page renders the people and components forms")
-    void s09AdminPageRendersBothForms() {
+    @DisplayName("S09 the admin lists have the people and the components")
+    void s09AdminListsPeopleAndComponents() {
         loginAsScooby();
-        Page admin = web.get("/admin/people");
 
-        assertThat(admin.status()).as(admin.toString()).isEqualTo(200);
-        assertThat(admin.doc().select("input[name^=people][name$=.username]").eachAttr("value"))
-                .as("people").contains("scooby");
-        assertThat(admin.doc().select("input[name^=components][name$=.name]")).as("components").isNotEmpty();
+        assertThat(JSON.readTree(web.get(API + "/people").body()).findValuesAsString("username")).as("people").contains("scooby");
+        assertThat(JSON.readTree(web.get(API + "/components").body()).size()).as("components").isPositive();
+        assertThat(web.get(API + "/people").body()).as("no password leaves the server").doesNotContain("password");
     }
 
     @Test
     @DisplayName("S10 logout ends the session")
     void s10LogoutEndsSession() {
         loginAsScooby();
-        assertThat(web.get(BUG_LIST).status()).as("logged in").isEqualTo(200);
+        assertThat(web.get(API + "/auth/me").status()).as("logged in").isEqualTo(200);
 
-        Page exit = web.get("/logout");
-        assertThat(exit.status()).as(exit.toString()).isEqualTo(200);
-        assertThat(exit.body()).contains("Thank you for taking the time");
-        assertThat(web.get(BUG_LIST).status()).as("logged out").isEqualTo(302);
+        Page out = web.json("POST", API + "/auth/logout", "");
+        assertThat(out.status()).as(out.toString()).isEqualTo(204);
+        assertThat(web.get(API + "/auth/me").status()).as("logged out").isEqualTo(401);
     }
 
     private Page loginAs(String username, String password) {
-        return web.get(LOGIN).formFor("Login.action").set("username", username).set("password", password).submit("login");
+        return web.json("POST", API + "/auth/login", JSON.createObjectNode().put("username", username).put("password", password).toString());
     }
 
     private void loginAsScooby() {
         Page result = loginAs("scooby", "scooby");
-        assertThat(result.status()).as("login " + result).isEqualTo(302);
+        assertThat(result.status()).as("login " + result).isEqualTo(200);
     }
 
-    private StripesForm editForm(int bug) {
-        return web.get("/bugs/" + bug).formFor("SingleBug.action");
+    private int firstBugId() {
+        return JSON.readTree(web.get(API + "/bugs?sort=id&size=1").body()).get("items").get(0).get("id").asInt();
     }
 
-    private static List<String> options(Page page, String select) {
-        return page.doc().select("select[name=" + select + "] option").eachText();
+    private JsonNode bug(int id) {
+        Page bug = web.get(API + "/bugs/" + id);
+        assertThat(bug.status()).as(bug.toString()).isEqualTo(200);
+        return JSON.readTree(bug.body());
     }
 
-    private static String descriptionOf(Page list, String id) {
-        return BugzookyWebTest.bugListRows(list).stream().filter(row -> row.get(0).equals(id))
-                .map(row -> row.get(2)).findFirst().orElseThrow(() -> new AssertionError("no bug " + id + " on " + list));
+    /** The body that saves a bug as it is: its fields, its component's and owner's ids, and its version. */
+    private static ObjectNode changeOf(JsonNode bug) {
+        ObjectNode change = JSON.createObjectNode();
+        for (String field : List.of("shortDescription", "longDescription", "status", "priority", "dueDate", "percentComplete", "version")) {
+            change.set(field, bug.get(field));
+        }
+        change.set("componentId", bug.path("component").get("id"));
+        change.set("ownerId", bug.path("owner").get("id"));
+        return change;
     }
-
-    private static List<String> seedIds() {
-        return GoldenSeed.load().bugs().stream().map(b -> String.valueOf(b.id())).collect(Collectors.toList());
-    }
-
 }

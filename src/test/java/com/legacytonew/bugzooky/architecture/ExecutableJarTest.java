@@ -23,8 +23,7 @@ class ExecutableJarTest {
     }
 
     @Test
-    void theLayoutFilesAreOnTheClasspathNotInAWebappFolder() {
+    void thereIsNoWebappFolder() {
         assertThat(Path.of("src/main/webapp")).doesNotExist();
-        assertThat(BugzookyApplication.class.getResource("/static/bugzooky/bugzooky.css")).isNotNull();
     }
 }

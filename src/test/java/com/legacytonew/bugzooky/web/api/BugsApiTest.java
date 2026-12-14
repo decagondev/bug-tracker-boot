@@ -94,13 +94,15 @@ class BugsApiTest extends BugzookyWebTest {
     }
 
     @Test
-    void aBugSavedInThePagesShowsItsDueDatePercentAndAttachment() {
+    void aSavedBugShowsItsDueDatePercentAndAttachment() {
         loginAsScooby();
-        Page saved = web.get("/bugs/2").formFor("SingleBug.action")
-                .set("bug.dueDate", "2027-03-15").set("bug.percentComplete", "25") // the form takes a percentage, the bug keeps a fraction
-                .file("newAttachment", "notes.txt", "text/plain", "hello".getBytes())
-                .submit("save");
-        assertThat(saved.status()).as(saved.body()).isIn(200, 302);
+        int version = get("/bugs/2").get("version").asInt();
+        Page saved = web.json("PUT", ApiPaths.BASE + "/bugs/2", """
+                {"shortDescription": "With a due date", "longDescription": "x", "dueDate": "2027-03-15",
+                 "percentComplete": 0.25, "version": %d}""".formatted(version));
+        assertThat(saved.status()).as(saved.body()).isEqualTo(200);
+        assertThat(web.upload(ApiPaths.BASE + "/bugs/2/attachments", "file", "notes.txt", "text/plain", "hello".getBytes(), true)
+                .status()).isEqualTo(201);
 
         JsonNode bug = get("/bugs/2");
 

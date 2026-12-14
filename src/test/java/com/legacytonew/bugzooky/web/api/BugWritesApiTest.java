@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
-import com.legacytonew.bugzooky.web.mvc.admin.AdministerController;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -161,7 +160,7 @@ class BugWritesApiTest extends BugzookyWebTest {
     @Test
     void aDeletedComponentOrOwnerTheBugAlreadyHasIsKept() {
         loginAsScooby();
-        web.get(AdministerController.COMPONENTS).formFor("AdministerComponents.action").add("deleteIds", "2").submit("save");
+        assertThat(web.json("DELETE", ApiPaths.BASE + "/components/2", "").status()).isEqualTo(204);
         JsonNode bug = json(web.get(BUGS + "/1"));
         assertThat(bug.get("component").get("id").asInt()).isEqualTo(2);
 
