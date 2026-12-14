@@ -594,6 +594,12 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     @Override
+    public String title(Screen screen) {
+        open(screen);
+        return current.doc().select("div.sectionTitle").text();
+    }
+
+    @Override
     public Download staticFile(String name) {
         Page page = web.get("/bugzooky/" + name);
         return new Download(page.status(), page.bytes(), page.header("Content-Type").orElse(""), Optional.empty());

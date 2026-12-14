@@ -10,7 +10,7 @@ import { fullName } from '../layout/names.ts';
 const LABELS = { username: 'Username', password: 'Password' } as const;
 type Field = keyof typeof LABELS;
 
-/** The login page (W7.S5): `POST /api/v1/auth/login`, then where the person was going. */
+/** The sign-in screen (W7.S5; Daylight's wording, W11.S5, DEV-044): `POST /api/v1/auth/login`, then where the person was going. */
 export function Login() {
   const client = useApi();
   const queries = useQueryClient();
@@ -56,9 +56,14 @@ export function Login() {
 
   return (
     <>
-      <title>Bugzooky - Login</title>
-      <h1 className="section-title">Login</h1>
-      {loggedOut && !me.data ? <p role="status">You have been logged out.</p> : null}
+      <title>Bugzooky - Sign in</title>
+      <h1 className="section-title">Sign in</h1>
+      {me.data ? null : <p className="lead">Enter your username and password to carry on.</p>}
+      {loggedOut && !me.data ? (
+        <p role="status" className="note">
+          You have been logged out.
+        </p>
+      ) : null}
       {me.data && !login.isSuccess ? (
         <>
           <p role="status">{`You are logged in as ${fullName(me.data)}.`}</p>
@@ -100,13 +105,12 @@ export function Login() {
           );
         })}
         <button type="submit" disabled={login.isPending}>
-          Login
+          Sign in
         </button>
       </form>
       {me.data ? null : (
-        <p>
-          Welcome to Bugzooky. If you haven&apos;t already created an account, you will need to{' '}
-          <Link to="/register">register</Link> in order to log in.
+        <p className="aside">
+          New here? <Link to="/register">Create an account</Link>
         </p>
       )}
     </>

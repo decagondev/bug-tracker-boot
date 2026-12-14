@@ -23,9 +23,9 @@ async function stepOne(
   last = 'Dinkley',
   username = 'velma',
 ) {
-  await screen.findByRole('heading', { name: 'Register' });
-  if (first) await user.type(box('First Name'), first);
-  if (last) await user.type(box('Last Name'), last);
+  await screen.findByRole('heading', { name: 'Create an account' });
+  if (first) await user.type(box('First name'), first);
+  if (last) await user.type(box('Last name'), last);
   if (username) await user.type(box('Username'), username);
   await user.click(screen.getByRole('button', { name: 'Next' }));
 }
@@ -36,10 +36,10 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
       const app = renderApp('/login');
       return { ...app, user: userEvent.setup() };
     })();
-    await user.click(await screen.findByRole('link', { name: 'register' }));
-    await screen.findByRole('heading', { name: 'Register' });
+    await user.click(await screen.findByRole('link', { name: 'Create an account' }));
+    await screen.findByRole('heading', { name: 'Create an account' });
     expect(where()).toBe('/examples/app/register');
-    expect(screen.getByText('Please provide the following information:')).toBeTruthy();
+    expect(screen.getByText('Step 1 of 2')).toBeTruthy();
     const boxes = screen.getAllByRole<HTMLInputElement>('textbox');
     expect(boxes.map((b) => [b.id, b.maxLength])).toEqual([
       ['firstName', 50],
@@ -47,7 +47,7 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
       ['username', 20],
     ]);
     await waitFor(() => {
-      expect(box('First Name')).toBe(document.activeElement);
+      expect(box('First name')).toBe(document.activeElement);
     });
   });
 
@@ -58,10 +58,10 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
 
     expect(screen.getByText('First Name is a required field')).toBeTruthy();
     expect(screen.getByText('Username must be at least 5 characters long')).toBeTruthy();
-    expect(box('First Name').getAttribute('aria-invalid')).toBe('true');
-    expect(box('Last Name').getAttribute('aria-invalid')).toBeNull();
+    expect(box('First name').getAttribute('aria-invalid')).toBe('true');
+    expect(box('Last name').getAttribute('aria-invalid')).toBeNull();
     expect(box('Username').getAttribute('aria-describedby')).toBe('username-error');
-    expect(box('First Name')).toBe(document.activeElement);
+    expect(box('First name')).toBe(document.activeElement);
     expect(api.bodies.filter(Boolean)).toEqual([]);
   });
 
@@ -85,8 +85,8 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
     expect(await screen.findByText('Welcome Velma, please pick a password:')).toBeTruthy();
     expect(box('Password').type).toBe('password');
     expect(box('Password')).toBe(document.activeElement);
-    await user.type(box('Confirm Password'), 'abc');
-    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await user.type(box('Confirm password'), 'abc');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     const alert = await screen.findByRole('alert');
     expect([...alert.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
@@ -94,7 +94,7 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
       'Password is a required field',
     ]);
     expect(box('Password').getAttribute('aria-invalid')).toBe('true');
-    expect(box('Confirm Password').getAttribute('aria-invalid')).toBe('true');
+    expect(box('Confirm password').getAttribute('aria-invalid')).toBe('true');
     expect(box('Password')).toBe(document.activeElement);
   });
 
@@ -102,12 +102,12 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
     const { user } = showRegister();
     await stepOne(user);
     await user.type(await screen.findByLabelText('Password'), 'jinkies');
-    await user.type(box('Confirm Password'), 'jinkies!');
-    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await user.type(box('Confirm password'), 'jinkies!');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe('The Passwords entered did not match.');
     expect(box('Password').getAttribute('aria-invalid')).toBeNull();
-    expect(box('Confirm Password')).toBe(document.activeElement);
+    expect(box('Confirm password')).toBe(document.activeElement);
     expect(box('Password').value).toBe('');
   });
 
@@ -116,8 +116,8 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
     const { user, where } = showRegister(api);
     await stepOne(user, ' Velma ', 'Dinkley ', ' velma');
     await user.type(await screen.findByLabelText('Password'), ' jinkies');
-    await user.type(box('Confirm Password'), 'jinkies');
-    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await user.type(box('Confirm password'), 'jinkies');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect((await screen.findByText(/^Thank you for registering/)).textContent).toBe(
       "Thank you for registering, Velma. Your account has been created with username 'velma'.",
@@ -141,8 +141,8 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
     await screen.findByLabelText('Password');
     api.take('velma');
     await user.type(box('Password'), 'jinkies');
-    await user.type(box('Confirm Password'), 'jinkies');
-    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    await user.type(box('Confirm password'), 'jinkies');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText("The Username 'velma' is already taken.")).toBeTruthy();

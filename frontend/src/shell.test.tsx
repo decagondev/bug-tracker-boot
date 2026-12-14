@@ -92,6 +92,26 @@ describe('the shell', () => {
     expect(html).toMatch(/<button[^>]*>Log out<\/button>/);
   });
 
+  it('shows someone not signed in a centred card under the logo: no header bar, the toggle still there', async () => {
+    const { html } = await render('/login', null);
+
+    expect(html).not.toContain('<header class="header"');
+    expect(html).toMatch(/<main[^>]*class="auth-card card"/);
+    expect(html).toContain('Bugzooky');
+    expect(html).toContain('aria-label="Switch to dark mode"');
+    expect(html).toMatch(/<h1[^>]*>Sign in<\/h1>/);
+    expect(html).toContain('<title>Bugzooky - Sign in</title>');
+  });
+
+  it('titles registration "Create an account" and says which step it is', async () => {
+    const { html } = await render('/register', null);
+
+    expect(html).toMatch(/<h1[^>]*>Create an account<\/h1>/);
+    expect(html).toContain('Step 1 of 2');
+    expect(html).toMatch(/<label[^>]*for="firstName"[^>]*>First name<\/label>/);
+    expect(html).toMatch(/<a[^>]*href="\/examples\/app\/login"[^>]*>Sign in<\/a>/);
+  });
+
   it('shows no menu and no account to someone not signed in', async () => {
     const { html } = await render('/login', null);
 

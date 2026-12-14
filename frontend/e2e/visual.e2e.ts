@@ -84,8 +84,20 @@ async function fixedApi(page: Page, signedIn: boolean) {
 
 /** Each screen: its address, whether someone is signed in, and what shows that it has loaded. */
 const SCREENS = [
-  { name: 'login', path: '/login', signedIn: false, heading: 'Login', loaded: 'button:has-text("Login")' },
-  { name: 'register', path: '/register', signedIn: false, heading: 'Register', loaded: '#firstName' },
+  {
+    name: 'login',
+    path: '/login',
+    signedIn: false,
+    heading: 'Sign in',
+    loaded: 'button:has-text("Sign in")',
+  },
+  {
+    name: 'register',
+    path: '/register',
+    signedIn: false,
+    heading: 'Create an account',
+    loaded: '#firstName',
+  },
   {
     name: 'bug-list',
     path: '/bugs',
@@ -124,6 +136,14 @@ for (const size of WIDTHS) {
       // Every answer is in: a list that arrives late (components, people) can change a column's width.
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
+      // Lay the page out afresh now that the font is there. A screen first laid out in the fallback font
+      // keeps a few measurements from it (a select's width, a row's rounding), so the picture depended on
+      // whether the font or the data arrived first.
+      await page.evaluate(() => {
+        document.body.style.display = 'none';
+        document.body.getBoundingClientRect();
+        document.body.style.display = '';
+      });
 
       await expect(page).toHaveScreenshot(`${screen.name}-${size.name}.png`, { fullPage: true });
     });

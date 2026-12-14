@@ -46,6 +46,38 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W11.S5: Sign in and Create an account, as centred cards
+
+- **Wave / slice:** W11.S5 — Sign in and Register in Daylight
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Someone not signed in sees no header bar: the logo, the theme toggle, and the screen as a centred
+    card. "Login" is "Sign in"; "Register" is "Create an account", with "Step 1 of 2" / "2 of 2" and
+    a two-part step bar. Labels sit above their inputs, in sentence case; a field's message is under
+    it. Each screen links to the other.
+  - DEV-044 records the wording, for this and the screens to come; a new port,
+    `LayoutDriver.title(Screen)`, lets a scenario read a screen's title, so the entry has one.
+  - Messages are untouched, validation messages included ("First Name is a required field").
+- **Why this way:** The card layout is the shell's, chosen by "known not to be signed in", not
+  by the two screens: Sign in also shows for someone signed in ("You are logged in as…"), and then it
+  belongs in the full shell. The labels are derived from the names the messages use
+  (`shownLabel`), so there is still one list of fields.
+- **Learned:** The bug list's picture kept differing between runs, one run in three. Three causes
+  were tried before the real one: the scrolling box (W11.S4), then the sort arrow's "▲" (now drawn
+  in CSS, which is no loss), then fractional row heights (the page now has a 21 px line height).
+  The cause: a screen first laid out in the fallback font keeps a few measurements from it after
+  Inter arrives (a select's width, a row's rounding), so the picture depended on whether the font or
+  the data came first. The visual check now lays the page out afresh once the font is there; six
+  runs in a row agree.
+- **Bugs:** none
+- **Verified by:** unit tests red first (18 failed on the old wording and layout), then 178 pass;
+  28 browser tests; the app's parity driver and its contract (`-Pfrontend,spa`, `test`), with the new
+  scenario; the pictures of both platforms approved after looking at them; the full gate.
+- **Docs site:** Plan: W11.S5 Done; Quality: DEV-044; Gallery: Sign in, and Create an account on a
+  phone; dist rebuilt.
+- **Next:** W11.S6 — The bug list in Daylight
+
 ### 2026-12-14 — W11.S4: the shared pieces: buttons, inputs, cards, tables, pills and messages
 
 - **Wave / slice:** W11.S4 — Shared pieces in Daylight: buttons, inputs, cards, tables, pills, messages and the error list

@@ -28,6 +28,23 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Sign in
+
+- **Slice:** W11.S5
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-sign-in.png
+- **App version:** HEAD (the approved picture of the visual check)
+- **Shows:** The centred card under the logo, with the theme toggle; no header bar for someone not
+  signed in.
+
+### Create an account, step 1, on a phone
+
+- **Slice:** W11.S5
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-register-phone.png
+- **App version:** HEAD (the approved picture of the visual check, 375 px wide)
+- **Shows:** The step indicator, labels above their inputs, and the link back to Sign in.
+
 ### The bug form with the shared pieces
 
 - **Slice:** W11.S4

@@ -601,7 +601,7 @@ violation in either theme; the gallery shows the new screens.
 | W11.S2 | The app shell: header with logo, menu, avatar and Log out; the page container; the footer and header image removed | E11 / US-31 | ✅ Done |
 | W11.S3 | Dark theme: the sun/moon toggle, following the device setting on a first visit, remembered in the browser, no flash on load | E11 / US-32 | ✅ Done |
 | W11.S4 | Shared pieces in Daylight: buttons, inputs, cards, tables, pills, messages and the error list | E11 / US-31 | ✅ Done |
-| W11.S5 | Sign in and Register in Daylight | E11 / US-31 | ⬜ Planned |
+| W11.S5 | Sign in and Register in Daylight | E11 / US-31 | ✅ Done |
 | W11.S6 | The bug list in Daylight: the table, status and priority pills, the filter bar | E11 / US-31 | ⬜ Planned |
 | W11.S7 | The bug form in Daylight: two columns, status as a segmented control, the attachments panel | E11 / US-31 | ⬜ Planned |
 | W11.S8 | Bulk add and Administer in Daylight | E11 / US-31 | ⬜ Planned |

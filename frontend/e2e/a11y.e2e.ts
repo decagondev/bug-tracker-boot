@@ -43,7 +43,7 @@ async function logIn(page: Page) {
   await page.goto('/examples/app/login');
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Bug List' })).toBeVisible();
 }
 
@@ -55,11 +55,11 @@ for (const size of WIDTHS) {
     const findings: Finding[] = [];
 
     await page.goto('/examples/app/login');
-    await expect(page.getByRole('button', { name: 'Login' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
     await check(page, 'login', findings);
     await page.getByLabel('Username').fill('scooby');
     await page.getByLabel('Password').fill('wrong');
-    await page.getByRole('button', { name: 'Login' }).click();
+    await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByRole('alert')).toBeVisible();
     await check(page, 'login, refused', findings);
 
@@ -67,11 +67,11 @@ for (const size of WIDTHS) {
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(page.getByText('First Name is a required field')).toBeVisible();
     await check(page, 'register, step one refused', findings);
-    await page.getByLabel('First Name').fill('Axe');
-    await page.getByLabel('Last Name').fill('Checker');
+    await page.getByLabel('First name').fill('Axe');
+    await page.getByLabel('Last name').fill('Checker');
     await page.getByLabel('Username').fill(`axe${String(Date.now()).slice(-8)}`);
     await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByRole('button', { name: 'Create Account' }).click();
+    await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page.getByRole('alert')).toBeVisible();
     await check(page, 'register, step two refused', findings);
 

@@ -53,10 +53,10 @@ class RouteSwitchInChromeTest {
     }
 
     private void logIn() {
-        heading("Login");
+        heading("Sign in");
         page.getByLabel("Username").fill("scooby");
         page.getByLabel("Password").fill("scooby");
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Login")).click();
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign in")).click();
     }
 
     @Test

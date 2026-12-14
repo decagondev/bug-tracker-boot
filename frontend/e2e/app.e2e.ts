@@ -31,12 +31,12 @@ test('someone signs in from a protected page, lands on it, and logs out', async 
   const problems = watch(page);
 
   await page.goto('/examples/app/bugs/bulk');
-  await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await expect(page).toHaveURL(/\/examples\/app\/login\?next=%2Fbugs%2Fbulk$/);
 
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page.getByRole('heading', { name: 'Bulk Add' })).toBeVisible();
   await expect(page.getByText('Scooby Doo', { exact: true })).toBeVisible();
@@ -57,7 +57,7 @@ test('a wrong password gets the API’s reason', async ({ page }) => {
   await page.goto('/examples/app/login');
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill('wrong');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page.getByRole('alert')).toHaveText('The username or password is wrong.');
   expect(problems).toEqual([]);
@@ -69,7 +69,7 @@ test('the bug list shows every bug and sorts by a column', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs');
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   const table = page.getByRole('table', { name: 'Bugs' });
   await expect(table).toBeVisible();
@@ -104,7 +104,7 @@ test('someone files a bug, is taken back to it, edits it and finds it in the lis
   await page.goto('/examples/app/login?next=%2Fbugs%2Fnew');
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page.getByRole('heading', { name: 'Add Bug' })).toBeVisible();
   await page.getByLabel('Short Description').fill(title);
@@ -136,7 +136,7 @@ test('someone attaches a file to a new bug, sees it listed and downloads the sam
   await page.goto('/examples/app/login?next=%2Fbugs%2Fnew');
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await page.getByLabel('Short Description').fill('A bug with a file');
   await page.getByLabel('Long Description').fill('See the attached trace.');
@@ -168,7 +168,7 @@ test('someone adds a bug on the bulk page, then picks it in the list and edits i
   await page.goto('/examples/app/login?next=%2Fbugs%2Fbulk');
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page.getByRole('heading', { name: 'Bulk Add/Edit Bugs' })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Bugs to add or edit' }).locator('tbody tr')).toHaveCount(5);
@@ -203,7 +203,7 @@ test('someone adds a component, renames it, then deletes it on the admin page', 
   await page.goto('/examples/app/login?next=%2Fadmin%2Fcomponents');
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page.getByRole('heading', { name: 'Administer Bugzooky' })).toBeVisible();
   // The heading shows before the components arrive: count the rows once the first one has its name.
@@ -242,7 +242,7 @@ test('someone adds a person, changes their email, then deletes them on the admin
   await page.goto('/examples/app/login?next=%2Fadmin%2Fpeople');
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page.getByRole('heading', { name: 'Administer Bugzooky' })).toBeVisible();
   await expect(rows.first().getByRole('textbox').first()).not.toHaveValue('');
@@ -288,9 +288,9 @@ test('a visitor registers in two steps and lands on the bug list, signed in and 
   const username = `reg${String(Date.now()).slice(-8)}`;
 
   await page.goto('/examples/app/login');
-  await page.getByRole('link', { name: 'register' }).click();
-  await page.getByLabel('First Name').fill('Velma');
-  await page.getByLabel('Last Name').fill('Dinkley');
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  await page.getByLabel('First name').fill('Velma');
+  await page.getByLabel('Last name').fill('Dinkley');
   await page.getByLabel('Username').fill('scooby');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText("The Username 'scooby' is already taken.")).toBeVisible();
@@ -299,13 +299,13 @@ test('a visitor registers in two steps and lands on the bug list, signed in and 
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('Welcome Velma, please pick a password:')).toBeVisible();
   await page.getByLabel('Password', { exact: true }).fill('jinkies');
-  await page.getByLabel('Confirm Password').fill('jinkies!');
-  await page.getByRole('button', { name: 'Create Account' }).click();
+  await page.getByLabel('Confirm password').fill('jinkies!');
+  await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('alert')).toHaveText('The Passwords entered did not match.');
 
   await page.getByLabel('Password', { exact: true }).fill('jinkies');
-  await page.getByLabel('Confirm Password').fill('jinkies');
-  await page.getByRole('button', { name: 'Create Account' }).click();
+  await page.getByLabel('Confirm password').fill('jinkies');
+  await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Thank you' })).toHaveText(
     `Thank you for registering, Velma. Your account has been created with username '${username}'.`,
   );

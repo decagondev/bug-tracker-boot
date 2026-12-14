@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { ApiError, type Person } from '../api/client.ts';
 import { currentUserQuery } from '../api/queries.ts';
 import {
   checkStepOne,
   checkStepTwo,
+  shownLabel,
   STEP_ONE_FIELDS,
   STEP_TWO_FIELDS,
   stepOneRefusal,
@@ -136,8 +137,13 @@ export function Register() {
 
   return (
     <>
-      <title>Bugzooky - Register</title>
-      <h1 className="section-title">Register</h1>
+      <title>Bugzooky - Create an account</title>
+      <p className="step">{carried === null ? 'Step 1 of 2' : 'Step 2 of 2'}</p>
+      <h1 className="section-title">Create an account</h1>
+      <div className="steps" aria-hidden="true">
+        <span className="on" />
+        <span className={carried === null ? undefined : 'on'} />
+      </div>
       {carried === null ? (
         <form onSubmit={next} noValidate>
           {askFailed ? (
@@ -145,52 +151,38 @@ export function Register() {
               {askFailed}
             </p>
           ) : null}
-          <p>Please provide the following information:</p>
-          <table className="leftRightForm">
-            <tbody>
-              {(Object.keys(STEP_ONE_FIELDS) as StepOneField[]).map((field) => {
-                const [label, , max] = STEP_ONE_FIELDS[field];
-                const error = beside.find(([f]) => f === field)?.[1];
-                return (
-                  <tr key={field}>
-                    <th>
-                      <label htmlFor={field} className={error ? 'error' : undefined}>
-                        {label}
-                      </label>
-                      :
-                    </th>
-                    <td>
-                      <input
-                        ref={keep(field)}
-                        id={field}
-                        type="text"
-                        maxLength={max}
-                        autoComplete={
-                          field === 'username'
-                            ? 'username'
-                            : field === 'firstName'
-                              ? 'given-name'
-                              : 'family-name'
-                        }
-                        value={one[field]}
-                        onChange={(event) => {
-                          setOne({ ...one, [field]: event.target.value });
-                        }}
-                        className={error ? 'error' : undefined}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${field}-error` : undefined}
-                      />{' '}
-                      {error ? (
-                        <span id={`${field}-error`} className="error">
-                          {error}
-                        </span>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <p className="lead">Tell us who you are. You&apos;ll pick a password next.</p>
+          <div className="form">
+            {(Object.keys(STEP_ONE_FIELDS) as StepOneField[]).map((field) => {
+              const [label, , max] = STEP_ONE_FIELDS[field];
+              const error = beside.find(([f]) => f === field)?.[1];
+              return (
+                <div className="field" key={field}>
+                  <label htmlFor={field}>{shownLabel(label)}</label>
+                  <input
+                    ref={keep(field)}
+                    id={field}
+                    type="text"
+                    maxLength={max}
+                    autoComplete={
+                      field === 'username' ? 'username' : field === 'firstName' ? 'given-name' : 'family-name'
+                    }
+                    value={one[field]}
+                    onChange={(event) => {
+                      setOne({ ...one, [field]: event.target.value });
+                    }}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `${field}-error` : undefined}
+                  />
+                  {error ? (
+                    <span id={`${field}-error`} className="error">
+                      {error}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
           <div className="buttons">
             <button type="submit" disabled={ask.isPending}>
               Next
@@ -201,46 +193,39 @@ export function Register() {
         <form onSubmit={createAccount} noValidate>
           <ErrorList messages={listed.messages} />
           <p>{`Welcome ${carried.firstName}, please pick a password:`}</p>
-          <table className="leftRightForm">
-            <tbody>
-              {(Object.keys(STEP_TWO_FIELDS) as StepTwoField[]).map((field) => {
-                const [label, , max] = STEP_TWO_FIELDS[field];
-                const flagged = listed.flagged.includes(field);
-                return (
-                  <tr key={field}>
-                    <th>
-                      <label htmlFor={field} className={flagged ? 'error' : undefined}>
-                        {label}
-                      </label>
-                      :
-                    </th>
-                    <td>
-                      <input
-                        ref={keep(field)}
-                        id={field}
-                        type="password"
-                        maxLength={max}
-                        autoComplete="new-password"
-                        value={two[field]}
-                        onChange={(event) => {
-                          setTwo({ ...two, [field]: event.target.value });
-                        }}
-                        className={flagged ? 'error' : undefined}
-                        aria-invalid={flagged ? true : undefined}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="form">
+            {(Object.keys(STEP_TWO_FIELDS) as StepTwoField[]).map((field) => {
+              const [label, , max] = STEP_TWO_FIELDS[field];
+              const flagged = listed.flagged.includes(field);
+              return (
+                <div className="field" key={field}>
+                  <label htmlFor={field}>{shownLabel(label)}</label>
+                  <input
+                    ref={keep(field)}
+                    id={field}
+                    type="password"
+                    maxLength={max}
+                    autoComplete="new-password"
+                    value={two[field]}
+                    onChange={(event) => {
+                      setTwo({ ...two, [field]: event.target.value });
+                    }}
+                    aria-invalid={flagged ? true : undefined}
+                  />
+                </div>
+              );
+            })}
+          </div>
           <div className="buttons">
             <button type="submit" disabled={create.isPending}>
-              Create Account
+              Create account
             </button>
           </div>
         </form>
       )}
+      <p className="aside">
+        Already have an account? <Link to="/login">Sign in</Link>
+      </p>
     </>
   );
 }

@@ -14,7 +14,7 @@ async function logIn(username: string, password: string) {
   const user = userEvent.setup();
   if (username) await user.type(await screen.findByLabelText('Username'), username);
   if (password) await user.type(screen.getByLabelText('Password'), password);
-  await user.click(screen.getByRole('button', { name: 'Login' }));
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
   return user;
 }
 
@@ -22,7 +22,7 @@ describe('protected pages', () => {
   it('send someone not signed in to the login page, which remembers where they were going', async () => {
     const { where } = renderApp('/bugs/bulk');
 
-    await screen.findByRole('heading', { name: 'Login' });
+    await screen.findByRole('heading', { name: 'Sign in' });
     expect(where()).toBe('/examples/app/login?next=%2Fbugs%2Fbulk');
     expect(screen.getByLabelText('Username')).toBe(document.activeElement);
   });

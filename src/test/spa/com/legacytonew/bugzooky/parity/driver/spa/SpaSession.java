@@ -56,7 +56,7 @@ import java.util.regex.Pattern;
  */
 final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver, LayoutDriver {
 
-    private static final Map<String, Screen> HEADINGS = Map.of("Login", Screen.LOGIN, "Register", Screen.REGISTER,
+    private static final Map<String, Screen> HEADINGS = Map.of("Sign in", Screen.LOGIN, "Create an account", Screen.REGISTER,
             "Bug List", Screen.BUG_LIST, "Add Bug", Screen.BUG_FORM, "Edit Bug", Screen.BUG_FORM,
             "Bulk Add/Edit Bugs", Screen.BULK_FORM, "Administer Bugzooky", Screen.ADMIN, "Not found", Screen.NOT_FOUND);
     /** The app's input ids. */
@@ -134,7 +134,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         }
         need("#username").fill(username);
         need("#password").fill(password);
-        button("Login").click();
+        button("Sign in").click();
         settle();
         return outcome();
     }
@@ -188,7 +188,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         }
         type(page.locator("#password"), r.password());
         type(page.locator("#confirmPassword"), r.confirmPassword());
-        button("Create Account").click();
+        button("Create account").click();
         settle();
         return outcome();
     }
@@ -488,6 +488,13 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
     public List<String> navigation(Screen screen) {
         open(screen);
         return page.locator("nav[aria-label=Main] a").allTextContents().stream().map(String::strip).toList();
+    }
+
+    /** DEV-044: the screen's title, its one top heading. */
+    @Override
+    public String title(Screen screen) {
+        open(screen);
+        return page.locator("h1").first().textContent().strip();
     }
 
     /** The app has its own files (its build's assets), not the pages' layout files. */

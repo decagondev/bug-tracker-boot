@@ -16,6 +16,30 @@ const MENU = [
   { to: '/admin/components', label: 'Administer', current: (path: string) => path.startsWith('/admin') },
 ] as const;
 
+/** The logo tile and the product's name. */
+function Brand() {
+  return (
+    <p className="brand">
+      <span className="brand-tile">
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        >
+          <ellipse cx="12" cy="13" rx="5" ry="6.5" />
+          <path d="M12 6.5V3M5 9 2.5 7M19 9l2.5-2M4.5 14H2M22 14h-2.5M6 19l-2 2M18 19l2 2" />
+        </svg>
+      </span>
+      Bugzooky
+    </p>
+  );
+}
+
 /** The app's shell (Daylight, W11.S2): the header with logo, menu and who is signed in, then the screen. */
 export function Layout() {
   const client = useApi();
@@ -38,30 +62,30 @@ export function Layout() {
       void navigate('/login', { state: { loggedOut: true } });
     },
   });
+  // Someone known not to be signed in (W11.S5): no header bar, the screen as a centred card under the logo.
+  if (me.data === null) {
+    return (
+      <div className="shell shell-auth">
+        <a className="skip-link" href="#content">
+          Skip to the page
+        </a>
+        <div className="auth-top">
+          <Brand />
+          <ThemeToggle />
+        </div>
+        <main id="content" className="auth-card card">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
   return (
     <div className="shell">
       <a className="skip-link" href="#content">
         Skip to the page
       </a>
       <header className="header">
-        <p className="brand">
-          <span className="brand-tile">
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            >
-              <ellipse cx="12" cy="13" rx="5" ry="6.5" />
-              <path d="M12 6.5V3M5 9 2.5 7M19 9l2.5-2M4.5 14H2M22 14h-2.5M6 19l-2 2M18 19l2 2" />
-            </svg>
-          </span>
-          Bugzooky
-        </p>
+        <Brand />
         {me.data ? (
           <>
             <nav aria-label="Main" className="menu">
