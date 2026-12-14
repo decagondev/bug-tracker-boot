@@ -50,6 +50,16 @@ public final class BulkScenarios implements ScenarioCatalog {
                                 row(3, "Component 3", "scooby", "Critical", "Oh good lord - I found a fourth bug.",
                                         "That's it, you're all fired.  I need some better developers.")))),
 
+                // W8.S9: checked in the React app, the only driver with a browser to Shift-click in.
+                scenario("BHV-018", "Shift-click ticks every box between the last one clicked and this one")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> {
+                            c.bugs().bulkEditRange(1, 3);
+                            return c.bugs().bulkRowsShown();
+                        })
+                        .then(new Expectation<List<BugForm>>("bugs 1, 2 and 3 are in the bulk edit", (rows, c) ->
+                                assertThat(rows.stream().map(r -> r.bugId().orElse(-1)).toList()).containsExactly(1, 2, 3))),
+
                 scenario("BHV-033", "Bulk Add shows five blank rows")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> {

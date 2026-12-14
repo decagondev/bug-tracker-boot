@@ -46,11 +46,49 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W8.S10: CI checks the pictures; the driver covers what was left
+
+- **Wave / slice:** W8.S10 — Visual regression baselines (1280 px, 375 px) + axe gate in CI (GR-15)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **CI's own pictures** (`e2e/visual/linux/`, 14): written by the frontend job of `ab312f2` (GitHub
+    Actions run 49186590088), downloaded, looked at, and committed. CI no longer writes pictures: its
+    `npm run e2e` fails on one that is missing or different. GR-15 is in force in full.
+  - **The wave's exit criteria name Shift-click (BHV-018)**, and the matrix still had three behaviours not
+    covered for the app. Closed here:
+    - BHV-018: a new scenario and port (`BugDriver.bulkEditRange`): the app's driver clicks one box,
+      Shift-clicks another and bulk-edits; bugs 1, 2 and 3 are there. The other drivers have no browser (➖).
+    - BHV-044: the app's driver reads the menu on each screen (`LayoutDriver.navigation`).
+    - BHV-049 is ➖ for the app: it prints dates in the reader's language itself (W8.S1); the server's
+      locale, and BUG-019, play no part.
+  - The app now passes 44 of 44 applicable behaviours, none left uncovered.
+- **Why this way:**
+  - **Pictures from CI's own run, not from a container here:** they are what the runner draws, and it took
+    one extra commit rather than a 2 GB image.
+  - **A default port method** for the range: only one driver can do it; the others say not covered.
+- **Learned:** "100 % parity" on the scorecard counted only what was covered. Reading the matrix's ⬜ cells
+  against the exit criteria found the gap.
+- **Bugs:** none.
+- **Verified by:**
+  - Not written test-first: the pictures and the port came with their checks; the breakage run below shows
+    each check failing without them.
+  - `-Pfrontend,spa`: `ParityTest` 442 run, 0 failed (html 53, rest 30, spa 44, each 100 %);
+    `SpaDriverContractTest` 13; `FrontendScaffoldTest` 12; `CiWorkflowTest` 9.
+  - `./mvnw clean verify -Pmutation` (before the driver's additions, which are test code): 1664 tests,
+    0 failures; PIT 202 of 202.
+  - CI on `ab312f2`: the frontend job green, with the parity suite in Chrome and the pictures written.
+  - Breakage: 4 of 4 caught: CI writing pictures again, a platform with no pictures, the Shift not held,
+    the menu not read.
+- **Docs site:** Plan: W8.S10 Done; README: pictures per platform and how CI's are renewed; Quality strategy:
+  the SPA driver's range and menu; Parity matrix: BHV-018, BHV-044, BHV-049; rebuilt `dist/docs-site`.
+- **Next:** the Wave 8 gate.
+
 ### 2026-12-14 — W8.S10: approved pictures of every screen
 
 - **Wave / slice:** W8.S10 — Visual regression baselines (1280 px, 375 px) + axe gate in CI (GR-15)
 - **Status:** In progress
-- **Commit:** this commit
+- **Commit:** `ab312f2`
 - **What:**
   - **A `visual` end-to-end project** (`e2e/visual.e2e.ts`): the login, registration, list, add, edit, bulk
     and admin screens, each at 1280 px and 375 px, against an approved picture

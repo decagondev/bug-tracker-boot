@@ -403,7 +403,10 @@ installed (`PW_CHANNEL=msedge` for Edge), so Playwright downloads no browser:
   picture in `e2e/visual/<platform>/`, with the API's answers fixed in the test, so the pictures don't depend
   on the data or the date. A picture that is missing or differs by more than 50 pixels fails. After a change
   that is meant to be seen: `npm run e2e:approve` with `VISUAL_WRITE=1`, look at the pictures that changed,
-  and commit them. Fonts differ by platform, so each platform has its own pictures.
+  and commit them. Fonts differ by platform, so each platform has its own pictures: `win32` from a
+  developer's machine, `linux` from CI's runner. CI only checks; when a meant change fails there, its
+  Playwright report (the `playwright-report` artifact of the failed run) has the runner's new pictures to
+  look at and commit to `e2e/visual/linux/`.
 Playwright starts what isn't running (the docs site on :8001, the jar, the preview on :4173) and reuses what
 is, except in CI. `APP_PORT` moves the preview when another program has that port.
 

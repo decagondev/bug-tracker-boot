@@ -26,6 +26,14 @@ public interface BugDriver extends ParityDriver {
     /** Selects these bugs on the list (none is allowed) and starts a bulk edit. */
     Outcome bulkEdit(List<Integer> bugIds);
 
+    /**
+     * BHV-018: ticks the first bug's box, Shift-clicks the last one's, and starts a bulk edit of what is then
+     * ticked. Only a driver with a real browser can: the others have no script to run.
+     */
+    default Outcome bulkEditRange(int firstBugId, int lastBugId) {
+        throw new NotCovered("Shift-click needs a browser that runs the list's script");
+    }
+
     /** Follows the navigation's "Bulk Add" link. */
     Outcome bulkAdd();
 

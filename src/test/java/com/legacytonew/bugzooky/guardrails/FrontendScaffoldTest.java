@@ -204,6 +204,8 @@ class FrontendScaffoldTest {
             platforms = folders.filter(Files::isDirectory).toList();
         }
         assertThat(platforms).extracting(p -> p.getFileName().toString()).contains(PICTURE_PLATFORMS);
+        assertThat(Files.readString(Path.of(".github", "workflows", "ci.yml"), StandardCharsets.UTF_8))
+                .as("CI checks the pictures; it never writes them").doesNotContain("VISUAL_WRITE");
         for (Path platform : platforms) {
             try (var files = Files.list(platform)) {
                 assertThat(files.map(p -> p.getFileName().toString()).sorted().toList()).as("pictures for " + platform)
@@ -212,8 +214,8 @@ class FrontendScaffoldTest {
         }
     }
 
-    /** The platforms whose pictures are approved: a developer's Windows machine (CI's Linux follows). */
-    private static final String[] PICTURE_PLATFORMS = {"win32"};
+    /** The platforms whose pictures are approved: a developer's Windows machine, and CI's Linux runner. */
+    private static final String[] PICTURE_PLATFORMS = {"win32", "linux"};
 
     /**
      * W7.S7 (GR-13): CI fails under 80 % coverage of the app's code and when the built app is over its size

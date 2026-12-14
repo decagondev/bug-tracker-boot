@@ -419,6 +419,8 @@ the legacy app's exact text, captured from `baseline/wave-0`. Things it settled:
   and who the header greets. It checks presentation, as the HTML driver does. What a person can't do in
   the app is not covered (⬜), not failed: typing past a box's length limit, or text into a date box. A
   scenario for a deviation the API makes can be for the SPA column too (`onlyIn("API").onlyIn("SPA")`).
+  It is the only driver with a browser, so it alone checks Shift-click range selection (BHV-018,
+  `BugDriver.bulkEditRange`); it also reads the menu on every screen (BHV-044, `LayoutDriver`).
 - **Malformed requests** have their own port (`MalformedRequestDriver`, part of `HtmlDetailsDriver` since W1.S10), implemented only by the
   HTML driver: BHV-015 is ➖ for API and SPA.
 - **Known legacy defects asserted as-is:** BUG-009 (BHV-014). BUG-008's four scenarios were flipped

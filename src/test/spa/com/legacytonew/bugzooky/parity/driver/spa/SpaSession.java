@@ -11,6 +11,7 @@ import com.legacytonew.bugzooky.parity.driver.Download;
 import com.legacytonew.bugzooky.parity.driver.Field;
 import com.legacytonew.bugzooky.parity.driver.FieldError;
 import com.legacytonew.bugzooky.parity.driver.IdentityDriver;
+import com.legacytonew.bugzooky.parity.driver.LayoutDriver;
 import com.legacytonew.bugzooky.parity.driver.NotCovered;
 import com.legacytonew.bugzooky.parity.driver.Outcome;
 import com.legacytonew.bugzooky.parity.driver.PeopleEdits;
@@ -53,7 +54,7 @@ import java.util.regex.Pattern;
  *   <li>who is signed in, from the header; the bug shown, from the address.</li>
  * </ul>
  */
-final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver {
+final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver, LayoutDriver {
 
     private static final Map<String, Screen> HEADINGS = Map.of("Login", Screen.LOGIN, "Register", Screen.REGISTER,
             "Bug List", Screen.BUG_LIST, "Add Bug", Screen.BUG_FORM, "Edit Bug", Screen.BUG_FORM,
@@ -361,6 +362,19 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         return outcome();
     }
 
+    /** BHV-018: a click on the first box, a Shift-click on the last, as a person's mouse does. */
+    @Override
+    public Outcome bulkEditRange(int firstBugId, int lastBugId) {
+        go("/bugs");
+        Page.GetByLabelOptions exact = new Page.GetByLabelOptions().setExact(true);
+        page.getByLabel("Select bug " + firstBugId, exact).click();
+        page.getByLabel("Select bug " + lastBugId, exact)
+                .click(new Locator.ClickOptions().setModifiers(List.of(com.microsoft.playwright.options.KeyboardModifier.SHIFT)));
+        button("Bulk Edit").click();
+        settle();
+        return outcome();
+    }
+
     @Override
     public Outcome bulkAdd() {
         go("/bugs/bulk");
@@ -465,6 +479,21 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         }
         Matcher plain = FILENAME.matcher(contentDisposition);
         return plain.find() ? Optional.of(plain.group(1)) : Optional.empty();
+    }
+
+    // --- LayoutDriver ---
+
+    /** BHV-044: the main menu's entries on the screen, as shown. */
+    @Override
+    public List<String> navigation(Screen screen) {
+        open(screen);
+        return page.locator("nav[aria-label=Main] a").allTextContents().stream().map(String::strip).toList();
+    }
+
+    /** The app has its own files (its build's assets), not the pages' layout files. */
+    @Override
+    public Download staticFile(String name) {
+        throw new NotCovered("the app doesn't use the pages' layout files (" + name + ")");
     }
 
     // --- AdminDriver ---
