@@ -310,6 +310,56 @@ jobs:
             frontend/test-results/
           if-no-files-found: ignore
 
+  container:
+    name: Container image (W9.S6; it starts healthy, passes the smoke checks and the parity catalogue, logs JSON)
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
+      - name: The jar with the app in it (-Pfrontend, ADR-004)
+        run: ./mvnw $MAVEN_ARGS -Pfrontend package -DskipTests -Djacoco.skip=true
+      - name: Start the image beside PostgreSQL, as a throwaway environment (the seed and the reset hook), and wait until it is healthy
+        env:
+          BUGZOOKY_APP_PROFILES: prod,test
+        run: docker compose --profile app up -d --build --wait --wait-timeout 180
+      - name: Smoke checks against the container
+        run: scripts/smoke.sh http://localhost:8080/examples
+      - name: Every parity scenario against the container (External mode)
+        run: ./mvnw $MAVEN_ARGS test -Dtest=ExternalParityTest -Dparity.external=http://localhost:8080/examples -Djacoco.skip=true
+      - name: Every log line is JSON
+        run: docker compose --profile app logs --no-log-prefix app | java scripts/CheckJsonLogs.java
+      - name: The container's logs, if something failed
+        if: failure()
+        run: docker compose --profile app logs --no-log-prefix --tail 200
+      - name: The External run's scorecard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-scorecard-external
+          path: target/parity/external/
+          if-no-files-found: ignore
+      - name: Stop the containers
+        if: always()
+        run: docker compose --profile app down -v
+
   baseline:
     name: Differential run against baseline/wave-0 (weekly)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

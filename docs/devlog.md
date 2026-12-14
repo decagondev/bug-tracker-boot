@@ -46,11 +46,65 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W9.S6: ready to run: health, JSON logs, a container image, and parity against it
+
+- **Wave / slice:** W9.S6 — Production readiness: Actuator health, structured logging, Dockerfile, config profiles; the parity harness's External mode against the deployed app
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **Health:** `/examples/actuator/health`, with liveness and readiness probes, needs no login and says
+    `UP` or `DOWN` and nothing else. Readiness also needs the database. No other Actuator endpoint answers.
+  - **The `prod` profile:** PostgreSQL, no seed, no test hook, JSON logs (Elastic Common Schema), the
+    session cookie over https only, forwarded headers believed, a graceful stop.
+  - **A container image:** `Dockerfile` puts the jar on the Eclipse Temurin 21 runtime, pinned by digest,
+    as a non-root user with a health check. `docker compose --profile app up` runs it beside the database.
+  - **External parity mode:** `ExternalParityTest` runs the whole catalogue through the REST driver
+    against an app that is already running.
+  - **CI's new `container` job** builds the image, starts it with PostgreSQL, and runs the smoke checks,
+    the parity catalogue and a JSON check of its logs (`scripts/CheckJsonLogs.java`) against it.
+  - ADR-019 records the choices.
+- **Why this way:**
+  - **Only `health` of Actuator:** the rest (env, beans, metrics, heap dumps) describes the app's insides.
+    Nothing asks for them yet; each can be added when something does.
+  - **No details in the health answer:** a load balancer needs a status code. Database names and disk
+    sizes help an attacker more than an operator, who has the logs.
+  - **Boot's own JSON format:** no library or agent to add, and the collector's side is a standard schema.
+  - **A Dockerfile, not buildpacks:** the base image is chosen and pinned in the repository (ADR-019).
+  - **External mode needs the `test` profile on the target:** the scenarios start from the seed, and only
+    the reset hook can put a running app back to it. The run says so and stops when there is no hook,
+    rather than scoring a real environment against data it can't control. Real ones get the read-only
+    smoke checks (W9.S7).
+  - **Secure cookies on by default, with a switch:** over plain http no browser sends the cookie back, so
+    trying the image locally needs `BUGZOOKY_SECURE_COOKIES=false`; compose sets it, the image doesn't.
+- **Learned:**
+  - **Logging is set up once per JVM.** A `@SpringBootTest` with the `prod` profile kept the plain format
+    of the context started before it, so the JSON check starts the app in its own process (`ProdLogsTest`).
+  - **`JAVA_TOOL_OPTIONS` makes the JVM print a line of plain text first,** which broke "every line is
+    JSON" in the real container. The option is in the start command now. Only running the image showed it.
+  - **The health group for readiness is just the app's own state unless told:** `db` had to be added.
+  - **Docker Desktop had a port taken that no listener showed;** the local check picks free ports.
+- **Bugs:** none
+- **Verified by:**
+  - `HealthTest` 15, `ReadinessNeedsTheDatabaseTest` 1, `ProdProfileTest` 4 (on PostgreSQL in a container),
+    `ProdLogsTest` 1, `ContainerImageTest` 6, `CheckJsonLogsTest` 5; all failed or errored before the change.
+  - **The real image, locally:** built, healthy in about 20 s, running as uid 10001. Smoke checks 10 of 10.
+    `ExternalParityTest` 152 run, 0 failed, 34 of 34 behaviours. With `prod` alone: 30 log lines, all JSON;
+    the reset hook and `/actuator/env` not found; a stop signal logged "Graceful shutdown complete". The
+    containers, network and volume were removed afterwards.
+  - `./mvnw -o clean verify -Pfrontend`: 1009 run, 0 failed, 177 skipped; line coverage 100 %; GR-18 OK.
+    Frontend: 139 unit tests, typecheck, lint, format, API types, build and size pass; e2e 27 passed.
+    (Two unit tests failed once while the machine was running the breakage builds, and passed alone and in
+    the full rerun.)
+  - Deliberate breakage: 17 of 17 caught (each health and prod setting, the image's user, pin and health
+    check, the log check's two rules, and CI's clean-up and External step).
+- **Docs site:** Plan: W9.S6 Done, ADR-019; Quality: the External mode's row; dist rebuilt.
+- **Next:** W9.S7 — scheduled smoke checks against production, with alerting.
+
 ### 2026-12-14 — W9.S5: the final addresses; every old one leads to the app in one step
 
 - **Wave / slice:** W9.S5 — Final URL scheme and context path (decision: ADR-005); redirects from all legacy URLs
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `0dd54f4` (and `b900a0d`, the CI fix)
 - **What:**
   - **ADR-005 decided:** the context path stays `/examples`; screens at `/examples/app/…`, the API at
     `/examples/api/v1/…`.

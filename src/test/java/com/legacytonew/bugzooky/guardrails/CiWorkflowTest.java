@@ -37,13 +37,14 @@ class CiWorkflowTest {
 
     @Test
     void stagesRunInOrderGuardrailsThenSmokeThenBuild() throws Exception {
-        assertThat(jobs()).containsKeys("guardrails", "smoke", "build", "security", "docs", "baseline", "mutation");
+        assertThat(jobs()).containsKeys("guardrails", "smoke", "build", "security", "docs", "baseline", "mutation", "container");
         assertThat(needs("guardrails")).isNull();
         assertThat(needs("smoke")).isEqualTo("guardrails");
         assertThat(needs("build")).isEqualTo("smoke");
         assertThat(needs("security")).isEqualTo("guardrails");
         assertThat(needs("baseline")).isEqualTo("build");
         assertThat(needs("mutation")).as("GR-07, W2.S7").isEqualTo("smoke");
+        assertThat(needs("container")).as("W9.S6: the image is checked once the smoke checks pass").isEqualTo("smoke");
     }
 
     @Test
@@ -107,6 +108,22 @@ class CiWorkflowTest {
         }
         assertThat(count).isGreaterThan(5);
         assertThat(text).contains("permissions:\n  contents: read");
+    }
+
+    /** W9.S6: the container image is started, checked from outside and always taken down. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theContainerJobChecksTheRunningImageAndCleansUp() throws Exception {
+        List<Map<String, Object>> steps = (List<Map<String, Object>>) ((Map<String, Object>) jobs().get("container")).get("steps");
+        List<String> runs = steps.stream().map(s -> String.valueOf(s.get("run"))).toList();
+
+        assertThat(runs).anySatisfy(r -> assertThat(r).contains("-Pfrontend package"));
+        assertThat(runs).anySatisfy(r -> assertThat(r).contains("docker compose --profile app up").contains("--build").contains("--wait"));
+        assertThat(runs).anySatisfy(r -> assertThat(r).contains("scripts/smoke.sh http://localhost:8080/examples"));
+        assertThat(runs).anySatisfy(r -> assertThat(r).contains("ExternalParityTest").contains("-Dparity.external=http://localhost:8080/examples"));
+        assertThat(runs).anySatisfy(r -> assertThat(r).contains("java scripts/CheckJsonLogs.java"));
+        assertThat(steps).filteredOn(s -> String.valueOf(s.get("run")).contains("down -v")).singleElement()
+                .satisfies(s -> assertThat(String.valueOf(s.get("if"))).isEqualTo("always()"));
     }
 
     /** W6.S9: when the contract snapshot check fails, the run keeps the live contract to compare. */

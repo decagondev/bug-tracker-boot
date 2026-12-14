@@ -79,6 +79,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- W9.S6: the health endpoint and its liveness and readiness probes; nothing else of Actuator is
+             exposed (application.properties). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
         <!-- W4.S3: Bean Validation (Hibernate Validator) for the bug form's rules -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

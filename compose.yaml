@@ -13,5 +13,32 @@ services:
       - "127.0.0.1:${BUGZOOKY_DB_PORT:-5432}:5432"
     volumes:
       - bugzooky-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bugzooky -d bugzooky"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  # W9.S6: the app's container image beside the database, only with "--profile app":
+  #   ./mvnw -Pfrontend package -DskipTests
+  #   docker compose --profile app up -d --build
+  # then http://localhost:8080/examples/ (BUGZOOKY_APP_PORT moves it). It runs the prod profile: no seed, so
+  # register the first person. BUGZOOKY_APP_PROFILES=prod,test makes it a throwaway environment with the seed
+  # and the reset hook, for the parity harness's External mode. Cookies are sent over plain http here
+  # because this is your own machine; behind a real proxy leave BUGZOOKY_SECURE_COOKIES alone.
+  app:
+    profiles: ["app"]
+    build: .
+    image: bugzooky-boot
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${BUGZOOKY_APP_PROFILES:-prod}
+      BUGZOOKY_DB_URL: jdbc:postgresql://postgres:5432/bugzooky
+      BUGZOOKY_DB_USER: bugzooky
+      BUGZOOKY_DB_PASSWORD: ${BUGZOOKY_DB_PASSWORD:-local-dev-only}
+      BUGZOOKY_SECURE_COOKIES: ${BUGZOOKY_SECURE_COOKIES:-false}
+    ports:
+      - "127.0.0.1:${BUGZOOKY_APP_PORT:-8080}:8080"
 volumes:
   bugzooky-data:

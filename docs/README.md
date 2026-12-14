@@ -165,6 +165,46 @@ classpath or in `pom.xml`). The screens are the React app's, at `/examples/app/�
 goes through the REST API. The history of the pages (Stripes to Spring MVC in Wave 3, Spring Security and
 clean addresses in Wave 4) is in the [devlog](devlog.md).
 
+**Running it for real (W9.S6, US-04).** The `prod` profile (`application-prod.properties`) is how the
+container image runs the app: PostgreSQL (it brings the `postgres` profile with it), no seed (the first
+person registers), no test hook, one JSON object per log line on stdout (Elastic Common Schema,
+`service.name` `bugzooky`), `X-Forwarded-*` headers believed, the session cookie sent over https only, and a
+stop signal that lets requests in hand finish (up to 20 s).
+
+| Setting | What it is |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` in the image. `dev` (the default outside it) is H2 with the seed; `postgres,dev` is PostgreSQL with the seed |
+| `BUGZOOKY_DB_URL`, `BUGZOOKY_DB_USER`, `BUGZOOKY_DB_PASSWORD` | The database. None is in the image |
+| `BUGZOOKY_SECURE_COOKIES` | `true` unless set: the session cookie needs https. `false` only to try the image over plain http on your own machine |
+
+**Health.** `GET /examples/actuator/health` needs no login and says `UP` or `DOWN`, nothing more.
+`/actuator/health/liveness` is "the process works" (restart it if not); `/actuator/health/readiness` is
+"send it requests", which also needs the database to answer. Nothing else of Actuator is exposed
+(`HealthTest`).
+
+**The image.** `Dockerfile` puts the jar on the official Eclipse Temurin 21 runtime, pinned by digest, and
+runs it as its own user (uid 10001) with a health check on the readiness probe. Build the jar first:
+
+```powershell
+.\mvnw -Pfrontend package -DskipTests
+docker compose --profile app up -d --build
+```
+
+That runs the image beside the database from `compose.yaml`, at <http://localhost:8080/examples/>
+(`BUGZOOKY_APP_PORT` and `BUGZOOKY_DB_PORT` move the ports). To check a running container as CI's
+`container` job does, start it as a throwaway environment and point the checks at it:
+
+```powershell
+$env:BUGZOOKY_APP_PROFILES = "prod,test"; docker compose --profile app up -d --build --wait
+.\scripts\smoke.ps1 -BaseUrl http://localhost:8080/examples
+.\mvnw test "-Dtest=ExternalParityTest" "-Dparity.external=http://localhost:8080/examples"
+docker compose --profile app logs --no-log-prefix app | java scripts/CheckJsonLogs.java
+docker compose --profile app down -v
+```
+
+`prod,test` adds the seed and the reset hook, which the parity scenarios need; never run a real
+environment that way. `down -v` also deletes the compose database's data.
+
 **Addresses (ADR-005, final since W9.S5).** The app's screens are at `/examples/app/…`, the API at
 `/examples/api/v1/…`, Swagger UI at `/examples/api-docs`. Every older address still works, so bookmarks
 and links in old emails do:
