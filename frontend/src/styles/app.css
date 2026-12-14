@@ -16,12 +16,13 @@ body {
 
 a {
   color: var(--bz-link);
-  font-weight: bold;
+  font-weight: 600;
   text-decoration: none;
 }
 
 a:hover,
 a:focus-visible {
+  color: var(--bz-link-hover);
   text-decoration: underline;
 }
 
@@ -141,60 +142,28 @@ a:focus-visible {
   color: var(--bz-accent-ink);
 }
 
-.account .page-actions {
+.account .link-button {
+  font-size: var(--bz-font-size-label);
+}
+
+.content {
+  box-sizing: border-box;
+  max-width: var(--bz-page-width);
+  margin: 0 auto;
+  padding: var(--bz-space-8);
+}
+
+/* A screen's title. */
+.section-title {
+  margin: 0 0 var(--bz-space-5);
+  font-size: var(--bz-font-size-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--bz-text);
+}
+
+.page-actions {
   margin: 0 0 var(--bz-space-4);
-}
-
-.link-button {
-  font-size: var(--bz-font-size-label);
-}
-
-.content {
-  box-sizing: border-box;
-  max-width: var(--bz-page-width);
-  margin: 0 auto;
-  padding: var(--bz-space-8);
-}
-
-.section-title {
-  margin: 0 0 15px;
-  font-size: larger;
-  font-weight: normal;
-  color: var(--bz-text);
-}
-
-.link-button {
-  font-size: var(--bz-font-size-label);
-}
-
-.content {
-  box-sizing: border-box;
-  max-width: var(--bz-page-width);
-  margin: 0 auto;
-  padding: var(--bz-space-8);
-}
-
-.section-title {
-  margin: 0 0 15px;
-  font-size: larger;
-  font-weight: normal;
-  color: var(--bz-text);
-}
-
-.footer {
-  padding: 4px;
-  text-align: center;
-  background-color: var(--bz-accent);
-  color: var(--bz-on-accent);
-}
-
-.footer a {
-  color: var(--bz-on-accent);
-}
-
-.login-info {
-  margin: 0;
-  text-align: right;
 }
 
 .link-button {
@@ -202,7 +171,7 @@ a:focus-visible {
   border: none;
   background: none;
   font: inherit;
-  font-weight: bold;
+  font-weight: 600;
   color: var(--bz-link);
   cursor: pointer;
 }
@@ -210,6 +179,140 @@ a:focus-visible {
 .link-button:hover,
 .link-button:focus-visible {
   text-decoration: underline;
+}
+
+/* --- Shared pieces (W11.S4, design.md "Components") --- */
+
+/* Buttons: secondary unless they send a form; one primary per group of actions. */
+button:not(.link-button, .theme-toggle, .sort-button),
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--bz-control-height);
+  padding: 0 var(--bz-space-4);
+  border: 1px solid var(--bz-border-strong);
+  border-radius: var(--bz-radius-control);
+  background-color: var(--bz-surface);
+  font: inherit;
+  font-weight: 600;
+  color: var(--bz-text);
+  cursor: pointer;
+}
+
+button[type='submit'],
+.button.primary {
+  border-color: var(--bz-accent);
+  background-color: var(--bz-accent);
+  color: var(--bz-on-accent);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.button:hover {
+  text-decoration: none;
+}
+
+/* Inputs: the same height as buttons, a visible edge, the page's typeface. */
+input:not([type='checkbox'], [type='radio'], [type='file']),
+select,
+textarea {
+  min-height: var(--bz-control-height);
+  max-width: 100%;
+  padding: var(--bz-space-2) var(--bz-space-3);
+  border: 1px solid var(--bz-border-strong);
+  border-radius: var(--bz-radius-control);
+  background-color: var(--bz-surface);
+  font: inherit;
+  color: var(--bz-text);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--bz-accent);
+}
+
+input[type='file'] {
+  max-width: 100%;
+  font: inherit;
+  color: var(--bz-text-secondary);
+}
+
+label,
+legend {
+  font-size: var(--bz-font-size-label);
+  font-weight: 600;
+  color: var(--bz-text-label);
+}
+
+:focus-visible {
+  outline: 2px solid var(--bz-accent);
+  outline-offset: 2px;
+}
+
+/* A card holds a form, a table or a panel. */
+.card {
+  padding: var(--bz-space-5);
+  border: 1px solid var(--bz-border);
+  border-radius: var(--bz-radius-card);
+  background-color: var(--bz-surface);
+}
+
+/* A pill: the word on its tint. Priority and status each have their own set. */
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--bz-font-size-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill-blocker {
+  background-color: var(--bz-pill-blocker-bg);
+  color: var(--bz-pill-blocker-fg);
+}
+
+.pill-critical {
+  background-color: var(--bz-pill-critical-bg);
+  color: var(--bz-pill-critical-fg);
+}
+
+.pill-high {
+  background-color: var(--bz-pill-high-bg);
+  color: var(--bz-pill-high-fg);
+}
+
+.pill-medium {
+  background-color: var(--bz-pill-medium-bg);
+  color: var(--bz-pill-medium-fg);
+}
+
+.pill-low,
+.pill-trivial,
+.pill-closed {
+  background-color: var(--bz-pill-low-bg);
+  color: var(--bz-pill-low-fg);
+}
+
+.pill-new {
+  background-color: var(--bz-pill-new-bg);
+  color: var(--bz-pill-new-fg);
+}
+
+.pill-assigned {
+  background-color: var(--bz-pill-assigned-bg);
+  color: var(--bz-pill-assigned-fg);
+}
+
+.pill-resolved {
+  background-color: var(--bz-pill-resolved-bg);
+  color: var(--bz-pill-resolved-fg);
 }
 
 .form {
@@ -221,15 +324,6 @@ a:focus-visible {
 .field {
   display: grid;
   gap: 2px;
-}
-
-.field label {
-  font-weight: bold;
-}
-
-.field input[aria-invalid='true'] {
-  background-color: var(--bz-surface);
-  color: var(--bz-danger);
 }
 
 .error {
@@ -245,25 +339,36 @@ a:focus-visible {
   white-space: nowrap;
 }
 
+/* A table: a card with a quiet header row and a line between rows. */
 table.display {
   width: 100%;
-  border-collapse: collapse;
+  border: 1px solid var(--bz-border);
+  border-radius: var(--bz-radius-card);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background-color: var(--bz-surface);
 }
 
-table.display,
 table.display th,
 table.display td {
   vertical-align: middle;
-  border: 1px solid var(--bz-border-strong);
-  padding: var(--bz-space-1);
+  padding: var(--bz-space-3) var(--bz-space-4);
+  border-bottom: 1px solid var(--bz-row-line);
+  text-align: left;
 }
 
-table.display tr.even {
-  background-color: var(--bz-surface-subtle);
+table.display tbody tr:last-child td {
+  border-bottom: none;
 }
 
 table.display th {
   background-color: var(--bz-surface-subtle);
+  font-size: var(--bz-font-size-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bz-text-secondary);
 }
 
 .sort-button {
@@ -271,7 +376,9 @@ table.display th {
   border: none;
   background: none;
   font: inherit;
-  font-weight: bold;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
   cursor: pointer;
 }
 
@@ -302,8 +409,12 @@ th[aria-sort='descending'] .sort-button::after {
   margin-top: var(--bz-space-2);
 }
 
-input.error {
-  outline: 2px solid var(--bz-danger);
+/* A field in error: a danger edge; its message is under it or in the list above. */
+input.error,
+select.error,
+textarea.error,
+[aria-invalid='true'] {
+  border-color: var(--bz-danger);
 }
 
 table.leftRightForm th {
@@ -325,8 +436,9 @@ table.leftRightForm td {
   margin-right: var(--bz-space-3);
 }
 
+/* Errors: a list in the danger colour. */
 .errors {
-  margin: 0 0 var(--bz-space-2);
+  margin: 0 0 var(--bz-space-4);
   padding-left: 1.5em;
 }
 
@@ -334,15 +446,6 @@ ul.attachments {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-select.error,
-textarea.error,
-input.error[type='file'],
-input.error[type='text'],
-input.error[type='date'] {
-  background-color: var(--bz-surface);
-  color: var(--bz-danger);
 }
 
 /* The admin page's form titles, as the pages' div.subtitle. */
@@ -353,15 +456,34 @@ input.error[type='date'] {
   color: var(--bz-text-secondary);
 }
 
-/* A non-error note, as the pages' ul.messages. */
+/* A success or information message: a card-coloured banner. */
 .note {
-  color: var(--bz-link);
-  font-style: italic;
-  font-size: var(--bz-font-size);
+  margin: 0 0 var(--bz-space-4);
+  padding: var(--bz-space-3) var(--bz-space-4);
+  border: 1px solid var(--bz-border);
+  border-radius: var(--bz-radius-control);
+  background-color: var(--bz-accent-tint);
+  color: var(--bz-accent-ink);
 }
 
 table.display.narrow {
   width: auto;
+}
+
+/* A table wider than its place scrolls sideways in its own box, so the page never runs past the screen
+   (W8.S8, US-21). Relative, so what is positioned inside (the sort buttons' visually hidden words) stays in
+   the box and scrolls with it. Only below the content's full width: a scrolling box is drawn on a layer of
+   its own, where the browser smooths text differently from one run to the next (the visual check). */
+@media (max-width: 1100px) {
+  .scroll {
+    position: relative;
+    overflow-x: auto;
+  }
+}
+
+.scroll table input:not([type='checkbox'], [type='radio']) {
+  width: 100%;
+  min-width: 110px;
 }
 
 /* A phone's width (W8.S8, US-21): the panel no longer grows for a wide table; the table scrolls in its own
@@ -376,10 +498,21 @@ table.display.narrow {
     padding: var(--bz-space-4) var(--bz-space-1);
   }
 
-  .scroll {
-    /* Relative, so what is positioned inside (the sort buttons' visually hidden words) stays in the box
-       and scrolls with it, rather than widening the page. */
-    position: relative;
-    overflow-x: auto;
+  /* The bug form's table of labels and fields stacks, label over field, until it is rebuilt (W11.S7). */
+  table.leftRightForm,
+  table.leftRightForm tbody,
+  table.leftRightForm tr,
+  table.leftRightForm th,
+  table.leftRightForm td {
+    display: block;
+    text-align: left;
+  }
+
+  table.leftRightForm :is(input, select, textarea) {
+    width: 100%;
+  }
+
+  table.leftRightForm :is(input[type='checkbox'], input[type='radio']) {
+    width: 16px;
   }
 }

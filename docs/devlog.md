@@ -46,6 +46,44 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W11.S4: the shared pieces: buttons, inputs, cards, tables, pills and messages
+
+- **Wave / slice:** W11.S4 — Shared pieces in Daylight: buttons, inputs, cards, tables, pills, messages and the error list
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Styled by element, so every screen has them at once: buttons (the one that sends a form is the
+    primary, the rest secondary), inputs, selects and text areas (44 px high, a visible edge), labels,
+    a focus ring, tables as cards with a quiet header row, screen titles, the message banner and the
+    error list, a danger edge on a field in error.
+  - New: the `.card` class and a `Pill` component (priority or status: the word on its tint; Closed
+    and Trivial are drawn as Low, the design gives them no colours of their own). The screens start
+    using them in their own slices.
+  - The stylesheet lost what the shell no longer has (footer, greeting, panel) and some rules W11.S2
+    had left twice.
+- **Why this way:** Element selectors over a class on every button and input: seven screens get
+  the look without seven edits, and a control added later can't be forgotten. "The submit button is
+  the primary" needs no mark-up either, and every form here has exactly one.
+- **Learned:**
+  - The larger inputs made the admin table and the bug form wider than the screen; the width check
+    (W8.S8) caught both. Inputs in a table now share its width, and the bug form's label/field table
+    stacks on a phone until W11.S7 rebuilds it.
+  - A box that scrolls is drawn on its own layer, and the browser smooths text there differently
+    from run to run: the bug list's picture differed by 7,000 pixels the eye can't see. The table's
+    box scrolls only below 1100 px wide. The visual check also waits for every answer now.
+  - W11.S2's gate ran with the app's parity driver (`-Pfrontend,spa`), and `verify` then wrote that
+    driver into `quality/parity-ratchet.properties`; it was committed, and CI, which doesn't run that
+    driver, failed on it. The file is back as it was. The app's driver is run with `test`, which
+    leaves the ratchet alone; the gate is `verify -Pfrontend`.
+- **Bugs:** none
+- **Verified by:** `components.test.tsx` (22: the pill's class and word, each pill's tokens, the
+  rules of each shared piece read from the stylesheet); the frontend gates; 28 browser tests, twice
+  running, with both platforms' pictures approved after looking at them (Linux from a CI run on a
+  scratch branch); the full gate.
+- **Docs site:** Plan: W11.S4 Done; Gallery: the bug form and Administer with the shared pieces;
+  dist rebuilt.
+- **Next:** W11.S5 — Sign in and Register in Daylight
+
 ### 2026-12-14 — W11.S3: the dark theme, switched by the sun/moon button
 
 - **Wave / slice:** W11.S3 — Dark theme: the sun/moon toggle, following the device setting on a first visit, remembered in the browser, no flash on load

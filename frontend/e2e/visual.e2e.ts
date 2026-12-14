@@ -121,6 +121,8 @@ for (const size of WIDTHS) {
       await expect(page.getByRole('heading', { level: 1, name: screen.heading })).toBeVisible();
       await page.locator(screen.loaded).first().waitFor({ state: 'attached' });
       await expect(page.locator('[aria-busy=true]')).toHaveCount(0);
+      // Every answer is in: a list that arrives late (components, people) can change a column's width.
+      await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
 
       await expect(page).toHaveScreenshot(`${screen.name}-${size.name}.png`, { fullPage: true });

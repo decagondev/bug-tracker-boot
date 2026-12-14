@@ -28,6 +28,23 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The bug form with the shared pieces
+
+- **Slice:** W11.S4
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-pieces-edit-bug.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** Daylight's inputs, the primary and secondary buttons, the focus ring and the screen
+  title, on the form's old layout (rebuilt in W11.S7).
+
+### Administer with the shared pieces
+
+- **Slice:** W11.S4
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-pieces-admin.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** Tables as cards with a quiet header row, inputs sharing the table's width.
+
 ### The dark theme on the bug list
 
 - **Slice:** W11.S3
