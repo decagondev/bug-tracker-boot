@@ -28,6 +28,54 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Sign in in the dark theme
+
+- **Slice:** W11.S10
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-login-dark.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The sign-in card on the dark page.
+
+### Create an account in the dark theme
+
+- **Slice:** W11.S10
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-register-dark.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** Step 1 of 2 in the dark theme.
+
+### New bug in the dark theme
+
+- **Slice:** W11.S10
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-add-bug-dark.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The empty bug form in the dark theme.
+
+### Bulk add in the dark theme
+
+- **Slice:** W11.S10
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-bulk-add-dark.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** Five rows in the dark theme.
+
+### Administer in the dark theme
+
+- **Slice:** W11.S10
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-admin-dark.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** People and Components in the dark theme.
+
+### Not found in the dark theme
+
+- **Slice:** W11.S10
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-not-found-dark.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The not-found screen in the dark theme.
+
 ### The bug list in the dark theme
 
 - **Slice:** W11.S9

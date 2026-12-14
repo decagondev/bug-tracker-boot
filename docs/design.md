@@ -128,12 +128,17 @@ Pills (background / text):
 | Bug list (board) | [`daylight-board.html`](design/mockups/daylight-board.html) | Columns New, Assigned, Resolved, Closed. Same filters as the table. Built in Wave 12. |
 | Bug form (add and edit) | [`daylight-bug.html`](design/mockups/daylight-bug.html) | Status is a segmented control (a radio group). Attachments list name, size and preview as today. |
 | Bulk add | [`daylight-bulk.html`](design/mockups/daylight-bulk.html) | Five rows as today. |
-| Administer | [`daylight-admin.html`](design/mockups/daylight-admin.html) | People and Components side by side; stacked on narrow screens. |
+| Administer | [`daylight-admin.html`](design/mockups/daylight-admin.html) | People and Components side by side; stacked on narrow screens. As built (W11.S8): stacked at every width, people first: seven columns of boxes need the page's whole width. |
 | Sign in | [`daylight-signin.html`](design/mockups/daylight-signin.html) | Centred card, no menu. |
 | Register | [`daylight-register.html`](design/mockups/daylight-register.html) | Two steps as today, with a step indicator. |
 | Not found | [`daylight-notfound.html`](design/mockups/daylight-notfound.html) | Inside the shell, with a link to the bug list. |
 
 Each has a `-dark` twin in the same folder.
+
+As built in Wave 11, three things differ from the mock-ups, each for the reason given in its slice's
+devlog entry: the bug list's filters are the form they were (tick-boxes, two lists, a text box), restyled
+as a card, not a row of drop-down chips with a search box; Administer is stacked; and Bulk add has no
+"Add 5 more rows" and a plain "Save". The search box and more rows are Wave 13 tickets.
 
 ## Dark theme
 

@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Bugzooky: a small bug tracker originally shipped as the Stripes framework demo app |
 | **Goal** | Port Bugzooky from Stripes/JSP to a Spring Boot REST API and a React (Vite) front end, one small shippable step at a time |
-| **Status** | Waves 0–10 done: the migration is delivered (Wave 9 gate passed on 2026-12-14) and the redesign is designed (Wave 10, [design.md](design.md)). Next: Wave 11, the Daylight look on every screen, then Wave 12, the board view. Open: the stretch goal of offering the original's defects upstream as fixes (on hold) |
+| **Status** | Waves 0–11 done: the migration is delivered (Wave 9 gate passed on 2026-12-14), the redesign is designed (Wave 10, [design.md](design.md)) and every screen has the Daylight look in both themes (Wave 11 gate passed on 2026-12-14). Next: Wave 12, the board view. Open: the stretch goal of offering the original's defects upstream as fixes (on hold) |
 | **Living docs** | [design.md](design.md) · [devlog.md](devlog.md) · [bugs-and-mitigations.md](bugs-and-mitigations.md) · [parity-matrix.md](parity-matrix.md) · docs site in `docs/site/` |
 | **Quality** | [quality-strategy.md](quality-strategy.md): smoke, regression, golden sets, parity eval harness, guardrails |
 | **Last updated** | 2026-12-14 |
@@ -606,7 +606,7 @@ violation in either theme; the gallery shows the new screens.
 | W11.S7 | The bug form in Daylight: two columns, status as a segmented control, the attachments panel | E11 / US-31 | ✅ Done |
 | W11.S8 | Bulk add and Administer in Daylight | E11 / US-31 | ✅ Done |
 | W11.S9 | Not found in Daylight; accessibility, contrast and phone-width checks of every screen in both themes | E11 / US-31 | ✅ Done |
-| W11.S10 | Wave gate: the gallery re-shot in both themes, the parity scorecard, the deviation ledger complete | E11 / US-31 | ⬜ Planned |
+| W11.S10 | Wave gate: the gallery re-shot in both themes, the parity scorecard, the deviation ledger complete | E11 / US-31 | ✅ Done |
 
 ### Wave 12 — The board view
 

@@ -46,6 +46,35 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — Wave 11 gate: every screen is in Daylight, in both themes
+
+- **Wave / slice:** W11.S10 — Wave gate: the gallery re-shot in both themes, the parity scorecard, the deviation ledger complete
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **The exit criteria are met** (the Wave 11 section of `docs/parity/scorecards.md` lists each with
+    its proof).
+  - **Scorecard:** rest 34 of 34, spa 44 of 44, as at the Wave 9 gate: the new look changed no behaviour.
+  - **Ledger:** 44 deviations, 43 Implemented, 1 Rejected. The look is DEV-043 and DEV-044.
+  - **Gallery:** every screen now has its dark picture beside the light ones.
+  - **`design.md`** says where the build departs from the mock-ups: the filters' form, Administer
+    stacked, and Bulk add without "Add 5 more rows".
+- **Why this way:** PostgreSQL parity and the differential were not run by hand at this gate: nothing
+  behind the API changed in Wave 11, and CI runs them (every push, and weekly).
+- **Learned:**
+  - **Pictures from two platforms cost a CI round trip a slice.** Each slice pushed its work to a
+    scratch branch, let CI draw the Linux pictures, and copied them back. A new picture needs a
+    placeholder there first: CI writes no picture for one it has nothing to compare with.
+  - **CI on main failed for three commits in this wave** (stale Linux pictures, then a parity ratchet
+    file changed by a `verify` with the app's profile) and once more for a download that didn't
+    arrive. The gate is `verify -Pfrontend`; the app's driver runs with `test`.
+- **Bugs:** none
+- **Verified by:** `ParityTest`, `SpaDriverContractTest`, `RouteSwitchInChromeTest` (`-Pfrontend,spa`):
+  no failure; the full gate; CI on main for the wave's last commits.
+- **Docs site:** Quality: the Wave 11 scorecard; Plan: W11.S10 Done and the status line; Design: the
+  as-built note; Gallery: six dark pictures; dist rebuilt.
+- **Next:** W12.S1 — The List / Board switch
+
 ### 2026-12-14 — W11.S9: Not found, both themes checked, a dark picture of every screen
 
 - **Wave / slice:** W11.S9 — Not found in Daylight; accessibility, contrast and phone-width checks of every screen in both themes
