@@ -585,25 +585,6 @@ textarea.error,
   border-color: var(--bz-danger);
 }
 
-table.leftRightForm th {
-  background-color: var(--bz-surface-subtle);
-  text-align: right;
-  vertical-align: top;
-  padding: var(--bz-space-1);
-}
-
-table.leftRightForm td {
-  padding: var(--bz-space-1);
-}
-
-.wide {
-  width: min(500px, 100%);
-}
-
-.radio {
-  margin-right: var(--bz-space-3);
-}
-
 /* Errors: a list in the danger colour. */
 .errors {
   margin: 0 0 var(--bz-space-4);
@@ -638,6 +619,109 @@ table.display.narrow {
   width: auto;
 }
 
+/* The bug form (W11.S7): what the bug is on the left, how it stands on the right; one column when narrow. */
+.crumbs {
+  margin: 0 0 var(--bz-space-2);
+  font-size: var(--bz-font-size-label);
+  color: var(--bz-text-secondary);
+}
+
+.bug-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--bz-space-6);
+}
+
+.bug-main,
+.bug-side {
+  display: grid;
+  gap: var(--bz-space-5);
+  min-width: 0;
+}
+
+.bug-main {
+  flex: 999 1 480px;
+}
+
+.bug-side {
+  flex: 1 1 280px;
+}
+
+.bug-columns :is(input:not([type='radio'], [type='file']), select, textarea) {
+  width: 100%;
+}
+
+.bug-columns textarea {
+  line-height: 1.55;
+  resize: vertical;
+}
+
+/* The short description is the bug's headline. */
+input.headline {
+  min-height: 50px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* A label that names a group, not one input. */
+.label {
+  font-size: var(--bz-font-size-label);
+  font-weight: 600;
+  color: var(--bz-text-label);
+}
+
+/* A segmented control: radio buttons drawn as one control on a track; the chosen one is raised. */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--bz-radius-control);
+  background-color: var(--bz-track);
+}
+
+.segmented label {
+  position: relative;
+  flex: 1;
+}
+
+.segmented input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented span {
+  display: block;
+  padding: var(--bz-space-2) var(--bz-space-1);
+  border-radius: var(--bz-radius-menu);
+  font-weight: 500;
+  text-align: center;
+  color: var(--bz-text-label);
+}
+
+.segmented input:checked + span {
+  background-color: var(--bz-surface);
+  box-shadow: 0 1px 2px var(--bz-border-strong);
+  font-weight: 600;
+  color: var(--bz-text);
+}
+
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--bz-accent);
+  outline-offset: 2px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bz-space-3);
+}
+
 /* A table wider than its place scrolls sideways in its own box, so the page never runs past the screen
    (W8.S8, US-21). Relative, so what is positioned inside (the sort buttons' visually hidden words) stays in
    the box and scrolls with it. Only below the content's full width: a scrolling box is drawn on a layer of
@@ -661,26 +745,7 @@ table.display.narrow {
     padding: var(--bz-space-2) var(--bz-space-4);
   }
 
-  /* Tight at the sides until the bug form is rebuilt to fit a phone by itself (W11.S7). */
   .content {
-    padding: var(--bz-space-4) var(--bz-space-1);
-  }
-
-  /* The bug form's table of labels and fields stacks, label over field, until it is rebuilt (W11.S7). */
-  table.leftRightForm,
-  table.leftRightForm tbody,
-  table.leftRightForm tr,
-  table.leftRightForm th,
-  table.leftRightForm td {
-    display: block;
-    text-align: left;
-  }
-
-  table.leftRightForm :is(input, select, textarea) {
-    width: 100%;
-  }
-
-  table.leftRightForm :is(input[type='checkbox'], input[type='radio']) {
-    width: 16px;
+    padding: var(--bz-space-4);
   }
 }

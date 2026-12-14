@@ -24,7 +24,7 @@ const select = (label: string) => screen.getByLabelText<HTMLSelectElement>(label
 const options = (label: string) => [...select(label).options].map((o) => o.text);
 
 async function form() {
-  return screen.findByRole('form', { name: /Bug/ });
+  return screen.findByRole('form', { name: /bug$/ });
 }
 
 describe('adding a bug (BHV-020)', () => {
@@ -35,15 +35,15 @@ describe('adding a bug (BHV-020)', () => {
       expect(options('Component')).toEqual(['Web Interface', 'Persistence']);
     });
     await waitFor(() => {
-      expect(options('Assigned To')).toEqual(['scooby', 'shaggy']);
+      expect(options('Assigned to')).toEqual(['scooby', 'shaggy']);
     });
 
-    expect(screen.getByRole('heading', { name: 'Add Bug' })).toBeTruthy();
-    expect(document.title).toBe('Bugzooky - Add Bug');
-    expect(screen.getByText('n/a')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'New bug' })).toBeTruthy();
+    expect(document.title).toBe('Bugzooky - New bug');
+    expect(document.querySelector('.crumbs')?.textContent).toBe('Bugs / New bug');
     expect(select('Priority').value).toBe('Medium');
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'New' }).checked).toBe(true);
-    expect(field('Short Description')).toBe(document.activeElement);
+    expect(field('Short description')).toBe(document.activeElement);
   });
 
   it('files the bug, then goes back to the list (Save and Return, BHV-026)', async () => {
@@ -51,15 +51,15 @@ describe('adding a bug (BHV-020)', () => {
     const user = userEvent.setup();
     await form();
     await waitFor(() => {
-      expect(options('Assigned To')).toHaveLength(2);
+      expect(options('Assigned to')).toHaveLength(2);
     });
 
-    await user.type(field('Short Description'), 'Crashes on save');
-    await user.type(field('Long Description'), 'Every time, on every page.');
-    await user.selectOptions(select('Assigned To'), 'shaggy');
-    await user.type(field('Due Date'), '2027-01-15');
-    await user.type(field('Percent Complete'), '40');
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.type(field('Short description'), 'Crashes on save');
+    await user.type(field('Long description'), 'Every time, on every page.');
+    await user.selectOptions(select('Assigned to'), 'shaggy');
+    await user.type(field('Due date'), '2027-01-15');
+    await user.type(field('Percent complete'), '40');
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     await waitFor(() => {
       expect(where()).toBe('/examples/app/bugs');
@@ -88,14 +88,14 @@ describe('adding a bug (BHV-020)', () => {
     await form();
     // Both lists, and the first of each chosen: a save before then would send neither.
     await waitFor(() => {
-      expect(options('Assigned To')).toHaveLength(2);
+      expect(options('Assigned to')).toHaveLength(2);
       expect(select('Component').value).not.toBe('');
-      expect(select('Assigned To').value).not.toBe('');
+      expect(select('Assigned to').value).not.toBe('');
     });
 
-    await user.type(field('Short Description'), 'Again');
-    await user.type(field('Long Description'), 'And again.');
-    await user.click(screen.getByRole('button', { name: 'Save and Add Another' }));
+    await user.type(field('Short description'), 'Again');
+    await user.type(field('Long description'), 'And again.');
+    await user.click(screen.getByRole('button', { name: 'Save and add another' }));
 
     await waitFor(() => {
       expect(where()).toBe('/examples/app/bugs/5');
@@ -103,9 +103,9 @@ describe('adding a bug (BHV-020)', () => {
     // Nothing chosen: the first component (by ID) and the first owner (by username), as the pages' selects give.
     expect(bug.sent[0]?.body).toMatchObject({ componentId: 0, ownerId: 0 });
     await waitFor(() => {
-      expect(field('Short Description').value).toBe('Again');
+      expect(field('Short description').value).toBe('Again');
     });
-    expect(screen.getByText('5')).toBeTruthy();
+    expect(document.querySelector('.crumbs')?.textContent).toContain('Bug #5');
   });
 });
 
@@ -118,9 +118,9 @@ describe('after a save', () => {
 
     await user.click(document.querySelector<HTMLAnchorElement>('tbody a[href$="/bugs/3"]') ?? document.body);
     await waitFor(() => {
-      expect(field('Short Description').value).toBe('Oh good lord');
+      expect(field('Short description').value).toBe('Oh good lord');
     });
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     await waitFor(() => {
       expect(where()).toBe('/examples/app/bugs');
@@ -137,8 +137,8 @@ describe('checking a bug before it is sent (BHV-023, BHV-024)', () => {
     const user = userEvent.setup();
     await form();
 
-    await user.type(field('Percent Complete'), 'abc');
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.type(field('Percent complete'), 'abc');
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     const summary = await screen.findByRole('alert');
     expect([...summary.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
@@ -146,13 +146,14 @@ describe('checking a bug before it is sent (BHV-023, BHV-024)', () => {
       'Short Description is a required field',
       'Long Description is a required field',
     ]);
-    expect(field('Short Description').getAttribute('aria-invalid')).toBe('true');
-    expect(field('Percent Complete').getAttribute('aria-invalid')).toBe('true');
-    expect(field('Due Date').getAttribute('aria-invalid')).toBeNull();
+    expect(field('Short description').getAttribute('aria-invalid')).toBe('true');
+    expect(field('Percent complete').getAttribute('aria-invalid')).toBe('true');
+    expect(field('Due date').getAttribute('aria-invalid')).toBeNull();
     expect(
-      document.getElementById(field('Long Description').getAttribute('aria-describedby') ?? '')?.textContent,
+      document.getElementById(field('Long description').getAttribute('aria-describedby') ?? '')?.textContent,
     ).toBe('Long Description is a required field');
-    expect(field('Percent Complete')).toBe(document.activeElement);
+    // The first field in error as the screen has them (Daylight, W11.S7): the short description leads the form.
+    expect(field('Short description')).toBe(document.activeElement);
     expect(bug.sent).toEqual([]);
   });
 
@@ -161,9 +162,9 @@ describe('checking a bug before it is sent (BHV-023, BHV-024)', () => {
     const user = userEvent.setup();
     await form();
 
-    await user.type(field('Short Description'), '   ');
-    await user.type(field('Long Description'), 'Something');
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.type(field('Short description'), '   ');
+    await user.type(field('Long description'), 'Something');
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe('Short Description is a required field');
     expect(bug.sent).toEqual([]);
@@ -174,10 +175,10 @@ describe('checking a bug before it is sent (BHV-023, BHV-024)', () => {
     const user = userEvent.setup();
     await form();
 
-    await user.type(field('Short Description'), 'x');
-    await user.type(field('Long Description'), 'y');
-    await user.type(field('Percent Complete'), '150%');
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.type(field('Short description'), 'x');
+    await user.type(field('Long description'), 'y');
+    await user.type(field('Percent complete'), '150%');
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Percent Complete must be a number between 0 and 100',
@@ -190,20 +191,20 @@ describe('editing a bug (BHV-021)', () => {
     showForm('/bugs/3');
     await form();
     await waitFor(() => {
-      expect(field('Short Description').value).toBe('Oh good lord');
+      expect(field('Short description').value).toBe('Oh good lord');
     });
 
-    expect(screen.getByRole('heading', { name: 'Edit Bug' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Edit bug' })).toBeTruthy();
     expect(screen.getByText(formatOpened(STORED.openDate))).toBeTruthy();
-    expect(field('Long Description').value).toBe('I found a fourth bug.');
+    expect(field('Long description').value).toBe('I found a fourth bug.');
     await waitFor(() => {
       expect(select('Component').value).toBe('1');
     });
-    expect(select('Assigned To').value).toBe('1');
+    expect(select('Assigned to').value).toBe('1');
     expect(select('Priority').value).toBe('Critical');
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Assigned' }).checked).toBe(true);
-    expect(field('Due Date').value).toBe('2026-12-31');
-    expect(field('Percent Complete').value).toBe('25%');
+    expect(field('Due date').value).toBe('2026-12-31');
+    expect(field('Percent complete').value).toBe('25%');
   });
 
   it('saves with the version it read, and the next save uses the new one', async () => {
@@ -211,16 +212,16 @@ describe('editing a bug (BHV-021)', () => {
     const user = userEvent.setup();
     await form();
     await waitFor(() => {
-      expect(field('Short Description').value).toBe('Oh good lord');
+      expect(field('Short description').value).toBe('Oh good lord');
     });
 
-    await user.clear(field('Short Description'));
-    await user.type(field('Short Description'), 'Oh good lord, again');
-    await user.click(screen.getByRole('button', { name: 'Save and Add Another' }));
+    await user.clear(field('Short description'));
+    await user.type(field('Short description'), 'Oh good lord, again');
+    await user.click(screen.getByRole('button', { name: 'Save and add another' }));
     await waitFor(() => {
       expect(bug.sent).toHaveLength(1);
     });
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     await waitFor(() => {
       expect(where()).toBe('/examples/app/bugs');
@@ -250,10 +251,10 @@ describe('editing a bug (BHV-021)', () => {
     const user = userEvent.setup();
     await form();
     await waitFor(() => {
-      expect(field('Short Description').value).toBe('Oh good lord');
+      expect(field('Short description').value).toBe('Oh good lord');
     });
 
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     const summary = await screen.findByRole('alert');
     expect([...summary.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
@@ -270,18 +271,18 @@ describe('editing a bug (BHV-021)', () => {
     const user = userEvent.setup();
     await form();
     await waitFor(() => {
-      expect(field('Short Description').value).toBe('Oh good lord');
+      expect(field('Short description').value).toBe('Oh good lord');
     });
     bug.changeElsewhere();
 
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Someone else saved this bug since you opened it.');
     expect(where()).toBe('/examples/app/bugs/3');
     await user.click(within(alert).getByRole('button', { name: 'Load their version' }));
     await waitFor(() => {
-      expect(field('Short Description').value).toBe('Changed elsewhere');
+      expect(field('Short description').value).toBe('Changed elsewhere');
     });
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -291,10 +292,10 @@ describe('editing a bug (BHV-021)', () => {
     await form();
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Add Bug' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'New bug' })).toBeTruthy();
     });
-    expect(screen.getByText('n/a')).toBeTruthy();
-    expect(field('Short Description').value).toBe('');
+    expect(document.querySelector('.crumbs')?.textContent).toBe('Bugs / New bug');
+    expect(field('Short description').value).toBe('');
     expect(screen.queryByRole('alert'), 'no error: the pages say nothing either').toBeNull();
   });
 });
@@ -303,18 +304,18 @@ describe('an address naming no bug (BHV-022, BHV-051)', () => {
   it('shows an empty add form for an id no bug has, with no error, as the pages do', async () => {
     showForm('/bugs/999');
 
-    expect(await screen.findByRole('heading', { name: 'Add Bug' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'New bug' })).toBeTruthy();
     await waitFor(() => {
       expect(select('Component').value).not.toBe('');
     });
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(field('Short Description').value).toBe('');
+    expect(field('Short description').value).toBe('');
   });
 
   it('names an id that is not a number, as the pages do (DEV-016), over an empty add form', async () => {
     showForm('/bugs/abc');
 
     expect((await screen.findByRole('alert')).textContent).toBe('The number abc is not a valid Bug ID');
-    expect(screen.getByRole('heading', { name: 'Add Bug' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'New bug' })).toBeTruthy();
   });
 });

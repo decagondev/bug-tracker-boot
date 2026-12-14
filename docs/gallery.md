@@ -28,6 +28,23 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The bug form in Daylight
+
+- **Slice:** W11.S7
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-bug-form.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The two cards, the line back to Bugs with the bug's number and date, status as a
+  segmented control, and the attachments.
+
+### The bug form in Daylight on a phone
+
+- **Slice:** W11.S7
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-bug-form-phone.png
+- **App version:** HEAD (the approved picture of the visual check, 375 px wide)
+- **Shows:** The cards stacked, every control the full width.
+
 ### The bug list in Daylight
 
 - **Slice:** W11.S6

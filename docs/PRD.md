@@ -603,7 +603,7 @@ violation in either theme; the gallery shows the new screens.
 | W11.S4 | Shared pieces in Daylight: buttons, inputs, cards, tables, pills, messages and the error list | E11 / US-31 | ✅ Done |
 | W11.S5 | Sign in and Register in Daylight | E11 / US-31 | ✅ Done |
 | W11.S6 | The bug list in Daylight: the table, status and priority pills, the filter bar | E11 / US-31 | ✅ Done |
-| W11.S7 | The bug form in Daylight: two columns, status as a segmented control, the attachments panel | E11 / US-31 | ⬜ Planned |
+| W11.S7 | The bug form in Daylight: two columns, status as a segmented control, the attachments panel | E11 / US-31 | ✅ Done |
 | W11.S8 | Bulk add and Administer in Daylight | E11 / US-31 | ⬜ Planned |
 | W11.S9 | Not found in Daylight; accessibility, contrast and phone-width checks of every screen in both themes | E11 / US-31 | ⬜ Planned |
 | W11.S10 | Wave gate: the gallery re-shot in both themes, the parity scorecard, the deviation ledger complete | E11 / US-31 | ⬜ Planned |

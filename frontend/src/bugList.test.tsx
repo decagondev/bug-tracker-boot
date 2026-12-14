@@ -290,7 +290,7 @@ describe('opening the list again (W8.S9)', () => {
 
     items[1] = bug(2, { shortDescription: 'Changed by someone else' });
     await router.navigate('/bugs/new');
-    await screen.findByRole('heading', { name: 'Add Bug' });
+    await screen.findByRole('heading', { name: 'New bug' });
     await router.navigate('/bugs');
 
     await waitFor(async () => {

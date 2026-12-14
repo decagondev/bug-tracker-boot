@@ -64,11 +64,11 @@ class RouteSwitchInChromeTest {
         page.navigate(root() + "/bugs/3");
 
         logIn();
-        heading("Edit Bug");
+        heading("Edit bug");
         assertThat(page.url()).isEqualTo(root() + "/app/bugs/3");
 
         page.reload();
-        heading("Edit Bug");
+        heading("Edit bug");
     }
 
     @Test
@@ -85,7 +85,7 @@ class RouteSwitchInChromeTest {
         page.navigate(root() + "/bugzooky/SingleBug.action?bug=2");
 
         logIn();
-        heading("Edit Bug");
+        heading("Edit bug");
         assertThat(page.url()).matches(Pattern.quote(root()) + "/app/bugs/2");
     }
 
@@ -93,7 +93,7 @@ class RouteSwitchInChromeTest {
     void anOldAttachmentLinkOpensTheLoginAndThenItsBug() {
         page.navigate(root() + "/attachment/3/0");
         logIn();
-        heading("Edit Bug");
+        heading("Edit bug");
         assertThat(page.url()).isEqualTo(root() + "/app/bugs/3");
     }
 }

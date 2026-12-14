@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { API_ROOT, ApiError } from '../api/client.ts';
 import {
@@ -19,6 +19,7 @@ import { formatOpened } from '../bugs/format.ts';
 import { PRIORITIES, STATUSES } from '../bugs/listParams.ts';
 import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
 import { ErrorList } from '../layout/ErrorList.tsx';
+import { shownLabel } from '../text/shownLabel.ts';
 
 const CONFLICT = 'Someone else saved this bug since you opened it. Nothing was changed.';
 
@@ -162,17 +163,36 @@ export function BugForm() {
     }),
     ...unplaced,
   ];
-  const described = (field: Field) => {
+  const described = (field: Field, className?: string) => {
     const message = errorFor(field);
     return message
-      ? { 'aria-invalid': true as const, 'aria-describedby': `${field}-error`, className: 'error' }
-      : {};
+      ? {
+          'aria-invalid': true as const,
+          'aria-describedby': `${field}-error`,
+          className: className ? `${className} error` : 'error',
+        }
+      : className
+        ? { className }
+        : {};
   };
-  const title = bug ? 'Edit Bug' : 'Add Bug';
+  const title = bug ? 'Edit bug' : 'New bug';
+  const label = (field: Field) => shownLabel(FIELDS[field]);
 
   return (
     <>
       <title>{`Bugzooky - ${title}`}</title>
+      <p className="crumbs">
+        <Link to="/bugs">Bugs</Link>
+        {' / '}
+        {bug ? (
+          <>
+            {`Bug #${String(bug.id)} · opened `}
+            <time dateTime={bug.openDate ?? undefined}>{formatOpened(bug.openDate)}</time>
+          </>
+        ) : (
+          'New bug'
+        )}
+      </p>
       <h1 className="section-title">{title}</h1>
       {notAnId ? <p role="alert" className="error">{`The number ${idParam} is not a valid Bug ID`}</p> : null}
       {stored.isError ? (
@@ -193,161 +213,127 @@ export function BugForm() {
       ) : null}
       <ErrorList messages={messages} />
       <form aria-label={title} onSubmit={(event) => void submit('return')(event)} noValidate>
-        <table className="leftRightForm">
-          <tbody>
-            <tr>
-              <th>Bug ID:</th>
-              <td>{bug ? bug.id : 'n/a'}</td>
-            </tr>
-            <tr>
-              <th>Opened On:</th>
-              <td>{bug ? formatOpened(bug.openDate) : ''}</td>
-            </tr>
-            <tr>
-              <th>
-                <label htmlFor="componentId">{FIELDS.componentId}</label>:
-              </th>
-              <td>
-                <select id="componentId" {...register('componentId')} {...described('componentId')}>
-                  {componentOptions.map((component) => (
-                    <option key={component.id} value={component.id}>
-                      {component.name}
-                    </option>
-                  ))}
-                </select>
-              </td>
-            </tr>
-            <tr>
-              <th>
-                <label htmlFor="ownerId">{FIELDS.ownerId}</label>:
-              </th>
-              <td>
-                <select id="ownerId" {...register('ownerId')} {...described('ownerId')}>
-                  {ownerOptions.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.username}
-                    </option>
-                  ))}
-                </select>
-              </td>
-            </tr>
-            <tr>
-              <th>
-                <label htmlFor="priority">{FIELDS.priority}</label>:
-              </th>
-              <td>
-                <select id="priority" {...register('priority')} {...described('priority')}>
-                  {PRIORITIES.map((priority) => (
-                    <option key={priority}>{priority}</option>
-                  ))}
-                </select>
-              </td>
-            </tr>
-            <tr>
-              <th id="status-label">{FIELDS.status}:</th>
-              <td role="radiogroup" aria-labelledby="status-label">
+        <div className="bug-columns">
+          <div className="card bug-main">
+            <div className="field">
+              <label htmlFor="shortDescription">{label('shortDescription')}</label>
+              <input
+                id="shortDescription"
+                type="text"
+                autoFocus
+                {...register('shortDescription')}
+                {...described('shortDescription', 'headline')}
+              />
+              <FieldError field="shortDescription" message={errorFor('shortDescription')} />
+            </div>
+            <div className="field">
+              <label htmlFor="longDescription">{label('longDescription')}</label>
+              <textarea
+                id="longDescription"
+                rows={7}
+                {...register('longDescription')}
+                {...described('longDescription')}
+              />
+              <FieldError field="longDescription" message={errorFor('longDescription')} />
+            </div>
+            <div className="field">
+              <span className="label">Attachments</span>
+              <ul id="attachments" className="attachments">
+                {(bug?.attachments ?? []).map((attachment) => (
+                  <li key={attachment.index}>
+                    {`${attachment.name ?? ''} (${String(attachment.size)} bytes) - `}
+                    <a
+                      href={`${API_ROOT}/api/v1/bugs/${String(bug?.id)}/attachments/${String(attachment.index)}`}
+                    >
+                      <em>{`${attachment.preview ?? ''}...`}</em>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <label htmlFor="newAttachment">{label('newAttachment')}</label>
+              {/* A new picker for each stored version: a saved file is not sent again. */}
+              <input
+                key={
+                  bug ? `${String(bug.id)}-${String(bug.version)}-${String(bug.attachments.length)}` : 'new'
+                }
+                id="newAttachment"
+                type="file"
+                {...register('newAttachment')}
+                {...described('newAttachment')}
+              />
+              <FieldError field="newAttachment" message={errorFor('newAttachment')} />
+            </div>
+          </div>
+          <div className="card bug-side">
+            <div className="field">
+              <span className="label" id="status-label">
+                {label('status')}
+              </span>
+              {/* A segmented control: radio buttons, drawn as one control (design.md "Screens"). */}
+              <div role="radiogroup" aria-labelledby="status-label" className="segmented">
                 {STATUSES.map((status) => (
-                  <label key={status} className="radio">
-                    <input type="radio" value={status} {...register('status')} /> {status}
+                  <label key={status}>
+                    <input type="radio" value={status} {...register('status')} />
+                    <span>{status}</span>
                   </label>
                 ))}
-              </td>
-            </tr>
-            <tr>
-              <th>
-                <label htmlFor="dueDate">{FIELDS.dueDate}</label>:
-              </th>
-              <td>
-                <input id="dueDate" type="date" {...register('dueDate')} {...described('dueDate')} />
-              </td>
-            </tr>
-            <tr>
-              <th>
-                <label htmlFor="percentComplete">{FIELDS.percentComplete}</label>:
-              </th>
-              <td>
-                <input
-                  id="percentComplete"
-                  type="text"
-                  inputMode="decimal"
-                  {...register('percentComplete')}
-                  {...described('percentComplete')}
-                />
-                <FieldError field="percentComplete" message={errorFor('percentComplete')} />
-              </td>
-            </tr>
-            <tr>
-              <th>
-                <label htmlFor="shortDescription">{FIELDS.shortDescription}</label>:
-              </th>
-              <td>
-                <input
-                  id="shortDescription"
-                  type="text"
-                  className="wide"
-                  autoFocus
-                  {...register('shortDescription')}
-                  {...described('shortDescription')}
-                />
-                <FieldError field="shortDescription" message={errorFor('shortDescription')} />
-              </td>
-            </tr>
-            <tr>
-              <th>
-                <label htmlFor="longDescription">{FIELDS.longDescription}</label>:
-              </th>
-              <td>
-                <textarea
-                  id="longDescription"
-                  className="wide"
-                  rows={3}
-                  {...register('longDescription')}
-                  {...described('longDescription')}
-                />
-                <FieldError field="longDescription" message={errorFor('longDescription')} />
-              </td>
-            </tr>
-            <tr>
-              <th>Attachments:</th>
-              <td>
-                <ul id="attachments" className="attachments">
-                  {(bug?.attachments ?? []).map((attachment) => (
-                    <li key={attachment.index}>
-                      {`${attachment.name ?? ''} (${String(attachment.size)} bytes) - `}
-                      <a
-                        href={`${API_ROOT}/api/v1/bugs/${String(bug?.id)}/attachments/${String(attachment.index)}`}
-                      >
-                        <em>{`${attachment.preview ?? ''}...`}</em>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-                <label htmlFor="newAttachment">{FIELDS.newAttachment}</label>:{' '}
-                {/* A new picker for each stored version: a saved file is not sent again. */}
-                <input
-                  key={
-                    bug ? `${String(bug.id)}-${String(bug.version)}-${String(bug.attachments.length)}` : 'new'
-                  }
-                  id="newAttachment"
-                  type="file"
-                  {...register('newAttachment')}
-                  {...described('newAttachment')}
-                />
-                <FieldError field="newAttachment" message={errorFor('newAttachment')} />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="priority">{label('priority')}</label>
+              <select id="priority" {...register('priority')} {...described('priority')}>
+                {PRIORITIES.map((priority) => (
+                  <option key={priority}>{priority}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="componentId">{label('componentId')}</label>
+              <select id="componentId" {...register('componentId')} {...described('componentId')}>
+                {componentOptions.map((component) => (
+                  <option key={component.id} value={component.id}>
+                    {component.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="ownerId">{label('ownerId')}</label>
+              <select id="ownerId" {...register('ownerId')} {...described('ownerId')}>
+                {ownerOptions.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.username}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="dueDate">{label('dueDate')}</label>
+              <input id="dueDate" type="date" {...register('dueDate')} {...described('dueDate')} />
+            </div>
+            <div className="field">
+              <label htmlFor="percentComplete">{label('percentComplete')}</label>
+              <input
+                id="percentComplete"
+                type="text"
+                inputMode="decimal"
+                {...register('percentComplete')}
+                {...described('percentComplete')}
+              />
+              <FieldError field="percentComplete" message={errorFor('percentComplete')} />
+            </div>
+          </div>
+        </div>
         <FieldError field="componentId" message={errorFor('componentId')} />
         <FieldError field="ownerId" message={errorFor('ownerId')} />
         <FieldError field="priority" message={errorFor('priority')} />
         <FieldError field="dueDate" message={errorFor('dueDate')} />
         <div className="buttons">
           <button type="submit" disabled={save.isPending}>
-            Save and Return
+            Save and return
           </button>{' '}
           <button type="button" disabled={save.isPending} onClick={(event) => void submit('again')(event)}>
-            Save and Add Another
+            Save and add another
           </button>
         </div>
       </form>

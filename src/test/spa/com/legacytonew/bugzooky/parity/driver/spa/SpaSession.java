@@ -57,7 +57,7 @@ import java.util.regex.Pattern;
 final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, AdminDriver, LayoutDriver {
 
     private static final Map<String, Screen> HEADINGS = Map.of("Sign in", Screen.LOGIN, "Create an account", Screen.REGISTER,
-            "Bugs", Screen.BUG_LIST, "Add Bug", Screen.BUG_FORM, "Edit Bug", Screen.BUG_FORM,
+            "Bugs", Screen.BUG_LIST, "New bug", Screen.BUG_FORM, "Edit bug", Screen.BUG_FORM,
             "Bulk Add/Edit Bugs", Screen.BULK_FORM, "Administer Bugzooky", Screen.ADMIN, "Not found", Screen.NOT_FOUND);
     /** The app's input ids. */
     private static final Map<String, Field> IDS = Map.ofEntries(Map.entry("username", Field.USERNAME),
@@ -291,12 +291,12 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
 
     @Override
     public Outcome save(BugForm form) {
-        return saveForm(form, "Save and Return");
+        return saveForm(form, "Save and return");
     }
 
     @Override
     public Outcome saveAndAddAnother(BugForm form) {
-        return saveForm(form, "Save and Add Another");
+        return saveForm(form, "Save and add another");
     }
 
     /** On the bug's form (or the add form) unless already there; sets only what the form sets, then saves. */
@@ -432,7 +432,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
             return outcome();
         }
         page.locator("#newAttachment").setInputFiles(new FilePayload(fileName, contentType, content));
-        button("Save and Return").click();
+        button("Save and return").click();
         settle();
         return outcome();
     }
@@ -690,10 +690,10 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         return screen;
     }
 
-    /** The bug the form edits: "Edit Bug" and the id in the address; an add form shows none. */
+    /** The bug the form edits: "Edit bug" and the id in the address; an add form shows none. */
     private Optional<Integer> bugIdShown() {
         Locator heading = page.locator("h1");
-        if (heading.count() == 0 || !"Edit Bug".equals(heading.first().textContent().strip())) {
+        if (heading.count() == 0 || !"Edit bug".equals(heading.first().textContent().strip())) {
             return Optional.empty();
         }
         Matcher m = BUG_ADDRESS.matcher(page.url());

@@ -19,6 +19,7 @@ export default defineConfig({
   // GR-13 (W7.S7): `npm run test:coverage` fails under 80 % of the app's code. The test helpers and the entry
   // point (wiring the end-to-end tests cover) are left out.
   test: {
+    setupFiles: ['src/test/setup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],

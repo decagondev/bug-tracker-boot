@@ -105,8 +105,8 @@ const SCREENS = [
     heading: 'Bugs',
     loaded: 'table[aria-label=Bugs] tbody tr',
   },
-  { name: 'add-bug', path: '/bugs/new', signedIn: true, heading: 'Add Bug', loaded: '#ownerId option' },
-  { name: 'edit-bug', path: '/bugs/3', signedIn: true, heading: 'Edit Bug', loaded: '#attachments li' },
+  { name: 'add-bug', path: '/bugs/new', signedIn: true, heading: 'New bug', loaded: '#ownerId option' },
+  { name: 'edit-bug', path: '/bugs/3', signedIn: true, heading: 'Edit bug', loaded: '#attachments li' },
   {
     name: 'bulk-add',
     path: '/bugs/bulk',

@@ -46,6 +46,40 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W11.S7: the bug form in Daylight: two columns, status as a segmented control
+
+- **Wave / slice:** W11.S7 — The bug form in Daylight: two columns, status as a segmented control, the attachments panel
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Two cards: the short description (as the bug's headline), the long description and the
+    attachments on the left; status, priority, component, owner, due date and percent complete on
+    the right. They stack below about 800 px. Above the title, "Bugs / Bug #3 · opened 13 Nov 2026"
+    replaces the "Bug ID" and "Opened On" rows and links back to the list.
+  - Status is still four radio buttons in a radio group, drawn as one segmented control: the chosen
+    one is raised, the arrow keys move it, and focus shows on the segment.
+  - "New bug" / "Edit bug", "Save and return" / "Save and add another", labels in sentence case.
+    The attachment lines keep their form ("name (size bytes) - preview...").
+- **Why this way:** The segmented control is CSS over real radio buttons, not buttons with
+  `aria-pressed`: the keyboard behaviour, the form library and the driver's `input[name=status]`
+  all keep working. Labels go through `shownLabel` (moved to `text/`), so `FIELDS` stays the one
+  list, with the names the messages use.
+- **Learned:**
+  - After a refused save the keyboard now goes to the short description, the first field on the
+    screen, where it used to go to percent complete, the first in the old order. The form library
+    focuses the first field in error in the order they are drawn. The messages keep their order.
+  - The unit suite failed one run in three on a busy machine: a file's first render loads its
+    modules and passed the library's one-second wait. The waits now have five seconds.
+  - A blanket replace of the form's old labels in the app's driver also renamed the bulk form's
+    cells, which haven't changed; its run timed out. Put back by hand.
+- **Bugs:** none
+- **Verified by:** the form's tests updated first (14 failed), then 180 pass, three runs running;
+  28 browser tests; the app's parity driver and contract (`-Pfrontend,spa`, `test`); both
+  platforms' pictures approved after looking at them; the full gate.
+- **Docs site:** Plan: W11.S7 Done; Quality: DEV-044 extended; Gallery: the bug form at desktop and
+  phone width; dist rebuilt.
+- **Next:** W11.S8 — Bulk add and Administer in Daylight
+
 ### 2026-12-14 — W11.S6: the bug list in Daylight
 
 - **Wave / slice:** W11.S6 — The bug list in Daylight: the table, status and priority pills, filters, select-all, paging

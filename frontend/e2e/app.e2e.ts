@@ -106,19 +106,19 @@ test('someone files a bug, is taken back to it, edits it and finds it in the lis
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Add Bug' })).toBeVisible();
-  await page.getByLabel('Short Description').fill(title);
-  await page.getByLabel('Long Description').fill('Filed by the end-to-end test.');
-  await page.getByLabel('Percent Complete').fill('40');
-  await page.getByRole('button', { name: 'Save and Add Another' }).click();
+  await expect(page.getByRole('heading', { name: 'New bug' })).toBeVisible();
+  await page.getByLabel('Short description').fill(title);
+  await page.getByLabel('Long description').fill('Filed by the end-to-end test.');
+  await page.getByLabel('Percent complete').fill('40');
+  await page.getByRole('button', { name: 'Save and add another' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Edit Bug' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Edit bug' })).toBeVisible();
   await expect(page).toHaveURL(/\/examples\/app\/bugs\/\d+$/);
-  await expect(page.getByLabel('Short Description')).toHaveValue(title);
-  await expect(page.getByLabel('Percent Complete')).toHaveValue('40%');
+  await expect(page.getByLabel('Short description')).toHaveValue(title);
+  await expect(page.getByLabel('Percent complete')).toHaveValue('40%');
 
   await page.getByRole('radio', { name: 'Assigned' }).check();
-  await page.getByRole('button', { name: 'Save and Return' }).click();
+  await page.getByRole('button', { name: 'Save and return' }).click();
 
   const row = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr', { hasText: title });
   await expect(row).toHaveCount(1);
@@ -138,14 +138,14 @@ test('someone attaches a file to a new bug, sees it listed and downloads the sam
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  await page.getByLabel('Short Description').fill('A bug with a file');
-  await page.getByLabel('Long Description').fill('See the attached trace.');
+  await page.getByLabel('Short description').fill('A bug with a file');
+  await page.getByLabel('Long description').fill('See the attached trace.');
   await page
     .getByLabel('Add a new attachment')
     .setInputFiles({ name: 'trace.txt', mimeType: 'text/plain', buffer: Buffer.from(content) });
-  await page.getByRole('button', { name: 'Save and Add Another' }).click();
+  await page.getByRole('button', { name: 'Save and add another' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Edit Bug' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Edit bug' })).toBeVisible();
   const item = page.locator('#attachments li');
   await expect(item).toHaveText(`trace.txt (${String(content.length)} bytes) - ${content.slice(0, 30)}...`);
   await expect(page.getByLabel('Add a new attachment')).toHaveValue('');

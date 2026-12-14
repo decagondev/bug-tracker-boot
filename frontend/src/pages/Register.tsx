@@ -2,12 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
+import { shownLabel } from '../text/shownLabel.ts';
 import { ApiError, type Person } from '../api/client.ts';
 import { currentUserQuery } from '../api/queries.ts';
 import {
   checkStepOne,
   checkStepTwo,
-  shownLabel,
   STEP_ONE_FIELDS,
   STEP_TWO_FIELDS,
   stepOneRefusal,

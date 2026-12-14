@@ -80,9 +80,9 @@ for (const size of WIDTHS) {
     await check(page, 'bug list', findings);
 
     await page.goto('/examples/app/bugs/new');
-    await page.getByRole('button', { name: 'Save and Add Another' }).waitFor();
+    await page.getByRole('button', { name: 'Save and add another' }).waitFor();
     await check(page, 'add bug', findings);
-    await page.getByRole('button', { name: 'Save and Return' }).click();
+    await page.getByRole('button', { name: 'Save and return' }).click();
     await expect(page.getByRole('alert').first()).toBeVisible();
     await check(page, 'add bug, refused', findings);
 

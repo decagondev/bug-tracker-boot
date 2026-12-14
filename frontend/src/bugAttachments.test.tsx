@@ -24,7 +24,7 @@ const text = (name: string, content: string) => new File([content], name, { type
 
 async function loaded() {
   await waitFor(() => {
-    expect(field('Short Description').value).not.toBe('');
+    expect(field('Short description').value).not.toBe('');
   });
 }
 
@@ -50,7 +50,7 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
 
   it('a new bug lists none, and offers the picker', async () => {
     showForm('/bugs/new', bugApi(null));
-    await screen.findByRole('form', { name: 'Add Bug' });
+    await screen.findByRole('form', { name: 'New bug' });
 
     expect(document.getElementById('attachments')?.querySelectorAll('li')).toHaveLength(0);
     expect(picker().type).toBe('file');
@@ -62,7 +62,7 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
     await loaded();
 
     await user.upload(picker(), text('log.txt', 'Exception in thread main'));
-    await user.click(screen.getByRole('button', { name: 'Save and Add Another' }));
+    await user.click(screen.getByRole('button', { name: 'Save and add another' }));
 
     await screen.findByRole('link', { name: 'Exception in thread main...' });
     expect(bug.sent.map((s) => s.method)).toEqual(['PUT']);
@@ -75,12 +75,12 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
   it('a new bug is filed first, and the file goes to the bug it became', async () => {
     const { bug, where } = showForm('/bugs/new', bugApi(null));
     const user = userEvent.setup();
-    await screen.findByRole('form', { name: 'Add Bug' });
+    await screen.findByRole('form', { name: 'New bug' });
 
-    await user.type(field('Short Description'), 'With a file');
-    await user.type(field('Long Description'), 'See the log.');
+    await user.type(field('Short description'), 'With a file');
+    await user.type(field('Long description'), 'See the log.');
     await user.upload(picker(), text('log.txt', 'x'));
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     await waitFor(() => {
       expect(where()).toBe('/examples/app/bugs');
@@ -96,7 +96,7 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
     Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
 
     await user.upload(picker(), big);
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The form is too large to be sent: with its files it may be at most 10 MB.',
@@ -115,7 +115,7 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
     const edge = new File([new Uint8Array(10 * 1024 * 1024)], 'edge.log', { type: 'text/plain' });
 
     await user.upload(picker(), edge);
-    await user.click(screen.getByRole('button', { name: 'Save and Add Another' }));
+    await user.click(screen.getByRole('button', { name: 'Save and add another' }));
 
     await waitFor(() => {
       expect(bug.uploads.map((u) => [u.name, u.size])).toEqual([['edge.log', 10 * 1024 * 1024]]);
@@ -129,7 +129,7 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
     bug.changeElsewhere();
 
     await user.upload(picker(), text('log.txt', 'x'));
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     await screen.findByText(/Someone else saved this bug/);
     expect(bug.uploads).toEqual([]);
@@ -138,18 +138,18 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
   it("says when the bug was saved but the file wasn't, and stays on the saved bug", async () => {
     const { bug, where } = showForm('/bugs/new', bugApi(null));
     const user = userEvent.setup();
-    await screen.findByRole('form', { name: 'Add Bug' });
+    await screen.findByRole('form', { name: 'New bug' });
     bug.refuseUploads();
 
-    await user.type(field('Short Description'), 'With a file');
-    await user.type(field('Long Description'), 'See the log.');
+    await user.type(field('Short description'), 'With a file');
+    await user.type(field('Long description'), 'See the log.');
     await user.upload(picker(), text('log.txt', 'x'));
-    await user.click(screen.getByRole('button', { name: 'Save and Return' }));
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The bug was saved, but the file wasn’t attached: The request is over the 10 MB limit.',
     );
     expect(where()).toBe('/examples/app/bugs/5');
-    expect(screen.getByRole('heading', { name: 'Edit Bug' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Edit bug' })).toBeTruthy();
   });
 });
