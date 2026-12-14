@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W11.S3: the dark theme, switched by the sun/moon button
+
+- **Wave / slice:** W11.S3 — Dark theme: the sun/moon toggle, following the device setting on a first visit, remembered in the browser, no flash on load
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - A borderless icon button in the header (a moon in the light theme, a sun in the dark one, named
+    "Switch to dark mode" / "Switch to light mode") sets `data-theme` on the page and remembers the
+    choice in `localStorage` (`bugzooky.theme`). It is there for someone not signed in too.
+  - A few lines of script in `index.html`'s head pick the theme before anything is drawn: the
+    remembered choice, else the device's `prefers-color-scheme`.
+  - The dark values were already in the tokens (W11.S1); native controls follow by `color-scheme`.
+- **Why this way:** The early script is inline, in the head: any script file, however small, is
+  fetched after the first paint can happen, which is the flash. The app has no content security
+  policy that forbids it. The toggle reads the theme from the page rather than working it out again,
+  so the rule (remembered, else device) lives in one place. A browser preference, not an account
+  setting: no API change, and it works on the sign-in screen.
+- **Learned:** jsdom gives a test file an `http:` address, so the test reads `index.html` with
+  Vite's `?raw` import, not from disk. CI writes no picture for one that has no approved version
+  yet, so a new picture can't be taken from its run as a changed one can; the dark pictures wait for
+  W11.S9, which adds them for every screen with a first version to compare against.
+- **Bugs:** none
+- **Verified by:** `theme.test.tsx` (9: the page's own script run for a first visit, a remembered
+  choice, a wrong value and refused storage; the toggle's name, icon, switch and memory; written
+  together with the code, not red first); two browser tests (a dark device's first visit, the
+  switch and the reload; dark with the app's script blocked); the full gate. The Linux pictures
+  of W11.S1 and W11.S2 come with this commit, from a CI run on a scratch branch.
+- **Docs site:** Plan: W11.S3 Done; Gallery: the bug list in the dark theme; dist rebuilt.
+- **Next:** W11.S4 — Shared pieces in Daylight
+
 ### 2026-12-14 — W11.S2: the app shell is Daylight's: logo, menu of three, avatar and Log out
 
 - **Wave / slice:** W11.S2 — The app shell: header with logo, menu, avatar and Log out

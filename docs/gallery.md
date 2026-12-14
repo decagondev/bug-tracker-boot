@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The dark theme on the bug list
+
+- **Slice:** W11.S3
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-dark-bug-list.png
+- **App version:** HEAD (the visual check's fixed API answers, dark theme chosen)
+- **Shows:** The same screen with the dark values of the tokens, and the sun button that switches
+  back. Native tick-boxes, selects and buttons are dark too.
+
 ### The new app shell on the bug list
 
 - **Slice:** W11.S2

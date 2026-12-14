@@ -99,6 +99,27 @@ a:focus-visible {
   color: var(--bz-accent-ink);
 }
 
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  /* Alone in the header (nobody signed in), it still sits at the right. */
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--bz-radius-menu);
+  background: none;
+  color: var(--bz-text-label);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background-color: var(--bz-surface-subtle);
+  color: var(--bz-text);
+}
+
 .account {
   display: flex;
   align-items: center;

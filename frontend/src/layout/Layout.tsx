@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { ApiError } from '../api/client.ts';
 import { currentUserQuery } from '../api/queries.ts';
+import { ThemeToggle } from '../theme/ThemeToggle.tsx';
 import { fullName, initials } from './names.ts';
 
 /**
@@ -81,6 +82,7 @@ export function Layout() {
                 ))}
               </ul>
             </nav>
+            <ThemeToggle />
             <p className="account">
               <span className="avatar" aria-hidden="true">
                 {initials(me.data)}
@@ -97,7 +99,9 @@ export function Layout() {
               </button>
             </p>
           </>
-        ) : null}
+        ) : (
+          <ThemeToggle />
+        )}
       </header>
       <main id="content" className="content">
         {logout.isError ? (

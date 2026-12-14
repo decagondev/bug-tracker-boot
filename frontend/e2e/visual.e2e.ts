@@ -127,3 +127,43 @@ for (const size of WIDTHS) {
     });
   }
 }
+
+// W11.S3 (design.md "Dark theme").
+test.describe('the dark theme', () => {
+  test('follows the device on a first visit, switches at once, and is remembered', async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: 'dark' });
+    const page = await context.newPage();
+    await fixedApi(page, true);
+    const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+    await page.goto('/examples/app/bugs');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await theme()).toBe('dark');
+    const dark = await background();
+
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    expect(await theme()).toBe('light');
+    expect(await background()).not.toBe(dark);
+    await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+
+    // The choice outlasts the page, and wins over the device's setting.
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await theme()).toBe('light');
+    await context.close();
+  });
+
+  test('is drawn before the app starts: no light flash', async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: 'dark' });
+    const page = await context.newPage();
+    await fixedApi(page, true);
+    // The app's script never arrives; the page must be dark already.
+    await page.route('**/examples/app/assets/*.js', (route) => route.abort());
+
+    await page.goto('/examples/app/bugs');
+
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+    await context.close();
+  });
+});

@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/src/assets/bug.png" />
     <title>Bugzooky</title>
+    <!-- The theme, before anything is drawn (W11.S3): the remembered choice, else the device's setting. -->
+    <script>
+      try {
+        var theme = localStorage.getItem('bugzooky.theme');
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
