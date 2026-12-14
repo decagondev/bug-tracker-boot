@@ -1,6 +1,7 @@
 package com.legacytonew.bugzooky.web.root;
 
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.apache.catalina.connector.Request;
 import org.apache.catalina.connector.Response;
@@ -43,7 +44,10 @@ class OutsideTheAppRedirect implements WebServerFactoryCustomizer<ConfigurableTo
         @Override
         public void invoke(Request request, Response response) throws IOException, ServletException {
             String method = request.getMethod();
-            if (request.getContext() == null && ("GET".equals(method) || "HEAD".equals(method))) {
+            // An address Tomcat has already refused (an encoded slash, say) has no app either: leave its
+            // 400 alone, or the browser is sent to /examples/examples/… again and again (BUG-054).
+            boolean refused = response.getStatus() >= HttpServletResponse.SC_BAD_REQUEST;
+            if (request.getContext() == null && !refused && ("GET".equals(method) || "HEAD".equals(method))) {
                 response.setStatus(302);
                 response.setHeader("Location", location(request.getRequestURI(), request.getQueryString()));
                 return;

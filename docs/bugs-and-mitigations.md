@@ -55,6 +55,23 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-054 — An address the server refused was redirected instead, again and again
+
+- **Status:** Fixed
+- **Severity:** Low
+- **Found:** 2026-12-14 in W9.S5
+- **Symptom:** `GET /examples/attachment/1/..%2F..%2Fauth%2Fme` answered `302` with
+  `Location: /examples/examples/attachment/1/..%2F..%2Fauth%2Fme`; following it gave another 302 with one
+  more `/examples`, until the browser gave up.
+- **Root cause:** Tomcat refuses an address with an encoded slash (400) before it picks an app, so the
+  request has no app. `OutsideTheAppRedirect` (W6.S3) took "no app" to mean "outside `/examples`" and
+  sent it inside, replacing the 400. No data was exposed: every hop was refused the same way.
+- **Mitigation:** A real fix: the valve leaves a request alone when its answer is already an error.
+- **Verified by:** `RootRedirectTest`, `OldAttachmentLinksTest.anAddressThatNamesNoNumbersIsNotFound`.
+- **Regression test:** `RootRedirectTest.BUG054_anAddressTheServerRefusesIsRefusedNotSentOn`
+- **Parity:** none (the original had no such redirect)
+- **Follow-up:** none.
+
 ### BUG-053 — The admin end-to-end test sometimes counted the components before they arrived
 
 - **Status:** Fixed

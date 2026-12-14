@@ -17,7 +17,7 @@ class TestFoundationTest extends BugzookyWebTest {
         assertThat(web.get("/api/v1/bugs").status()).isEqualTo(401);
 
         Page list = web.get("/bugs");
-        assertThat(list.status()).isEqualTo(302);
+        assertThat(list.status()).isEqualTo(301);
         assertThat(list.location()).hasValueSatisfying(l -> assertThat(l).endsWith("/examples/app/bugs"));
     }
 

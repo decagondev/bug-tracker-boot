@@ -88,4 +88,12 @@ class RouteSwitchInChromeTest {
         heading("Edit Bug");
         assertThat(page.url()).matches(Pattern.quote(root()) + "/app/bugs/2");
     }
+
+    @Test
+    void anOldAttachmentLinkOpensTheLoginAndThenItsBug() {
+        page.navigate(root() + "/attachment/3/0");
+        logIn();
+        heading("Edit Bug");
+        assertThat(page.url()).isEqualTo(root() + "/app/bugs/3");
+    }
 }

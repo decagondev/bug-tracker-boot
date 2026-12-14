@@ -69,24 +69,17 @@ public final class Page {
         return StripesForm.from(this, cssSelector);
     }
 
-    /**
-     * The only form on the page whose action contains the given text (for example "Login.action"), or, for
-     * a page's legacy name, whose action is the page's new address (DEV-011, W4.S6), so a test reads the same
-     * against the original and against this app.
-     */
+    /** The only form on the page whose action contains the given text (for example "Login.action"). */
     public StripesForm formFor(String actionContains) {
         return form(formSelector(actionContains, ""));
     }
 
     /**
-     * A CSS selector for the forms whose action contains the given text or, for a page's legacy name such as
-     * "MultiBug.action", whose action is that page's new address (DEV-011), followed by {@code descendant}.
+     * A CSS selector for the forms whose action contains the given text, followed by {@code descendant}.
+     * (Until W9.S5 it also matched the address this app's own pages had; only the original has forms now.)
      */
     public static String formSelector(String actionContains, String descendant) {
-        String moved = com.legacytonew.bugzooky.web.legacy.LegacyAddresses.MOVED.get("/bugzooky/" + actionContains);
-        String tail = descendant.isEmpty() ? "" : " " + descendant;
-        return "form[action*=" + actionContains + "]" + tail
-                + (moved == null ? "" : ", form[action$=" + moved + "]" + tail + ", form[action*=" + moved + ";]" + tail);
+        return "form[action*=" + actionContains + "]" + (descendant.isEmpty() ? "" : " " + descendant);
     }
 
     @Override

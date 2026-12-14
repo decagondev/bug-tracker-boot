@@ -91,7 +91,7 @@ class ApiConventionsTest extends BugzookyWebTest {
     void anAddressOutsideTheApiIsNotAnsweredWithAProblem() {
         Page page = web.get("/bugs");
 
-        assertThat(page.status()).as("a page's old address leads to the app (W9.S4)").isEqualTo(302);
+        assertThat(page.status()).as("a page's old address leads to the app (W9.S4), for good (W9.S5)").isEqualTo(301);
         assertThat(page.location()).hasValueSatisfying(l -> assertThat(l).endsWith("/app/bugs"));
         assertThat(page.header("Content-Type").orElse("")).doesNotContain("problem");
     }

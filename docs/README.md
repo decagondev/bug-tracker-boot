@@ -165,15 +165,23 @@ classpath or in `pom.xml`). The screens are the React app's, at `/examples/app/�
 goes through the REST API. The history of the pages (Stripes to Spring MVC in Wave 3, Spring Security and
 clean addresses in Wave 4) is in the [devlog](devlog.md).
 
-What is left of the pages is their addresses, so bookmarks keep working. `web/spa/AppRoutesFilter` sends a
-GET or HEAD of a page's address (`/login`, `/register`, `/bugs`, `/bugs/new`, `/bugs/{id}`, `/bugs/bulk`,
-`/admin/components`, `/admin/people`) to the app's screen for it with a 302 (`AppRoutes.appScreenFor`),
-before the login check. `web.legacy.LegacyAddresses` answers a GET or HEAD of the original's `.action`
-addresses with a 301 to the page's address with the same query (`SingleBug.action?bug=2` → `/bugs/2`),
-which then leads to the app; any other method is a 405, since nothing takes a form's post any more. The
-entry address `/bugzooky/index.jsp` and the directory addresses lead to `/login` (`JspViewsOnlyFilter`,
-`WebConfig`); any other `.jsp` is not found (DEV-022). An old bookmark with `;jsessionid=` in it is still
-read (`SecurityConfig.sessionIdsInOldBookmarks`). W9.S5 settles the final scheme (ADR-005).
+**Addresses (ADR-005, final since W9.S5).** The app's screens are at `/examples/app/…`, the API at
+`/examples/api/v1/…`, Swagger UI at `/examples/api-docs`. Every older address still works, so bookmarks
+and links in old emails do:
+
+| Old address | Answer |
+|---|---|
+| `/bugzooky/*.action` (the original's) | 301 to the app's screen, in one step (`web.legacy.LegacyAddresses`); `SingleBug.action?bug=2` → `/app/bugs/2`, the rest of a query dropped |
+| `/bugs`, `/bugs/new`, `/bugs/{id}`, `/bugs/bulk`, `/admin/components`, `/admin/people`, `/login`, `/register` (the pages', W4.S6 to W9.S4) | 301 to the same screen in the app (`web/spa/AppRoutesFilter`, `AppRoutes`) |
+| `/logout`, `/bugzooky/Logout.action` | 301 to the login screen; a link logs nobody out |
+| `/`, `/bugzooky/`, `/bugzooky/index.jsp` (the entry) | 302 to `/app/login` (`WebConfig`, `JspViewsOnlyFilter`) |
+| `/attachment/{bug}/{index}` | 302 to the file at the API for someone logged in, else to the login and then the bug (`OldAttachmentLinks`) |
+| any other `.jsp` | 404 (DEV-022) |
+| anything outside `/examples` | 302 to the same address inside it (`web/root/OutsideTheAppRedirect`) |
+
+Only a GET or HEAD is sent on; nothing takes a post at an old address (405 or 404). An old bookmark with
+`;jsessionid=` in it is still read (`SecurityConfig.sessionIdsInOldBookmarks`). When you add a screen,
+it needs no rule here; when you remove one, give its address a row in `AppRoutes`.
 
 Storage (W5.S1, W5.S2, ADR-015): each repository port has an in-memory adapter (`*/adapter/InMemory*`,
 the legacy managers' rules on `SequencedStore`) and a JPA adapter (`*/adapter/jpa/Jpa*Repository`, rows in

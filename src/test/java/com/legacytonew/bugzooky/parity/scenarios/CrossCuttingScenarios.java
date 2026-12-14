@@ -209,9 +209,21 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                                 c.api().whereAPageAddressLeads("/bugzooky/AdministerPeople.action"),
                                 c.api().whereAPageAddressLeads("/bugzooky/index.jsp")))
                         .then(new Expectation<List<String>>("each ends in the app", (answers, c) ->
-                                assertThat(answers).containsExactly("302 -> /examples/app/bugs", "302 -> /examples/app/login",
-                                        "301 302 -> /examples/app/bugs/2", "301 302 -> /examples/app/bugs/new",
-                                        "301 302 -> /examples/app/admin/people", "302 -> /examples/app/login"))),
+                                assertThat(answers).containsExactly("301 -> /examples/app/bugs", "301 -> /examples/app/login",
+                                        "301 -> /examples/app/bugs/2", "301 -> /examples/app/bugs/new",
+                                        "301 -> /examples/app/admin/people", "302 -> /examples/app/login"))),
+
+                // DEV-042 (W9.S5, ADR-005): the two addresses that aren't a screen's.
+                scenario("BHV-048", "The old logout and attachment addresses lead somewhere useful, and a link logs nobody out")
+                        .implementsDeviation("DEV-042")
+                        .onlyIn("API")
+                        .given(goldenSeed())
+                        .when(c -> List.of(c.api().whereAPageAddressLeads("/bugzooky/Logout.action"),
+                                c.api().whereAPageAddressLeads("/logout"),
+                                c.api().whereAPageAddressLeads("/attachment/1/0")))
+                        .then(new Expectation<List<String>>("the login screen; for the file, the login and then its bug", (answers, c) ->
+                                assertThat(answers).containsExactly("301 -> /examples/app/login", "301 -> /examples/app/login",
+                                        "302 -> /examples/app/login?next=/bugs/1"))),
 
                 scenario("BHV-048", "Attachments are linked at /examples/attachment/{bug}/{index}")
                         .given(goldenSeed(), loggedInAs("scooby"))

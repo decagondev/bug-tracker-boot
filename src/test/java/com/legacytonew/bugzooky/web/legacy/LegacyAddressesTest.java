@@ -6,7 +6,10 @@ import com.legacytonew.bugzooky.support.BugzookyWebTest;
 import com.legacytonew.bugzooky.support.Page;
 import org.junit.jupiter.api.Test;
 
-/** DEV-011 (W4.S6, ADR-013): the original's addresses send a browser on, and so to the React app (W9.S4). */
+/**
+ * The original's addresses (ADR-005, W9.S5): each sends a browser for good, in one step, to the React
+ * app's screen for it. Until W9.S5 they went by way of the addresses the pages had from W4.S6 (DEV-011).
+ */
 class LegacyAddressesTest extends BugzookyWebTest {
 
     private String movedTo(String path) {
@@ -16,32 +19,41 @@ class LegacyAddressesTest extends BugzookyWebTest {
     }
 
     @Test
-    void everyPageIsSentOnForGoodWithoutALogin() {
-        assertThat(movedTo("/bugzooky/BugList.action")).isEqualTo("/examples/bugs");
-        assertThat(movedTo("/bugzooky/SingleBug.action")).isEqualTo("/examples/bugs/new");
-        assertThat(movedTo("/bugzooky/MultiBug.action")).isEqualTo("/examples/bugs/bulk");
-        assertThat(movedTo("/bugzooky/AdministerComponents.action")).isEqualTo("/examples/admin/components");
-        assertThat(movedTo("/bugzooky/AdministerPeople.action")).isEqualTo("/examples/admin/people");
-        assertThat(movedTo("/bugzooky/Login.action")).isEqualTo("/examples/login");
-        assertThat(movedTo("/bugzooky/Logout.action")).isEqualTo("/examples/logout");
-        assertThat(movedTo("/bugzooky/Register.action")).isEqualTo("/examples/register");
+    void everyAddressGoesStraightToTheAppsScreenForGoodWithoutALogin() {
+        assertThat(movedTo("/bugzooky/BugList.action")).isEqualTo("/examples/app/bugs");
+        assertThat(movedTo("/bugzooky/SingleBug.action")).isEqualTo("/examples/app/bugs/new");
+        assertThat(movedTo("/bugzooky/MultiBug.action")).isEqualTo("/examples/app/bugs/bulk");
+        assertThat(movedTo("/bugzooky/AdministerComponents.action")).isEqualTo("/examples/app/admin/components");
+        assertThat(movedTo("/bugzooky/AdministerPeople.action")).isEqualTo("/examples/app/admin/people");
+        assertThat(movedTo("/bugzooky/Login.action")).isEqualTo("/examples/app/login");
+        assertThat(movedTo("/bugzooky/Register.action")).isEqualTo("/examples/app/register");
     }
 
     @Test
-    void theQueryIsKeptAndTheBugFormsIdBecomesItsPath() {
-        assertThat(movedTo("/bugzooky/BugList.action?sort=id")).isEqualTo("/examples/bugs?sort=id");
-        assertThat(movedTo("/bugzooky/MultiBug.action?bugs=1&bugs=3")).isEqualTo("/examples/bugs/bulk?bugs=1&bugs=3");
-        assertThat(movedTo("/bugzooky/SingleBug.action?bug=2")).isEqualTo("/examples/bugs/2");
-        assertThat(movedTo("/bugzooky/SingleBug.action?x=1&bug=2&bug=3")).isEqualTo("/examples/bugs/2?x=1&bug=3");
-        assertThat(movedTo("/bugzooky/SingleBug.action?bug=")).isEqualTo("/examples/bugs/new");
-        assertThat(movedTo("/bugzooky/SingleBug.action?bug=+")).isEqualTo("/examples/bugs/new");
-        assertThat(movedTo("/bugzooky/SingleBug.action?bug=%3Ci%3Ex%26amp;")).isEqualTo("/examples/bugs/%3Ci%3Ex&amp%3B");
-        assertThat(movedTo("/bugzooky/Login.action?targetUrl=%2Fbugs")).isEqualTo("/examples/login?targetUrl=%2Fbugs");
+    void theBugFormsIdBecomesTheScreensPathAndTheRestOfTheQueryIsDropped() {
+        assertThat(movedTo("/bugzooky/SingleBug.action?bug=2")).isEqualTo("/examples/app/bugs/2");
+        assertThat(movedTo("/bugzooky/SingleBug.action?x=1&bug=2&bug=3")).as("the first bug named").isEqualTo("/examples/app/bugs/2");
+        assertThat(movedTo("/bugzooky/SingleBug.action?bug=")).isEqualTo("/examples/app/bugs/new");
+        assertThat(movedTo("/bugzooky/SingleBug.action?bug=+")).isEqualTo("/examples/app/bugs/new");
+        assertThat(movedTo("/bugzooky/SingleBug.action?bug=%3Ci%3Ex%26amp;")).isEqualTo("/examples/app/bugs/%3Ci%3Ex&amp%3B");
+        assertThat(movedTo("/bugzooky/BugList.action?sort=id")).as("the screens take none of the pages' parameters")
+                .isEqualTo("/examples/app/bugs");
+        assertThat(movedTo("/bugzooky/Login.action?targetUrl=%2Fbugs")).isEqualTo("/examples/app/login");
+    }
+
+    @Test
+    void theLogoutAddressLeadsToTheLoginScreenAndLogsNobodyOut() {
+        loginAsScooby();
+
+        assertThat(movedTo("/bugzooky/Logout.action")).isEqualTo("/examples/app/login");
+
+        assertThat(web.get("/api/v1/auth/me").status()).as("a link can't log someone out: the app's Logout button posts")
+                .isEqualTo(200);
     }
 
     @Test
     void aSessionIdInTheAddressIsDropped() {
-        assertThat(movedTo("/bugzooky/BugList.action;jsessionid=ABC123")).isEqualTo("/examples/bugs");
+        assertThat(movedTo("/bugzooky/BugList.action;jsessionid=ABC123")).isEqualTo("/examples/app/bugs");
     }
 
     @Test
@@ -51,8 +63,8 @@ class LegacyAddressesTest extends BugzookyWebTest {
     }
 
     @Test
-    void aBookmarkStillOpensTheScreenInTheApp() {
-        Page page = web.follow(web.get("/bugzooky/SingleBug.action?bug=1"));
+    void aBookmarkOpensTheScreenInTheApp() {
+        Page page = web.followingMovedAddresses().get("/bugzooky/SingleBug.action?bug=1");
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.uri().getPath()).isEqualTo("/examples/app/bugs/1");

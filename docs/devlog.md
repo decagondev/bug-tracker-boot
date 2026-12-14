@@ -46,11 +46,62 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W9.S5: the final addresses; every old one leads to the app in one step
+
+- **Wave / slice:** W9.S5 — Final URL scheme and context path (decision: ADR-005); redirects from all legacy URLs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - **ADR-005 decided:** the context path stays `/examples`; screens at `/examples/app/…`, the API at
+    `/examples/api/v1/…`.
+  - **One step, for good:** the original's `.action` addresses and the pages' addresses each answer a GET
+    with a 301 straight to the app's screen. Until now an `.action` address took two redirects, the second
+    a 302.
+  - **The entry addresses** (`/`, `/bugzooky/`, `/bugzooky/index.jsp`) go to the login screen in one step,
+    with a 302.
+  - **Two gaps closed.** The logout address was not found since W9.S4; it leads to the login screen and
+    logs nobody out. An attachment's old address, `/attachment/{bug}/{index}`, was not found either; it
+    leads to the file for someone logged in, and to the login and then the bug for anyone else.
+  - **DEV-042 recorded,** with a scenario in the API's column.
+  - **BUG-054 fixed:** an address Tomcat refuses is refused, not redirected over and over.
+- **Why this way:**
+  - **Keep `/examples`:** moving to `/` would give shorter addresses and nothing else, and cost a second
+    rule for every legacy address plus a rebuild of the app and the contract, which carry the path.
+  - **301 now, 302 before:** while the pages could come back (the W9.S2 flag) a browser must not remember
+    the move. They are deleted, so it may.
+  - **The entry stays a 302:** where the app starts is the one address that may yet change.
+  - **A logout link does nothing:** a GET that logs out can be fired from any page as an image. The
+    original did it; the app's button posts with the CSRF token.
+  - **An attachment link checks the login itself:** sent to the API, someone not logged in would land on a
+    401 problem in JSON. The alternative, an app screen that downloads, is more code for a rare bookmark.
+  - **Queries are dropped,** the bug's id apart: the screens take none of the pages' parameters, and
+    passing unknown ones on promises something the app doesn't do.
+- **Learned:**
+  - **Tomcat runs engine valves for a request it has already refused.** The root redirect saw "no app"
+    and redirected a 400 (BUG-054). A valve must look at the status first.
+  - **`sendRedirect(location, 301)`** exists since Servlet 6.1, and keeps the absolute `Location` that
+    `use-relative-redirects=false` gives the other redirects.
+  - **The test client's form finder still knew the pages' addresses;** only the original has forms now.
+- **Bugs:** BUG-054
+- **Verified by:**
+  - 13 tests failed before the change (`LegacyAddressesTest`, `OldAttachmentLinksTest`, `AppRoutesTest`)
+    and pass after; `RootRedirectTest.BUG054_…` failed with a 302 before the fix.
+  - `./mvnw -Pfrontend verify` from a clean build: 975 run, 0 failed (176 skipped); coverage 100 %; the
+    parity ratchet and the packaged-jar check pass. 27 end-to-end tests pass against the jar.
+  - `-Pfrontend,spa`: `ParityTest` 305 run, 0 failed (API 34 of 34, the app 44 of 44); the address tests
+    in Chrome 4, one new (an old attachment link, the login, then the bug); `PostgresParityTest` 154 run,
+    0 failed, 35 of 35.
+  - Deliberate breakage: 10 of 10 caught (either move made temporary, the logout address without a screen,
+    a file link that ignores the login or takes any text, a refused address sent on, the entry skipping the
+    login, the last `bug` winning, a bug id unescaped, the deviation undecided).
+- **Docs site:** Plan: W9.S5 Done, ADR-005 Decided; Parity: DEV-042; Bugs: BUG-054 Fixed; dist rebuilt.
+- **Next:** W9.S6 — production readiness.
+
 ### 2026-12-14 — W9.S4: the pages are deleted; the React app is the only UI
 
 - **Wave / slice:** W9.S4 — Delete Thymeleaf templates and MVC page controllers
 - **Status:** Done
-- **Commit:** this commit
+- **Commit:** `c1f8bcb`
 - **What:**
   - **Deleted:** the Thymeleaf templates, every page controller (`web.mvc`), the original's stylesheet,
     script and images, the sealed-form plumbing (`SealedLegacyForms`, `bugzooky.forms.key`), the login-page

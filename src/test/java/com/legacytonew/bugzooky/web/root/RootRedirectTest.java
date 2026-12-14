@@ -43,6 +43,14 @@ class RootRedirectTest extends BugzookyWebTest {
     }
 
     @Test
+    void BUG054_anAddressTheServerRefusesIsRefusedNotSentOn() throws Exception {
+        HttpResponse<String> refused = send("GET", "/examples/attachment/1/..%2F..%2Fauth%2Fme");
+
+        assertThat(refused.statusCode()).as("an encoded slash: Tomcat's own 400").isEqualTo(400);
+        assertThat(refused.headers().firstValue("Location")).as("no redirect to /examples/examples/…, again and again").isEmpty();
+    }
+
+    @Test
     void onlyReadsAreRedirected() throws Exception {
         assertThat(send("POST", "/login").statusCode()).isEqualTo(404);
     }
