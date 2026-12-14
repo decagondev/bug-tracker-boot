@@ -28,6 +28,30 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The board
+
+- **Slice:** W12.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w12-board.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The bug list as a board: a column for each status with its count, a card for each bug, the sort control above and the paging below.
+
+### The board in the dark theme
+
+- **Slice:** W12.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w12-board-dark.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The same board on the dark surfaces.
+
+### The board on a phone
+
+- **Slice:** W12.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w12-board-phone.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** One column: the statuses in order down the page.
+
 ### The List / Board switch
 
 - **Slice:** W12.S1

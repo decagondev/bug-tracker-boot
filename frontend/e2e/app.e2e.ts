@@ -111,7 +111,11 @@ test('someone switches the bug list to a board and back, and a link opens on the
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Board' }).click();
   await expect(page).toHaveURL(/\/bugs\?priority=High&view=board$/);
   const board = page.getByRole('region', { name: 'Bugs by status' });
-  await expect(board.getByRole('heading', { level: 2 })).toHaveCount(4);
+  await expect(board.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  // Every bug the list showed is a card, each a link to its bug.
+  await expect(board.locator('.board-card')).toHaveCount(inList);
+  await expect(board.locator('.board-card a')).toHaveCount(inList);
+  await expect(page.getByRole('button', { name: 'Bulk edit' })).toHaveCount(0);
   await expect(table).toHaveCount(0);
 
   // The address is the board's: a reload, or a link someone was sent, opens on it.

@@ -86,6 +86,31 @@ export function BugList() {
   // The thanks after registering (BHV-012), as the pages' flash message.
   const registered = (useLocation().state as { registered?: string } | null)?.registered;
 
+  // Which bugs these are and the way to the other pages: under the table, and under the board.
+  const paging = page ? (
+    <>
+      <span>{`Bugs ${String(first)}–${String(Math.min(first + PAGE_SIZE - 1, page.totalItems))} of ${String(page.totalItems)}, page ${String(page.page + 1)} of ${String(page.totalPages)}`}</span>{' '}
+      <button
+        type="button"
+        disabled={page.page === 0}
+        onClick={() => {
+          show({ ...params, page: page.page - 1 });
+        }}
+      >
+        Previous page
+      </button>{' '}
+      <button
+        type="button"
+        disabled={page.page + 1 >= page.totalPages}
+        onClick={() => {
+          show({ ...params, page: page.page + 1 });
+        }}
+      >
+        Next page
+      </button>
+    </>
+  ) : null;
+
   return (
     <>
       <title>Bugzooky - Bugs</title>
@@ -135,7 +160,40 @@ export function BugList() {
       {list.isPending ? <p role="status">Loading the bugs…</p> : null}
       {page && page.items.length === 0 ? <p role="status">No bugs match.</p> : null}
       {page && page.items.length > 0 && params.view === 'board' ? (
-        <Board bugs={items} busy={list.isFetching} />
+        <>
+          {/* The table sorts by its headings; the board has none, so it has these. */}
+          <div className="board-sort">
+            <label>
+              Sort by{' '}
+              <select
+                value={params.sort}
+                onChange={(event) => {
+                  show({ ...params, sort: event.target.value as SortField, desc: false, page: 0 });
+                }}
+              >
+                {COLUMNS.map((column) => (
+                  <option key={column.field} value={column.field}>
+                    {column.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              title="Change the direction"
+              onClick={() => {
+                show({ ...params, desc: !params.desc, page: 0 });
+              }}
+            >
+              {params.desc ? 'Descending' : 'Ascending'}
+            </button>
+          </div>
+          <Board bugs={items} busy={list.isFetching} />
+          <div className="list-footer">
+            <span className="spacer" />
+            {paging}
+          </div>
+        </>
       ) : null}
       {page && page.items.length > 0 && params.view === 'list' ? (
         <>
@@ -208,25 +266,7 @@ export function BugList() {
               Bulk edit
             </button>
             <span className="spacer" />
-            <span>{`Bugs ${String(first)}–${String(Math.min(first + PAGE_SIZE - 1, page.totalItems))} of ${String(page.totalItems)}, page ${String(page.page + 1)} of ${String(page.totalPages)}`}</span>{' '}
-            <button
-              type="button"
-              disabled={page.page === 0}
-              onClick={() => {
-                show({ ...params, page: page.page - 1 });
-              }}
-            >
-              Previous page
-            </button>{' '}
-            <button
-              type="button"
-              disabled={page.page + 1 >= page.totalPages}
-              onClick={() => {
-                show({ ...params, page: page.page + 1 });
-              }}
-            >
-              Next page
-            </button>
+            {paging}
           </div>
         </>
       ) : null}

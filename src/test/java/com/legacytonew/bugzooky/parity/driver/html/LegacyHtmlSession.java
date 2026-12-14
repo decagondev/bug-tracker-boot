@@ -20,6 +20,7 @@ import com.legacytonew.bugzooky.parity.driver.IdentityDriver;
 import com.legacytonew.bugzooky.parity.driver.ComponentEdits;
 import com.legacytonew.bugzooky.parity.driver.HtmlDetailsDriver;
 import com.legacytonew.bugzooky.parity.driver.LayoutDriver;
+import com.legacytonew.bugzooky.parity.driver.NotCovered;
 import com.legacytonew.bugzooky.parity.driver.PeopleEdits;
 import com.legacytonew.bugzooky.parity.driver.Outcome;
 import com.legacytonew.bugzooky.parity.driver.PersonRow;
@@ -591,6 +592,11 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     public List<String> navigation(Screen screen) {
         open(screen);
         return current.doc().select("#navLinks a").eachText();
+    }
+
+    @Override
+    public Map<String, List<Integer>> board() {
+        throw new NotCovered("the pages have no board (DEV-045)");
     }
 
     @Override

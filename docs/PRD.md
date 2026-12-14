@@ -617,7 +617,7 @@ keyboard, with a screen reader and at 375 px wide.
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W12.S1 | The List / Board switch on the bug list, kept in the address (`?view=board`) | E11 / US-33 | ✅ Done |
-| W12.S2 | The board: a column per status with a card per bug, under the list's filters and sort | E11 / US-33 | ⬜ Planned |
+| W12.S2 | The board: a column per status with a card per bug, under the list's filters and sort | E11 / US-33 | ✅ Done |
 | W12.S3 | The board on a phone, by keyboard and with a screen reader | E11 / US-33 | ⬜ Planned |
 | W12.S4 | Wave gate: the board in the gallery, the parity scorecard, the docs | E11 / US-33 | ⬜ Planned |
 

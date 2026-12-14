@@ -491,6 +491,24 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         return page.locator("nav[aria-label=Main] a").allTextContents().stream().map(String::strip).toList();
     }
 
+    /** DEV-045: the bug list switched to the board; each column's heading without its count, and its cards' ids. */
+    @Override
+    public Map<String, List<Integer>> board() {
+        go("/bugs");
+        page.getByRole(AriaRole.GROUP, new Page.GetByRoleOptions().setName("View"))
+                .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Board")).click();
+        Locator columns = page.locator("section[aria-label=\"Bugs by status\"] > section");
+        columns.first().waitFor();
+        Map<String, List<Integer>> board = new LinkedHashMap<>();
+        for (int i = 0; i < columns.count(); i++) {
+            Locator column = columns.nth(i);
+            List<Integer> ids = column.locator(".board-card-id").allTextContents().stream()
+                    .map(id -> Integer.parseInt(id.strip().substring(1))).toList();
+            board.put(column.locator("h2 .pill").textContent().strip(), ids);
+        }
+        return board;
+    }
+
     /** DEV-044: the screen's title, its one top heading. */
     @Override
     public String title(Screen screen) {

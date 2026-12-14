@@ -196,7 +196,7 @@ class FrontendScaffoldTest {
         while (names.find()) {
             screens.add(names.group(1));
         }
-        assertThat(screens).contains("login", "register", "bug-list", "add-bug", "edit-bug", "bulk-add", "admin", "not-found");
+        assertThat(screens).contains("login", "register", "bug-list", "add-bug", "edit-bug", "bulk-add", "admin", "not-found", "bug-board");
         // Each screen at both widths in the light theme, and once in the dark theme (W11.S9).
         List<String> expected = screens.stream()
                 .flatMap(s -> java.util.stream.Stream.of(s + "-dark.png", s + "-desktop.png", s + "-phone.png"))

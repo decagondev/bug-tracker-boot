@@ -46,6 +46,38 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W12.S2: the board: a column per status, a card per bug
+
+- **Wave / slice:** W12.S2 — The board: a column per status with a card per bug, under the list's filters and sort
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - A card has the priority pill and the ID, the description as the link to the bug, then the
+    component, the open date and the owner as an avatar (initials to the eye, "Assigned to Shaggy
+    Rogers" to a screen reader and on hover). It doesn't repeat the status: that is the column.
+  - The columns are New, Assigned, Resolved, Closed, each with its count, empty or not. A fifth,
+    "No status", is there only when the list has such a bug (one added on the bulk page, BHV-036):
+    without it those bugs would be in the count and nowhere on the board.
+  - Over the board, "Sort by" and a direction button do what the table's headings do; under it,
+    the list's paging. No tick-boxes: bulk edit stays the list's.
+  - Two columns below 900 px, one below 560 px.
+  - DEV-045 in the ledger, with a scenario: the app's driver switches to the board and reads each
+    column's bugs; the columns are the four statuses and hold the seed's five bugs once each, in
+    the list's order.
+- **Why this way:** The board groups one page of the list (100 bugs) and pages like it, and does
+  not ask for every bug: "the board shows what the list would show" is then true of the paging
+  too, and the API stays as it is.
+- **Learned:** The accessibility check caught the board 439 px wide on a 375 px phone on its
+  first run, so the stacking came into this slice from the next.
+- **Bugs:** none
+- **Verified by:** five board tests written first (4 failed; the order test passed on the first
+  board); 190 unit tests; 44 browser tests, axe on the board at both widths in both themes among
+  them; the app's parity driver, the new scenario and the contract; three new pictures a
+  platform, approved after looking at them; the full gate.
+- **Docs site:** Plan: W12.S2 Done; Quality: DEV-045; Gallery: the board in light, dark and on a
+  phone; dist rebuilt.
+- **Next:** W12.S3 — The board on a phone, by keyboard and with a screen reader
+
 ### 2026-12-14 — W12.S1: the List / Board switch, kept in the address
 
 - **Wave / slice:** W12.S1 — The List / Board switch on the bug list, kept in the address (`?view=board`)

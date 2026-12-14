@@ -105,6 +105,18 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .then(new Expectation<Map<Screen, List<String>>>("navigation " + NAVIGATION + " on each", (nav, c) ->
                                 nav.forEach((screen, links) -> assertThat(links).as(screen.name()).isEqualTo(NAVIGATION)))),
 
+                // DEV-045 (W12.S2): the bug list as a board. The same bugs as the list, by status, in the list's order.
+                scenario("BHV-017", "The bug list can be shown as a board of columns by status")
+                        .implementsDeviation("DEV-045")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.layout().board())
+                        .then(new Expectation<Map<String, List<Integer>>>("a column for each status, holding the list's bugs in its order", (board, c) -> {
+                            assertThat(board.keySet()).containsExactly("New", "Assigned", "Resolved", "Closed");
+                            List<Integer> all = board.values().stream().flatMap(List::stream).toList();
+                            assertThat(all).hasSize(5).doesNotHaveDuplicates();
+                            board.values().forEach(ids -> assertThat(ids).isSorted());
+                        })),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")

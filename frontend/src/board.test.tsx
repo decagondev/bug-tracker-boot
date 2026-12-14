@@ -3,7 +3,9 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { authApi } from './test/authApi.ts';
-import { bug, bugsApi } from './test/bugsApi.ts';
+import { formatOpened } from './bugs/format.ts';
+import { PAGE_SIZE } from './bugs/listParams.ts';
+import { bug, bugsApi, shaggy } from './test/bugsApi.ts';
 import { renderApp } from './test/renderApp.tsx';
 import { startApiServer } from './test/server.ts';
 
@@ -94,5 +96,98 @@ describe('the List / Board switch (W12.S1)', () => {
       expect(where()).toBe('/examples/app/bugs?view=board');
     });
     expect(screen.getByRole('region', { name: 'Bugs by status' })).toBeTruthy();
+  });
+});
+
+const board = () => screen.findByRole('region', { name: 'Bugs by status' });
+const lastQuery = (bugs: ReturnType<typeof bugsApi>) => bugs.requests.at(-1)?.searchParams.toString();
+
+describe('the board (W12.S2)', () => {
+  it('shows each bug as a card: priority, ID, the description as the link, component, date and owner', async () => {
+    showList(
+      '/bugs?view=board',
+      bugsApi([
+        bug(7, { status: 'Assigned', priority: 'Blocker', owner: shaggy }),
+        bug(8, { owner: null, component: null }),
+      ]),
+    );
+
+    const card = (await within(await board()).findByRole('link', { name: 'Bug number 7' })).closest('li');
+    expect(card).not.toBeNull();
+    const inCard = within(card as HTMLElement);
+    expect(card?.querySelector('.pill')?.className).toBe('pill pill-blocker');
+    expect(inCard.getByText('#7')).toBeTruthy();
+    expect(inCard.getByText('Web Interface')).toBeTruthy();
+    expect(inCard.getByText(formatOpened('2026-12-10T09:30:00Z'))).toBeTruthy();
+    // The owner is an avatar: initials to the eye, the name to a screen reader and on hover.
+    const owner = inCard.getByTitle('Shaggy Rogers');
+    expect(owner.textContent).toBe('SRAssigned to Shaggy Rogers');
+    // The status is the column: a card doesn't repeat it.
+    expect(inCard.queryByText('Assigned')).toBeNull();
+
+    const bare = screen.getByRole('link', { name: 'Bug number 8' }).closest('li');
+    expect(bare?.querySelector('.avatar')).toBeNull();
+  });
+
+  it('keeps the order the list has within each column', async () => {
+    showList(
+      '/bugs?view=board&sort=priority',
+      bugsApi([bug(5), bug(2, { status: 'Closed' }), bug(9), bug(1, { status: 'Closed' })]),
+    );
+
+    const columns = (await within(await board()).findAllByRole('list')).map((list) =>
+      within(list)
+        .queryAllByRole('link')
+        .map((a) => a.textContent),
+    );
+    expect(columns).toEqual([['Bug number 5', 'Bug number 9'], [], [], ['Bug number 2', 'Bug number 1']]);
+  });
+
+  it('has a column for bugs with no status only when there are some (BHV-036)', async () => {
+    showList('/bugs?view=board', bugsApi([bug(1), bug(2, { status: null })]));
+
+    const shown = await board();
+    await within(shown).findByRole('link', { name: 'Bug number 2' });
+    expect(
+      within(shown)
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.textContent),
+    ).toEqual(['New1', 'Assigned0', 'Resolved0', 'Closed0', 'No status1']);
+  });
+
+  it('sorts from the board, as the list’s headings do', async () => {
+    const { bugs, where } = showList('/bugs?view=board');
+    const user = userEvent.setup();
+    await board();
+
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'Priority');
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs?sort=priority&view=board');
+    });
+    await waitFor(() => {
+      expect(lastQuery(bugs)).toBe(`sort=priority&page=0&size=${String(PAGE_SIZE)}`);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Ascending' }));
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs?sort=priority&desc=1&view=board');
+    });
+    expect(screen.getByRole('button', { name: 'Descending' })).toBeTruthy();
+  });
+
+  it('pages as the list does, and has no bulk edit', async () => {
+    const more = bugsApi([bug(1)], { totalItems: PAGE_SIZE + 1, totalPages: 2 });
+    const { where } = showList('/bugs?view=board', more);
+    const user = userEvent.setup();
+    await board();
+
+    expect(screen.queryByRole('button', { name: 'Bulk edit' })).toBeNull();
+    expect(
+      screen.getByText(`Bugs 1–${String(PAGE_SIZE)} of ${String(PAGE_SIZE + 1)}, page 1 of 2`),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs?page=1&view=board');
+    });
   });
 });

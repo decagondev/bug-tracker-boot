@@ -105,6 +105,13 @@ const SCREENS = [
     heading: 'Bugs',
     loaded: 'table[aria-label=Bugs] tbody tr',
   },
+  {
+    name: 'bug-board',
+    path: '/bugs?view=board',
+    signedIn: true,
+    heading: 'Bugs',
+    loaded: '.board-card',
+  },
   { name: 'add-bug', path: '/bugs/new', signedIn: true, heading: 'New bug', loaded: '#ownerId option' },
   { name: 'edit-bug', path: '/bugs/3', signedIn: true, heading: 'Edit bug', loaded: '#attachments li' },
   {

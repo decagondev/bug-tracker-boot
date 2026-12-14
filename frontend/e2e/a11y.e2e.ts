@@ -83,6 +83,10 @@ for (const size of WIDTHS) {
       await expect(page.locator('tbody tr').first()).toBeVisible();
       await check(page, 'bug list', findings);
 
+      await page.getByRole('button', { name: 'Board' }).click();
+      await expect(page.locator('.board-card').first()).toBeVisible();
+      await check(page, 'bug board', findings);
+
       await page.goto('/examples/app/bugs/new');
       await page.getByRole('button', { name: 'Save and add another' }).waitFor();
       await check(page, 'add bug', findings);

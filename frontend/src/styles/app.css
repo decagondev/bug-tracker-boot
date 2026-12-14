@@ -520,6 +520,26 @@ th[aria-sort='descending'] .sort-button::after {
   gap: var(--bz-space-4);
 }
 
+/* With the column for bugs that have no status. */
+.board-wide {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* Two columns on a tablet, one on a phone: the statuses in order down the page. */
+@media (max-width: 900px) {
+  .board,
+  .board-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .board,
+  .board-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .board-column {
   display: grid;
   gap: var(--bz-space-3);
@@ -551,6 +571,8 @@ th[aria-sort='descending'] .sort-button::after {
 }
 
 .board-card {
+  display: grid;
+  gap: var(--bz-space-2);
   padding: var(--bz-space-3);
   border: 1px solid var(--bz-border);
   border-radius: var(--bz-radius-control);
@@ -559,7 +581,47 @@ th[aria-sort='descending'] .sort-button::after {
 
 .board-card a {
   font-weight: 600;
+  line-height: 1.35;
   color: var(--bz-text);
+  overflow-wrap: anywhere;
+}
+
+.board-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bz-space-2);
+}
+
+.board-card-id,
+.board-card-foot {
+  font-size: var(--bz-font-size-small);
+  color: var(--bz-text-secondary);
+}
+
+.board-card-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bz-space-2);
+  white-space: nowrap;
+}
+
+.avatar-small {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+}
+
+/* Over the board: what the table's headings do. */
+.board-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bz-space-3);
+  margin-bottom: var(--bz-space-4);
+  font-size: var(--bz-font-size-label);
+  font-weight: 600;
+  color: var(--bz-text-label);
 }
 
 .page-head .section-title {
