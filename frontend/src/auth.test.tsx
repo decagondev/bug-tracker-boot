@@ -56,10 +56,10 @@ describe('when the API fails', () => {
     ]);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Logout' }));
+    await user.click(await screen.findByRole('button', { name: 'Log out' }));
 
     expect((await screen.findByRole('alert')).textContent).toMatch(/^Logging out failed: /);
-    expect(screen.getByText('Welcome: Scooby Doo')).toBeTruthy();
+    expect(screen.getByText('Scooby Doo')).toBeTruthy();
     expect(where()).toBe('/examples/app/bugs');
   });
 });
@@ -70,7 +70,7 @@ describe('the login page', () => {
 
     await logIn('scooby', 'scooby');
 
-    await screen.findByText('Welcome: Scooby Doo');
+    await screen.findByText('Scooby Doo');
     expect(where()).toBe('/examples/app/bugs/bulk');
     const login = api.requests.find((r) => r.url.endsWith('/api/v1/auth/login'));
     expect(login?.headers.get('X-XSRF-TOKEN')).toBe('token-1');
@@ -82,7 +82,7 @@ describe('the login page', () => {
 
     await logIn('scooby', 'scooby');
 
-    await screen.findByText('Welcome: Scooby Doo');
+    await screen.findByText('Scooby Doo');
     expect(where()).toBe('/examples/app/bugs');
   });
 
@@ -93,7 +93,7 @@ describe('the login page', () => {
 
       await logIn('scooby', 'scooby');
 
-      await screen.findByText('Welcome: Scooby Doo');
+      await screen.findByText('Scooby Doo');
       expect(where()).toBe('/examples/app/bugs');
     },
   );
@@ -138,12 +138,12 @@ describe('logging out', () => {
     const { where } = renderApp('/bugs', api);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Logout' }));
+    await user.click(await screen.findByRole('button', { name: 'Log out' }));
 
     // The list's own "Loading the bugs…" note may still be shown at first.
     expect((await screen.findByText('You have been logged out.')).getAttribute('role')).toBe('status');
     expect(where()).toBe('/examples/app/login');
-    expect(screen.queryByText(/^Welcome:/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
     const logout = api.requests.findIndex((r) => r.url.endsWith('/api/v1/auth/logout'));
     expect(api.requests[logout]?.headers.get('X-XSRF-TOKEN')).toBe('token-1');
     expect(api.requests.slice(logout + 1), 'no need to ask who is signed in').toEqual([]);

@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { Person } from './api/client.ts';
 import { createQueryClient, currentUserQuery } from './api/queries.ts';
-import { fullName } from './layout/names.ts';
+import { fullName, initials } from './layout/names.ts';
 import { routes } from './routes.tsx';
 import { BASENAME } from './routes/basename.ts';
 
@@ -41,38 +41,64 @@ async function render(path: string, me: Person | null = scooby) {
 }
 
 describe('the shell', () => {
-  it("has Bugzooky's header, the four links of the pages' menu, and a footer", async () => {
+  it("has the logo and name, and Daylight's menu of three: Bugs, Bulk add, Administer", async () => {
+    const { html } = await render('/bugs');
+    const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+
+    expect(header).toMatch(/<svg[^>]*aria-hidden="true"/);
+    expect(header).toContain('Bugzooky');
+    expect(header).toMatch(/<nav[^>]*aria-label="Main"/);
+    const menu = [...header.matchAll(/<a[^>]*href="(\/examples\/app\/[^"]*)"[^>]*>([^<]+)<\/a>/g)].map(
+      (m) => [m[1], m[2]],
+    );
+    expect(menu).toEqual([
+      ['/examples/app/bugs', 'Bugs'],
+      ['/examples/app/bugs/bulk', 'Bulk add'],
+      ['/examples/app/admin/components', 'Administer'],
+    ]);
+  });
+
+  it('has no footer, and nothing of the old header', async () => {
     const { html } = await render('/bugs');
 
-    expect(html).toContain('bugzooky');
-    for (const [href, text] of [
-      ['/examples/app/bugs', 'Bug List'],
-      ['/examples/app/bugs/new', 'Add Bug'],
-      ['/examples/app/bugs/bulk', 'Bulk Add'],
-      ['/examples/app/admin/components', 'Administer'],
-    ]) {
-      expect(html).toMatch(new RegExp(`<a[^>]*href="${String(href)}"[^>]*>${String(text)}</a>`));
-    }
-    expect(html).toMatch(/<nav[^>]*aria-label="Main"/);
-    const menu = [...html.matchAll(/<a[^>]*href="\/examples\/app\/[^"]*"[^>]*>([^<]+)<\/a>/g)].map(
-      (m) => m[1],
-    );
-    expect(menu.slice(0, 4)).toEqual(['Bug List', 'Add Bug', 'Bulk Add', 'Administer']);
-    expect(html).toContain('<footer');
+    expect(html).not.toContain('<footer');
+    expect(html).not.toContain('stripes demo application');
+    expect(html).not.toContain('Welcome:');
   });
 
-  it("marks the page you're on in the menu", async () => {
-    const { html } = await render('/bugs/bulk');
+  it.each([
+    ['/bugs', '/bugs'],
+    ['/bugs/new', '/bugs'],
+    ['/bugs/3', '/bugs'],
+    ['/bugs/bulk', '/bugs/bulk'],
+    ['/admin/people', '/admin/components'],
+  ])("marks the menu entry of the screen you're on: %s", async (path, entry) => {
+    const { html } = await render(path);
+    const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
 
-    expect(html).toMatch(
-      /<a[^>]*aria-current="page"[^>]*href="\/examples\/app\/bugs\/bulk"|<a[^>]*href="\/examples\/app\/bugs\/bulk"[^>]*aria-current="page"/,
+    expect(header.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(header).toMatch(
+      new RegExp(
+        `<a[^>]*aria-current="page"[^>]*href="/examples/app${entry}"|<a[^>]*href="/examples/app${entry}"[^>]*aria-current="page"`,
+      ),
     );
-    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
-  it('greets whoever is signed in by name, and no one otherwise', async () => {
-    expect((await render('/bugs', scooby)).html).toContain('Welcome: Scooby Doo');
-    expect((await render('/bugs', null)).html).not.toContain('Welcome');
+  it('shows who is signed in, by initials and name, with Log out', async () => {
+    const { html } = await render('/bugs', scooby);
+
+    expect(html).toMatch(/<span[^>]*class="avatar"[^>]*aria-hidden="true"[^>]*>SD<\/span>/);
+    expect(html).toMatch(/<span[^>]*class="account-name"[^>]*>Scooby Doo<\/span>/);
+    expect(html).toMatch(/<button[^>]*>Log out<\/button>/);
+  });
+
+  it('shows no menu and no account to someone not signed in', async () => {
+    const { html } = await render('/login', null);
+
+    expect(html).toContain('Bugzooky');
+    expect(html).not.toContain('aria-label="Main"');
+    expect(html).not.toContain('Log out');
+    expect(html).not.toContain('class="avatar"');
   });
 });
 
@@ -141,6 +167,17 @@ describe('the design tokens', () => {
   it("serve the design's typeface from the app itself", () => {
     expect(tokens).toMatch(/@font-face[^}]*url\('@fontsource-variable\/inter\/files\/[^']+\.woff2'\)/);
     expect(tokens).not.toMatch(/https?:\/\//);
+  });
+});
+
+describe('initials', () => {
+  it("are the first letters of the person's names, in capitals", () => {
+    expect(initials(scooby)).toBe('SD');
+    expect(initials({ ...scooby, firstName: 'velma', lastName: '' })).toBe('V');
+  });
+
+  it("are the username's first two letters when the person has no names", () => {
+    expect(initials({ ...scooby, firstName: '', lastName: '' })).toBe('SC');
   });
 });
 

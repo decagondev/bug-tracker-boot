@@ -598,7 +598,7 @@ violation in either theme; the gallery shows the new screens.
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W11.S1 | Design tokens: Daylight's light and dark colours, type and spacing replace the original's; the check that held the tokens to the original's stylesheet is retired | E11 / US-31 | ✅ Done |
-| W11.S2 | The app shell: header with logo, menu, avatar and Log out; the page container; the footer and header image removed | E11 / US-31 | ⬜ Planned |
+| W11.S2 | The app shell: header with logo, menu, avatar and Log out; the page container; the footer and header image removed | E11 / US-31 | ✅ Done |
 | W11.S3 | Dark theme: the sun/moon toggle, following the device setting on a first visit, remembered in the browser, no flash on load | E11 / US-32 | ⬜ Planned |
 | W11.S4 | Shared pieces in Daylight: buttons, inputs, cards, tables, pills, messages and the error list | E11 / US-31 | ⬜ Planned |
 | W11.S5 | Sign in and Register in Daylight | E11 / US-31 | ⬜ Planned |

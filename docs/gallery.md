@@ -28,6 +28,23 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The new app shell on the bug list
+
+- **Slice:** W11.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-shell-bug-list.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** Daylight's header: logo, the menu of three with Bugs current, the avatar, name and
+  Log out. The list under it is still the old layout.
+
+### The new app shell on a phone
+
+- **Slice:** W11.S2
+- **Date:** 2026-12-14
+- **Image:** gallery/w11-shell-bug-list-phone.png
+- **App version:** HEAD (the approved picture of the visual check, 375 px wide)
+- **Shows:** The header wraps: logo and menu, then the account line.
+
 ### The bug list in Daylight's colours, before its layout changes
 
 - **Slice:** W11.S1

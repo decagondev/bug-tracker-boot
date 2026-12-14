@@ -39,13 +39,13 @@ test('someone signs in from a protected page, lands on it, and logs out', async 
   await page.getByRole('button', { name: 'Login' }).click();
 
   await expect(page.getByRole('heading', { name: 'Bulk Add' })).toBeVisible();
-  await expect(page.getByText('Welcome: Scooby Doo')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Bulk Add', exact: true }).first()).toHaveAttribute(
+  await expect(page.getByText('Scooby Doo', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Bulk add', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   );
 
-  await page.getByRole('button', { name: 'Logout' }).click();
+  await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page.getByRole('status')).toHaveText('You have been logged out.');
 
   expect(problems).toEqual([]);
@@ -310,7 +310,7 @@ test('a visitor registers in two steps and lands on the bug list, signed in and 
     `Thank you for registering, Velma. Your account has been created with username '${username}'.`,
   );
   await expect(page).toHaveURL(/\/examples\/app\/bugs$/);
-  await expect(page.getByText('Welcome: Velma Dinkley')).toBeVisible();
+  await expect(page.getByText('Velma Dinkley', { exact: true })).toBeVisible();
 
   expect(problems).toEqual([]);
 });

@@ -123,7 +123,7 @@ describe('registering (BHV-009 to BHV-013, US-16)', () => {
       "Thank you for registering, Velma. Your account has been created with username 'velma'.",
     );
     expect(where()).toBe('/examples/app/bugs');
-    expect(screen.getByText('Welcome: Velma Dinkley')).toBeTruthy();
+    expect(screen.getByText('Velma Dinkley')).toBeTruthy();
     expect(api.bodies.filter(Boolean).at(-1)).toEqual({
       firstName: 'Velma',
       lastName: 'Dinkley',

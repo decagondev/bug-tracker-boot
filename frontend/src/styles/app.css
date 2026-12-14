@@ -7,8 +7,7 @@
 }
 
 body {
-  margin: 0 auto;
-  max-width: var(--bz-page-width);
+  margin: 0;
   font-family: var(--bz-font-family);
   font-size: var(--bz-font-size);
   background-color: var(--bz-page);
@@ -38,63 +37,120 @@ a:focus-visible {
   background: var(--bz-surface);
 }
 
-.panel {
-  /* As the pages' panel: the page's width, growing (to the right) for what can't wrap, such as the
-     admin page's row of people's inputs (W8.S6). Text still wraps. */
-  display: table;
-  width: 100%;
-  border: 1px solid var(--bz-border-strong);
-  background-color: var(--bz-surface);
+.shell {
+  min-height: 100vh;
 }
 
 .header {
-  /* The pages' header stays 775 px wide when the panel grows (#imageHeader). */
-  max-width: calc(var(--bz-page-width) - 2px);
-  min-height: var(--bz-header-height);
-  background-image: url('../assets/bug.png');
-  background-repeat: no-repeat;
-  padding: var(--bz-space-2);
-}
-
-.header-bar {
   display: flex;
-  justify-content: space-between;
-  gap: var(--bz-space-3);
-  color: var(--bz-text);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bz-space-2) 28px;
+  min-height: var(--bz-header-height);
+  padding: var(--bz-space-2) var(--bz-space-8);
+  border-bottom: 1px solid var(--bz-border);
+  background-color: var(--bz-surface);
 }
 
-.header-title {
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  font-size: large;
-  font-weight: normal;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.brand-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--bz-radius-menu);
+  background-color: var(--bz-accent);
+  color: var(--bz-on-accent);
 }
 
 .menu {
+  flex: 1;
+}
+
+.menu ul {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--bz-space-2);
-  margin: var(--bz-space-2) 0;
+  flex-wrap: wrap;
+  gap: var(--bz-space-1);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .menu a {
   display: block;
-  width: 200px;
-  padding: 4px 4px 4px var(--bz-space-3);
-  border: 1px solid var(--bz-border-strong);
-  border-left: none;
-  background-color: var(--bz-accent);
-  color: var(--bz-on-accent);
+  padding: var(--bz-space-2) var(--bz-space-3);
+  border-radius: var(--bz-radius-menu);
+  font-weight: 500;
+  color: var(--bz-text-label);
 }
 
 .menu a[aria-current='page'] {
-  text-decoration: underline;
+  background-color: var(--bz-accent-tint);
+  font-weight: 600;
+  color: var(--bz-accent-ink);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--bz-text-label);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--bz-avatar);
+  font-size: var(--bz-font-size-label);
+  font-weight: 700;
+  color: var(--bz-accent-ink);
+}
+
+.account .page-actions {
+  margin: 0 0 var(--bz-space-4);
+}
+
+.link-button {
+  font-size: var(--bz-font-size-label);
 }
 
 .content {
-  margin: var(--bz-space-2);
+  box-sizing: border-box;
+  max-width: var(--bz-page-width);
+  margin: 0 auto;
+  padding: var(--bz-space-8);
+}
+
+.section-title {
+  margin: 0 0 15px;
+  font-size: larger;
+  font-weight: normal;
+  color: var(--bz-text);
+}
+
+.link-button {
+  font-size: var(--bz-font-size-label);
+}
+
+.content {
+  box-sizing: border-box;
+  max-width: var(--bz-page-width);
+  margin: 0 auto;
+  padding: var(--bz-space-8);
 }
 
 .section-title {
@@ -290,13 +346,13 @@ table.display.narrow {
 /* A phone's width (W8.S8, US-21): the panel no longer grows for a wide table; the table scrolls in its own
    box (`.scroll`), so the page itself never runs past the screen. */
 @media (max-width: 776px) {
-  .panel {
-    display: block;
+  .header {
+    padding: var(--bz-space-2) var(--bz-space-4);
   }
 
-  /* The wider spacing of Daylight's tokens must still fit a phone until the screens are rebuilt. */
+  /* Tight at the sides until the bug form is rebuilt to fit a phone by itself (W11.S7). */
   .content {
-    margin: var(--bz-space-1);
+    padding: var(--bz-space-4) var(--bz-space-1);
   }
 
   .scroll {

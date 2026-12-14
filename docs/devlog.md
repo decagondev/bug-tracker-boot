@@ -46,6 +46,35 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-14 — W11.S2: the app shell is Daylight's: logo, menu of three, avatar and Log out
+
+- **Wave / slice:** W11.S2 — The app shell: header with logo, menu, avatar and Log out
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The header is the logo tile and "Bugzooky", the menu (Bugs, Bulk add, Administer), then the
+    signed-in person's initials in an avatar, their name and "Log out". It wraps on a phone.
+  - "Add Bug" left the menu; the bug list has a "New bug" link (a button when the list is rebuilt,
+    W11.S6). The bug form marks "Bugs" as the current entry.
+  - The header's picture and title line, "Welcome: …", the footer and the fixed-width panel are gone.
+    The content is centred, at most 1160 px wide. Someone not signed in sees no menu.
+  - DEV-043 records it. BHV-044 now has two scenarios: no entry about an examples index (DEV-017) and
+    the menu of three (DEV-043). The app's parity driver reads the name from the header's
+    `.account-name` and uses the new entries.
+- **Why this way:** The shell before the screens, so each screen slice changes one screen only. The
+  "New bug" link now rather than with the list: taking "Add Bug" off the menu without it would leave a
+  commit where a new bug can only be started by typing the address. The current entry is worked out
+  from the address (the bug form belongs to Bugs, Bulk add doesn't), which a prefix match can't say.
+- **Learned:** The bug form is still 1 px too wide for a phone with 8 px side padding; 4 px until
+  W11.S7 rebuilds it.
+- **Bugs:** none
+- **Verified by:** `shell.test.tsx` (menu, current entry on five addresses, account, signed out,
+  no footer; red first: 9 failed), the frontend gates, 26 browser tests with the Windows pictures
+  approved after looking at them, the full gate with the app's parity driver (`-Pfrontend,spa`).
+- **Docs site:** Plan: W11.S2 Done; Quality: DEV-043; Gallery: the shell at desktop and phone width;
+  dist rebuilt.
+- **Next:** W11.S3 — Dark theme
+
 ### 2026-12-14 — W11.S1: Daylight's design tokens, in light and dark, replace the original's colours
 
 - **Wave / slice:** W11.S1 — Design tokens: Daylight's light and dark colours, type and spacing replace the original's; the check that held the tokens to the original's stylesheet is retired

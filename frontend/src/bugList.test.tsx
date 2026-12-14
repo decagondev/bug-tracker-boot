@@ -286,7 +286,7 @@ describe('opening the list again (W8.S9)', () => {
     });
 
     items[0] = bug(1, { shortDescription: 'Changed by someone else' });
-    await user.click(screen.getByRole('link', { name: 'Bug List' }));
+    await user.click(screen.getByRole('link', { name: 'Bugs' }));
 
     await waitFor(async () => {
       expect((await rows()).map((cells) => cells[3])).toEqual(['Changed by someone else', 'Bug number 2']);

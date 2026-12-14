@@ -1,19 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { ApiError } from '../api/client.ts';
 import { currentUserQuery } from '../api/queries.ts';
-import { fullName } from './names.ts';
+import { fullName, initials } from './names.ts';
 
-/** The menu of the pages' layout (BHV-044), in the same order. */
+/**
+ * Daylight's menu (W11.S2, DEV-043). `under` is where an entry's screens live: the bug form is one of
+ * Bugs' screens, Bulk add is its own.
+ */
 const MENU = [
-  { to: '/bugs', label: 'Bug List', end: true },
-  { to: '/bugs/new', label: 'Add Bug', end: true },
-  { to: '/bugs/bulk', label: 'Bulk Add', end: true },
-  { to: '/admin/components', label: 'Administer', end: false },
+  { to: '/bugs', label: 'Bugs', current: (path: string) => /^\/bugs(\/(?!bulk$).*)?$/.test(path) },
+  { to: '/bugs/bulk', label: 'Bulk add', current: (path: string) => path === '/bugs/bulk' },
+  { to: '/admin/components', label: 'Administer', current: (path: string) => path.startsWith('/admin') },
 ] as const;
 
-/** The pages' layout as the app's shell (W7.S4): header with the greeting, the menu, the page, the footer. */
+/** The app's shell (Daylight, W11.S2): the header with logo, menu and who is signed in, then the screen. */
 export function Layout() {
   const client = useApi();
   const queries = useQueryClient();
@@ -36,16 +38,54 @@ export function Layout() {
     },
   });
   return (
-    <div className="panel">
+    <div className="shell">
       <a className="skip-link" href="#content">
         Skip to the page
       </a>
       <header className="header">
-        <div className="header-bar">
-          <p className="header-title">bugzooky: stripes demo application</p>
-          {me.data ? (
-            <p className="login-info">
-              <span>{`Welcome: ${fullName(me.data)}`}</span> |{' '}
+        <p className="brand">
+          <span className="brand-tile">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            >
+              <ellipse cx="12" cy="13" rx="5" ry="6.5" />
+              <path d="M12 6.5V3M5 9 2.5 7M19 9l2.5-2M4.5 14H2M22 14h-2.5M6 19l-2 2M18 19l2 2" />
+            </svg>
+          </span>
+          Bugzooky
+        </p>
+        {me.data ? (
+          <>
+            <nav aria-label="Main" className="menu">
+              <ul>
+                {MENU.map((item) => (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      aria-current={item.current(here) ? 'page' : undefined}
+                      onClick={() => {
+                        // The menu entry for the screen shown shows it afresh, as the pages' links did (W8.S9).
+                        if (here === item.to) void queries.invalidateQueries();
+                      }}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <p className="account">
+              <span className="avatar" aria-hidden="true">
+                {initials(me.data)}
+              </span>
+              <span className="account-name">{fullName(me.data)}</span>
               <button
                 type="button"
                 className="link-button"
@@ -53,29 +93,11 @@ export function Layout() {
                   logout.mutate();
                 }}
               >
-                Logout
+                Log out
               </button>
             </p>
-          ) : null}
-        </div>
-        <nav aria-label="Main">
-          <ul className="menu">
-            {MENU.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.end}
-                  onClick={() => {
-                    // The menu entry for the screen shown shows it afresh, as the pages' links do (W8.S9).
-                    if (here === item.to) void queries.invalidateQueries();
-                  }}
-                >
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+          </>
+        ) : null}
       </header>
       <main id="content" className="content">
         {logout.isError ? (
@@ -83,10 +105,6 @@ export function Layout() {
         ) : null}
         <Outlet />
       </main>
-      <footer className="footer">
-        The Stripes demo application, on Spring Boot and React. The pages:{' '}
-        <a href="/examples/bugs">Bugzooky</a>
-      </footer>
     </div>
   );
 }

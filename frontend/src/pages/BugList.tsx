@@ -81,6 +81,10 @@ export function BugList() {
     <>
       <title>Bugzooky - Bug List</title>
       <h1 className="section-title">Bug List</h1>
+      {/* The menu's "Add Bug" moved here (W11.S2, DEV-043). */}
+      <p className="page-actions">
+        <Link to="/bugs/new">New bug</Link>
+      </p>
       {registered ? (
         <p role="status" className="note">
           {registered}

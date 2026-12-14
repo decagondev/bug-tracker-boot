@@ -64,7 +64,7 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
     }
 
     /** Without the dead "<< Back To Examples Index" link (DEV-017, BUG-005). */
-    private static final List<String> NAVIGATION = List.of("Bug List", "Add Bug", "Bulk Add", "Administer");
+    private static final List<String> NAVIGATION = List.of("Bugs", "Bulk add", "Administer");
 
     /** What the source viewer showed, refused and failed on (DEV-003). */
     private static final List<String> VIEWER_PATHS = List.of("/WEB-INF/src/Bug.java", "/WEB-INF/src/RegisterActionBean.java",
@@ -87,8 +87,18 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
     public List<Scenario<?>> scenarios() {
         return List.of(
                 // DEV-017 (W3.S1): the original also linked to an examples index that was never ported (BUG-005).
-                scenario("BHV-044", "Every screen shares the same navigation")
+                scenario("BHV-044", "No screen's navigation leads to an examples index")
                         .implementsDeviation("DEV-017")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> List.of(Screen.BUG_LIST, Screen.BUG_FORM, Screen.BULK_FORM, Screen.ADMIN).stream()
+                                .collect(Collectors.toMap(s -> s, s -> c.layout().navigation(s), (a, b) -> a, LinkedHashMap::new)))
+                        .then(new Expectation<Map<Screen, List<String>>>("a menu, with no entry about examples, on each", (nav, c) ->
+                                nav.forEach((screen, links) -> assertThat(links).as(screen.name()).isNotEmpty()
+                                        .noneMatch(link -> link.toLowerCase(Locale.ROOT).contains("example"))))),
+
+                // DEV-043 (W11.S2, ADR-020): Daylight's menu. "Add Bug" left it for a "New bug" link on the bug list.
+                scenario("BHV-044", "Every screen shares the same navigation")
+                        .implementsDeviation("DEV-043")
                         .given(goldenSeed(), loggedInAs("scooby"))
                         .when(c -> List.of(Screen.BUG_LIST, Screen.BUG_FORM, Screen.BULK_FORM, Screen.ADMIN).stream()
                                 .collect(Collectors.toMap(s -> s, s -> c.layout().navigation(s), (a, b) -> a, LinkedHashMap::new)))

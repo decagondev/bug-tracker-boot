@@ -89,8 +89,8 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
     private static final DateTimeFormatter DUE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final long SETTLE_LIMIT_MS = 15_000;
     /** The screens the menu opens, by the entry a person clicks. */
-    private static final Map<String, String> MENU = Map.of("/bugs", "Bug List", "/bugs/new", "Add Bug",
-            "/bugs/bulk", "Bulk Add", "/admin/people", "Administer");
+    private static final Map<String, String> MENU = Map.of("/bugs", "Bugs", "/bugs/bulk", "Bulk add",
+            "/admin/people", "Administer");
 
     private final BrowserContext context;
     private final Page page;
@@ -141,7 +141,7 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
 
     @Override
     public Outcome logout() {
-        Locator logout = button("Logout");
+        Locator logout = button("Log out");
         if (logout.count() == 0) {
             go("/bugs");
         }
@@ -632,14 +632,16 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
 
     /**
      * Opens one of the app's screens as a person would: by its menu entry where the menu has one (which shows
-     * it afresh even when it is already shown, as the pages' links do), else by its address, as a link or a
+     * it afresh even when it is already shown, as the pages' links do) and it is shown, else by its address, as a link or a
      * bookmark does (the jar answers the app's own addresses with the app since W9.S1).
      */
     private void go(String path) {
         String entry = MENU.get(path);
-        if (entry != null && page.url().startsWith(app + "/")) {
-            page.locator("nav[aria-label=Main]").getByRole(AriaRole.LINK,
-                    new Locator.GetByRoleOptions().setName(entry).setExact(true)).click();
+        Locator link = entry == null ? null : page.locator("nav[aria-label=Main]").getByRole(AriaRole.LINK,
+                new Locator.GetByRoleOptions().setName(entry).setExact(true));
+        // Someone not signed in has no menu (W11.S2): they get there by the address.
+        if (link != null && page.url().startsWith(app + "/") && link.count() > 0) {
+            link.click();
         } else {
             page.navigate(app + path);
         }
@@ -791,14 +793,10 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         return inputs;
     }
 
-    /** The header's "Welcome: Scooby Doo" → "Scooby Doo". */
+    /** Who the header shows as signed in, by name (W11.S2): "Scooby Doo". */
     private Optional<String> signedInAs() {
-        for (String text : page.locator("header span").allTextContents()) {
-            if (text.startsWith("Welcome: ")) {
-                return Optional.of(text.substring("Welcome: ".length()).strip()).filter(t -> !t.isEmpty());
-            }
-        }
-        return Optional.empty();
+        return page.locator("header .account-name").allTextContents().stream().map(String::strip)
+                .filter(t -> !t.isEmpty()).findFirst();
     }
 
     /** A select's chosen option as the user sees it; "Select One" (value "") reads as "". */
