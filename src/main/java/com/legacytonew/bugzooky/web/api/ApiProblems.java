@@ -6,6 +6,9 @@ import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.core.JacksonException;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.beans.TypeMismatchException;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.HttpHeaders;
 import java.util.List;
@@ -68,6 +71,21 @@ class ApiProblems extends ResponseEntityExceptionHandler {
                     .body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The body isn't valid JSON."));
         }
         return super.handleHttpMessageNotReadable(e, headers, status, request);
+    }
+
+    /**
+     * A parameter that can't be read (BUG-100): Spring's words, but a parameter sent more than once is named by
+     * its values joined with commas, as Spring joins a repeated text parameter, not by a Java array's name.
+     */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException e, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        if (e.getValue() instanceof Object[] values && e.getPropertyName() != null) {
+            String shown = Arrays.stream(values).map(String::valueOf).collect(Collectors.joining(","));
+            return ResponseEntity.status(status).headers(headers).body(ProblemDetail.forStatusAndDetail(status,
+                    "Failed to convert '" + e.getPropertyName() + "' with value: '" + shown + "'"));
+        }
+        return super.handleTypeMismatch(e, headers, status, request);
     }
 
     /** The field as the API names it in errors: {@code bugs[1].componentId}. */

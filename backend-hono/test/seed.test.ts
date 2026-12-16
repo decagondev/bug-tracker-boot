@@ -35,7 +35,7 @@ describe("D1 holds the Java back end's seed (W14.S4, G2)", () => {
     }
   });
 
-  it('has the five bugs, opened at the time given, version 0, no due date, percentage or attachments', async () => {
+  it('has the five bugs, opened a millisecond apart from the time given, version 0, no due date, percentage or attachments', async () => {
     await reseed(env.DB, new Date('2026-12-16T09:00:00Z'));
 
     expect(
@@ -83,7 +83,7 @@ describe("D1 holds the Java back end's seed (W14.S4, G2)", () => {
         ],
       ].map(([id, s, l, c, p, st, o]) => ({
         id,
-        open_date: '2026-12-16T09:00:00.000Z',
+        open_date: `2026-12-16T09:00:00.00${String(id)}Z`,
         short_description: s,
         long_description: l,
         component_id: c,

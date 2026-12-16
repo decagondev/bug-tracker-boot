@@ -94,8 +94,7 @@ class BugsController {
         }
         BugSearch search;
         try {
-            search = new BugSearch(status == null ? null : java.util.Set.copyOf(status),
-                    priority == null ? null : java.util.Set.copyOf(priority), componentId, ownerId, q,
+            search = new BugSearch(listed(status), listed(priority), componentId, ownerId, q,
                     sortField(parts[0]), parts.length == 2 && parts[1].equals("desc"), page, size);
         } catch (IllegalArgumentException e) {
             throw badRequest(e.getMessage());
@@ -108,6 +107,12 @@ class BugsController {
     @GetMapping("/{id}")
     BugDto one(@PathVariable int id) {
         return bugs.find(id).map(b -> BugDto.of(b, clock.getZone())).orElseThrow(() -> notFound(id));
+    }
+
+    /** The values listed, an empty item left out (BUG-101: Spring reads one as null, which was a 500). */
+    private static <T> java.util.Set<T> listed(List<T> values) {
+        return values == null ? null
+                : values.stream().filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
     }
 
     private static ResponseStatusException notFound(int id) {

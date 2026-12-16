@@ -684,7 +684,7 @@ read-side parity scenarios and golden files pass on Hono.
 | W15.S1 | Sessions and the CSRF token on Hono: log in, log out, who am I, the 401 and 403 problems | E12 / US-35 | ✅ Done |
 | W15.S2 | Registration and its check on Hono, with the original's rules and messages | E12 / US-35 | ✅ Done |
 | W15.S3 | The reference lists on Hono: components, people, statuses, priorities | E12 / US-35 | ✅ Done |
-| W15.S4 | The bug list on Hono: filters, search, sort and pages, in the Java back end's order | E12 / US-35 | ⬜ Planned |
+| W15.S4 | The bug list on Hono: filters, search, sort and pages, in the Java back end's order | E12 / US-35 | ✅ Done |
 | W15.S5 | One bug on Hono, with its attachments' details, previews and downloads | E12 / US-35 | ⬜ Planned |
 | W15.S6 | Wave gate: the React app browsing on Hono, the read-side scorecard, the docs | E12 / US-35 | ⬜ Planned |
 

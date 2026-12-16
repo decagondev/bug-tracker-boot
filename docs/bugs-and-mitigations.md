@@ -55,6 +55,39 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-101 — An empty item in the bug list's statuses or priorities was a 500
+
+- **Status:** Fixed
+- **Severity:** Medium (a server error for a query a client could send by mistake)
+- **Found:** 2026-12-16 in W15.S4, asking the Java back end the list's edge cases to match them on Hono:
+  `GET /api/v1/bugs?status=New,,Resolved`, `?status=,New` and `?status=New&status=` answered 500
+  "Something went wrong on the server.".
+- **Symptom:** HTTP 500 for a list with an empty item in it.
+- **Root cause:** Spring reads an empty item of an enum list as null, and `Set.copyOf` refuses a null.
+- **Mitigation:** `BugsController.list` leaves out an empty item, as it treats an empty parameter as none.
+  A real fix; the Hono back end does the same.
+- **Verified by:** `BugsApiTest` and the Hono list tests.
+- **Regression test:** `BugsApiTest.BUG101_anEmptyItemInAListIsLeftOut`
+- **Parity:** none (the original had no such list)
+- **Follow-up:** none
+
+### BUG-100 — A repeated bug-list parameter that couldn't be read was named by a Java object
+
+- **Status:** Fixed
+- **Severity:** Low (a confusing message, and a value Hono couldn't give)
+- **Found:** 2026-12-16 in W15.S4: `GET /api/v1/bugs?status=New&status=Bogus` answered "Failed to convert
+  'status' with value: '[Ljava.lang.String;@4382e465'"; `?page=x&page=1` the same.
+- **Symptom:** A 400 problem whose detail names a Java array, different every time.
+- **Root cause:** Spring's message for a type mismatch prints the value as it holds it, which for a
+  parameter sent more than once is a `String[]`.
+- **Mitigation:** `ApiProblems.handleTypeMismatch` names such a parameter by its values joined with commas,
+  as Spring itself joins a repeated text parameter: "Failed to convert 'status' with value: 'New,Bogus'".
+  A real fix; the Hono back end words it the same.
+- **Verified by:** `BugsApiTest` and the Hono list tests.
+- **Regression test:** `BugsApiTest.BUG100_aRepeatedParameterThatCantBeReadIsNamedByItsValues`
+- **Parity:** none
+- **Follow-up:** none
+
 ### BUG-057 — The differential run could not check the original's stylesheet and images
 
 - **Status:** Fixed

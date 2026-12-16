@@ -46,6 +46,37 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W15.S4: the bug list on Hono
+
+- **Wave / slice:** W15.S4 — The bug list on Hono: filters, search, sort and pages, in the Java back end's
+  order
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `GET /bugs` on Hono: any of the statuses and priorities, the component, the owner and text in the
+    short description; sorted by any of nine fields, a missing value last either way, ties by id; one page
+    of 1 to 100. Filtered, sorted and paged in TypeScript, step for step as `BugSearch.apply` does in
+    Java, so text compares and ties come out the same; a deleted component or owner still shows on its
+    bugs.
+  - The query read as Spring binds it, learned by asking the running Java back end some forty edge cases:
+    an empty parameter is one not given; a number takes the first of repeated values, trimmed; a list is
+    split at commas and trimmed; a repeated sort or text is joined with commas; every refusal in Spring's
+    words and order.
+  - The seed's bugs are opened a millisecond apart, as Java's seeder opens them one after another, so
+    `sort=openDate` agrees.
+  - Two Java bugs this turned up, fixed on both back ends: BUG-100 (a repeated parameter that couldn't be
+    read was named by a Java array) and BUG-101 (an empty item in a list of statuses was a 500).
+- **Why this way:** Sorting in SQL would compare text by SQLite's rules, not Java's; at this app's size,
+  reading the bugs and sorting them as Java does is the simple way to the same order.
+- **Learned:** Asking the reference back end itself, rather than reading its code, found two bugs and
+  three rules (the comma joining, first-value numbers, empty-as-absent) the code doesn't show.
+- **Bugs:** BUG-100, BUG-101 (fixed).
+- **Verified by:** 15 new Hono tests (14 failing without the route); `BugsApiTest` with the two regression
+  tests, seen failing first; against Hono under `wrangler dev` the golden files reach 18 of 30 (all four of
+  the list's) and rest parity 12 of 35 (BHV-016); the gate without the Docker tests (ENV-008).
+- **Docs site:** Plan: W15.S4 Done; Bugs: BUG-100, BUG-101; dist rebuilt.
+- **Next:** W15.S5 — One bug on Hono, with its attachments' details, previews and downloads
+
 ### 2026-12-16 — W15.S3: the reference lists on Hono
 
 - **Wave / slice:** W15.S3 — The reference lists on Hono: components, people, statuses, priorities

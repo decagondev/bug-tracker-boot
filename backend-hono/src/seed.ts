@@ -57,9 +57,12 @@ const BUGS: [
   ],
 ];
 
-/** Empties every table and seeds it again, ids from 0, in one batch (one transaction in D1). */
+/**
+ * Empties every table and seeds it again, ids from 0, in one batch (one transaction in D1). Each bug is
+ * opened a millisecond after the one before, as Java's seeder opens them one after another, so sorting by
+ * open date gives the same order on both back ends.
+ */
 export async function reseed(db: D1Database, now: Date): Promise<void> {
-  const opened = now.toISOString();
   await db.batch([
     ...['attachment_content', 'attachment', 'bug', 'person', 'component'].map((table) =>
       db.prepare(`DELETE FROM ${table}`),
@@ -79,7 +82,16 @@ export async function reseed(db: D1Database, now: Date): Promise<void> {
         .prepare(
           'INSERT INTO bug (id, open_date, short_description, long_description, component_id, priority, status, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         )
-        .bind(id, opened, short, long, component, priority, status, owner),
+        .bind(
+          id,
+          new Date(now.getTime() + id).toISOString(),
+          short,
+          long,
+          component,
+          priority,
+          status,
+          owner,
+        ),
     ),
     db
       .prepare('UPDATE id_sequence SET next_id = CASE name WHEN ? THEN ? WHEN ? THEN ? ELSE ? END')

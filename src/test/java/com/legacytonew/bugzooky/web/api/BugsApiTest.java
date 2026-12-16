@@ -77,6 +77,32 @@ class BugsApiTest extends BugzookyWebTest {
         assertThat(web.get(ApiPaths.BASE + "/bugs?sort=colour").body()).contains("colour");
     }
 
+    /** BUG-100: a parameter sent more than once that can't be read named a Java object instead of its values. */
+    @Test
+    void BUG100_aRepeatedParameterThatCantBeReadIsNamedByItsValues() {
+        loginAsScooby();
+
+        Page status = web.get(ApiPaths.BASE + "/bugs?status=New&status=Bogus");
+        Page page = web.get(ApiPaths.BASE + "/bugs?page=x&page=1");
+
+        assertThat(status.status()).isEqualTo(400);
+        assertThat(JSON.readTree(status.body()).get("detail").asString())
+                .isEqualTo("Failed to convert 'status' with value: 'New,Bogus'");
+        assertThat(JSON.readTree(page.body()).get("detail").asString())
+                .isEqualTo("Failed to convert 'page' with value: 'x,1'");
+    }
+
+    /** BUG-101: an empty item in a list of statuses or priorities was a 500; it is left out, as an empty list is. */
+    @Test
+    void BUG101_anEmptyItemInAListIsLeftOut() {
+        loginAsScooby();
+
+        assertThat(ids(get("/bugs?status=New,,Resolved"))).containsExactly(0, 2, 3, 4);
+        assertThat(ids(get("/bugs?status=,New"))).containsExactly(2, 3, 4);
+        assertThat(ids(get("/bugs?status=New&status="))).containsExactly(2, 3, 4);
+        assertThat(ids(get("/bugs?priority=High,"))).containsExactly(0, 2);
+    }
+
     @Test
     void oneBugHasItsLongTextVersionAndAttachments() {
         loginAsScooby();
