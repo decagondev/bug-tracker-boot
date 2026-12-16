@@ -21,7 +21,8 @@
       "percentComplete" : null,
       "priority" : "High",
       "shortDescription" : "First ever bug in the system.",
-      "status" : "Resolved"
+      "status" : "Resolved",
+      "updatedDate" : "<now>"
     }, {
       "component" : {
         "id" : 2,
@@ -40,7 +41,8 @@
       "percentComplete" : null,
       "priority" : "Blocker",
       "shortDescription" : "Another bug!  Oh no!.",
-      "status" : "Assigned"
+      "status" : "Assigned",
+      "updatedDate" : "<now>"
     }, {
       "component" : {
         "id" : 0,
@@ -59,7 +61,8 @@
       "percentComplete" : null,
       "priority" : "High",
       "shortDescription" : "Three bugs?  This is just getting out of hand.",
-      "status" : "New"
+      "status" : "New",
+      "updatedDate" : "<now>"
     }, {
       "component" : {
         "id" : 3,
@@ -78,7 +81,8 @@
       "percentComplete" : null,
       "priority" : "Critical",
       "shortDescription" : "Oh good lord - I found a fourth bug.",
-      "status" : "New"
+      "status" : "New",
+      "updatedDate" : "<now>"
     }, {
       "component" : {
         "id" : 2,
@@ -97,7 +101,8 @@
       "percentComplete" : null,
       "priority" : "Blocker",
       "shortDescription" : "Development team gone missing.",
-      "status" : "New"
+      "status" : "New",
+      "updatedDate" : "<now>"
     } ],
     "page" : 0,
     "size" : 20,

@@ -46,7 +46,8 @@ describe('the bulk batch', () => {
     });
 
     expect(bugs.map((b) => b.id)).toEqual([5, 2, 6]);
-    expect(bugs[0]).toEqual({
+    expect(Date.parse(bugs[0]?.updatedDate as string)).toBeGreaterThan(Date.now() - 60_000);
+    expect({ ...bugs[0], updatedDate: '<now>' }).toEqual({
       attachments: [],
       component: { id: 1, name: 'Component 1' },
       dueDate: null,
@@ -62,8 +63,16 @@ describe('the bulk batch', () => {
       },
       percentComplete: null,
       priority: 'High',
+      reporter: {
+        email: 'scooby@mystery.machine.tv',
+        firstName: 'Scooby',
+        id: 0,
+        lastName: 'Doo',
+        username: 'scooby',
+      },
       shortDescription: 's',
       status: null,
+      updatedDate: '<now>',
       version: 0,
     });
     expect(bugs[1]).toMatchObject({ id: 2, version: 1, status: 'New', openDate: '2026-12-16T09:00:00.002Z' });

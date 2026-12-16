@@ -20,4 +20,13 @@ public interface ApiDetailsDriver extends ParityDriver {
      * it ends, as "301 302 -> /examples/app/bugs/2".
      */
     String whereAPageAddressLeads(String address);
+
+    /**
+     * Files a bug with this form, then changes its short description (W19.S1, DEV-048): who the API says filed
+     * it, and its open date and last change as each answer gave them.
+     */
+    Filing fileThenChange(BugForm form, String newShortDescription);
+
+    /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
+    record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

@@ -347,8 +347,11 @@ export interface components {
             /** Format: float */
             percentComplete: number | null;
             priority: string | null;
+            reporter: components["schemas"]["PersonDto"] | null;
             shortDescription: string | null;
             status: string | null;
+            /** Format: date-time */
+            updatedDate: string | null;
             /** Format: int32 */
             version: number | null;
         };
@@ -393,6 +396,8 @@ export interface components {
             priority: string | null;
             shortDescription: string | null;
             status: string | null;
+            /** Format: date-time */
+            updatedDate: string | null;
         };
         BulkBugInput: {
             /** Format: int32 */

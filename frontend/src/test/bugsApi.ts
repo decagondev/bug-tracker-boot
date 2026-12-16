@@ -30,6 +30,7 @@ export function bug(id: number, overrides: Partial<BugSummary> = {}): BugSummary
     owner: scooby,
     dueDate: null,
     percentComplete: null,
+    updatedDate: '2026-12-10T09:30:00Z',
     ...overrides,
   };
 }

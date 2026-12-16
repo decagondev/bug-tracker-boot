@@ -49,10 +49,12 @@ const SUMMARIES: BugSummary[] = Array.from({ length: 5 }, (_, id) => ({
   // Bug 1 is overdue on the fixed day below (W18.S2); bug 3 is due later.
   dueDate: id === 3 ? '2026-12-31' : id === 1 ? '2026-12-01' : null,
   percentComplete: id === 3 ? 0.25 : null,
+  updatedDate: `2026-12-${String(10 + id)}T14:00:00Z`,
 }));
 const BUG: Bug = {
   ...SUMMARIES[3],
   version: 2,
+  reporter: PEOPLE[0] ?? null,
   longDescription: 'This is a long description of the fourth bug.',
   attachments: [
     {

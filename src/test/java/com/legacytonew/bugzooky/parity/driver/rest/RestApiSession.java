@@ -303,6 +303,27 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
     }
 
     @Override
+    public Filing fileThenChange(BugForm form, String newShortDescription) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        for (Field f : FORM_FIELDS) {
+            form.value(f).or(() -> offered(f)).ifPresent(value -> put(body, f, value, null));
+        }
+        JsonNode filed = read(expect(send("POST", "/bugs", json(body)), 201));
+        int id = filed.get("id").asInt();
+        try {
+            Thread.sleep(5); // the change in a later millisecond than the filing, on a fast machine too
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        Map<String, Object> change = changeOf(BugForm.edit(id).shortDescription(newShortDescription), filed);
+        JsonNode changed = read(expect(send("PUT", "/bugs/" + id, json(change)), 200));
+        JsonNode reporter = filed.get("reporter");
+        return new Filing(reporter == null || reporter.isNull() ? null : reporter.get("username").asString(),
+                filed.get("openDate").asString(), filed.get("updatedDate").asString(),
+                changed.get("updatedDate").asString());
+    }
+
+    @Override
     public String whereAPageAddressLeads(String address) {
         // A visitor's own client, with no session: this one refuses the 301 a moved address answers.
         WebClient visitor = new WebClient(java.net.URI.create(web.resolve("/x").toString().replaceFirst("/x$", "")));

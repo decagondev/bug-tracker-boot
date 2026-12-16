@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.legacytonew.bugzooky.parity.driver.ApiDetailsDriver;
 import com.legacytonew.bugzooky.parity.driver.BugForm;
 import com.legacytonew.bugzooky.parity.driver.BugRow;
 import com.legacytonew.bugzooky.parity.driver.Field;
@@ -277,6 +278,20 @@ public final class BugScenarios implements ScenarioCatalog {
                         .when(c -> c.api().changeBugWithoutTheToken(BugForm.edit(3).shortDescription("From another site")))
                         .then(that("the answer is 403", (Integer status) -> status == 403))
                         .and(listRow(3, "keeps its text", row -> assertThat(row.shortDescription()).isNotEqualTo("From another site"))),
+
+                // DEV-048 (W19.S1): a bug names who filed it, and says when it was last changed.
+                scenario("BHV-026", "A new bug names who filed it, was last changed when filed, and a change moves that on")
+                        .implementsDeviation("DEV-048")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().fileThenChange(BugForm.create().shortDescription("Filed by scooby")
+                                .longDescription("Who filed it, and when it last changed."), "Changed since"))
+                        .then(new Expectation<ApiDetailsDriver.Filing>("filed by scooby; last changed when filed, then later", (f, c) -> {
+                            assertThat(f.reporter()).isEqualTo("scooby");
+                            assertThat(f.updatedWhenFiled()).isEqualTo(f.openDate());
+                            assertThat(java.time.Instant.parse(f.updatedAfterTheChange()))
+                                    .isAfter(java.time.Instant.parse(f.updatedWhenFiled()));
+                        })),
 
                 scenario("BHV-029", "A rejected save changes nothing")
                         .implementsDeviation("DEV-013")

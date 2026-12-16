@@ -106,10 +106,21 @@
           "priority" : {
             "type" : [ "string", "null" ]
           },
+          "reporter" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PersonDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "shortDescription" : {
             "type" : [ "string", "null" ]
           },
           "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "updatedDate" : {
+            "format" : "date-time",
             "type" : [ "string", "null" ]
           },
           "version" : {
@@ -117,7 +128,7 @@
             "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "attachments", "component", "dueDate", "id", "longDescription", "openDate", "owner", "percentComplete", "priority", "shortDescription", "status", "version" ],
+        "required" : [ "attachments", "component", "dueDate", "id", "longDescription", "openDate", "owner", "percentComplete", "priority", "reporter", "shortDescription", "status", "updatedDate", "version" ],
         "type" : "object"
       },
       "BugInput" : {
@@ -225,9 +236,13 @@
           },
           "status" : {
             "type" : [ "string", "null" ]
+          },
+          "updatedDate" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "component", "dueDate", "id", "openDate", "owner", "percentComplete", "priority", "shortDescription", "status" ],
+        "required" : [ "component", "dueDate", "id", "openDate", "owner", "percentComplete", "priority", "shortDescription", "status", "updatedDate" ],
         "type" : "object"
       },
       "BulkBugInput" : {

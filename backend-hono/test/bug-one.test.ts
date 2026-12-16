@@ -57,8 +57,10 @@ describe('one bug', () => {
       },
       percentComplete: null,
       priority: 'Blocker',
+      reporter: null,
       shortDescription: 'Another bug!  Oh no!.',
       status: 'Assigned',
+      updatedDate: '2026-12-16T09:00:00.001Z',
       version: 0,
     });
   });

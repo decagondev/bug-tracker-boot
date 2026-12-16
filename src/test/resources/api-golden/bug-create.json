@@ -22,8 +22,16 @@
     },
     "percentComplete" : 0.5,
     "priority" : "High",
+    "reporter" : {
+      "email" : "scooby@mystery.machine.tv",
+      "firstName" : "Scooby",
+      "id" : 0,
+      "lastName" : "Doo",
+      "username" : "scooby"
+    },
     "shortDescription" : "Filed through the API",
     "status" : "New",
+    "updatedDate" : "<now>",
     "version" : 0
   }
 }

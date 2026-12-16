@@ -17,7 +17,9 @@ public enum BugSort {
     owner(b -> b.getOwner() == null ? null : b.getOwner().getUsername().toLowerCase(java.util.Locale.ROOT)),
     openDate(Bug::getOpenDate),
     dueDate(Bug::getDueDate),
-    percentComplete(Bug::getPercentComplete);
+    percentComplete(Bug::getPercentComplete),
+    /** When a save last changed it (W19.S1). */
+    updatedDate(Bug::getUpdatedDate);
 
     private final Function<Bug, ? extends Comparable<?>> key;
 

@@ -21,6 +21,8 @@ export const STORED: Bug = {
   status: 'Assigned',
   dueDate: '2026-12-31',
   percentComplete: 0.25,
+  updatedDate: '2026-12-12T14:05:00Z',
+  reporter: scooby,
   attachments: [
     {
       index: 0,
@@ -61,6 +63,9 @@ export function bugApi(stored: Bug | null = STORED) {
     dueDate: body.dueDate ?? null,
     percentComplete: body.percentComplete ?? null,
     attachments: bug && bug.id === id ? bug.attachments : [],
+    // W19.S1: a new bug was last changed when filed, by whoever filed it; a change moves the time on.
+    updatedDate: bug && bug.id === id ? '2026-12-16T10:00:00Z' : openDate,
+    reporter: bug && bug.id === id ? bug.reporter : scooby,
   });
   const problem = (status: number, extra: object) =>
     HttpResponse.json(

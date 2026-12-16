@@ -21,8 +21,10 @@
     },
     "percentComplete" : null,
     "priority" : "Blocker",
+    "reporter" : null,
     "shortDescription" : "Another bug!  Oh no!.",
     "status" : "Assigned",
+    "updatedDate" : "<now>",
     "version" : 0
   }
 }

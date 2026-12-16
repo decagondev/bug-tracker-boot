@@ -10,6 +10,8 @@ import com.legacytonew.bugzooky.components.domain.Component;
 import com.legacytonew.bugzooky.people.application.PersonService;
 import com.legacytonew.bugzooky.people.domain.Person;
 import com.legacytonew.bugzooky.shared.jpa.IdSequence;
+import java.time.Clock;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -34,14 +36,16 @@ public class JpaBugRepository implements BugRepository {
     private final IdSequence ids;
     private final ComponentService components;
     private final PersonService people;
+    private final Clock clock;
 
     JpaBugRepository(BugRows rows, AttachmentStore files, JdbcClient jdbc, ComponentService components,
-            PersonService people) {
+            PersonService people, Clock clock) {
         this.rows = rows;
         this.files = files;
         this.ids = new IdSequence(jdbc, "bug");
         this.components = components;
         this.people = people;
+        this.clock = clock;
     }
 
     @Override
@@ -66,7 +70,16 @@ public class JpaBugRepository implements BugRepository {
         Integer version = bug.getVersion() != null ? bug.getVersion()
                 : rows.findById(bug.getId()).map(BugRow::version).orElse(null); // not checked (W5.S5)
         try {
-            bug.setVersion(rows.saveAndFlush(BugRow.of(bug, version)).version());
+            BugRow saved = rows.saveAndFlush(BugRow.of(bug, version));
+            // W19.S1: a save that changed the row moved its version on; only then is it the last change. A new
+            // bug's last change is its filing.
+            if (!saved.version().equals(version)) {
+                Date when = version == null && saved.openDate() != null ? saved.openDate() : Date.from(clock.instant());
+                saved.changedAt(when);
+                rows.flush();
+                bug.setUpdatedDate(new Date(when.getTime()));
+            }
+            bug.setVersion(saved.version());
         } catch (OptimisticLockingFailureException e) {
             throw new ConcurrentEditException(bug.getId());
         }
@@ -96,13 +109,21 @@ public class JpaBugRepository implements BugRepository {
                 return unknown;
             }));
         }
+        if (row.reporterId() != null) {
+            bug.setReporter(person(row.reporterId()));
+        }
         if (row.ownerId() != null) {
-            bug.setOwner(people.findEvenIfDeleted(row.ownerId()).orElseGet(() -> {
-                Person unknown = new Person();
-                unknown.setId(row.ownerId());
-                return unknown;
-            }));
+            bug.setOwner(person(row.ownerId()));
         }
         return bug;
+    }
+
+    /** The person with this id, deleted or not; one with only the id if there is no such row. */
+    private Person person(int id) {
+        return people.findEvenIfDeleted(id).orElseGet(() -> {
+            Person unknown = new Person();
+            unknown.setId(id);
+            return unknown;
+        });
     }
 }

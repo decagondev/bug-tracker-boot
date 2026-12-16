@@ -15,6 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import org.hibernate.annotations.OptimisticLock;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -61,6 +62,17 @@ public class BugRow {
     @Column(name = "percent_complete")
     private Float percentComplete;
 
+    /**
+     * Set after the save, only when the save changed the row (W19.S1): left out of the version, so setting
+     * it doesn't count as another change.
+     */
+    @Column(name = "updated_date")
+    @OptimisticLock(excluded = true)
+    private Date updatedDate;
+
+    @Column(name = "reporter_id")
+    private Integer reporterId;
+
     @ElementCollection
     @CollectionTable(name = "attachment", joinColumns = @JoinColumn(name = "bug_id"))
     @OrderColumn(name = "position")
@@ -83,6 +95,8 @@ public class BugRow {
         row.ownerId = bug.getOwner() == null ? null : bug.getOwner().getId();
         row.dueDate = bug.getDueDate();
         row.percentComplete = bug.getPercentComplete();
+        row.updatedDate = bug.getUpdatedDate();
+        row.reporterId = bug.getReporter() == null ? null : bug.getReporter().getId();
         bug.getAttachments().forEach(a -> row.attachments.add(AttachmentValue.of(a)));
         return row;
     }
@@ -99,6 +113,18 @@ public class BugRow {
         return ownerId;
     }
 
+    Integer reporterId() {
+        return reporterId;
+    }
+
+    Date openDate() {
+        return openDate;
+    }
+
+    void changedAt(Date when) {
+        updatedDate = when;
+    }
+
     /** The bug without its component and owner, which the repository looks up; files read lazily. */
     Bug toBug(AttachmentStore store) {
         Bug bug = new Bug();
@@ -111,6 +137,7 @@ public class BugRow {
         bug.setStatus(status);
         bug.setDueDate(dueDate == null ? null : new Date(dueDate.getTime()));
         bug.setPercentComplete(percentComplete);
+        bug.setUpdatedDate(updatedDate == null ? null : new Date(updatedDate.getTime()));
         for (int position = 0; position < attachments.size(); position++) {
             bug.addAttachment(attachments.get(position).toAttachment(store, id, position));
         }

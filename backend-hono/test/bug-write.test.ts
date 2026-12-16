@@ -51,7 +51,8 @@ describe('adding a bug', () => {
     expect(res.headers.get('Location')).toBe('/examples/api/v1/bugs/5');
     const bug = await res.json<Record<string, unknown>>();
     expect(Date.parse(bug.openDate as string)).toBeGreaterThan(Date.now() - 60_000);
-    expect({ ...bug, openDate: '<now>' }).toEqual({
+    expect(bug.updatedDate).toBe(bug.openDate);
+    expect({ ...bug, openDate: '<now>', updatedDate: '<now>' }).toEqual({
       attachments: [],
       component: { id: 1, name: 'Component 1' },
       dueDate: '2026-12-31',
@@ -67,8 +68,16 @@ describe('adding a bug', () => {
       },
       percentComplete: 0.5,
       priority: 'High',
+      reporter: {
+        email: 'scooby@mystery.machine.tv',
+        firstName: 'Scooby',
+        id: 0,
+        lastName: 'Doo',
+        username: 'scooby',
+      },
       shortDescription: 'Filed through the API',
       status: 'New',
+      updatedDate: '<now>',
       version: 0,
     });
     expect(await (await web.get('/api/v1/bugs/5')).json()).toEqual(bug);

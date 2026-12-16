@@ -29,6 +29,10 @@ public class Bug {
     private Person owner;
     private Date dueDate;
     private Float percentComplete;
+    /** When a save last changed it, set by the repository (W19.S1, ADR-022). */
+    private Date updatedDate;
+    /** Who filed it; null for a bug filed before anyone was recorded (W19.S1, ADR-022). */
+    private Person reporter;
     private final List<Attachment> attachments = new ArrayList<>();
 
     public Integer getId() { return id; }
@@ -74,6 +78,14 @@ public class Bug {
     public Float getPercentComplete() { return percentComplete; }
 
     public void setPercentComplete(Float percentComplete) { this.percentComplete = percentComplete; }
+
+    public Date getUpdatedDate() { return updatedDate; }
+
+    public void setUpdatedDate(Date updatedDate) { this.updatedDate = updatedDate; }
+
+    public Person getReporter() { return reporter; }
+
+    public void setReporter(Person reporter) { this.reporter = reporter; }
 
     /** The attachments in the order they were added; read-only (use {@link #addAttachment}). */
     public List<Attachment> getAttachments() { return Collections.unmodifiableList(attachments); }

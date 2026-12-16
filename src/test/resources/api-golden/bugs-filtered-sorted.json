@@ -21,7 +21,8 @@
       "percentComplete" : null,
       "priority" : "Blocker",
       "shortDescription" : "Another bug!  Oh no!.",
-      "status" : "Assigned"
+      "status" : "Assigned",
+      "updatedDate" : "<now>"
     } ],
     "page" : 0,
     "size" : 2,

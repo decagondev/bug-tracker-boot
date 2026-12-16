@@ -80,10 +80,12 @@ export async function reseed(db: D1Database, now: Date): Promise<void> {
     ...BUGS.map(([short, long, status, priority, component, owner], id) =>
       db
         .prepare(
-          'INSERT INTO bug (id, open_date, short_description, long_description, component_id, priority, status, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO bug (id, open_date, updated_date, short_description, long_description, component_id, priority, status, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
         )
         .bind(
           id,
+          new Date(now.getTime() + id).toISOString(),
+          // W19.S1: a seeded bug was last changed when it was filed.
           new Date(now.getTime() + id).toISOString(),
           short,
           long,

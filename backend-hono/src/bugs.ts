@@ -29,16 +29,24 @@ interface BugRow {
   due_date: string | null;
   percent_complete: number | null;
   version: number;
+  updated_date: string | null;
+  reporter_id: number | null;
   c_name: string | null;
   p_username: string | null;
   p_first_name: string | null;
   p_last_name: string | null;
   p_email: string | null;
+  r_username: string | null;
+  r_first_name: string | null;
+  r_last_name: string | null;
+  r_email: string | null;
 }
 
 const BUGS_WITH_NAMES = `SELECT b.*, c.name AS c_name, p.username AS p_username, p.first_name AS p_first_name,
-  p.last_name AS p_last_name, p.email AS p_email
-  FROM bug b LEFT JOIN component c ON c.id = b.component_id LEFT JOIN person p ON p.id = b.owner_id`;
+  p.last_name AS p_last_name, p.email AS p_email, r.username AS r_username, r.first_name AS r_first_name,
+  r.last_name AS r_last_name, r.email AS r_email
+  FROM bug b LEFT JOIN component c ON c.id = b.component_id LEFT JOIN person p ON p.id = b.owner_id
+  LEFT JOIN person r ON r.id = b.reporter_id`;
 
 /** A time as Java's `Instant.toString` writes one: no fraction when it is a whole second. */
 export function instant(iso: string | null): string | null {
@@ -66,6 +74,7 @@ function summary(b: BugRow) {
     priority: b.priority,
     shortDescription: b.short_description,
     status: b.status,
+    updatedDate: instant(b.updated_date),
   };
 }
 
@@ -85,6 +94,7 @@ const SORTS: Record<string, (b: BugRow) => Key> = {
   openDate: (b) => (b.open_date === null ? null : Date.parse(b.open_date)),
   dueDate: (b) => b.due_date,
   percentComplete: (b) => b.percent_complete,
+  updatedDate: (b) => (b.updated_date === null ? null : Date.parse(b.updated_date)),
 };
 
 const DEFAULT_SIZE = 20;
@@ -241,6 +251,16 @@ async function bugDtos(db: D1Database, ids: number[]) {
             size: a.size,
           })),
         longDescription: bug.long_description,
+        reporter:
+          bug.reporter_id === null
+            ? null
+            : {
+                email: bug.r_email,
+                firstName: bug.r_first_name,
+                id: bug.reporter_id,
+                lastName: bug.r_last_name,
+                username: bug.r_username,
+              },
         version: bug.version,
       },
     ];
@@ -396,10 +416,13 @@ bugs.post('/', async (c) => {
   const bug = await apply(c.env.DB, input, null);
   if (Array.isArray(bug)) return invalid(bug);
   const id = await nextId(c.env.DB, 'bug');
+  // W19.S1: a new bug was last changed when it was filed, and names who filed it.
+  const now = new Date().toISOString();
   await c.env.DB.prepare(
-    `INSERT INTO bug (id, open_date, ${FIELDS.join(', ')}, version) VALUES (?, ?, ${FIELDS.map(() => '?').join(', ')}, 0)`,
+    `INSERT INTO bug (id, open_date, updated_date, reporter_id, ${FIELDS.join(', ')}, version)
+     VALUES (?, ?, ?, ?, ${FIELDS.map(() => '?').join(', ')}, 0)`,
   )
-    .bind(id, new Date().toISOString(), ...FIELDS.map((f) => bug[f]))
+    .bind(id, now, now, c.get('person')?.id ?? null, ...FIELDS.map((f) => bug[f]))
     .run();
   c.header('Location', `/examples/api/v1/bugs/${String(id)}`);
   return c.json(await oneBug(c.env.DB, id), 201);
@@ -422,10 +445,10 @@ bugs.put('/:id', async (c) => {
   if (Array.isArray(bug)) return invalid(bug);
   if (FIELDS.some((f) => bug[f] !== stored[f])) {
     const saved = await c.env.DB.prepare(
-      `UPDATE bug SET ${FIELDS.map((f) => `${f} = ?`).join(', ')}, version = version + 1
+      `UPDATE bug SET ${FIELDS.map((f) => `${f} = ?`).join(', ')}, version = version + 1, updated_date = ?
        WHERE id = ? AND version = ?`,
     )
-      .bind(...FIELDS.map((f) => bug[f]), id, stored.version)
+      .bind(...FIELDS.map((f) => bug[f]), new Date().toISOString(), id, stored.version)
       .run();
     if (saved.meta.changes === 0) return stale(id);
   }
@@ -471,7 +494,9 @@ bugs.post('/:id/attachments', async (c) => {
     db
       .prepare('INSERT INTO attachment (bug_id, position, name, size, content_type) VALUES (?, ?, ?, ?, ?)')
       .bind(id, position, file.name, data.length, contentType),
-    db.prepare('UPDATE bug SET version = version + 1 WHERE id = ?').bind(id),
+    db
+      .prepare('UPDATE bug SET version = version + 1, updated_date = ? WHERE id = ?')
+      .bind(new Date().toISOString(), id),
   ];
   for (let at = 0, chunk = 0; at < data.length || chunk === 0; at += CHUNK, chunk++) {
     statements.push(
@@ -655,6 +680,10 @@ bugs.post('/batch', async (c) => {
   let nextNew = added > 0 ? await nextIds(db, 'bug', added) : 0;
   const statements: D1PreparedStatement[] = [];
   const ids: number[] = [];
+  // W19.S1: a new bug names who added it; a new or changed one was last changed now. A new bug from the Bulk
+  // page has no open date (BHV-034).
+  const changedAt = new Date().toISOString();
+  const reporter = c.get('person')?.id ?? null;
   for (const { row, stored } of plan) {
     const values = [row.componentId, row.ownerId, row.priority, row.shortDescription, row.longDescription];
     if (!stored) {
@@ -663,10 +692,11 @@ bugs.post('/batch', async (c) => {
       statements.push(
         db
           .prepare(
-            `INSERT INTO bug (id, component_id, owner_id, priority, short_description, long_description, version)
-             VALUES (?, ?, ?, ?, ?, ?, 0)`,
+            `INSERT INTO bug (id, component_id, owner_id, priority, short_description, long_description, version,
+             updated_date, reporter_id)
+             VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
           )
-          .bind(id, ...values),
+          .bind(id, ...values, changedAt, reporter),
       );
       continue;
     }
@@ -688,9 +718,9 @@ bugs.post('/batch', async (c) => {
         db
           .prepare(
             `UPDATE bug SET component_id = ?, owner_id = ?, priority = ?, short_description = ?,
-             long_description = ?, version = version + 1 WHERE id = ?`,
+             long_description = ?, version = version + 1, updated_date = ? WHERE id = ?`,
           )
-          .bind(...values, stored.id),
+          .bind(...values, changedAt, stored.id),
       );
     }
   }

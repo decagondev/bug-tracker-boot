@@ -65,6 +65,7 @@ describe('the bug list', () => {
       priority: 'Blocker',
       shortDescription: 'Another bug!  Oh no!.',
       status: 'Assigned',
+      updatedDate: '2026-12-16T09:00:00.001Z',
     });
   });
 

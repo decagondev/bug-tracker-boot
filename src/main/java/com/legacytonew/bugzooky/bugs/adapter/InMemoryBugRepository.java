@@ -6,6 +6,7 @@ import java.util.Optional;
 import com.legacytonew.bugzooky.bugs.application.port.BugRepository;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.bugs.domain.ConcurrentEditException;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import com.legacytonew.bugzooky.shared.SequencedStore;
@@ -44,6 +45,10 @@ public class InMemoryBugRepository implements BugRepository {
             throw new ConcurrentEditException(bug.getId());
         }
         store.save(bug);
+        // W19.S1: every save here counts as a change, as it moves the version on; a new bug's last change is its
+        // filing.
+        bug.setUpdatedDate(current == null && bug.getOpenDate() != null ? new Date(bug.getOpenDate().getTime())
+                : new Date());
         int next = current == null ? 0 : current + 1;
         bug.setVersion(next);
         versions.put(bug.getId(), next);

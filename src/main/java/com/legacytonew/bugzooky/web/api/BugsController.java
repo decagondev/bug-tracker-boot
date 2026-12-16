@@ -6,6 +6,9 @@ import com.legacytonew.bugzooky.bugs.application.BugService;
 import com.legacytonew.bugzooky.bugs.application.BugSort;
 import com.legacytonew.bugzooky.bugs.domain.Priority;
 import com.legacytonew.bugzooky.bugs.domain.Status;
+import com.legacytonew.bugzooky.people.application.PersonService;
+import com.legacytonew.bugzooky.people.domain.Person;
+import com.legacytonew.bugzooky.web.security.Logins;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,11 +42,18 @@ class BugsController {
     private final BugService bugs;
     private final BugInputs inputs;
     private final Clock clock;
+    private final PersonService people;
 
-    BugsController(BugService bugs, BugInputs inputs, Clock clock) {
+    BugsController(BugService bugs, BugInputs inputs, Clock clock, PersonService people) {
         this.bugs = bugs;
         this.inputs = inputs;
         this.clock = clock;
+        this.people = people;
+    }
+
+    /** Who is logged in, as stored: the reporter of a bug they file (W19.S1). */
+    private Person reporter() {
+        return Logins.current().map(people::asStored).orElse(null);
     }
 
     /** Files a new bug (W6.S4): 201, its address, and the bug as stored, with today's open date and the next id. */
@@ -52,6 +62,7 @@ class BugsController {
     ResponseEntity<BugDto> create(@RequestBody BugInput input, HttpServletRequest request) {
         Bug bug = new Bug();
         inputs.apply(input, bug, false, clock.getZone());
+        bug.setReporter(reporter());
         Bug saved = bugs.save(bug, null);
         return ResponseEntity.created(URI.create(request.getContextPath() + ApiPaths.BASE + "/bugs/" + saved.getId()))
                 .body(BugDto.of(saved, clock.getZone()));
@@ -77,6 +88,8 @@ class BugsController {
     @PostMapping("/batch")
     BugBatchDto batch(@RequestBody BugBatchInput input) {
         List<Bug> changed = inputs.applyBulk(input.bugs(), bugs::find, bugs::checkUnchanged);
+        Person reporter = reporter();
+        changed.stream().filter(b -> b.getId() == null).forEach(b -> b.setReporter(reporter));
         bugs.saveAll(changed);
         return new BugBatchDto(changed.stream().map(b -> BugDto.of(b, clock.getZone())).toList());
     }

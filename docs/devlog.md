@@ -46,6 +46,40 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W19.S1: when a bug was last changed, and who filed it, on both back ends
+
+- **Wave / slice:** W19.S1 — When a bug was filed and last changed, and who filed it, on both back ends,
+  and the decision recorded
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Every bug says when a save last changed it (`updatedDate`) and, in its own answer, who filed it
+    (`reporter`); the list shows `updatedDate` and sorts by it. When it was filed is the open date the
+    original already kept.
+  - The time moves on exactly when the version does: a save that changes nothing leaves both. A new bug was
+    last changed when it was filed; one added on the Bulk page has no open date, as before, but a last change.
+    Attaching a file is a change.
+  - The reporter is whoever is signed in when a bug is filed, on the form or the Bulk page.
+  - Java: Flyway's `V6`; the column is left out of the version (`@OptimisticLock(excluded = true)`) and set
+    after the save only when Hibernate's dirty check moved the version on. Hono: migration `0005`, the time
+    set in the same statements that move the version on, the reporter from the session.
+  - Bugs from before name no reporter and were last changed when they were filed (both migrations fill it
+    in from the open date).
+  - The golden files and the kept contract renewed (fields added only; GR-14 compatible), the app's API types
+    with them. ADR-022 records the decision; DEV-048 the change, with a parity scenario on the API.
+- **Why this way:** The version already marks exactly the saves that change something, on both back ends, so
+  the last change follows it rather than being worked out again. Who filed a bug is a person, as the owner
+  is, so the app shows it the same way.
+- **Learned:** Hibernate can leave a column out of the version, so a time written after the dirty check
+  doesn't count as another change.
+- **Bugs:** none
+- **Verified by:** `BugHistoryFieldsApiTest` (7 tests) and `bug-history-fields.test.ts` (7 tests), each seen
+  failing first; the golden files and contract tests against Hono (34 of 34); the external parity run against
+  Hono (rest 34 of 34, DEV-048 passing); the differential run of Java against Hono, 693 answers, nothing
+  unexplained; `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W19.S1 Done, ADR-022; Parity: DEV-048; dist rebuilt.
+- **Next:** W19.S2 — The times and the reporter in the app; the list sorted by most recently changed
+
 ### 2026-12-16 — W18.S6: Wave 18 gate, quick wins in the app
 
 - **Wave / slice:** W18.S6 — Wave gate: the gallery, the scorecard, the docs
