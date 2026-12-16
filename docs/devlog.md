@@ -46,6 +46,38 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W14.S3: the Hono back end's project
+
+- **Wave / slice:** W14.S3 — The Hono back end's project: TypeScript, wrangler, pinned, linted and tested
+  in CI; the API index and its error shapes
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `backend-hono/`: Hono 5 on Cloudflare Workers, TypeScript 6, wrangler 4, Vitest, ESLint with the same
+    strict rules as the React app, Prettier; every package pinned, installed from the lockfile.
+    `npm run dev` serves it at `http://127.0.0.1:8790/examples`.
+  - What it answers so far: the kept contract at `/api/v1/openapi.json`; an address the contract doesn't
+    have, the 404 problem; a method an address doesn't take, the 405 problem with `Allow`; anything else
+    that isn't public, Spring Security's 401 problem, since no one can log in yet (W15.S1). Each in the
+    exact words, types and fields of the API golden files.
+  - A `hono` job in CI (typecheck, lint, format, tests), and `HonoBackendScaffoldTest` holding the project
+    to that, as `FrontendScaffoldTest` holds the React app.
+- **Why this way:** The kept contract decides what is an address and which methods it takes, so the 404s
+  and 405s are right for every operation before any is built, and stay in step with the contract. An
+  operation in the contract that isn't built yet answers 501, so a gap is plain, never a wrong answer.
+- **Learned:**
+  - Run from `backend-hono/`, `wrangler dev` loaded the docs site's Worker from the repository's root
+    config instead of this one; `npm run dev` now names `--config wrangler.toml`, and the scaffold test
+    checks it.
+  - Port 8787, wrangler's default, is taken on this machine by another program, so the dev port is 8790.
+  - Wrangler's telemetry is turned off for these runs (`WRANGLER_SEND_METRICS=false`).
+- **Bugs:** none
+- **Verified by:** four Hono tests written first (failing: no app); typecheck, lint, format; the back end
+  under `wrangler dev`, asked by curl for the contract, a 404, a 405 and a 401; the scaffold and CI
+  workflow tests; the full gate.
+- **Docs site:** Plan: W14.S3 Done; dist rebuilt.
+- **Next:** W14.S4 — D1: the Java back end's tables and seed, and a test-only reset
+
 ### 2026-12-16 — W14.S2: the API's checks run against any back end
 
 - **Wave / slice:** W14.S2 — The API's contract and golden checks run against any running back end,

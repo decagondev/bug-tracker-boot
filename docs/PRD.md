@@ -668,7 +668,7 @@ tables and seed, with a test-only reset; the parity scorecard has a Hono column.
 |---|---|---|---|
 | W14.S1 | ADR-021: interchangeable back ends, defined by the kept contract, the API golden files and the parity scenarios; Java the reference | E12 / US-34 | ✅ Done |
 | W14.S2 | The API's contract and golden checks run against any running back end, proven on the Java app started on its own | E12 / US-34 | ✅ Done |
-| W14.S3 | The Hono back end's project: TypeScript, wrangler, pinned, linted and tested in CI; the API index and its error shapes | E12 / US-34 | ⬜ Planned |
+| W14.S3 | The Hono back end's project: TypeScript, wrangler, pinned, linted and tested in CI; the API index and its error shapes | E12 / US-34 | ✅ Done |
 | W14.S4 | D1: the Java back end's tables and seed, and a test-only reset | E12 / US-34 | ⬜ Planned |
 | W14.S5 | Wave gate: the external parity run against Hono, a Hono column on the scorecard, the docs | E12 / US-34 | ⬜ Planned |
 

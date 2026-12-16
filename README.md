@@ -23,6 +23,7 @@ and on the [project board](https://github.com/users/decagondev/projects/14).
 ```text
 src/main/java/com/legacytonew/bugzooky/   The application: domain, services, the REST API
 frontend/                                 The React app (Vite, React, TypeScript; Wave 7)
+backend-hono/                             The second back end: Hono on Cloudflare Workers with D1 (ADR-021; Wave 14)
 docs/                                     Living docs + static docs site
 ```
 

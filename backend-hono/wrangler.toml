@@ -1,0 +1,4 @@
+# The Hono back end (ADR-021). Run it locally with `npm run dev`; it is not deployed until W17.S4.
+name = "lanes-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"

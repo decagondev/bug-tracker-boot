@@ -310,6 +310,32 @@ jobs:
             frontend/test-results/
           if-no-files-found: ignore
 
+  hono:
+    name: Hono back end (ADR-021; typecheck, lint, format, tests)
+    needs: guardrails
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend-hono
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend-hono/package-lock.json
+      - name: Install from the lockfile
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
+      - name: Unit tests
+        run: npm run test
+
   container:
     name: Container image (W9.S6; it starts healthy, passes the smoke checks and the parity catalogue, logs JSON)
     needs: smoke

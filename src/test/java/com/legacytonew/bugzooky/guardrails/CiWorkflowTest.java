@@ -121,6 +121,9 @@ class CiWorkflowTest {
         assertThat(runs).anySatisfy(r -> assertThat(r).contains("docker compose --profile app up").contains("--build").contains("--wait"));
         assertThat(runs).anySatisfy(r -> assertThat(r).contains("scripts/smoke.sh http://localhost:8080/examples"));
         assertThat(runs).anySatisfy(r -> assertThat(r).contains("ExternalParityTest").contains("-Dparity.external=http://localhost:8080/examples"));
+        // W14.S2, ADR-021: the API golden files and contract tests against the running image, as any back end.
+        assertThat(runs).anySatisfy(r -> assertThat(r).contains("ApiGoldenTest").contains("ApiContractTest")
+                .contains("-Dapi.external=http://localhost:8080/examples"));
         assertThat(runs).anySatisfy(r -> assertThat(r).contains("java scripts/CheckJsonLogs.java"));
         assertThat(steps).filteredOn(s -> String.valueOf(s.get("run")).contains("down -v")).singleElement()
                 .satisfies(s -> assertThat(String.valueOf(s.get("if"))).isEqualTo("always()"));
