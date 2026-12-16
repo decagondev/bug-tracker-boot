@@ -1,9 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { chooseBackend } from './backend.ts';
 
-// Where the back end runs in development: Spring (`java -jar target/bugzooky-boot.jar`) unless LANES_API
-// names another, such as the Hono one under wrangler (`LANES_API=http://127.0.0.1:8790`; ADR-021, W15.S6).
-const backend = process.env.LANES_API ?? 'http://localhost:8080';
+// W17.S1 (ADR-021): LANES_BACKEND picks the back end, Java ('http://localhost:8080', the default) or Hono; the
+// dev server sends API calls to it, LANES_API naming another address, and the build goes where it serves it.
+const { api: backend, outDir } = chooseBackend(process.env);
 
 // W7.S2 (ADR-004): the build is served by the jar at /examples/app/, beside the API at /examples/api/v1, so
 // the app's session cookie and CSRF token are the API's own. In development, Vite serves the app at the same
@@ -11,6 +12,7 @@ const backend = process.env.LANES_API ?? 'http://localhost:8080';
 export default defineConfig({
   base: '/examples/app/',
   plugins: [react()],
+  build: { outDir, emptyOutDir: true },
   server: {
     strictPort: true,
     proxy: {

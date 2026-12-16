@@ -330,6 +330,23 @@ that address (`base`), and its dev server proxies `/examples/api` to Spring on :
 (GR-18), which also asks the jar for the app's page and the scripts it loads. Without `-Pfrontend` the jar
 has no app and `/examples/app/` is not found.
 
+**Choosing the back end (W17.S1, ADR-021).** The app runs on either back end; one setting, `LANES_BACKEND`,
+picks it (`frontend/backend.ts`): `java`, the default, or `hono`. It decides where the dev server sends
+`/examples/api` (Spring on :8080, or the Hono Worker under `wrangler dev` on :8790; `LANES_API` gives another
+address) and where `npm run build` writes the app (`frontend/dist/` for the jar, or
+`backend-hono/public/examples/app/`, which the Worker serves at `/examples/app/` beside the API). The jar's
+build is always Java's: `-Pfrontend` sets `LANES_BACKEND=java` for it.
+
+| | Java | Hono |
+|---|---|---|
+| The back end | `java -jar target\bugzooky-boot.jar` (:8080) | `npm run dev` in `backend-hono\` (:8790; a local D1, seeded) |
+| The app, while you change it | `npm run dev` in `frontend\`, then <http://localhost:5173/examples/app/> | `$env:LANES_BACKEND='hono'; npm run dev` in `frontend\`, then <http://localhost:5173/examples/app/> |
+| The app, built | `.\mvnw -Pfrontend package -DskipTests`, then <http://localhost:8080/examples/app/> | `$env:LANES_BACKEND='hono'; npm run build` in `frontend\`, then <http://127.0.0.1:8790/examples/app/> |
+
+Either way log in as `scooby` / `scooby`. On Hono, `POST /examples/__test/reset` puts the seed back, as the
+test hook does on Java. A name it doesn't know stops the dev server and the build with one that names the
+two it takes.
+
 **The API client (W7.S3).** `frontend/src/api/schema.d.ts` is generated from `docs/api/openapi-v1.json` by
 `npm run api:types`; after a contract change (`-Dcontract.update=true`), regenerate it and commit both: CI's
 `npm run api:check` fails while they differ. `src/api/client.ts` is the client (`openapi-fetch`): calls are

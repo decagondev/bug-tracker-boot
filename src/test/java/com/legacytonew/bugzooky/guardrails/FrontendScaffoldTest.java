@@ -93,9 +93,11 @@ class FrontendScaffoldTest {
 
         assertThat(config).contains("base: '/examples/app/'");
         assertThat(config).containsPattern("'/examples/api'\\s*:\\s*\\{?\\s*(target:\\s*)?backend");
-        assertThat(config).contains("'http://localhost:8080'");
-        // W15.S6, ADR-021: LANES_API points the dev server at another back end, such as Hono's under wrangler.
-        assertThat(config).contains("process.env.LANES_API");
+        // W17.S1, ADR-021: LANES_BACKEND picks the back end (Java on 8080 by default), LANES_API another address.
+        assertThat(config).contains("chooseBackend(process.env)");
+        String backend = Files.readString(FRONTEND.resolve("backend.ts"), StandardCharsets.UTF_8);
+        assertThat(backend).contains("java: { name: 'java', api: 'http://localhost:8080', outDir: 'dist' }");
+        assertThat(backend).contains("env.LANES_API");
     }
 
     /** W7.S2: {@code -Pfrontend} installs from the lockfile, builds, and puts the build where the jar serves it. */
@@ -109,7 +111,9 @@ class FrontendScaffoldTest {
         assertThat(profile).contains("<argument>ci</argument>").contains("<argument>build</argument>")
                 .contains("<workingDirectory>${project.basedir}/frontend</workingDirectory>")
                 .contains("<directory>${project.basedir}/frontend/dist</directory>")
-                .contains("<outputDirectory>${project.build.outputDirectory}/static/app</outputDirectory>");
+                .contains("<outputDirectory>${project.build.outputDirectory}/static/app</outputDirectory>")
+                // W17.S1: the jar gets the Java back end's build, whatever LANES_BACKEND is set to.
+                .contains("<LANES_BACKEND>java</LANES_BACKEND>");
     }
 
     @Test

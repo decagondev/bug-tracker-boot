@@ -10,3 +10,10 @@ binding = "DB"
 database_name = "lanes"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
+
+# W17.S1: the React app, built with LANES_BACKEND=hono into public/examples/app/, served by the Worker at
+# /examples/app/ (src/app.ts decides, so every request reaches the Worker first).
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true

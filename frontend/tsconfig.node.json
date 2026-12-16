@@ -18,5 +18,5 @@
     "noUncheckedSideEffectImports": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "backend.ts", "backend.test.ts"]
 }

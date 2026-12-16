@@ -85,6 +85,16 @@ const guard = defineMiddleware<Env>(async (c, next) => {
   return undefined;
 });
 
+// W17.S1: the React app, built with LANES_BACKEND=hono, at /examples/app/ beside the API, as the jar serves it.
+// A screen's address is answered with the app, which shows the screen; a file the build lacks is not found.
+app.get('/app/*', async (c) => {
+  const assets = c.env.ASSETS;
+  if (!assets) return problem(404, 'Not Found', 'Nothing is at this address.');
+  const file = await assets.fetch(c.req.raw);
+  if (file.status !== 404 || /\.[^/]*$/.test(c.req.path)) return file;
+  return assets.fetch(new Request(new URL(`${CONTEXT}/app/`, c.req.url), c.req.raw));
+});
+
 app.use('/api/v1/*', guard);
 
 app.route('/api/v1/auth', auth);

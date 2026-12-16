@@ -5,6 +5,8 @@ export interface Bindings {
   DB: D1Database;
   /** "on" only where the data may be thrown away (local development, the tests): it opens the reset hook. */
   TEST_HOOK?: string;
+  /** The React app, when built with `LANES_BACKEND=hono` (W17.S1): the Worker's static assets, `public/`. */
+  ASSETS?: Fetcher;
 }
 
 /** What a request carries through the app: who is logged in, and the CSRF token. */

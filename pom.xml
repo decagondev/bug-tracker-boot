@@ -393,6 +393,10 @@
                                 <configuration>
                                     <executable>npm</executable>
                                     <workingDirectory>${project.basedir}/frontend</workingDirectory>
+                                    <!-- W17.S1: the jar's build is the Java back end's, whatever LANES_BACKEND says. -->
+                                    <environmentVariables>
+                                        <LANES_BACKEND>java</LANES_BACKEND>
+                                    </environmentVariables>
                                     <arguments>
                                         <argument>run</argument>
                                         <argument>build</argument>

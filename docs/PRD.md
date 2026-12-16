@@ -712,7 +712,7 @@ checked after each deploy; the docs say how to run and deploy each back end.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
-| W17.S1 | One setting picks the back end, for development and the build; how to run each | E12 / US-37 | ⬜ Planned |
+| W17.S1 | One setting picks the back end, for development and the build; how to run each | E12 / US-37 | ✅ Done |
 | W17.S2 | The React app's browser suites run against both back ends in CI | E12 / US-37 | ⬜ Planned |
 | W17.S3 | A differential run of the Java back end against the Hono one | E12 / US-37 | ⬜ Planned |
 | W17.S4 | Hosting on Cloudflare: one Worker for the React app and the API, with D1; a deploy script and a check of the live app | E12 / US-37 | ⬜ Planned |

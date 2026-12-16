@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 
 // The same rules as the React app's (ADR-018), without the React ones: strictTypeChecked, warnings failing.
 export default tseslint.config(
-  { ignores: ['node_modules', '.wrangler', 'coverage'] },
+  { ignores: ['node_modules', '.wrangler', 'coverage', 'public'] },
   {
     files: ['**/*.ts'],
     extends: [js.configs.recommended, tseslint.configs.strictTypeChecked, prettier],

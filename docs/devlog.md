@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W17.S1: one setting picks the back end
+
+- **Wave / slice:** W17.S1 — One setting picks the back end, for development and the build; how to run each
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `LANES_BACKEND` (`frontend/backend.ts`): `java`, the default, or `hono`. In development the dev server
+    sends API calls to the back end picked, and `LANES_API` gives it another address. In the build, the
+    app goes to `frontend/dist/` for the jar or to `backend-hono/public/examples/app/` for the Worker. A
+    name it doesn't know stops both, naming the two it takes.
+  - The Hono Worker serves the built app at `/examples/app/` beside the API, from its static assets
+    (`[assets]` in `wrangler.toml`, the Worker deciding first). A screen's address is answered with the app;
+    a file the build lacks is a 404. `wrangler dev` alone runs the whole app, as the jar does.
+  - `-Pfrontend` sets `LANES_BACKEND=java` for the jar's build, whatever the shell says.
+  - "Choosing the back end" in `docs/README.md`: how to run, develop and build on each.
+- **Why this way:** The app's code calls `/examples/api/v1` on its own origin on both back ends, so the one
+  bundle works on either; what differs is where development sends its calls and where the build is put.
+  The Worker deciding first keeps the API's 401, 404 and 405 as they are and puts the app's screens under
+  one rule, ready for hosting (W17.S4).
+- **Learned:** W16.S4's picture fix was committed without the pre-commit hook, so GR-11 failed on it in CI
+  (a change under `frontend/` with no devlog entry) and that run skipped the other jobs. The check covers
+  the commits of each push, so this push's run is the whole build again for W16.S5's work.
+- **Bugs:** none
+- **Verified by:** `backend.test.ts` (5 tests) and the Hono app-pages tests (6, of 218), each seen
+  failing first; `FrontendScaffoldTest`; the app built for Hono and used from `wrangler dev` alone in the
+  browser; the parity scenarios against it, unchanged at rest 33 of 35; `clean verify -Pfrontend` without
+  the Docker tests (ENV-008).
+- **Docs site:** Plan: W17.S1 Done; README: Choosing the back end; dist rebuilt.
+- **Next:** W17.S2 — The React app's browser suites run against both back ends in CI
+
 ### 2026-12-16 — W16.S5: Wave 16 gate
 
 - **Wave / slice:** W16.S5 — Wave gate: every API parity scenario and golden file on Hono, the scorecard, the docs
