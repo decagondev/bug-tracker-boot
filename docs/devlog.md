@@ -46,6 +46,33 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W14.S2: the API's checks run against any back end
+
+- **Wave / slice:** W14.S2 — The API's contract and golden checks run against any running back end,
+  proven on the Java app started on its own
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `-Dapi.external=http://host:port/examples` points the API golden files (`ApiGoldenTest`) and the
+    contract tests (`ApiContractTest`) at a back end that is already running, instead of the embedded
+    app. They are the tests that say what any back end must answer, and opt in with
+    `checksAnyBackEnd()`; every other web test keeps the embedded app whatever is named.
+  - CI's `container` job now runs both against the Java container (PostgreSQL, `prod,test`), after the
+    External parity run.
+- **Why this way:** One switch in the tests' common base (`BugzookyWebTest`, `BackEndTarget`) rather than
+  copies of the two test classes, so there is one list of golden exchanges and one set of contract
+  examples, and a back end passes exactly what the Java one passes. The golden files already hold only
+  relative addresses (`/examples/api/v1/bugs/5`), so no host or port is pinned.
+- **Learned:** A run against a named back end that is not there fails with a refused connection, not a
+  pass against the embedded app; that is checked, so a typo can't make the run look green. An address
+  that is not http(s) is refused by name.
+- **Bugs:** none
+- **Verified by:** four `BackEndTarget` tests written first (failing: no such class); the golden and
+  contract tests against the jar started on its own on port 18181 (`dev,test` profiles): green; the same
+  against a port with nothing on it: refused, as it should be; the full gate.
+- **Docs site:** Plan: W14.S2 Done; Quality: the "Any back end" mode; dist rebuilt.
+- **Next:** W14.S3 — the Hono back end's project
+
 ### 2026-12-16 — W14.S1: ADR-021, interchangeable back ends; Waves 14–17 planned
 
 - **Wave / slice:** W14.S1 — ADR-021: interchangeable back ends, defined by the kept contract, the API

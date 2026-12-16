@@ -483,6 +483,7 @@ matrix is covered or marked: 47 pass on the HTML driver, BHV-018 and BHV-047 are
 |---|---|---|
 | Embedded | `./mvnw verify` | Normal build: app started on a random port, active drivers only |
 | External | `./mvnw test -Dtest=ExternalParityTest -Dparity.external=http://host:port/examples` (W9.S6) | Every scenario through the REST driver against an app that is already running, such as the container image (`docker compose --profile app up`). It needs a throwaway environment: the scenarios reset the data to the seed, so the app must run the `test` profile beside its own (`BUGZOOKY_APP_PROFILES=prod,test`). CI's `container` job does this on every push. A real environment has no reset hook, and the run says so and stops: check that one with `scripts/smoke.sh <url> --read-only` (W9.S7). The scorecard goes to `target/parity/external/` |
+| Any back end | `./mvnw test -Dtest='ApiGoldenTest,ApiContractTest' -Dapi.external=http://host:port/examples` (W14.S2) | The API golden files (G4) and the contract tests against a back end that is already running: the Java container (CI's `container` job), the jar started on its own, or from Wave 15 the Hono back end under wrangler. Like External mode it needs the test-only reset hook. Only tests that check what any back end must do follow `api.external` (`checksAnyBackEnd()`); the rest keep the embedded app |
 | Differential | `scripts/baseline.sh start`, then `./mvnw test -Dtest=ParityDifferentialTest -Dparity.baseline=http://localhost:18080/examples` | Every scenario against the original app (`baseline/wave-0`), restarting it per scenario because it has no reset hook (about 20 minutes). `Differential` sorts each result: a match; an implemented deviation, expected to differ; a listed baseline gap, with its reason; or an unexplained difference, which fails the run, as does a listed gap that matches after all. Report: `target/parity/differential.md`. `-Dparity.only=<regex>` runs a subset. Built at the Wave 2 gate (BUG-025). |
 
 ### 4.4 Scorecard and parity score
@@ -511,7 +512,7 @@ Hono one answers as Java does.
 
 | Must | Checked by |
 |---|---|
-| Every operation in the kept contract, `docs/api/openapi-v1.json`, at the same addresses under `/examples/api/v1`, with the same bodies and status codes, every refusal an RFC 9457 problem | the contract tests and the API golden files (G4), run against the back end's address (W14.S2) |
+| Every operation in the kept contract, `docs/api/openapi-v1.json`, at the same addresses under `/examples/api/v1`, with the same bodies and status codes, every refusal an RFC 9457 problem | the contract tests and the API golden files (G4), run against the back end's address (W14.S2, the "Any back end" mode in 4.3) |
 | The same words: validation messages, problem titles and details, as pinned by the API golden files | `ApiGoldenTest` against the back end's address (W14.S2) |
 | The same behaviour: every scenario in the parity catalogue that applies to the API column | the External mode (4.3) against the back end's address |
 | A session cookie (HttpOnly, SameSite=Lax) set on log-in and renewed with a new id; an `XSRF-TOKEN` cookie the app's scripts can read, required back in `X-XSRF-TOKEN` on every write | the identity scenarios and golden files (W15.S1) |

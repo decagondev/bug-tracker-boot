@@ -344,6 +344,8 @@ jobs:
         run: scripts/smoke.sh http://localhost:8080/examples
       - name: Every parity scenario against the container (External mode)
         run: ./mvnw $MAVEN_ARGS test -Dtest=ExternalParityTest -Dparity.external=http://localhost:8080/examples -Djacoco.skip=true
+      - name: The API's golden files and contract tests against the container (W14.S2, ADR-021)
+        run: ./mvnw $MAVEN_ARGS test -Dtest='ApiGoldenTest,ApiContractTest' -Dapi.external=http://localhost:8080/examples -Djacoco.skip=true
       - name: Every log line is JSON
         run: docker compose --profile app logs --no-log-prefix app | java scripts/CheckJsonLogs.java
       - name: The container's logs, if something failed

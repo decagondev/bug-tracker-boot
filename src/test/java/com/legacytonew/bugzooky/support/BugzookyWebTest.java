@@ -37,16 +37,29 @@ public abstract class BugzookyWebTest {
 
     protected WebClient web;
 
+    /**
+     * Whether this test checks what any back end must do (ADR-021), so that it may run against a back end named
+     * with {@code -Dapi.external} ({@link BackEndTarget}). The API golden files and contract tests say yes; a
+     * test of the Java back end's own workings keeps the embedded app.
+     */
+    protected boolean checksAnyBackEnd() {
+        return false;
+    }
+
+    private URI target() {
+        return BackEndTarget.choose(checksAnyBackEnd(), URI.create("http://localhost:" + port + contextPath));
+    }
+
     @BeforeEach
     void freshSessionAndSeedData() {
-        web = new WebClient(URI.create("http://localhost:" + port + contextPath));
+        web = new WebClient(target());
         Page reset = web.post(TestResetController.PATH);
         assertThat(reset.status()).as("reset hook " + reset).isEqualTo(204);
     }
 
     /** A new client with no cookies, so a new session, keeping the data as it is (no reset). */
     protected void startNewSession() {
-        web = new WebClient(URI.create("http://localhost:" + port + contextPath));
+        web = new WebClient(target());
     }
 
     /** Logs in through the API, as the React app does, and returns its answer (200 with the person, or 401). */

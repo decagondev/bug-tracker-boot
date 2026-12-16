@@ -25,6 +25,12 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class ApiContractTest extends BugzookyWebTest {
 
+    /** W14.S2: these pin what every back end must answer, so they may run against any (ADR-021). */
+    @Override
+    protected boolean checksAnyBackEnd() {
+        return true;
+    }
+
     private static final String API = ApiPaths.BASE;
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final int NOBODY = 999_999;

@@ -34,6 +34,12 @@ import tools.jackson.databind.node.ObjectNode;
  */
 class ApiGoldenTest extends BugzookyWebTest {
 
+    /** W14.S2: these pin what every back end must answer, so they may run against any (ADR-021). */
+    @Override
+    protected boolean checksAnyBackEnd() {
+        return true;
+    }
+
     static final Path DIR = Path.of("src", "test", "resources", "api-golden");
     private static final String API = ApiPaths.BASE;
     private static final JsonMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
