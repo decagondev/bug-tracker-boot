@@ -58,7 +58,10 @@ Copy this template to the top of **Entries**:
   - The gallery's shot of the shortcuts dialog; the Linux pictures of W18.S5 copied from its CI run.
 - **Why this way:** As at every gate (GR-16); the live app redeployed so it has what the wave added.
 - **Learned:** The saved jar used for local screenshots goes stale with each slice; take it from the
-  gate's build.
+  gate's build. CI's run of this commit found a race in the parity driver's "Assigned to me" (W18.S1): the
+  address changes before the filtered list starts loading, so the check that the table wasn't busy could
+  pass while the rows from before were still shown. The driver now waits for the filtered list's own
+  answer, then for the table to settle.
 - **Bugs:** none new (BUG-107 was found and fixed in W18.S4)
 - **Verified by:** `clean verify -Pfrontend,mutation,security` without the Docker tests (834 run, 0
   failed; PIT 202 of 202; OSV no advisories); `npm audit` in both Node projects; the parity scenarios in

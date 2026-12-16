@@ -514,8 +514,9 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
     public Mine assignedToMe() {
         go("/bugs");
         Locator mine = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Assigned to me"));
-        mine.click();
-        page.waitForURL(url -> url.contains("ownerId="));
+        // The filtered list's own answer, then the table no longer busy: the address changes before the list
+        // starts loading, so waiting on it alone could read the rows from before.
+        page.waitForResponse(r -> r.url().contains("/api/v1/bugs?") && r.url().contains("ownerId="), mine::click);
         Locator rows = page.locator("table[aria-label=\"Bugs\"] tbody tr");
         rows.first().waitFor();
         page.waitForFunction("() => !document.querySelector('table[aria-label=\"Bugs\"]')"
