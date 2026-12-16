@@ -55,6 +55,27 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-107 — The bug list failed to render where the browser keeps nothing
+
+- **Status:** Fixed
+- **Severity:** Low (no one saw it: CI's server-side render of the app failed; a browser with its storage
+  blocked would have shown no bug list)
+- **Found:** 2026-12-16 in W18.S4, by CI's run of W18.S3: five tests of the shell, which render the app on
+  the server, failed with `localStorage is not defined`.
+- **Symptom:** Rendering the bug list threw a `ReferenceError` where there is no `localStorage`.
+- **Root cause:** The saved views (W18.S3) read the browser's storage while rendering, assuming it is always
+  there. The tests passed on this machine because its test run happened to have Node's web storage; CI's
+  had none.
+- **Mitigation:** `browserStorage()` in `bugs/savedViews.ts` gives the storage or nothing (also when the
+  browser refuses it); with nothing, there are no saved views, and saving one says "This browser can’t keep
+  saved views."
+- **Verified by:** the shell tests run with Node's web storage turned off (`--no-experimental-webstorage`),
+  failing without the fix and passing with it.
+- **Regression test:** `bugs/savedViews.test.ts`, "are none where the browser keeps nothing, as outside a
+  browser"
+- **Parity:** none (the original had no saved views)
+- **Follow-up:** none
+
 ### BUG-106 — On Hono, attaching a file left the bug's version as it was
 
 - **Status:** Fixed

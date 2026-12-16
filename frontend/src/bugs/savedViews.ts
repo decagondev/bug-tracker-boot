@@ -12,6 +12,18 @@ export interface SavedView {
 
 export const VIEWS_KEY = 'lanes.views';
 
+/** Said when the browser keeps nothing: rendered outside a browser, or with its storage blocked. */
+export const NO_STORAGE = 'This browser can’t keep saved views.';
+
+/** The browser's own storage, or null where there is none to use. */
+export function browserStorage(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
 const isView = (value: unknown): value is SavedView =>
   typeof value === 'object' &&
   value !== null &&
@@ -21,7 +33,8 @@ const isView = (value: unknown): value is SavedView =>
 const sameName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;
 
 /** The saved views, sorted by name; none when nothing usable is stored. */
-export function loadViews(storage: Storage): SavedView[] {
+export function loadViews(storage: Storage | null): SavedView[] {
+  if (!storage) return [];
   try {
     const stored: unknown = JSON.parse(storage.getItem(VIEWS_KEY) ?? '[]');
     return Array.isArray(stored) ? stored.filter(isView) : [];

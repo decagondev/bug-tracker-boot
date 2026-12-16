@@ -579,6 +579,15 @@ th[aria-sort='descending'] .sort-button::after {
   color: var(--bz-text-label);
 }
 
+/* A field's label with an action beside it (W18.S4: the report template). */
+.label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bz-space-2);
+}
+
 /* The board (W12): a column for each status. */
 .board {
   display: grid;

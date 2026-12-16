@@ -191,6 +191,29 @@ test('someone saves a view of the board and opens it again from the list', async
   expect(problems).toEqual([]);
 });
 
+// W18.S4: the report template, put in the box and filled in.
+test('someone files a bug from the report template', async ({ page }) => {
+  const problems = watch(page);
+  const title = `Templated end to end ${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2Fnew');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'New bug' })).toBeVisible();
+  await page.getByLabel('Short description').fill(title);
+  await page.getByRole('button', { name: 'Use the report template' }).click();
+  const box = page.getByLabel('Long description');
+  await expect(box).toBeFocused();
+  await page.keyboard.type('Open the bug list');
+  await page.getByRole('button', { name: 'Save and add another' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Edit bug' })).toBeVisible();
+  await expect(box).toHaveValue('Steps to reproduce:\n1. Open the bug list\n\nExpected:\n\nActual:\n');
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);

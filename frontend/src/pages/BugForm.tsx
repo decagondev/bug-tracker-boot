@@ -12,6 +12,8 @@ import {
   fieldOf,
   fromBug,
   NEW_BUG,
+  REPORT_TEMPLATE,
+  TEMPLATE_START,
   toInput,
   type BugFormValues,
   type Field,
@@ -187,6 +189,7 @@ export function BugForm() {
   // Percent complete's slider (W13.S3) follows the box: what is typed there, or where it last was for
   // something that is no percentage yet; at the left, marked unset, for none.
   const percentText = useWatch({ control, name: 'percentComplete' });
+  const descriptionText = useWatch({ control, name: 'longDescription' });
   const percentParsed = parsePercent(percentText);
   const percentNow =
     'fraction' in percentParsed
@@ -253,10 +256,30 @@ export function BugForm() {
               <FieldError field="shortDescription" message={errorFor('shortDescription')} />
             </div>
             <div className="field">
-              <label htmlFor="longDescription">{label('longDescription')}</label>
+              <div className="label-row">
+                <label htmlFor="longDescription">{label('longDescription')}</label>
+                {/* W18.S4: a new bug's report template, put in the box on request. */}
+                {id === undefined && descriptionText === '' ? (
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => {
+                      setValue('longDescription', REPORT_TEMPLATE, { shouldDirty: true });
+                      const box = document.getElementById('longDescription');
+                      if (box instanceof HTMLTextAreaElement) {
+                        box.focus();
+                        box.setSelectionRange(TEMPLATE_START, TEMPLATE_START);
+                      }
+                    }}
+                  >
+                    Use the report template
+                  </button>
+                ) : null}
+              </div>
               <textarea
                 id="longDescription"
                 rows={7}
+                placeholder={id === undefined ? REPORT_TEMPLATE : undefined}
                 {...register('longDescription')}
                 {...described('longDescription')}
               />

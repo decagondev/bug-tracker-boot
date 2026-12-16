@@ -1,5 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { VIEWS_KEY, deleteView, loadViews, matching, saveView, viewSearch } from './savedViews.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  VIEWS_KEY,
+  browserStorage,
+  deleteView,
+  loadViews,
+  matching,
+  saveView,
+  viewSearch,
+} from './savedViews.ts';
 import { DEFAULTS, parseParams } from './listParams.ts';
 
 /** A stand-in for the browser's storage. */
@@ -27,9 +35,18 @@ let storage: Storage;
 beforeEach(() => {
   storage = memoryStorage();
 });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 // W18.S3 (US-38): views kept in the browser by name.
 describe('saved views', () => {
+  it('are none where the browser keeps nothing, as outside a browser', () => {
+    vi.stubGlobal('localStorage', undefined);
+    expect(browserStorage()).toBeNull();
+    expect(loadViews(browserStorage())).toEqual([]);
+  });
+
   it('are none at first, and none when what is stored is not a list of views', () => {
     expect(loadViews(storage)).toEqual([]);
     storage.setItem(VIEWS_KEY, 'not json');

@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The report template on a new bug
+
+- **Slice:** W18.S4
+- **Date:** 2026-12-16
+- **Image:** gallery/w18-report-template.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The long description's placeholder, the report template, and "Use the report template" above
+  it.
+
 ### Saved views on the bug list
 
 - **Slice:** W18.S3

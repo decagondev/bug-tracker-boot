@@ -46,6 +46,35 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W18.S4: a report template for new bugs, and BUG-107 fixed
+
+- **Wave / slice:** W18.S4 — A report template for new bugs: steps to reproduce, expected, actual
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - On a new bug the long description shows the report template as its placeholder: "Steps to reproduce:",
+    "1.", "Expected:", "Actual:". "Use the report template", beside the label while the box is empty, puts
+    it in the box with the cursor on the first step. Not offered on a bug being edited. DEV-047 grows.
+  - BUG-107: CI's run of W18.S3 found the saved views reading the browser's storage while rendering, which
+    fails where there is none (the shell's server-side render, or a browser with its storage blocked). The
+    storage is now read through `browserStorage()`, which may give nothing.
+- **Why this way:** The plan said a new bug's description "starts from" the template; starting the box
+  with it would count as a description, getting past "Long Description is a required field" (BHV-024),
+  and change the add form's empty description (BHV-020), both kept from the original. As the placeholder,
+  with one click to use it, it is there from the start and both stay as they were; the story's wording is
+  changed to say so.
+- **Learned:** The local run of a test can have globals CI's doesn't: Node's web storage here.
+  Running the shell tests with `--no-experimental-webstorage` reproduces CI.
+- **Bugs:** BUG-107 (fixed)
+- **Verified by:** `reportTemplate.test.tsx` (5 tests), seen failing first; the BUG-107 regression test,
+  and the shell tests failing without the fix and passing with it; a new end-to-end test (a bug filed
+  from the template), the browser suites 26 of 26 on Java and on Hono; the parity scenarios in Chrome
+  (BHV-020 and DEV-047 pass); the visual check's three new-bug pictures renewed on Windows; `clean verify
+  -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W18.S4 Done; Bugs: BUG-107; Parity: DEV-047; Gallery: the report template; dist
+  rebuilt.
+- **Next:** W18.S5 — Keyboard shortcuts, and `?` to list them
+
 ### 2026-12-16 — W18.S3: saved views
 
 - **Wave / slice:** W18.S3 — Saved views: the list's filters, sort and view kept in the browser by name

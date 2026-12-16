@@ -1,6 +1,15 @@
 import { useRef, useState, type SubmitEvent } from 'react';
 import { parseParams, type ListParams } from './listParams.ts';
-import { deleteView, loadViews, matching, saveView, viewSearch, type SavedView } from './savedViews.ts';
+import {
+  NO_STORAGE,
+  browserStorage,
+  deleteView,
+  loadViews,
+  matching,
+  saveView,
+  viewSearch,
+  type SavedView,
+} from './savedViews.ts';
 
 /**
  * The saved views on the bug list (W18.S3): a choice that opens one, from its first page; "Save this view",
@@ -13,7 +22,7 @@ export function SavedViewsBar({
   params: ListParams;
   onOpen: (next: ListParams) => void;
 }) {
-  const [views, setViews] = useState<SavedView[]>(() => loadViews(localStorage));
+  const [views, setViews] = useState<SavedView[]>(() => loadViews(browserStorage()));
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -30,8 +39,13 @@ export function SavedViewsBar({
   };
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const storage = browserStorage();
+    if (!storage) {
+      setError(NO_STORAGE);
+      return;
+    }
     try {
-      setViews(saveView(localStorage, name, viewSearch(params)));
+      setViews(saveView(storage, name, viewSearch(params)));
       setSaid(`Saved the view “${name.trim()}”.`);
       stopNaming();
     } catch (refused) {
@@ -99,7 +113,8 @@ export function SavedViewsBar({
           type="button"
           className="link-button"
           onClick={() => {
-            setViews(deleteView(localStorage, current.name));
+            const storage = browserStorage();
+            if (storage) setViews(deleteView(storage, current.name));
             setSaid(`Deleted the view “${current.name}”.`);
           }}
         >

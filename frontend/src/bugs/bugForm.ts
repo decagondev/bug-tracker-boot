@@ -49,6 +49,16 @@ export const bugFormSchema = z.object({
 });
 export type BugFormValues = z.infer<typeof bugFormSchema>;
 
+/**
+ * The report template for a new bug (W18.S4, DEV-047): what was done, what was expected, what happened. It is
+ * the box's placeholder, and "Use the report template" puts it in the box; never the box's starting value,
+ * which would count as a description and get past "Long Description is a required field" (BHV-024).
+ */
+export const REPORT_TEMPLATE = 'Steps to reproduce:\n1. \n\nExpected:\n\nActual:\n';
+
+/** Where the cursor goes when the template is put in: on the first step. */
+export const TEMPLATE_START = 'Steps to reproduce:\n1. '.length;
+
 /** A new bug's form: Medium and New (DEV-014); the component and owner become the first offered. */
 export const NEW_BUG: BugFormValues = {
   componentId: '',
