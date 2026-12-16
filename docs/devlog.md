@@ -46,6 +46,29 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W19.S6: Wave 19 gate
+
+- **Wave / slice:** W19.S6 — Wave 19 gate: live on Cloudflare, the gallery, the scorecard, the docs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The gate: the build with mutation and security, the SPA parity run, the differential run of Java
+    against Hono, the browser suites on both back ends, `npm audit` on both projects. The results are in the
+    "Wave 19 gate" scorecard.
+  - Live: `npm run deploy` applied D1 migrations 0005 to 0007 to the live database and deployed the Worker;
+    the read-only smoke checks pass.
+  - Unit tests for `HistoryService`, `CommentService` and the bug's new fields: PIT had 25 mutants alive in
+    code only the web tests reached, and now kills all 227.
+  - The comment test "says so when there are none" now waits for the list, as CI showed it must.
+- **Why this way:** As every gate: the whole checklist, run once on the finished wave, and the live app
+  moved only after it passed.
+- **Learned:** PIT runs only the module tests (`targetTests`), so a service tested only through the API
+  shows as uncovered there; a unit test beside each new service keeps the score whole.
+- **Bugs:** none
+- **Verified by:** the commands above; the numbers are in the scorecard.
+- **Docs site:** Plan: W19.S6 Done; Parity: the Wave 19 gate scorecard; dist rebuilt.
+- **Next:** none planned; E13 is done.
+
 ### 2026-12-16 — W19.S5: a bug's history, one timeline with its comments
 
 - **Wave / slice:** W19.S5 — Change history, one timeline with the comments

@@ -30,7 +30,12 @@ class BugTest {
         bug.setOwner(owner);
         bug.setDueDate(due);
         bug.setPercentComplete(0.5f);
+        Date changed = new Date(172_800_000L);
+        bug.setUpdatedDate(changed);
+        bug.setReporter(owner);
 
+        assertThat(bug.getUpdatedDate()).isSameAs(changed);
+        assertThat(bug.getReporter()).isSameAs(owner);
         assertThat(bug.getId()).isEqualTo(3);
         assertThat(bug.getOpenDate()).isSameAs(opened);
         assertThat(bug.getShortDescription()).isEqualTo("short");

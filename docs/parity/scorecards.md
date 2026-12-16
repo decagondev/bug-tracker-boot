@@ -3,6 +3,36 @@
 The parity scorecard as it stood at each wave gate (GR-16), newest first. `ParityTest` writes the
 current one to `target/parity/scorecard.md` on every build; at a wave gate it is copied here.
 
+## Wave 19 gate — 2026-12-16
+
+At commit `614737e` (W19.S5). Wave 19 gives a bug its story (E13, US-39), on both back ends: when it was
+filed and by whom, when it last changed (W19.S1, W19.S2), comments (W19.S3, W19.S4), and a history of every
+change shown with the comments as one timeline (W19.S5).
+
+- **The exit criteria:**
+  - *A bug names who filed it and when it last changed; the list sorts by it:* `reporter` and `updatedDate`
+    on both back ends (ADR-022); "Filed … by … · Changed …" under the heading; the list's Changed column,
+    newest first at one click.
+  - *Comments are added and listed on both back ends:* `GET` and `POST /api/v1/bugs/{id}/comments`, oldest
+    first, by whoever is signed in, 1 to 4,000 characters; a comment leaves the bug's version alone.
+  - *Each change is recorded, from what to what, on both back ends:* `GET /api/v1/bugs/{id}/history`, from
+    the single form, the Bulk page and an upload; filing and a save that changes nothing record none.
+  - *The app shows one timeline:* the Activity section under the form, changes and comments oldest first.
+  - *The contract only grows (GR-14):* three new operations and the new fields, all additive.
+  - *Java and Hono answer alike:* the differential run compared 722 answers in 93 scenarios, with only the
+    two known BHV-048 differences; the golden files and contract tests pass against Hono (38 of 38).
+  - *The browser suites and axe pass on both back ends:* 31 of 31 on Java and on Hono.
+- **Parity:** spa 44 of 44, rest 34 of 34 (`ParityTest` with the `spa` profile, 336 run, 0 failed); DEV-048
+  has four API scenarios.
+- **Live:** the D1 database migrated (0005, 0006, 0007) and the Worker deployed (version `fa5def75`); the
+  read-only smoke checks 7 pass, 3 skipped as read-only intends.
+- **Mutation and security:** PIT 227 of 227 killed (the services' unit tests added at this gate); OSV, 115
+  Java dependencies, no advisories; `npm audit` on the Hono project and the app, no vulnerabilities. The
+  build without the Docker tests: 872 run, 0 failed, line coverage 100 %.
+- **Not run at this gate on this machine:** the tests that need Docker (ENV-008); CI ran them on every
+  commit of the wave.
+- **Deviations:** 48 in the ledger (47 Implemented, 1 Rejected): DEV-048, a bug's story, new in this wave.
+
 ## Wave 18 gate — 2026-12-16
 
 At commit `390d67e` (W18.S5). Wave 18 is quick wins in the app (E13, US-38), with no change to the API:

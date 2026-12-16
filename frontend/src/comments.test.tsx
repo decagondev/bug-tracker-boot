@@ -49,7 +49,7 @@ describe('comments on a bug', () => {
   it('says so when there are none', async () => {
     showBug();
 
-    expect(within(await section()).getByText('No activity yet.')).toBeTruthy();
+    expect(await within(await section()).findByText('No activity yet.')).toBeTruthy();
   });
 
   it('adds one, shows it, and empties the box', async () => {
