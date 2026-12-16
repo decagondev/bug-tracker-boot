@@ -130,6 +130,38 @@ test('someone shows only their own bugs with one click, and everyone’s again w
   expect(problems).toEqual([]);
 });
 
+// W18.S2: a bug due yesterday and still open is marked overdue on the list and on the board.
+test('someone files a bug due yesterday and sees it marked overdue on the list and the board', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  const title = `Overdue end to end ${String(Date.now())}`;
+  const yesterday = new Date(Date.now() - 86_400_000);
+  const due = [yesterday.getFullYear(), yesterday.getMonth() + 1, yesterday.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('-');
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2Fnew');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'New bug' })).toBeVisible();
+  await page.getByLabel('Short description').fill(title);
+  await page.getByLabel('Long description').fill('Filed by the end-to-end test, due yesterday.');
+  await page.getByLabel('Due date').fill(due);
+  await page.getByRole('button', { name: 'Save and return' }).click();
+
+  const row = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr', { hasText: title });
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.overdue')).toHaveText('Overdue');
+
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Board' }).click();
+  const card = page.locator('.board-card', { hasText: title });
+  await expect(card.locator('.overdue')).toHaveText('Overdue');
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);

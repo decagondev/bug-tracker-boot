@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Overdue bugs on the board
+
+- **Slice:** W18.S2
+- **Date:** 2026-12-16
+- **Image:** gallery/w18-overdue.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers, on a fixed day)
+- **Shows:** Bug #1, due on 1 December and still Assigned, marked "Overdue" on its card; the list marks its
+  row the same way.
+
 ### "Assigned to me" on the bug list
 
 - **Slice:** W18.S1

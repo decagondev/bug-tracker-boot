@@ -4,7 +4,8 @@ import { useRef, useState, type MouseEvent, type SubmitEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { currentUserQuery } from '../api/queries.ts';
-import { formatOpened } from '../bugs/format.ts';
+import { formatOpened, isOverdue } from '../bugs/format.ts';
+import { Overdue } from '../bugs/Overdue.tsx';
 import {
   DEFAULTS,
   PAGE_SIZE,
@@ -259,7 +260,7 @@ export function BugList() {
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={item.id}>
+                  <tr key={item.id} className={isOverdue(item) ? 'is-overdue' : undefined}>
                     <td>
                       <input
                         type="checkbox"
@@ -273,6 +274,7 @@ export function BugList() {
                     <td className="quiet">{`#${String(item.id)}`}</td>
                     <td>
                       <Link to={`/bugs/${String(item.id)}`}>{item.shortDescription}</Link>
+                      <Overdue bug={item} />
                     </td>
                     <td>{item.component?.name}</td>
                     <td>

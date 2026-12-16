@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { ApiError } from '../api/client.ts';
 import type { components } from '../api/schema';
+import { Overdue } from './Overdue.tsx';
 import { Pill } from '../components/Pill.tsx';
 import { fullName, initials } from '../layout/names.ts';
 import { FIELDS, fieldOf, type BugInput } from './bugForm.ts';
@@ -159,7 +160,10 @@ export function Board({ bugs, busy }: { bugs: Summary[]; busy: boolean }) {
                           {each.priority ? <span className="visually-hidden">Priority: </span> : null}
                           <Pill value={each.priority} />
                         </span>
-                        <span className="board-card-id">{`#${String(each.id)}`}</span>
+                        <span className="board-card-id">
+                          <Overdue bug={each} />
+                          {`#${String(each.id)}`}
+                        </span>
                       </div>
                       <Link to={`/bugs/${String(each.id)}`}>{each.shortDescription}</Link>
                       <div className="board-card-row board-card-foot">

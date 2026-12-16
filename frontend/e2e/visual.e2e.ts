@@ -46,7 +46,8 @@ const SUMMARIES: BugSummary[] = Array.from({ length: 5 }, (_, id) => ({
   priority: PRIORITIES[id] ?? null,
   status: STATUSES[id] ?? null,
   owner: PEOPLE[id % 3] ?? null,
-  dueDate: id === 3 ? '2026-12-31' : null,
+  // Bug 1 is overdue on the fixed day below (W18.S2); bug 3 is due later.
+  dueDate: id === 3 ? '2026-12-31' : id === 1 ? '2026-12-01' : null,
   percentComplete: id === 3 ? 0.25 : null,
 }));
 const BUG: Bug = {
@@ -142,6 +143,8 @@ for (const size of PICTURES) {
     test(`${screen.name} looks as approved: ${size.suffix} (${String(size.width)} px)`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
       await page.emulateMedia({ colorScheme: size.theme });
+      // A fixed day, so which bugs are overdue (W18.S2) doesn't change with the calendar.
+      await page.clock.setFixedTime(new Date(2026, 11, 16, 9, 0));
       await fixedApi(page, screen.signedIn);
 
       await page.goto(`/examples/app${screen.path}`);

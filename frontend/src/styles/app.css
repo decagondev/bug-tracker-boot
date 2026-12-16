@@ -530,6 +530,28 @@ th[aria-sort='descending'] .sort-button::after {
   white-space: pre;
 }
 
+/* An overdue bug (W18.S2): the word on the Blocker pill's red, edged in the danger colour so it is not read
+   as a priority; never the colour alone. */
+.overdue-mark {
+  margin-left: var(--bz-space-2);
+}
+
+.board-card-id .overdue-mark {
+  margin: 0 var(--bz-space-2) 0 0;
+}
+
+.overdue {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--bz-danger);
+  background-color: var(--bz-pill-blocker-bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--bz-pill-blocker-fg);
+  white-space: nowrap;
+}
+
 /* The board (W12): a column for each status. */
 .board {
   display: grid;

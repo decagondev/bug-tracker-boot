@@ -46,6 +46,31 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W18.S2: overdue bugs marked
+
+- **Wave / slice:** W18.S2 — Overdue bugs marked on the list and the board
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - A bug due before today and not Resolved or Closed is marked "Overdue" on its list row and its board
+    card: the word, never the colour alone, with the due date as its tooltip and, for a screen reader,
+    read after the word. "Today" is the reader's own day; a due date is a day with no time or zone, so the
+    two are compared as days (`isOverdue` in `bugs/format.ts`, the mark in `bugs/Overdue.tsx`).
+  - The visual check now runs on a fixed day (16 December 2026). Its fixtures had a due date of 31 December,
+    which would have turned overdue in the approved pictures once that day passed; bug 1 is now overdue in
+    them on purpose, so the pictures show the mark. DEV-047 grows.
+- **Why this way:** The list and the board already carry each bug's due date and status, so the slice is
+  the app alone; both back ends serve it unchanged.
+- **Learned:** A test picture that depends on today's date is a test that fails on a date: the clock is part
+  of the fixture.
+- **Bugs:** none
+- **Verified by:** `overdue.test.tsx` (6 tests: the rule, the reader's midnight, the list, the board), seen
+  failing first; a new end-to-end test (a bug due yesterday, marked on the list and the board), the browser
+  suites 24 of 24 on Java and on Hono, axe clean in both themes; the visual check's six list and board
+  pictures renewed on Windows; `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W18.S2 Done; Parity: DEV-047; Gallery: overdue bugs on the board; dist rebuilt.
+- **Next:** W18.S3 — Saved views: the list's filters, sort and view kept in the browser by name
+
 ### 2026-12-16 — W18.S1: "Assigned to me"
 
 - **Wave / slice:** W18.S1 — "Assigned to me": one click on the list and the board
