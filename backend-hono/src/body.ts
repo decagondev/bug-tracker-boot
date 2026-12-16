@@ -20,6 +20,13 @@ function named(type: string | undefined): string {
   return parts.join(';');
 }
 
+/** Spring's 415 for a body of a type the address doesn't take, naming the types it does in `Accept`. */
+export function unsupported(type: string | undefined, accepted: string): Response {
+  return problem(415, 'Unsupported Media Type', `Content-Type '${named(type)}' is not supported.`, {
+    headers: { Accept: accepted },
+  });
+}
+
 /**
  * The request's JSON object, read as Spring reads a `@RequestBody`, or the problem Spring answers with: 415 for
  * a body that isn't JSON by its type, "Failed to read request" for none or one that isn't an object, and the
@@ -29,9 +36,7 @@ export async function jsonBody(c: Context): Promise<Record<string, unknown> | Re
   const type = c.req.header('Content-Type');
   const media = (type ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
   if (!(media === 'application/json' || /^application\/[^/]*\+json$/.test(media))) {
-    return problem(415, 'Unsupported Media Type', `Content-Type '${named(type)}' is not supported.`, {
-      headers: { Accept: ACCEPTED },
-    });
+    return unsupported(type, ACCEPTED);
   }
   const text = await c.req.text();
   if (text.trim() === '') return problem(400, 'Bad Request', 'Failed to read request');

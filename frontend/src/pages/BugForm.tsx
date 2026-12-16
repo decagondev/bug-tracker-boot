@@ -306,7 +306,7 @@ export function BugForm() {
                   setPicked({ key: pickerKey, file: first });
                 }}
               >
-                Drop a file here or <span className="link-text">browse</span> · up to 10 MB
+                Drop a file here or <span className="link-text">browse</span> · up to 2 MB
                 <input
                   key={pickerKey}
                   id="newAttachment"

@@ -149,7 +149,7 @@ describe('the test-only reset hook (W14.S4, quality-strategy 4.5)', () => {
 describe('an empty database where the data may be thrown away (W14.S4)', () => {
   const empty = () =>
     env.DB.batch(
-      ['attachment_content', 'attachment', 'bug', 'person', 'component'].map((t) =>
+      ['attachment_chunk', 'attachment', 'bug', 'person', 'component'].map((t) =>
         env.DB.prepare(`DELETE FROM ${t}`),
       ),
     );

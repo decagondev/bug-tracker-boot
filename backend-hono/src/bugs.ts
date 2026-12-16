@@ -1,10 +1,20 @@
 import { Hono, type Context } from 'hono';
-import { fields, invalid, jsonBody, objectList, pathInt, type FieldError, type Value } from './body.ts';
+import {
+  fields,
+  invalid,
+  javaBlank,
+  jsonBody,
+  objectList,
+  pathInt,
+  unsupported,
+  type FieldError,
+  type Value,
+} from './body.ts';
 import { contentDisposition, mediaType } from './downloads.ts';
 import type { Env } from './env.ts';
 import { nextId, nextIds } from './ids.ts';
 import { PRIORITIES, STATUSES } from './reference.ts';
-import { problem } from './problem.ts';
+import { problem, tooLarge } from './problem.ts';
 
 /** A bug's row with its component and owner, deleted or not: a bug keeps naming them (BHV-040). */
 interface BugRow {
@@ -208,7 +218,7 @@ async function bugDtos(db: D1Database, ids: number[]) {
     db
       .prepare(
         `SELECT a.bug_id, a.position, a.name, a.size, a.content_type, substr(d.data, 1, 30) AS head
-         FROM attachment a LEFT JOIN attachment_content d ON d.bug_id = a.bug_id AND d.position = a.position
+         FROM attachment a LEFT JOIN attachment_chunk d ON d.bug_id = a.bug_id AND d.position = a.position AND d.chunk = 0
          WHERE a.bug_id IN (SELECT value FROM json_each(?)) ORDER BY a.bug_id, a.position`,
       )
       .bind(list),
@@ -422,21 +432,90 @@ bugs.put('/:id', async (c) => {
   return c.json(await oneBug(c.env.DB, id));
 });
 
+/** The upload limit both back ends keep, for the whole request (DEV-046): 2 MB of 1,048,576 bytes. */
+const MAX_UPLOAD = 2 * 1024 * 1024;
+/** A file's bytes are kept in chunks D1 can hold (`migrations/0004_attachment_chunks.sql`). */
+const CHUNK = 1024 * 1024;
+const NO_FILE = 'is required: send the file as the multipart part "file", with its name';
+
+/**
+ * Adding a file to a bug (W6.S6): the multipart part `file`, appended to the bug's attachments, its exact
+ * bytes kept in D1. In Spring's order: a body that isn't multipart is a 415 (BUG-104), one over 2 MB a 413
+ * (DEV-046), then the id, the bug and the part.
+ */
+bugs.post('/:id/attachments', async (c) => {
+  const type = c.req.header('Content-Type');
+  if (!(type ?? '').toLowerCase().startsWith('multipart/form-data')) {
+    return unsupported(type, 'multipart/form-data');
+  }
+  const raw = await c.req.arrayBuffer();
+  if (raw.byteLength > MAX_UPLOAD) return tooLarge(c.req.path, '2 MB');
+  const id = pathInt(c.req.param('id'), 'id');
+  if (id instanceof Response) return id;
+  const db = c.env.DB;
+  if (!(await db.prepare('SELECT id FROM bug WHERE id = ?').bind(id).first())) return noBug(id);
+  let file: unknown;
+  try {
+    file = (await new Response(raw, { headers: { 'Content-Type': type ?? '' } }).formData()).get('file');
+  } catch {
+    file = null;
+  }
+  if (!(file instanceof File) || javaBlank(file.name)) return invalid([{ field: 'file', message: NO_FILE }]);
+  const data = new Uint8Array(await file.arrayBuffer());
+  const contentType = javaBlank(file.type) ? 'application/octet-stream' : file.type;
+  const position =
+    (await db.prepare('SELECT COUNT(*) AS n FROM attachment WHERE bug_id = ?').bind(id).first<number>('n')) ??
+    0;
+  const statements = [
+    db
+      .prepare('INSERT INTO attachment (bug_id, position, name, size, content_type) VALUES (?, ?, ?, ?, ?)')
+      .bind(id, position, file.name, data.length, contentType),
+  ];
+  for (let at = 0, chunk = 0; at < data.length || chunk === 0; at += CHUNK, chunk++) {
+    statements.push(
+      db
+        .prepare('INSERT INTO attachment_chunk (bug_id, position, chunk, data) VALUES (?, ?, ?, ?)')
+        .bind(id, position, chunk, data.subarray(at, at + CHUNK)),
+    );
+  }
+  await db.batch(statements);
+  c.header('Location', `/examples/api/v1/bugs/${String(id)}/attachments/${String(position)}`);
+  const head = Array.from(data.subarray(0, 30));
+  return c.json(
+    {
+      index: position,
+      name: file.name,
+      size: data.length,
+      contentType,
+      preview: preview({ position, name: file.name, size: data.length, content_type: contentType, head }),
+    },
+    201,
+  );
+});
+
 /** The file itself: its exact bytes, its stored type, always saved, never shown (DEV-012). */
 bugs.get('/:id/attachments/:index', async (c) => {
   const id = pathInt(c.req.param('id'), 'id');
   if (id instanceof Response) return id;
   const index = pathInt(c.req.param('index'), 'index');
   if (index instanceof Response) return index;
-  const file = await c.env.DB.prepare(
-    `SELECT a.name, a.content_type, d.data FROM attachment a
-     JOIN attachment_content d ON d.bug_id = a.bug_id AND d.position = a.position
-     WHERE a.bug_id = ? AND a.position = ?`,
-  )
-    .bind(id, index)
-    .first<{ name: string | null; content_type: string; data: number[] | null }>();
+  const db = c.env.DB;
+  const [files, chunks] = await db.batch([
+    db.prepare('SELECT name, content_type FROM attachment WHERE bug_id = ? AND position = ?').bind(id, index),
+    db
+      .prepare('SELECT data FROM attachment_chunk WHERE bug_id = ? AND position = ? ORDER BY chunk')
+      .bind(id, index),
+  ]);
+  const file = files?.results[0] as { name: string | null; content_type: string } | undefined;
   if (!file) return problem(404, 'Not Found', `Bug ${String(id)} has no attachment ${String(index)}.`);
-  return c.body(new Uint8Array(file.data ?? []), 200, {
+  const parts = (chunks?.results ?? []) as { data: number[] }[];
+  const data = new Uint8Array(parts.reduce((n, p) => n + p.data.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    data.set(part.data, at);
+    at += part.data.length;
+  }
+  return c.body(data, 200, {
     'Content-Type': mediaType(file.content_type),
     'Content-Disposition': contentDisposition(file.name),
   });

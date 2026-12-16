@@ -1045,7 +1045,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The file is over the 10 MB limit */
+            /** @description The file is over the 2 MB limit */
             413: {
                 headers: {
                     [name: string]: unknown;

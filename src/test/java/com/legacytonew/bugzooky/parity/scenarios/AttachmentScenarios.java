@@ -92,6 +92,29 @@ public final class AttachmentScenarios implements ScenarioCatalog {
                 })
                 .then(new Expectation<Download>("downloaded as page \u2713.html", (d, c) ->
                         assertThat(d.fileName()).hasValue("page \u2713.html"))));
+        // DEV-046 (W16.S4): 2 MB for the whole request on both back ends, not the original's 10 MB.
+        scenarios.add(scenario("BHV-029", "A file over 2 MB is refused and not attached")
+                .implementsDeviation("DEV-046")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> new Refusal(c.attachments().attach(1, "big.bin", "application/octet-stream",
+                        new byte[2 * 1024 * 1024 + 1]).screen(), c.attachments().attachments(1)))
+                .then(new Expectation<Refusal>("refused, on the form, nothing attached", (r, c) -> {
+                    assertThat(r.screen()).isEqualTo(Screen.BUG_FORM);
+                    assertThat(r.listed()).isEmpty();
+                })));
+        scenarios.add(scenario("BHV-030", "A file just under 2 MB is kept byte for byte")
+                .implementsDeviation("DEV-046")
+                .given(goldenSeed(), loggedInAs("scooby"))
+                .when(c -> {
+                    byte[] bytes = new byte[2 * 1024 * 1024 - 1000];
+                    for (int i = 0; i < bytes.length; i++) {
+                        bytes[i] = (byte) (i * 7 + 3);
+                    }
+                    c.attachments().attach(1, "under.bin", "application/octet-stream", bytes);
+                    return new Kept(bytes, c.attachments().download(1, 0));
+                })
+                .then(new Expectation<Kept>("the same bytes back", (k, c) ->
+                        assertThat(k.download().bytes()).isEqualTo(k.sent()))));
         scenarios.add(scenario("BHV-031", "Downloading from a bug with no attachments is not found")
                 .implementsDeviation("DEV-002")
                 .given(goldenSeed(), loggedInAs("scooby"))
@@ -150,6 +173,12 @@ public final class AttachmentScenarios implements ScenarioCatalog {
             assertThat(d.status()).as("status").isEqualTo(404);
             assertThat(d.fileName()).as("file name").isEmpty();
         });
+    }
+
+    private record Refusal(Screen screen, List<AttachmentInfo> listed) {
+    }
+
+    private record Kept(byte[] sent, Download download) {
     }
 
     private record Uploaded(List<AttachmentInfo> listed, Download download) { }

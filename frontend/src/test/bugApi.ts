@@ -103,7 +103,7 @@ export function bugApi(stored: Bug | null = STORED) {
         size: file.size,
         type: file.type,
       });
-      if (refuseUploads) return problem(413, { detail: 'The request is over the 10 MB limit.' });
+      if (refuseUploads) return problem(413, { detail: 'The request is over the 2 MB limit.' });
       if (!bug || String(bug.id) !== params.id) return problem(404, { detail: 'No such bug.' });
       const text = file.type.startsWith('text') ? (await file.text()).slice(0, 30) : '[Binary File]';
       const added: Attachment = {

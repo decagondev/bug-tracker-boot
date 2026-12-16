@@ -64,7 +64,7 @@ const BUGS: [
  */
 export async function reseed(db: D1Database, now: Date): Promise<void> {
   await db.batch([
-    ...['attachment_content', 'attachment', 'bug', 'person', 'component'].map((table) =>
+    ...['attachment_chunk', 'attachment', 'bug', 'person', 'component'].map((table) =>
       db.prepare(`DELETE FROM ${table}`),
     ),
     ...COMPONENTS.map((name, id) =>

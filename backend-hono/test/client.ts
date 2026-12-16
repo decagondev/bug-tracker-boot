@@ -50,6 +50,18 @@ export class Client {
     return res;
   }
 
+  /** A multipart upload, as the app's form sends one: the token first if there is none yet. */
+  async upload(path: string, form: FormData): Promise<Response> {
+    if (!this.cookies.has('XSRF-TOKEN')) await this.send('GET', '/api/v1/auth/me');
+    const headers = new Headers();
+    headers.set('Cookie', [...this.cookies].map(([name, c]) => `${name}=${c.value}`).join('; '));
+    headers.set('X-XSRF-TOKEN', this.cookies.get('XSRF-TOKEN')?.value ?? '');
+    return app.fetch(
+      new Request(`http://localhost/examples${path}`, { method: 'POST', headers, body: form }),
+      env,
+    );
+  }
+
   get(path: string) {
     return this.send('GET', path);
   }

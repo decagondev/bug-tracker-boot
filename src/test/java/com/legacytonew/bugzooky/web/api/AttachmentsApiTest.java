@@ -163,9 +163,31 @@ class AttachmentsApiTest extends BugzookyWebTest {
     void aFileOverTheLimitIsA413Problem() {
         loginAsScooby();
 
-        Page tooBig = upload("big.bin", "application/octet-stream", new byte[10 * 1024 * 1024 + 1]);
+        Page tooBig = upload("big.bin", "application/octet-stream", new byte[2 * 1024 * 1024 + 1]);
 
         assertProblem(tooBig, 413);
+        assertThat(JSON.readTree(tooBig.body()).get("detail").asString()).isEqualTo("The request is over the 2 MB limit.");
         assertThat(json(web.get(BUG)).get("attachments").size()).isZero();
+    }
+
+    /** DEV-046: the limit is 2 MB for the whole request, as the Hono back end keeps files in D1. */
+    @Test
+    void aFileUnderTwoMegabytesIsKept() {
+        loginAsScooby();
+
+        assertThat(upload("under.bin", "application/octet-stream", new byte[2 * 1024 * 1024 - 1000]).status()).isEqualTo(201);
+    }
+
+    /** BUG-104: a body that wasn't multipart was a 405 naming the method it had used; it is a 415. */
+    @Test
+    void BUG104_anUploadThatIsntMultipartIsA415() {
+        loginAsScooby();
+
+        Page json = web.json("POST", BUG + "/attachments", "{}");
+
+        assertThat(json.status()).as(json.body()).isEqualTo(415);
+        assertThat(json.header("Accept")).contains("multipart/form-data");
+        assertThat(JSON.readTree(json.body()).get("detail").asString())
+                .isEqualTo("Content-Type 'application/json;charset=UTF-8' is not supported.");
     }
 }

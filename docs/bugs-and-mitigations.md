@@ -55,6 +55,25 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-104 — An upload that wasn't multipart was a 405 naming the method it used
+
+- **Status:** Fixed
+- **Severity:** Low (a wrong and confusing answer to a client error)
+- **Found:** 2026-12-16 in W16.S4, asking the Java back end how its upload answers to match it on Hono:
+  `POST /api/v1/bugs/1/attachments` with a JSON body, or none, answered 405 "POST isn't one of the methods
+  this address takes: POST.".
+- **Symptom:** HTTP 405 for a method the address takes.
+- **Root cause:** A request whose content type matches no mapping falls through to `ApiFallbackController`,
+  which named every method the address's mappings take and answered 405, even when the request's own method
+  was among them.
+- **Mitigation:** When the request's method is one the address takes, `ApiFallbackController` answers
+  Spring's 415, "Content-Type '…' is not supported.", listing the types the address takes in `Accept`. The
+  Hono back end does the same.
+- **Verified by:** `AttachmentsApiTest` and the Hono upload tests.
+- **Regression test:** `AttachmentsApiTest.BUG104_anUploadThatIsntMultipartIsA415`
+- **Parity:** none (the original had no API)
+- **Follow-up:** none
+
 ### BUG-103 — A due date sent as a number was read as a count of days
 
 - **Status:** Fixed

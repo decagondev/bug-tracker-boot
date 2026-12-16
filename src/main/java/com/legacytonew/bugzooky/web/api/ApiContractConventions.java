@@ -72,7 +72,7 @@ class ApiContractConventions {
             "403", "Refused: a write needs the XSRF-TOKEN cookie's value in the X-XSRF-TOKEN header",
             "404", "Nothing has that id",
             "409", "Someone else changed it first: the version sent is no longer the current one",
-            "413", "The file is over the 10 MB limit");
+            "413", "The file is over the 2 MB limit");
 
     /** The records the API answers with, by schema name, found from the handlers' return types. */
     private final Map<String, Class<?>> answers = new ConcurrentHashMap<>();

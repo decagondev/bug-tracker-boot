@@ -7,6 +7,8 @@ import java.util.TreeSet;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +42,9 @@ class ApiFallbackController {
                 info.getMethodsCondition().getMethods().stream().map(RequestMethod::name).forEach(allowed::add);
             }
         });
+        if (allowed.contains(request.getMethod())) {
+            return unsupported(request);
+        }
         if (!allowed.isEmpty()) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.METHOD_NOT_ALLOWED,
                     request.getMethod() + " isn't one of the methods this address takes: " + String.join(", ", allowed) + ".");
@@ -48,5 +53,25 @@ class ApiFallbackController {
         }
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Nothing is at this address.");
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+    }
+
+    /**
+     * BUG-104: the method is one the address takes, so only its content type can have failed to match, as an
+     * upload sent as JSON does: Spring's 415, naming the type sent and, in {@code Accept}, the ones taken.
+     */
+    private ResponseEntity<ProblemDetail> unsupported(HttpServletRequest request) {
+        Set<String> accepted = new TreeSet<>();
+        mappings.getObject().getHandlerMethods().forEach((info, handler) -> {
+            if (info.getPathPatternsCondition() != null && info.getPathPatternsCondition().getMatchingCondition(request) != null
+                    && info.getMethodsCondition().getMethods().stream().anyMatch(m -> m.name().equals(request.getMethod()))) {
+                info.getConsumesCondition().getConsumableMediaTypes().forEach(type -> accepted.add(type.toString()));
+            }
+        });
+        MediaType sent = new ServletServerHttpRequest(request).getHeaders().getContentType();
+        String named = sent == null ? MediaType.APPLICATION_OCTET_STREAM_VALUE : sent.toString();
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "Content-Type '" + named + "' is not supported.");
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).header(HttpHeaders.ACCEPT, String.join(", ", accepted))
+                .body(problem);
     }
 }

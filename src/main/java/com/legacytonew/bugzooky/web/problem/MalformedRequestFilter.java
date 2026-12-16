@@ -16,7 +16,7 @@ import org.springframework.core.Ordered;
 
 /**
  * Refuses a request whose parameters Tomcat can't decode, before anything reads them (DEV-010, RISK-005):
- * the API answers an RFC 9457 problem, 413 for an upload over the 10 MB limit and 400 otherwise (W6.S6);
+ * the API answers an RFC 9457 problem, 413 for an upload over the 2 MB limit (DEV-046) and 400 otherwise (W6.S6);
  * any other address answers the bare status. Tomcat throws as the parameters are read, which for a
  * multipart request reads the body; without this the upload's refusal would come back with no body.
  * (Until W9.S4 this also wrote the pages' refusal page.)
@@ -24,7 +24,7 @@ import org.springframework.core.Ordered;
 public class MalformedRequestFilter extends OncePerRequestFilter {
 
     /** As {@code spring.servlet.multipart.max-request-size}, for the API's message. */
-    static final String MAX_UPLOAD = "10 MB";
+    static final String MAX_UPLOAD = "2 MB";
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

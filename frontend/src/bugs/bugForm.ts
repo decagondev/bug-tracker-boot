@@ -20,10 +20,10 @@ export const FIELDS = {
 } as const;
 export type Field = keyof typeof FIELDS;
 
-/** The pages' upload limit (`spring.servlet.multipart.max-file-size`, Stripes' too): 10 MB of 1,048,576 bytes. */
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+/** The upload limit (`spring.servlet.multipart.max-file-size`, DEV-046; Stripes' was 10 MB): 2 MB of 1,048,576 bytes. */
+export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 /** The pages' words for a form over that limit (BadRequestPage.TOO_LARGE). */
-export const TOO_LARGE = 'The form is too large to be sent: with its files it may be at most 10 MB.';
+export const TOO_LARGE = 'The form is too large to be sent: with its files it may be at most 2 MB.';
 
 const required = (label: string) =>
   z.string().check(z.refine((value) => value.trim() !== '', `${label} is a required field`));

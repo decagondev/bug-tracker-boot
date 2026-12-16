@@ -19,7 +19,7 @@ async function attach(bug: number, position: number, name: string | null, type: 
     env.DB.prepare(
       'INSERT INTO attachment (bug_id, position, name, size, content_type) VALUES (?, ?, ?, ?, ?)',
     ).bind(bug, position, name, data.length, type),
-    env.DB.prepare('INSERT INTO attachment_content (bug_id, position, data) VALUES (?, ?, ?)').bind(
+    env.DB.prepare('INSERT INTO attachment_chunk (bug_id, position, chunk, data) VALUES (?, ?, 0, ?)').bind(
       bug,
       position,
       data,

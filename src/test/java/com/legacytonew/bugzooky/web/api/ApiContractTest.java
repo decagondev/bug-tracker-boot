@@ -221,7 +221,7 @@ class ApiContractTest extends BugzookyWebTest {
     }
 
     private Response tooBig(ApiSession scooby, String template) {
-        byte[] overLimit = new byte[10 * 1024 * 1024 + 1];
+        byte[] overLimit = new byte[2 * 1024 * 1024 + 1];
         return scooby.request().contentType(ContentType.MULTIPART)
                 .multiPart("file", "huge.bin", overLimit, "application/octet-stream").post(concrete(template, 1));
     }

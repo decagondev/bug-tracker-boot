@@ -88,18 +88,18 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
     expect(bug.uploads.map((u) => u.path)).toEqual(['/bugs/5/attachments']);
   });
 
-  it("refuses a file over the 10 MB limit before anything is sent, with the pages' message (BHV-029)", async () => {
+  it("refuses a file over the 2 MB limit before anything is sent, with the pages' message (BHV-029)", async () => {
     const { bug } = showForm('/bugs/3');
     const user = userEvent.setup();
     await loaded();
     const big = text('huge.log', 'x');
-    Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
+    Object.defineProperty(big, 'size', { value: 2 * 1024 * 1024 + 1 });
 
     await user.upload(picker(), big);
     await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The form is too large to be sent: with its files it may be at most 10 MB.',
+      'The form is too large to be sent: with its files it may be at most 2 MB.',
     );
     expect(picker().getAttribute('aria-invalid')).toBe('true');
     expect(picker()).toBe(document.activeElement);
@@ -107,18 +107,18 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
     expect(bug.uploads).toEqual([]);
   });
 
-  it('sends a file of exactly 10 MB (1,048,576-byte megabytes, as Spring counts)', async () => {
+  it('sends a file of exactly 2 MB (1,048,576-byte megabytes, as Spring counts)', async () => {
     const { bug } = showForm('/bugs/3');
     const user = userEvent.setup();
     await loaded();
-    // A real 10 MB file: Node sends as many bytes as the size says, so a faked size can't be sent.
-    const edge = new File([new Uint8Array(10 * 1024 * 1024)], 'edge.log', { type: 'text/plain' });
+    // A real 2 MB file: Node sends as many bytes as the size says, so a faked size can't be sent.
+    const edge = new File([new Uint8Array(2 * 1024 * 1024)], 'edge.log', { type: 'text/plain' });
 
     await user.upload(picker(), edge);
     await user.click(screen.getByRole('button', { name: 'Save and add another' }));
 
     await waitFor(() => {
-      expect(bug.uploads.map((u) => [u.name, u.size])).toEqual([['edge.log', 10 * 1024 * 1024]]);
+      expect(bug.uploads.map((u) => [u.name, u.size])).toEqual([['edge.log', 2 * 1024 * 1024]]);
     });
   });
 
@@ -147,7 +147,7 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
     await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The bug was saved, but the file wasn’t attached: The request is over the 10 MB limit.',
+      'The bug was saved, but the file wasn’t attached: The request is over the 2 MB limit.',
     );
     expect(where()).toBe('/examples/app/bugs/5');
     expect(screen.getByRole('heading', { name: 'Edit bug' })).toBeTruthy();
@@ -166,7 +166,7 @@ describe('dropping a file on the attachments panel (W13.S2)', () => {
     showForm('/bugs/3');
     await loaded();
 
-    expect(zone().textContent).toBe('Drop a file here or browse · up to 10 MB');
+    expect(zone().textContent).toBe('Drop a file here or browse · up to 2 MB');
     // Its words are the picker's label, so a click anywhere on it opens the picker.
     expect(zone().tagName).toBe('LABEL');
     expect(zone().getAttribute('for')).toBe('newAttachment');
@@ -210,18 +210,18 @@ describe('dropping a file on the attachments panel (W13.S2)', () => {
     // The picker's own box holding the dropped file is the browser's to show: `app.e2e.ts` checks it.
   });
 
-  it('refuses a dropped file over the 10 MB limit with the same message, sending nothing', async () => {
+  it('refuses a dropped file over the 2 MB limit with the same message, sending nothing', async () => {
     const { bug } = showForm('/bugs/3');
     const user = userEvent.setup();
     await loaded();
     const big = text('huge.log', 'x');
-    Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
+    Object.defineProperty(big, 'size', { value: 2 * 1024 * 1024 + 1 });
 
     drop(zone(), big);
     await user.click(screen.getByRole('button', { name: 'Save and return' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The form is too large to be sent: with its files it may be at most 10 MB.',
+      'The form is too large to be sent: with its files it may be at most 2 MB.',
     );
     expect(bug.uploads).toEqual([]);
   });

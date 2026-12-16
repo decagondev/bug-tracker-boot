@@ -46,6 +46,32 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W16.S4: attachments in D1, a 2 MB limit on both back ends, and BUG-104 fixed
+
+- **Wave / slice:** W16.S4 — Attachments stored in D1, and a 2 MB upload limit on both back ends
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `POST /api/v1/bugs/{id}/attachments` on Hono: the multipart part `file` appended to the bug's list, its
+    exact bytes kept in D1 in chunks of 1 MiB (`migrations/0004_attachment_chunks.sql`), the download put
+    back together from them; in Spring's order, 415, 413, the id, 404, then the part.
+  - The upload limit is 2 MB for the whole request on both back ends (DEV-046, the product owner's choice of
+    D1 over R2): Spring's multipart settings, the 413's words, the kept contract and the app's generated
+    types, the app's check before sending and its "up to 2 MB".
+  - BUG-104 fixed: an upload that wasn't multipart was a 405 naming its own method; it is Spring's 415, on
+    both back ends.
+- **Why this way:** D1 holds at most 2,000,000 bytes in one value, less than 2 MB as Spring and the app count
+  it (2,097,152 bytes); chunks keep one meaning of "2 MB" everywhere rather than a second limit for Hono.
+- **Learned:** Spring's limit is on the whole multipart request, framing included, so a file of exactly 2 MiB
+  is refused; the Hono back end measures the request the same way.
+- **Bugs:** BUG-104 (fixed)
+- **Verified by:** the Hono upload tests (212 Hono tests in all), the Java tests for the limit and BUG-104,
+  each seen failing first, and the app's tests; against Hono, all 30 API golden files, all 4 contract tests,
+  and rest parity 33 of 35, the one failure left the app's own addresses (BHV-048, with hosting in W17.S4);
+  `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W16.S4 Done; Bugs: BUG-104; Parity matrix: DEV-046, with two parity scenarios; dist rebuilt.
+- **Next:** W16.S5 — Wave gate: every API parity scenario and golden file on Hono, the scorecard, the docs
+
 ### 2026-12-16 — W16.S3: Administer on Hono, components and people, one at a time and in batches
 
 - **Wave / slice:** W16.S3 — Administer on Hono: components and people, their batches, deleted ones kept,

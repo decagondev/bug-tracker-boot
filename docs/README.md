@@ -278,7 +278,7 @@ older version a 409 problem. `POST /api/v1/bugs/batch` (W6.S5) adds and edits up
 page's rules (`BulkBugInput` rows; errors named `bugs[n].field`); all or nothing, in one transaction. `POST /api/v1/bugs/{id}/attachments` (W6.S6, `AttachmentsController`) adds the
 multipart part `file`; `GET /api/v1/bugs/{id}/attachments/{index}` downloads it, named by
 `web/download/DownloadNames` as the page's download is. A body `MalformedRequestFilter` refuses
-gets a problem on the API (413 over 10 MB, 400 unreadable), written by `web/problem/ApiProblemResponses`.
+gets a problem on the API (413 over 2 MB, DEV-046; 400 unreadable), written by `web/problem/ApiProblemResponses`.
 `AdminController` (W6.S7) adds, changes and deletes components (`/api/v1/components[/{id}]`) and people
 (`/api/v1/people[/{id}]`) one at a time, with the admin page's rules; a new person needs a password, a change
 can't set one. The email rule both use is `web/rules/LegacyEmails`.
@@ -412,7 +412,7 @@ with no bug shows an empty add form, as the pages do (BHV-022).
 **Attachments (W8.S3).** The edit form lists a bug's files as the pages do, "name (size bytes) -
 preview...", the preview linking to the API's download (`/api/v1/bugs/{id}/attachments/{index}`), and
 offers "Add a new attachment". A save sends the bug, then the file (the multipart part `file`), so a refused
-bug sends none; a file over the 10 MB limit (1,048,576-byte megabytes, as Spring counts) is refused before
+bug sends none; a file over the 2 MB limit (DEV-046; 1,048,576-byte megabytes, as Spring counts) is refused before
 anything is sent, in the pages' words. If the bug saves but the file doesn't, the form says so on the saved
 bug, rather than going back to the list. Component tests that upload use Node's `FormData`, `File` and
 `Blob` (`src/test/nodeUploads.ts`): jsdom's can't be sent by Node's `fetch`.

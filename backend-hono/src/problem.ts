@@ -32,3 +32,8 @@ export function notLoggedIn(path: string): Response {
 export function refused(path: string): Response {
   return security(403, 'Forbidden', 'This request was refused.', path);
 }
+
+/** An upload over the limit, as the Java back end's filter answers it (MalformedRequestFilter, DEV-046). */
+export function tooLarge(path: string, limit: string): Response {
+  return security(413, 'Content Too Large', `The request is over the ${limit} limit.`, path);
+}
