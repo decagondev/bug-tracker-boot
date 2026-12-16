@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { pathInt } from './body.ts';
+import { contentDisposition, mediaType } from './downloads.ts';
 import type { Env } from './env.ts';
 import { PRIORITIES, STATUSES } from './reference.ts';
 import { problem } from './problem.ts';
@@ -178,5 +180,68 @@ bugs.get('/', async (c) => {
     size: p.size,
     totalItems: matching.length,
     totalPages: Math.ceil(matching.length / p.size),
+  });
+});
+
+interface AttachmentRow {
+  position: number;
+  name: string | null;
+  size: number;
+  content_type: string;
+  /** D1 reads a BLOB as an array of its bytes. */
+  head: number[] | null;
+}
+
+/** The form's preview (BHV-028): a text file's first thirty bytes, else "[Binary File]". */
+function preview(a: AttachmentRow): string {
+  return a.content_type.startsWith('text')
+    ? new TextDecoder().decode(new Uint8Array(a.head ?? []))
+    : '[Binary File]';
+}
+
+/** One bug (BugDto): the list's fields, its long text and version, and its attachments in order. */
+bugs.get('/:id', async (c) => {
+  const id = pathInt(c.req.param('id'), 'id');
+  if (id instanceof Response) return id;
+  const bug = await c.env.DB.prepare(`${BUGS_WITH_NAMES} WHERE b.id = ?`).bind(id).first<BugRow>();
+  if (!bug) return problem(404, 'Not Found', `No bug has id ${String(id)}.`);
+  const { results } = await c.env.DB.prepare(
+    `SELECT a.position, a.name, a.size, a.content_type, substr(d.data, 1, 30) AS head
+     FROM attachment a LEFT JOIN attachment_content d ON d.bug_id = a.bug_id AND d.position = a.position
+     WHERE a.bug_id = ? ORDER BY a.position`,
+  )
+    .bind(id)
+    .all<AttachmentRow>();
+  return c.json({
+    ...summary(bug),
+    attachments: results.map((a) => ({
+      contentType: a.content_type,
+      index: a.position,
+      name: a.name,
+      preview: preview(a),
+      size: a.size,
+    })),
+    longDescription: bug.long_description,
+    version: bug.version,
+  });
+});
+
+/** The file itself: its exact bytes, its stored type, always saved, never shown (DEV-012). */
+bugs.get('/:id/attachments/:index', async (c) => {
+  const id = pathInt(c.req.param('id'), 'id');
+  if (id instanceof Response) return id;
+  const index = pathInt(c.req.param('index'), 'index');
+  if (index instanceof Response) return index;
+  const file = await c.env.DB.prepare(
+    `SELECT a.name, a.content_type, d.data FROM attachment a
+     JOIN attachment_content d ON d.bug_id = a.bug_id AND d.position = a.position
+     WHERE a.bug_id = ? AND a.position = ?`,
+  )
+    .bind(id, index)
+    .first<{ name: string | null; content_type: string; data: number[] | null }>();
+  if (!file) return problem(404, 'Not Found', `Bug ${String(id)} has no attachment ${String(index)}.`);
+  return c.body(new Uint8Array(file.data ?? []), 200, {
+    'Content-Type': mediaType(file.content_type),
+    'Content-Disposition': contentDisposition(file.name),
   });
 });

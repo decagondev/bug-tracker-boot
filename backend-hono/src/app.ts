@@ -14,23 +14,31 @@ export const CONTEXT = '/examples';
 
 /**
  * The Hono back end (ADR-021): the API under `/examples/api/v1`, answering as the Java back end does. The
- * kept contract decides what is an address (404 otherwise) and which methods it takes (405 with `Allow`);
- * then, in Spring Security's order: a write that needs a login, from someone not logged in, is a 401; any
- * other write without the CSRF token is a 403; and everything but the public operations needs a login.
+ * checks run in Spring's order: someone not logged in asking for anything but a public operation is a 401;
+ * then the kept contract decides what is an address (404 otherwise) and which methods it takes (405 with
+ * `Allow`); then a write without the CSRF token is a 403.
  */
 export const app = new Hono<Env>().basePath(CONTEXT);
 
 const SAFE = new Set(['GET', 'HEAD', 'TRACE', 'OPTIONS']);
 
-// The cookies set while answering go on the answer, whichever way it was made.
+/** Spring Security's default headers, on every answer of the Java back end. */
+const SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-XSS-Protection': '0',
+  'Cache-Control': 'no-cache, no-store, max-age=0, must-revalidate',
+  Pragma: 'no-cache',
+  Expires: '0',
+  'X-Frame-Options': 'DENY',
+};
+
+// The cookies set while answering and Spring Security's headers go on the answer, whichever way it was made.
 app.use('*', async (c, next) => {
   c.set('cookies', []);
   await next();
-  const cookies = c.get('cookies');
-  if (cookies.length > 0) {
-    c.res = new Response(c.res.body, c.res);
-    for (const line of cookies) c.res.headers.append('Set-Cookie', line);
-  }
+  c.res = new Response(c.res.body, c.res);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.res.headers.set(name, value);
+  for (const line of c.get('cookies')) c.res.headers.append('Set-Cookie', line);
 });
 
 // Where the data may be thrown away, an empty database is seeded first, as Java seeds one in dev and test.
@@ -50,6 +58,14 @@ app.post('/__test/reset', async (c) => {
 const guard = defineMiddleware<Env>(async (c, next) => {
   const path = c.req.path.slice(CONTEXT.length);
   const method = c.req.method === 'HEAD' ? 'GET' : c.req.method;
+  const token = loadToken(c);
+  const person = await loadLogin(c);
+  c.set('token', token);
+  c.set('person', person);
+  const open = isPublic(method, path);
+  // Spring Security runs before anything looks for the operation: someone not logged in is asked to log in
+  // whatever they ask for, unless it is one of the public operations.
+  if (!open && !person) return notLoggedIn(c.req.path);
   const methods = path === '/api/v1/openapi.json' ? ['GET'] : methodsAt(path);
   if (!methods) return problem(404, 'Not Found', 'Nothing is at this address.');
   if (!methods.includes(method)) {
@@ -63,13 +79,7 @@ const guard = defineMiddleware<Env>(async (c, next) => {
       },
     );
   }
-  const token = loadToken(c);
-  const person = await loadLogin(c);
-  c.set('token', token);
-  c.set('person', person);
-  const open = isPublic(method, path);
-  if (!SAFE.has(method) && (open || person) && !tokenMatches(c, token)) return refused(c.req.path);
-  if (!open && !person) return notLoggedIn(c.req.path);
+  if (!SAFE.has(method) && !tokenMatches(c, token)) return refused(c.req.path);
   await next();
   return undefined;
 });

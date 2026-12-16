@@ -46,6 +46,33 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W15.S5: one bug on Hono, with its attachments
+
+- **Wave / slice:** W15.S5 — One bug on Hono, with its attachments' details, previews and downloads
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `GET /bugs/{id}` on Hono, as `BugDto`: the list's fields with the long text, the version and the
+    attachments in order, each with the form's preview (a text file's first thirty bytes, read in D1 with
+    `substr`, else "[Binary File]").
+  - `GET /bugs/{id}/attachments/{index}`: the exact bytes from D1, the stored type (or
+    application/octet-stream for one that isn't a type), and `DownloadNames`' Content-Disposition, every
+    name surviving and the file always saved, never shown (DEV-012).
+  - Spring Security's default headers on every answer (`nosniff`, `X-Frame-Options: DENY`, no caching,
+    `X-XSS-Protection: 0`).
+  - The checks' order corrected, learned by asking the running Java back end: someone not logged in is
+    asked to log in before anything else, even at an address no operation has or with a method it doesn't
+    take; the 404 and 405 come only after.
+- **Why this way:** Spring Security's filters run before Spring MVC looks for the operation, so the order
+  a client sees is the filters' first.
+- **Learned:** D1 reads a BLOB back as an array of numbers, not bytes; each read turns it into bytes.
+- **Bugs:** none
+- **Verified by:** 10 new Hono tests written first (9 failing); against Hono under `wrangler dev` the golden
+  files reach 21 of 30 and rest parity 14 of 35 (BHV-022, BHV-047 added). Every failure left is a write,
+  which is Wave 16. The gate without the Docker tests (ENV-008).
+- **Docs site:** Plan: W15.S5 Done; dist rebuilt.
+- **Next:** W15.S6 — Wave gate: the React app browsing on Hono, the read-side scorecard, the docs
+
 ### 2026-12-16 — W15.S4: the bug list on Hono
 
 - **Wave / slice:** W15.S4 — The bug list on Hono: filters, search, sort and pages, in the Java back end's
