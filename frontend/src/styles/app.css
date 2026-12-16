@@ -872,6 +872,31 @@ input.headline {
   color: var(--bz-text-label);
 }
 
+/* Percent complete (W13.S3): a slider, and the box beside it for an exact or empty value. */
+.percent {
+  display: flex;
+  align-items: center;
+  gap: var(--bz-space-3);
+}
+
+.percent input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: var(--bz-control-height);
+  margin: 0;
+  accent-color: var(--bz-accent);
+}
+
+/* No percentage yet: the slider sits at the left, greyed, until it is moved or a value typed. */
+.percent input[type='range'].unset {
+  accent-color: var(--bz-border-strong);
+}
+
+.bug-columns .percent input[type='text'] {
+  flex: 0 0 84px;
+  width: 84px;
+}
+
 /* The attachments panel's place to drop a file (W13.S2): a dashed box, tinted while a file is over it. */
 .drop-zone {
   position: relative;

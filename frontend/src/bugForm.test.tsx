@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -297,6 +297,68 @@ describe('editing a bug (BHV-021)', () => {
     expect(document.querySelector('.crumbs')?.textContent).toBe('Bugs / New bug');
     expect(field('Short description').value).toBe('');
     expect(screen.queryByRole('alert'), 'no error: the pages say nothing either').toBeNull();
+  });
+});
+
+describe('percent complete as a slider (W13.S3)', () => {
+  const slider = () => screen.getByRole<HTMLInputElement>('slider', { name: 'Set percent complete' });
+  const box = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Percent complete' });
+
+  it('shows the stored percentage on the slider and in the box beside it', async () => {
+    showForm('/bugs/3');
+    await form();
+    await waitFor(() => {
+      expect(box().value).toBe('25%');
+    });
+
+    expect(slider().value).toBe('25');
+    expect([slider().min, slider().max, slider().step]).toEqual(['0', '100', '1']);
+    expect(slider().getAttribute('aria-valuetext')).toBe('25%');
+  });
+
+  it('writes where the slider is moved to into the box, and saves it', async () => {
+    const { bug } = showForm('/bugs/3');
+    const user = userEvent.setup();
+    await form();
+    await waitFor(() => {
+      expect(box().value).toBe('25%');
+    });
+
+    fireEvent.change(slider(), { target: { value: '60' } });
+
+    expect(box().value).toBe('60%');
+    expect(slider().getAttribute('aria-valuetext')).toBe('60%');
+    await user.click(screen.getByRole('button', { name: 'Save and add another' }));
+    await waitFor(() => {
+      expect(bug.sent.at(-1)?.body).toMatchObject({ percentComplete: 0.6 });
+    });
+  });
+
+  it('moves the slider to what is typed in the box, and leaves it where it was for what is no number', async () => {
+    showForm('/bugs/3');
+    const user = userEvent.setup();
+    await form();
+    await waitFor(() => {
+      expect(box().value).toBe('25%');
+    });
+
+    await user.clear(box());
+    await user.type(box(), '72');
+    expect(slider().value).toBe('72');
+
+    await user.clear(box());
+    await user.type(box(), 'abc');
+    expect(slider().value).toBe('72');
+  });
+
+  it('says when no percentage is set, and a new bug starts with none', async () => {
+    showForm('/bugs/new', bugApi(null));
+    await form();
+
+    expect(box().value).toBe('');
+    expect(slider().value).toBe('0');
+    expect(slider().getAttribute('aria-valuetext')).toBe('Not set');
+    expect(slider().className).toBe('unset');
   });
 });
 

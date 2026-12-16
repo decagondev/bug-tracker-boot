@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Percent complete as a slider
+
+- **Slice:** W13.S3
+- **Date:** 2026-12-16
+- **Image:** gallery/w13-percent-slider.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The bug form's side card, with the percent slider beside its box.
+
 ### Drop a file on the attachments panel
 
 - **Slice:** W13.S2

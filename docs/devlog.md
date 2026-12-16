@@ -46,6 +46,31 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W13.S3: percent complete as a slider
+
+- **Wave / slice:** W13.S3 — Percent complete as a slider
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Percent complete has a slider, 0 to 100 in steps of 1, with the box beside it. Moving the
+    slider writes "60%" in the box; typing in the box moves the slider. The arrow keys, Home and
+    End move it; a screen reader hears "60%", or "Not set".
+  - With no percentage (a new bug, or the box cleared) the slider sits at the left, greyed.
+- **Why this way:** The mock-up shows a slider alone. The box stays because the slider can't say
+  "not set", a percentage the pages stored can have a fraction ("12.5%"), and the pages' checks
+  and messages for what is typed (BHV-024) stay with it. The value saved is the box's, so there is
+  one path to the API and it is unchanged. Something typed that is not yet a number ("abc") leaves
+  the slider where it was, and the box's message says what is wrong.
+- **Learned:** Two controls now have the label's words, so a test looking a field up by its label
+  found two; the slider is named "Set percent complete" and the browser test asks for an exact
+  match.
+- **Bugs:** none
+- **Verified by:** four slider tests written first (4 failing); 206 unit tests; a keyboard test in
+  the real app (arrow keys and End move the box, the focus ring shows); 48 browser tests; the bug
+  form's pictures approved on both platforms; the app's parity driver; the full gate.
+- **Docs site:** Plan: W13.S3 Done; Quality: DEV-044 extended; Gallery: the slider; dist rebuilt.
+- **Next:** W13.S4 — "Add more rows" on Bulk add
+
 ### 2026-12-16 — W13.S2: drop a file onto the attachments panel
 
 - **Wave / slice:** W13.S2 — Drop a file onto the attachments panel to upload it

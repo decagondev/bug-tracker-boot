@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { API_ROOT, ApiError } from '../api/client.ts';
@@ -16,6 +16,7 @@ import {
   type Field,
 } from '../bugs/bugForm.ts';
 import { formatOpened } from '../bugs/format.ts';
+import { parsePercent } from '../bugs/percent.ts';
 import { PRIORITIES, STATUSES } from '../bugs/listParams.ts';
 import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
 import { ErrorList } from '../layout/ErrorList.tsx';
@@ -58,10 +59,11 @@ export function BugForm() {
   const pickerBox = useRef<HTMLInputElement | null>(null);
   const [picked, setPicked] = useState<{ key: string; file: File } | null>(null);
 
-  const { register, handleSubmit, reset, setError, getValues, setValue, formState } = useForm<BugFormValues>({
-    resolver: zodResolver(bugFormSchema),
-    defaultValues: NEW_BUG,
-  });
+  const { register, handleSubmit, reset, setError, getValues, setValue, control, formState } =
+    useForm<BugFormValues>({
+      resolver: zodResolver(bugFormSchema),
+      defaultValues: NEW_BUG,
+    });
 
   // A stored bug fills the form; after a save, the saved one does (with its new version).
   useEffect(() => {
@@ -181,6 +183,19 @@ export function BugForm() {
         : {};
   };
   const title = bug ? 'Edit bug' : 'New bug';
+  // Percent complete's slider (W13.S3) follows the box: what is typed there, or where it last was for
+  // something that is no percentage yet; at the left, marked unset, for none.
+  const percentText = useWatch({ control, name: 'percentComplete' });
+  const percentParsed = parsePercent(percentText);
+  const percentNow =
+    'fraction' in percentParsed
+      ? percentParsed.fraction === undefined
+        ? null
+        : Math.round(percentParsed.fraction * 10000) / 100
+      : undefined;
+  const [lastPercent, setLastPercent] = useState(0);
+  if (typeof percentNow === 'number' && percentNow !== lastPercent) setLastPercent(percentNow);
+  const sliderValue = typeof percentNow === 'number' ? percentNow : percentNow === null ? 0 : lastPercent;
   const { ref: pickerRef, onChange: pickerChanged, ...picker } = register('newAttachment');
   // A new picker for each stored version (a saved file is not sent again), and after Remove.
   const pickerKey = `${bug ? `${String(bug.id)}-${String(bug.version)}-${String(bug.attachments.length)}` : 'new'}-${String(cleared)}`;
@@ -378,13 +393,28 @@ export function BugForm() {
             </div>
             <div className="field">
               <label htmlFor="percentComplete">{label('percentComplete')}</label>
-              <input
-                id="percentComplete"
-                type="text"
-                inputMode="decimal"
-                {...register('percentComplete')}
-                {...described('percentComplete')}
-              />
+              <div className="percent">
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  aria-label="Set percent complete"
+                  aria-valuetext={percentNow === null ? 'Not set' : `${String(sliderValue)}%`}
+                  className={percentNow === null ? 'unset' : undefined}
+                  value={sliderValue}
+                  onChange={(event) => {
+                    setValue('percentComplete', `${event.target.value}%`, { shouldDirty: true });
+                  }}
+                />
+                <input
+                  id="percentComplete"
+                  type="text"
+                  inputMode="decimal"
+                  {...register('percentComplete')}
+                  {...described('percentComplete')}
+                />
+              </div>
               <FieldError field="percentComplete" message={errorFor('percentComplete')} />
             </div>
           </div>

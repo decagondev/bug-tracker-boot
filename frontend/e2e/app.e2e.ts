@@ -166,13 +166,13 @@ test('someone files a bug, is taken back to it, edits it and finds it in the lis
   await expect(page.getByRole('heading', { name: 'New bug' })).toBeVisible();
   await page.getByLabel('Short description').fill(title);
   await page.getByLabel('Long description').fill('Filed by the end-to-end test.');
-  await page.getByLabel('Percent complete').fill('40');
+  await page.getByLabel('Percent complete', { exact: true }).fill('40');
   await page.getByRole('button', { name: 'Save and add another' }).click();
 
   await expect(page.getByRole('heading', { name: 'Edit bug' })).toBeVisible();
   await expect(page).toHaveURL(/\/examples\/app\/bugs\/\d+$/);
   await expect(page.getByLabel('Short description')).toHaveValue(title);
-  await expect(page.getByLabel('Percent complete')).toHaveValue('40%');
+  await expect(page.getByLabel('Percent complete', { exact: true })).toHaveValue('40%');
 
   await page.getByRole('radio', { name: 'Assigned' }).check();
   await page.getByRole('button', { name: 'Save and return' }).click();

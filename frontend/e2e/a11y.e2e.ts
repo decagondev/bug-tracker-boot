@@ -198,3 +198,25 @@ test('someone using only a keyboard switches to the board, sorts it, and opens a
   await page.goBack();
   await expect(board).toBeVisible();
 });
+
+// W13.S3: the slider by keyboard.
+test('someone moves percent complete with the arrow keys on its slider, and the box follows', async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto('/examples/app/bugs/1');
+  await expect(page.locator('#shortDescription')).not.toHaveValue('');
+  const slider = page.getByRole('slider', { name: 'Set percent complete' });
+  const box = page.getByRole('textbox', { name: 'Percent complete' });
+  await box.fill('40%');
+  await expect(slider).toHaveValue('40');
+
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(box).toHaveValue('42%');
+  await expect(slider).toHaveAttribute('aria-valuetext', '42%');
+  await page.keyboard.press('End');
+  await expect(box).toHaveValue('100%');
+  expect(await slider.evaluate((s) => getComputedStyle(s).outlineStyle)).not.toBe('none');
+});
