@@ -46,6 +46,32 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W14.S5: Wave 14 gate
+
+- **Wave / slice:** W14.S5 — Wave gate: the external parity run against Hono, a Hono column on the
+  scorecard, the docs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Every parity scenario, the API golden files and the contract tests run against the Hono back end
+    under `wrangler dev` (`-Dparity.external`, `-Dapi.external`). This is its starting line, recorded in
+    `docs/parity/scorecards.md` as the Wave 14 gate: rest 1 of 35 behaviours, golden files 2 of 30,
+    contract tests 1 of 4. Only the error shapes are built; Waves 15 and 16 build the operations.
+  - The wave's gate: the Java build with mutation and security checks, and `npm audit` on the Hono
+    project.
+- **Why this way:** A number taken now, before any operation, makes each later slice's gain plain, and
+  shows the checks really reach the Hono back end: what passes there passes for the right reason.
+- **Learned:** Docker Desktop stopped answering on this machine mid-wave (`docker ps` hung), which
+  stalls the Testcontainers tests instead of failing them. The gates here then ran without those tests,
+  and CI, which has Docker, ran them on every push.
+- **Bugs:** none
+- **Verified by:** `clean verify -Pfrontend,mutation,security` without the Docker tests: 816 run, 0
+  failed; PIT 202 of 202 killed; OSV no advisories. CI on `8c3fa22` green in every job, the Docker tests
+  and the Hono job among them.
+- **Docs site:** Plan: W14.S5 Done; Scorecards: the Wave 14 gate; dist rebuilt.
+- **Next:** W15.S1 — Sessions and the CSRF token on Hono: log in, log out, who am I, the 401 and 403
+  problems
+
 ### 2026-12-16 — W14.S4: D1 gets the Java back end's tables and seed, and a test-only reset
 
 - **Wave / slice:** W14.S4 — D1: the Java back end's tables and seed, and a test-only reset
