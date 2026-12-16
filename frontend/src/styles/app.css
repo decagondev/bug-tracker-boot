@@ -518,6 +518,18 @@ th[aria-sort='descending'] .sort-button::after {
   color: var(--bz-text);
 }
 
+/* "Assigned to me" (W18.S1): a toggle; pressed, it takes the accent's tint and says so with a tick too. */
+.mine-toggle[aria-pressed='true'] {
+  border-color: var(--bz-accent);
+  background-color: var(--bz-accent-tint);
+  color: var(--bz-accent-ink);
+}
+
+.mine-toggle[aria-pressed='true']::before {
+  content: '✓ ';
+  white-space: pre;
+}
+
 /* The board (W12): a column for each status. */
 .board {
   display: grid;

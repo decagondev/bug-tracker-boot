@@ -3,6 +3,7 @@ import { pageTitle } from '../brand/name.ts';
 import { useRef, useState, type MouseEvent, type SubmitEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
+import { currentUserQuery } from '../api/queries.ts';
 import { formatOpened } from '../bugs/format.ts';
 import {
   DEFAULTS,
@@ -48,6 +49,7 @@ export function BugList() {
   const [search, setSearch] = useSearchParams();
   const params = parseParams(search);
   const list = useQuery(bugListQuery(client, toQuery(params)));
+  const me = useQuery(currentUserQuery(client)).data;
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [noneSelected, setNoneSelected] = useState(false);
   const lastClicked = useRef<number | null>(null);
@@ -124,6 +126,23 @@ export function BugList() {
           ) : null}
         </div>
         <div className="page-actions">
+          {/* W18.S1: the signed-in person's own bugs in one click; again for everyone's. It is the owner
+              filter, so the address keeps it and the Owner select shows it. */}
+          {me ? (
+            <button
+              type="button"
+              className="mine-toggle"
+              aria-pressed={params.ownerId === me.id}
+              onClick={() => {
+                show({
+                  ...withId(params, 'ownerId', params.ownerId === me.id ? '' : String(me.id)),
+                  page: 0,
+                });
+              }}
+            >
+              Assigned to me
+            </button>
+          ) : null}
           {/* The same bugs as a table or as a board; the address holds the choice (W12.S1). */}
           <div role="group" aria-label="View" className="segmented view-switch">
             {VIEWS.map((view) => (

@@ -18,6 +18,15 @@ public interface LayoutDriver extends ParityDriver {
      */
     Map<String, List<Integer>> board();
 
+    /**
+     * The bug list after "Assigned to me" (DEV-047, W18.S1): the ids it shows, in order, and whether the toggle
+     * says it is pressed. The pages have no such toggle.
+     */
+    Mine assignedToMe();
+
+    /** What "Assigned to me" shows: the bugs' ids, and whether the toggle is pressed. */
+    record Mine(List<Integer> ids, boolean pressed) {}
+
     /** One of the layout's own files under {@code /examples/bugzooky/}, such as {@code bugzooky.css}, as served. */
     Download staticFile(String name);
 }

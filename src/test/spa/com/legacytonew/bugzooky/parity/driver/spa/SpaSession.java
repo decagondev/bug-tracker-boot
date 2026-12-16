@@ -509,6 +509,22 @@ final class SpaSession implements IdentityDriver, BugDriver, AttachmentDriver, A
         return board;
     }
 
+    /** DEV-047: the bug list after "Assigned to me": the ids in its table, and the toggle's state. */
+    @Override
+    public Mine assignedToMe() {
+        go("/bugs");
+        Locator mine = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Assigned to me"));
+        mine.click();
+        page.waitForURL(url -> url.contains("ownerId="));
+        Locator rows = page.locator("table[aria-label=\"Bugs\"] tbody tr");
+        rows.first().waitFor();
+        page.waitForFunction("() => !document.querySelector('table[aria-label=\"Bugs\"]')"
+                + "?.getAttribute('aria-busy')?.startsWith('t')");
+        List<Integer> ids = rows.locator("td:nth-child(2)").allTextContents().stream()
+                .map(id -> Integer.parseInt(id.strip().substring(1))).toList();
+        return new Mine(ids, "true".equals(mine.getAttribute("aria-pressed")));
+    }
+
     /** DEV-044: the screen's title, its one top heading. */
     @Override
     public String title(Screen screen) {

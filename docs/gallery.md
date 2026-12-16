@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### "Assigned to me" on the bug list
+
+- **Slice:** W18.S1
+- **Date:** 2026-12-16
+- **Image:** gallery/w18-assigned-to-me.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The new "Assigned to me" toggle beside the List / Board switch; pressed, it shows only the
+  signed-in person's bugs.
+
 ### Lanes live on Cloudflare
 
 - **Slice:** W17.S5

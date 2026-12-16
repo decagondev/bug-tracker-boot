@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 
 import com.legacytonew.bugzooky.parity.driver.BugForm;
 import com.legacytonew.bugzooky.parity.driver.HtmlDetailsDriver;
+import com.legacytonew.bugzooky.parity.driver.LayoutDriver;
 import com.legacytonew.bugzooky.parity.driver.Screen;
 import com.legacytonew.bugzooky.parity.oracle.AttachmentFixture;
 import com.legacytonew.bugzooky.parity.scenario.Expectation;
@@ -115,6 +116,16 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                             List<Integer> all = board.values().stream().flatMap(List::stream).toList();
                             assertThat(all).hasSize(5).doesNotHaveDuplicates();
                             board.values().forEach(ids -> assertThat(ids).isSorted());
+                        })),
+
+                // DEV-047 (W18.S1): "Assigned to me". In the golden seed scooby owns one bug, #3.
+                scenario("BHV-017", "\"Assigned to me\" shows only the signed-in person's bugs")
+                        .implementsDeviation("DEV-047")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.layout().assignedToMe())
+                        .then(new Expectation<LayoutDriver.Mine>("bug #3 alone, the toggle pressed", (mine, c) -> {
+                            assertThat(mine.ids()).containsExactly(3);
+                            assertThat(mine.pressed()).isTrue();
                         })),
 
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.

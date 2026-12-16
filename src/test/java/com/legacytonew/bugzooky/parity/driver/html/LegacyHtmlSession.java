@@ -600,6 +600,11 @@ final class LegacyHtmlSession implements IdentityDriver, BugDriver, AttachmentDr
     }
 
     @Override
+    public Mine assignedToMe() {
+        throw new NotCovered("the pages have no \"Assigned to me\" (DEV-047)");
+    }
+
+    @Override
     public String title(Screen screen) {
         open(screen);
         return current.doc().select("div.sectionTitle").text();

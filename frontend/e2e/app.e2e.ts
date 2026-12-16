@@ -99,6 +99,37 @@ test('the bug list shows every bug and sorts by a column', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+// W18.S1: "Assigned to me". The other suites add bugs as this runs, so it checks owners, not ids.
+test('someone shows only their own bugs with one click, and everyone’s again with another', async ({
+  page,
+}) => {
+  const problems = watch(page);
+
+  await page.goto('/examples/app/login?next=%2Fbugs');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const table = page.getByRole('table', { name: 'Bugs' });
+  await expect(table).toBeVisible();
+
+  const mine = page.getByRole('button', { name: 'Assigned to me' });
+  await mine.click();
+  await expect(page).toHaveURL(/\/bugs\?ownerId=\d+$/);
+  await expect(mine).toHaveAttribute('aria-pressed', 'true');
+  await expect(table).toHaveAttribute('aria-busy', 'false');
+  const owners = await table.locator('tbody tr td:nth-child(7)').allTextContents();
+  expect(owners.length).toBeGreaterThan(0);
+  expect(new Set(owners)).toEqual(new Set([USER.username]));
+
+  await mine.click();
+  await expect(page).toHaveURL(/\/bugs$/);
+  await expect(mine).toHaveAttribute('aria-pressed', 'false');
+  await expect(table).toHaveAttribute('aria-busy', 'false');
+  expect(new Set(await table.locator('tbody tr td:nth-child(7)').allTextContents()).size).toBeGreaterThan(1);
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);

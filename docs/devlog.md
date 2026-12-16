@@ -46,6 +46,31 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W18.S1: "Assigned to me"
+
+- **Wave / slice:** W18.S1 — "Assigned to me": one click on the list and the board
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - An "Assigned to me" toggle beside the List / Board switch shows only the bugs owned by whoever is
+    signed in, from the first page; a second press shows everyone's again, the other filters and the view
+    kept. It is the owner filter (`ownerId`), so the address keeps it, the Owner select shows it and the
+    board follows it. Pressed, it says so: `aria-pressed`, a tick and the accent's tint.
+  - DEV-047 in the ledger, Wave 18's conveniences, growing slice by slice; its first scenario, run by the
+    browser driver: as scooby, the list shows bug #3 alone, the toggle pressed.
+  - Wave 18 and 19 planned (E13, US-38, US-39), with their issues, milestones and epic (issue 220).
+- **Why this way:** The API already filters by owner, so the slice is the app alone and both back ends serve
+  it unchanged; using the owner filter rather than a new parameter keeps one way to say whose bugs.
+- **Learned:** Nothing new.
+- **Bugs:** none
+- **Verified by:** `assignedToMe.test.tsx` (3 tests), seen failing first; the parity scenario in Chrome
+  (`-Pspa`); a new end-to-end test, the browser suites 23 of 23 on Java and on Hono; the visual check's
+  six list and board pictures renewed on Windows; `clean verify -Pfrontend` without the Docker tests
+  (ENV-008).
+- **Docs site:** Plan: Waves 18 and 19, W18.S1 Done; Parity: DEV-047; Gallery: "Assigned to me"; dist
+  rebuilt.
+- **Next:** W18.S2 — Overdue bugs marked on the list and the board
+
 ### 2026-12-16 — W17.S5: Wave 17 gate, Lanes live on Cloudflare
 
 - **Wave / slice:** W17.S5 — Wave gate: the app live on Cloudflare, the scorecard, the gallery and the docs
