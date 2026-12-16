@@ -75,7 +75,7 @@ describe('the bug list (BHV-017)', () => {
     expect(screen.getByRole('link', { name: 'New bug' }).className).toBe('button primary');
     // Every bug on one page, as the pages show them, up to the API's largest page.
     expect(lastQuery(bugs)).toBe('sort=id&page=0&size=100');
-    expect(document.title).toBe('Bugzooky - Bugs');
+    expect(document.title).toBe('Lanes - Bugs');
   });
 
   it('prints the open date as a date, the day the server gives', () => {

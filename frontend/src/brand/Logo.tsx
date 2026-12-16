@@ -1,18 +1,13 @@
-/** The logo: a bug, drawn in the tile's colour. Decorative: the name beside it says what it is. */
+/**
+ * The logo (W13.S6): three lanes, a short, a tall and a middling one, like a board's columns with work
+ * moving through them. Drawn in the tile's colour. Decorative: the name beside it says what it is.
+ */
 export function Logo() {
   return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-    >
-      <ellipse cx="12" cy="13" rx="5" ry="6.5" />
-      <path d="M12 6.5V3M5 9 2.5 7M19 9l2.5-2M4.5 14H2M22 14h-2.5M6 19l-2 2M18 19l2 2" />
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+      <rect x="3" y="9" width="4.5" height="12" rx="1.5" />
+      <rect x="9.75" y="3" width="4.5" height="18" rx="1.5" />
+      <rect x="16.5" y="6" width="4.5" height="15" rx="1.5" />
     </svg>
   );
 }

@@ -3,9 +3,9 @@
  * sign-in pages take them from here, so a new name or logo is a change to this folder (and to
  * `index.html`'s first title, which a page replaces as soon as it is drawn).
  */
-export const PRODUCT_NAME = 'Bugzooky';
+export const PRODUCT_NAME = 'Lanes';
 
-/** A page's title in the browser's tab: "Bugzooky - Bugs". */
+/** A page's title in the browser's tab: "Lanes - Bugs". */
 export function pageTitle(page: string): string {
   return `${PRODUCT_NAME} - ${page}`;
 }

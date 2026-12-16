@@ -4,8 +4,9 @@ The look the app is being rebuilt in, decided in Wave 10 and built in Waves 11 a
 the specification: the colours, type and components, what each screen looks like, and what changes
 from the look the app had on 2026-12-14 (the original Stripes demo's, kept on purpose until now).
 
-"Bugzooky" is a working name. A new product name is planned (W13.S6); nothing here depends on it. The app
-writes the name and draws the logo in one place, `frontend/src/brand/`.
+The app is called **Lanes** (W13.S6, chosen 2026-12-16), with a logo of three lanes, like a board's columns;
+"Bugzooky" was its working name and is still the name of the original and of this repository. The app writes
+the name and draws the logo in one place, `frontend/src/brand/`.
 
 ## Where the designs are
 
@@ -173,10 +174,10 @@ Wording that changes on screen (each recorded as a deviation when its screen is 
 
 | Old | New |
 |---|---|
-| "bugzooky: stripes demo application" (header) | "Bugzooky" beside the logo tile |
+| "bugzooky: stripes demo application" (header) | "Lanes" beside the logo tile (W13.S6; "Bugzooky" until then) |
 | "Welcome: First Last \| Logout" | The avatar, the name, "Log out" |
 | Menu: Bug List, Add Bug, Bulk Add, Administer | Menu: Bugs, Bulk add, Administer; "New bug" is a button on the bug list |
-| Page titles: Bug List, Bulk Add/Edit Bugs, Administer Bugzooky, Login | Bugs, Bulk add, Administer, Sign in |
+| Page titles: Bug List, Bulk Add/Edit Bugs, Administer Bugzooky, Login | Bugs, Bulk add, Administer, Sign in; the tab reads "Lanes - Bugs" |
 | Field labels in title case ("Short Description", "Assigned To") | Sentence case ("Short description", "Assigned to") |
 | Buttons "Save and Return", "Save and Add Another" | "Save and return", "Save and add another" |
 | The footer | Removed |
@@ -192,7 +193,6 @@ Drawn in the mock-ups but not built in Waves 11 and 12; each is a slice of Wave 
 - percent complete as a slider — built, W13.S3 (beside its box, which keeps exact and empty values);
 - "Add 5 more rows" on Bulk add — built, W13.S4;
 - dragging a card between board columns — built, W13.S5 (with a Move button for the keyboard);
-- a new product name and logo — waiting for the name to be chosen; the app keeps both in
-  `frontend/src/brand/` so the change is made there.
+- a new product name and logo — built, W13.S6: "Lanes", with a logo of three lanes.
 
 Until its slice is built, a control from this list is left out of the screen, not shown disabled.

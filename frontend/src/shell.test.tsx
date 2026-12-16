@@ -46,7 +46,7 @@ describe('the shell', () => {
     const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
 
     expect(header).toMatch(/<svg[^>]*aria-hidden="true"/);
-    expect(header).toContain('Bugzooky');
+    expect(header).toContain('Lanes');
     expect(header).toMatch(/<nav[^>]*aria-label="Main"/);
     const menu = [...header.matchAll(/<a[^>]*href="(\/examples\/app\/[^"]*)"[^>]*>([^<]+)<\/a>/g)].map(
       (m) => [m[1], m[2]],
@@ -97,10 +97,10 @@ describe('the shell', () => {
 
     expect(html).not.toContain('<header class="header"');
     expect(html).toMatch(/<main[^>]*class="auth-card card"/);
-    expect(html).toContain('Bugzooky');
+    expect(html).toContain('Lanes');
     expect(html).toContain('aria-label="Switch to dark mode"');
     expect(html).toMatch(/<h1[^>]*>Sign in<\/h1>/);
-    expect(html).toContain('<title>Bugzooky - Sign in</title>');
+    expect(html).toContain('<title>Lanes - Sign in</title>');
   });
 
   it('titles registration "Create an account" and says which step it is', async () => {
@@ -115,7 +115,7 @@ describe('the shell', () => {
   it('shows no menu and no account to someone not signed in', async () => {
     const { html } = await render('/login', null);
 
-    expect(html).toContain('Bugzooky');
+    expect(html).toContain('Lanes');
     expect(html).not.toContain('aria-label="Main"');
     expect(html).not.toContain('Log out');
     expect(html).not.toContain('class="avatar"');
@@ -132,7 +132,7 @@ describe('the routes', () => {
   it('answers an address it has no page for as not found, with a way back', async () => {
     const { html } = await render('/no/such/page');
 
-    expect(html).toContain('<title>Bugzooky - Not found</title>');
+    expect(html).toContain('<title>Lanes - Not found</title>');
     expect(html).toMatch(/<h1[^>]*>Not found<\/h1>/);
     const page = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
     expect(page).toMatch(

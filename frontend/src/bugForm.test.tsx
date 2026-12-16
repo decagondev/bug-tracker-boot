@@ -39,7 +39,7 @@ describe('adding a bug (BHV-020)', () => {
     });
 
     expect(screen.getByRole('heading', { name: 'New bug' })).toBeTruthy();
-    expect(document.title).toBe('Bugzooky - New bug');
+    expect(document.title).toBe('Lanes - New bug');
     expect(document.querySelector('.crumbs')?.textContent).toBe('Bugs / New bug');
     expect(select('Priority').value).toBe('Medium');
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'New' }).checked).toBe(true);

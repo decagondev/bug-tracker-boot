@@ -3,7 +3,8 @@
 An incremental migration of **Bugzooky**, the Stripes framework's demo bug tracker, from
 Stripes/JSP to a **Spring Boot REST API** and a **React (Vite)** front end, one small slice at a time.
 
-**Current state (Wave 9 under way):** Stripes, the JSPs and the server-rendered pages are gone. The app is
+**Current state (every wave done, through Wave 13):** the migrated app is called **Lanes** and has the
+"Daylight" design, with a board view. Stripes, the JSPs and the server-rendered pages are gone. The app is
 a Spring Boot 4.2 REST API on Java 21 under `/examples/api/v1` (Swagger UI at `/examples/api-docs`) and a
 React app served from the same executable jar at `/examples/app/`. The original's addresses still work:
 each leads to the app's screen for it. Spring Security keeps passwords as BCrypt hashes and checks a CSRF

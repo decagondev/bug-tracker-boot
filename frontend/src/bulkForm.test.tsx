@@ -38,7 +38,7 @@ describe('arriving at the bulk page (BHV-033)', () => {
     showBulk('/bugs/bulk');
     await table();
 
-    expect(document.title).toBe('Bugzooky - Bulk add');
+    expect(document.title).toBe('Lanes - Bulk add');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bulk add');
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
       'Row',
@@ -79,7 +79,7 @@ describe('arriving at the bulk page (BHV-033)', () => {
     });
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bulk edit');
-    expect(document.title).toBe('Bugzooky - Bulk edit');
+    expect(document.title).toBe('Lanes - Bulk edit');
     expect(screen.getAllByRole('columnheader')[0]?.textContent).toBe('ID');
     expect(rows().map((r) => r.querySelector('td')?.textContent)).toEqual(['#3', '#4']);
     expect(cell('Component', 1).value).toBe('1');

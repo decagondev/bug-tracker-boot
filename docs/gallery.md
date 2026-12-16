@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Lanes
+
+- **Slice:** W13.S6
+- **Date:** 2026-12-16
+- **Image:** gallery/w13-lanes.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The bug list under the new name and logo.
+
 ### Moving cards on the board
 
 - **Slice:** W13.S5

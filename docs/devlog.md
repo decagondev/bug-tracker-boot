@@ -46,6 +46,31 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W13.S6: the app is called Lanes
+
+- **Wave / slice:** W13.S6 — A new product name and logo in place of "Bugzooky"
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The app is called **Lanes**: the header, the sign-in pages and every tab title ("Lanes - Bugs").
+  - The logo is three lanes, short, tall and middling, like a board's columns with work moving
+    through them, in the indigo tile; the browser's tab icon is the same drawing.
+  - The old bug icon (`bug.png`), used only as the tab icon, is gone.
+- **Why this way:** The owner chose the name from a shortlist; the board is what the redesign added
+  that the original never had. The change is made in `frontend/src/brand/`, where the groundwork
+  put the name and logo. "Bugzooky" stays the name of the original, of this repository, of the Java
+  code and of what the browser remembers the theme as (`bugzooky.theme`): renaming those would
+  change nothing anyone sees and would forget each browser's chosen theme.
+- **Learned:** Nothing new: the groundwork made it a change to two files, `index.html` and the
+  tests that name the titles.
+- **Bugs:** none
+- **Verified by:** the title and header tests changed first (9 failing); 216 unit tests, including
+  the one-place check; 51 browser tests; all 27 pictures re-approved on both platforms; the app's
+  parity driver; the full gate.
+- **Docs site:** Plan: W13.S6 Done (Wave 13 complete); Quality: DEV-043 says Lanes; Design: the
+  name; Gallery: the new header; dist rebuilt.
+- **Next:** none in the plan — Wave 13 was its last wave. Upstream fixes (issue 158) stay on hold.
+
 ### 2026-12-16 — W13.S6 (groundwork): the product name and logo in one place
 
 - **Wave / slice:** W13.S6 — A new product name and logo in place of "Bugzooky" (groundwork only;

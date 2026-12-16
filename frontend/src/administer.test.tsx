@@ -33,7 +33,7 @@ describe('administering components (BHV-037, BHV-038)', () => {
     showAdmin();
     await loaded();
 
-    expect(document.title).toBe('Bugzooky - Administer');
+    expect(document.title).toBe('Lanes - Administer');
     expect(screen.getByRole('heading', { name: 'Administer' })).toBeTruthy();
     const rows = within(section()).getAllByRole('row').slice(1);
     expect(rows.map((r) => r.querySelectorAll('td')[1]?.textContent)).toEqual(['0', '1', '2', '']);
