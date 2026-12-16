@@ -13,12 +13,22 @@ export function problem(
 }
 
 /**
- * Spring Security's refusal of someone not logged in, as the Java back end sends it: a problem with `instance`
- * and `type`, and a charset on its content type, unlike the API's own problems (me-anonymous.json).
+ * A refusal Spring Security writes itself, as the Java back end sends it: a problem with `instance` and
+ * `type`, and a charset on its content type, unlike the API's own problems (me-anonymous.json).
  */
-export function notLoggedIn(path: string): Response {
-  return problem(401, 'Unauthorized', 'Log in to use the API.', {
+function security(status: number, title: string, detail: string, path: string): Response {
+  return problem(status, title, detail, {
     type: 'application/problem+json;charset=UTF-8',
     fields: { instance: path, type: 'about:blank' },
   });
+}
+
+/** Someone not logged in. */
+export function notLoggedIn(path: string): Response {
+  return security(401, 'Unauthorized', 'Log in to use the API.', path);
+}
+
+/** A write without the CSRF token. */
+export function refused(path: string): Response {
+  return security(403, 'Forbidden', 'This request was refused.', path);
 }

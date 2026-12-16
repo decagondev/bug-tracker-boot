@@ -1254,6 +1254,39 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Environment
 
+### ENV-008 — Docker Desktop stopped answering, and the Testcontainers tests waited for it
+
+- **Status:** Mitigated
+- **Severity:** Medium (the local gate hung; CI was unaffected)
+- **Found:** 2026-12-16 in W14.S4: `clean verify` stopped at Testcontainers' first connection for 17
+  minutes; `docker ps` and `docker version` hung as well.
+- **Symptom:** No error and no output; the build waits on the Docker pipe.
+- **Root cause:** Docker Desktop on this machine, not the build. Testcontainers waits for an engine that
+  is running but doesn't answer, where it would fail fast on one that is missing.
+- **Mitigation:** A workaround: Docker Desktop is the maintainer's to restart, so while it hangs the local
+  gate leaves out the nine classes that need Docker (`-Dtest='!ProdProfileTest,!PostgresParityTest,…'`),
+  and CI, which has Docker, runs them on every push before a slice is closed.
+- **Verified by:** the gates of W14.S4, W14.S5 and W15.S1 (816 run, 0 failed); CI green on each commit.
+- **Regression test:** none (the machine, not the code)
+- **Parity:** none
+- **Follow-up:** the full local gate again once Docker Desktop answers.
+
+### ENV-007 — `wrangler dev` run from backend-hono served the docs site instead
+
+- **Status:** Fixed
+- **Severity:** Low
+- **Found:** 2026-12-16 in W14.S3: `wrangler dev` in `backend-hono/` answered every address with 404,
+  and its Local Explorer named the Worker `dawn-hall-fbb7`.
+- **Symptom:** 404s with no body; the Hono app never ran.
+- **Root cause:** wrangler found the repository root's `wrangler.jsonc` (the docs site's static Worker)
+  ahead of `backend-hono/wrangler.toml`.
+- **Mitigation:** `npm run dev` names `--config wrangler.toml`; port 8790, as 8787 is taken by another
+  program on this machine. A real fix.
+- **Verified by:** the Local Explorer then named `lanes-api`, and the contract, a 404 and a 405 answered.
+- **Regression test:** `HonoBackendScaffoldTest.theChecksHaveTheNamesCiRunsAndDevelopmentUsesItsOwnConfig`
+- **Parity:** none
+- **Follow-up:** none
+
 ### ENV-006 — Maven Central answers CI's runners 429 for plugins the cache lacks
 
 - **Status:** Mitigated
@@ -1368,6 +1401,25 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Follow-up:** `legacytonew/tools/` can be deleted. It's outside the repository and no longer used.
 
 ## Legacy risks
+
+### RISK-007 — Checking a BCrypt password in a Worker may go over the free plan's CPU time
+
+- **Status:** Open
+- **Severity:** High (log-in would fail on the live Hono back end)
+- **Found:** 2026-12-16 in W15.S1, from Cloudflare's published limits: a Worker on the free plan gets 10
+  ms of CPU time per request; checking a BCrypt hash of work factor 10 in JavaScript (bcryptjs) takes
+  several times that.
+- **Symptom:** None yet; locally `wrangler dev` has no such limit. Live, a log-in could end in
+  Cloudflare's error 1102 instead of an answer.
+- **Root cause:** The passwords are BCrypt hashes of work factor 10 so both back ends share them (RISK-001,
+  ADR-021), and BCrypt is meant to be slow; on Workers it runs in JavaScript, not native code.
+- **Mitigation:** None yet. To be decided in W17.S4 when the Worker is made, measured on the live plan:
+  keep BCrypt if it fits; else hashes both back ends can check with Web Crypto (PBKDF2, which Spring
+  Security's `DelegatingPasswordEncoder` also reads), changed as each person next logs in.
+- **Verified by:** —
+- **Regression test:** —
+- **Parity:** BHV-003 to BHV-006 (log-in)
+- **Follow-up:** W17.S4
 
 ### RISK-006 — Vulnerable third-party libraries outside the Spring Boot stack
 

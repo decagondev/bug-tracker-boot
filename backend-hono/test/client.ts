@@ -1,0 +1,65 @@
+import { env } from 'cloudflare:workers';
+import { app } from '../src/app.ts';
+
+export interface Cookie {
+  value: string;
+  attributes: string[];
+}
+
+/** A browser for the tests: keeps the cookies the back end sets and sends them back, as the React app's does. */
+export class Client {
+  readonly cookies = new Map<string, Cookie>();
+  last = new Headers();
+
+  async send(
+    method: string,
+    path: string,
+    init: { body?: string; token?: string | null } = {},
+  ): Promise<Response> {
+    // As the app does: a write starts with the token, so ask for one first if there is none yet.
+    if (method !== 'GET' && init.token === undefined && !this.cookies.has('XSRF-TOKEN')) {
+      await this.send('GET', '/api/v1/auth/me');
+    }
+    const headers = new Headers();
+    const jar = [...this.cookies].map(([name, c]) => `${name}=${c.value}`).join('; ');
+    if (jar) headers.set('Cookie', jar);
+    if (init.body !== undefined) headers.set('Content-Type', 'application/json');
+    // As the app does: the token's cookie, sent back in the header, unless a test says otherwise.
+    const token = init.token === undefined ? this.cookies.get('XSRF-TOKEN')?.value : init.token;
+    if (token !== null && token !== undefined && method !== 'GET') headers.set('X-XSRF-TOKEN', token);
+    const res = await app.fetch(
+      new Request(`http://localhost/examples${path}`, { method, headers, body: init.body }),
+      env,
+    );
+    this.last = res.headers;
+    for (const line of res.headers.getSetCookie()) {
+      const [pair = '', ...attributes] = line.split(';').map((part) => part.trim());
+      const at = pair.indexOf('=');
+      const name = pair.slice(0, at);
+      const value = pair.slice(at + 1);
+      if (attributes.some((a) => /^max-age=0$/i.test(a)) || value === '') this.cookies.delete(name);
+      else this.cookies.set(name, { value, attributes });
+    }
+    return res;
+  }
+
+  get(path: string) {
+    return this.send('GET', path);
+  }
+
+  json(method: string, path: string, body: unknown, token?: string | null) {
+    return this.send(method, path, { body: typeof body === 'string' ? body : JSON.stringify(body), token });
+  }
+
+  login(username: string, password: string) {
+    return this.json('POST', '/api/v1/auth/login', { username, password });
+  }
+
+  cookie(name: string): string | undefined {
+    return this.cookies.get(name)?.value;
+  }
+
+  attributes(name: string): string[] {
+    return (this.cookies.get(name)?.attributes ?? []).map((a) => a.toLowerCase());
+  }
+}

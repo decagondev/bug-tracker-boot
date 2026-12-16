@@ -1,23 +1,35 @@
 import { Hono } from 'hono';
+import { defineMiddleware } from 'hono/handler';
 import { CONTRACT, isPublic, methodsAt } from './contract.ts';
-import type { Bindings } from './env.ts';
-import { notLoggedIn, problem } from './problem.ts';
+import { auth } from './auth.ts';
+import type { Env } from './env.ts';
+import { notLoggedIn, problem, refused } from './problem.ts';
 import { reseed, seedIfEmpty } from './seed.ts';
+import { loadLogin, loadToken, tokenMatches } from './session.ts';
 
 /** The context path both back ends keep (ADR-005, ADR-021). */
 export const CONTEXT = '/examples';
 
-/** Who is logged in for a request; no one until sessions are built (W15.S1). */
-function loggedIn(): boolean {
-  return false;
-}
-
 /**
  * The Hono back end (ADR-021): the API under `/examples/api/v1`, answering as the Java back end does. The
  * kept contract decides what is an address (404 otherwise) and which methods it takes (405 with `Allow`);
- * then, as on Java, everything but the public operations needs a login (401).
+ * then, in Spring Security's order: a write that needs a login, from someone not logged in, is a 401; any
+ * other write without the CSRF token is a 403; and everything but the public operations needs a login.
  */
-export const app = new Hono<{ Bindings: Bindings }>().basePath(CONTEXT);
+export const app = new Hono<Env>().basePath(CONTEXT);
+
+const SAFE = new Set(['GET', 'HEAD', 'TRACE', 'OPTIONS']);
+
+// The cookies set while answering go on the answer, whichever way it was made.
+app.use('*', async (c, next) => {
+  c.set('cookies', []);
+  await next();
+  const cookies = c.get('cookies');
+  if (cookies.length > 0) {
+    c.res = new Response(c.res.body, c.res);
+    for (const line of cookies) c.res.headers.append('Set-Cookie', line);
+  }
+});
 
 // Where the data may be thrown away, an empty database is seeded first, as Java seeds one in dev and test.
 app.use('*', async (c, next) => {
@@ -32,7 +44,8 @@ app.post('/__test/reset', async (c) => {
   return c.body(null, 204);
 });
 
-app.use('/api/v1/*', async (c, next) => {
+// The checks every API request goes through, as a middleware of its own so its context is any request's.
+const guard = defineMiddleware<Env>(async (c, next) => {
   const path = c.req.path.slice(CONTEXT.length);
   const method = c.req.method === 'HEAD' ? 'GET' : c.req.method;
   const methods = path === '/api/v1/openapi.json' ? ['GET'] : methodsAt(path);
@@ -48,10 +61,20 @@ app.use('/api/v1/*', async (c, next) => {
       },
     );
   }
-  if (!isPublic(method, path) && !loggedIn()) return notLoggedIn(c.req.path);
+  const token = loadToken(c);
+  const person = await loadLogin(c);
+  c.set('token', token);
+  c.set('person', person);
+  const open = isPublic(method, path);
+  if (!SAFE.has(method) && (open || person) && !tokenMatches(c, token)) return refused(c.req.path);
+  if (!open && !person) return notLoggedIn(c.req.path);
   await next();
   return undefined;
 });
+
+app.use('/api/v1/*', guard);
+
+app.route('/api/v1/auth', auth);
 
 app.get('/api/v1/openapi.json', (c) => c.json(CONTRACT as object));
 

@@ -46,6 +46,40 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W15.S1: sessions and the CSRF token on Hono
+
+- **Wave / slice:** W15.S1 — Sessions and the CSRF token on Hono: log in, log out, who am I, the 401 and
+  403 problems
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `POST /auth/login`, `POST /auth/logout` and `GET /auth/me` on Hono, in `AuthController`'s rules and
+    words: trimmed fields, "is required" for each blank one, one 401 for an unknown name or a wrong
+    password, a deleted person not let in, the person without a password in the answer.
+  - Sessions in D1 (`migrations/0002_sessions.sql`), since a Worker keeps nothing between requests: the
+    `JSESSIONID` cookie (HttpOnly, SameSite=Lax, path `/examples`) holds a random id; a log-in ends the old
+    session and starts one with a new id (BUG-047); a session ends after thirty minutes without a request,
+    as Java's default.
+  - The CSRF token as `CookieCsrfTokenRepository` keeps it: an `XSRF-TOKEN` cookie the app can read, set
+    by the first answer of any kind and given a new value at each log-in and log-out, required back in
+    `X-XSRF-TOKEN` on every write, the log-in included.
+  - Spring Security's order: a write that needs a login, from someone not logged in, is a 401; any other
+    write without the token is the 403 problem ("This request was refused.", with `instance` and `type`,
+    as Spring Security writes it).
+- **Why this way:** The checks run in the order Spring Security runs them, so a client sees the same status
+  for the same mistake on either back end. Keeping the cookie names lets the React app use either back end
+  unchanged.
+- **Learned:**
+  - A problem returned as a plain `Response` from a Hono middleware loses the cookies set on the context;
+    the cookies are now kept aside and added to whatever answer goes out.
+  - BCrypt in a Worker may not fit the free plan's CPU time: RISK-007, for W17.S4.
+- **Bugs:** RISK-007 (open), ENV-007 and ENV-008 recorded.
+- **Verified by:** 13 new Hono tests written first (12 failing); against Hono under `wrangler dev` the
+  auth golden files pass (golden files 8 of 30, from 2) and rest parity 7 of 35 behaviours (from 1:
+  BHV-001, BHV-003 to BHV-006, BHV-008, BHV-032); the gate without the Docker tests (ENV-008).
+- **Docs site:** Plan: W15.S1 Done; Bugs: RISK-007, ENV-007, ENV-008; dist rebuilt.
+- **Next:** W15.S2 — Registration and its check on Hono, with the original's rules and messages
+
 ### 2026-12-16 — W14.S5: Wave 14 gate
 
 - **Wave / slice:** W14.S5 — Wave gate: the external parity run against Hono, a Hono column on the
