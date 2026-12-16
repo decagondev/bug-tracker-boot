@@ -30,6 +30,18 @@ public final class WebClient {
     private String acceptLanguage = DEFAULT_ACCEPT_LANGUAGE;
     private boolean followsMovedAddresses;
 
+    /** W17.S3: where this thread's answers are recorded, while a differential run listens; nowhere otherwise. */
+    private static final ThreadLocal<java.util.function.Consumer<Page>> RECORDER = new ThreadLocal<>();
+
+    /** Records every answer any client gets on this thread, until {@link #stopRecording()}. */
+    public static void recordAnswers(java.util.function.Consumer<Page> recorder) {
+        RECORDER.set(recorder);
+    }
+
+    public static void stopRecording() {
+        RECORDER.remove();
+    }
+
     public WebClient(URI contextRoot) {
         this.contextRoot = contextRoot;
         this.http = HttpClient.newBuilder()
@@ -200,7 +212,12 @@ public final class WebClient {
                 throw new IllegalStateException(built.method() + " " + built.uri() + " answered " + r.statusCode() + " to "
                         + r.headers().firstValue("Location").orElse("?") + ": an address that moved, not in the route table");
             }
-            return new Page(this, built.method(), built.uri(), r.statusCode(), r.headers(), r.body(), charsetOf(r));
+            Page page = new Page(this, built.method(), built.uri(), r.statusCode(), r.headers(), r.body(), charsetOf(r));
+            java.util.function.Consumer<Page> recorder = RECORDER.get();
+            if (recorder != null) {
+                recorder.accept(page);
+            }
+            return page;
         } catch (IOException e) {
             throw new UncheckedIOException("Request failed: " + built.method() + " " + built.uri(), e);
         } catch (InterruptedException e) {

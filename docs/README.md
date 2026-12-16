@@ -506,6 +506,25 @@ parity matrix, and copy message texts exactly from the baseline. A new driver im
 `DriverContract` subclass (see `RestApiDriverContractTest`), and is added to `ActiveDrivers`; its `matrixColumn()` (HTML, API or SPA) lets the scorecard skip
 behaviours the matrix marks ➖ for it. The harness design is in quality-strategy §4.
 
+**Java against Hono, answer by answer (W17.S3).** `parity/differential/JavaHonoDifferentialTest` runs every
+scenario the REST driver runs twice, on the Java back end and on the Hono one, each from the seed, records
+every answer and compares them request by request (`AnswerDiff`): the status, the type, `Location`, `Allow`,
+`Accept`, `Content-Disposition`, and the body (JSON in its canonical form, the golden files' own, so key
+order and a time stamped just now don't count). Start both with their test hook, then:
+
+```powershell
+java -jar target\bugzooky-boot.jar --server.port=18181 --spring.profiles.active=dev,test
+```
+
+```powershell
+.\mvnw test -Dtest=JavaHonoDifferentialTest "-Ddifferential.java=http://127.0.0.1:18181/examples" "-Ddifferential.hono=http://127.0.0.1:8790/examples"
+```
+
+with `npm run dev` running in `backend-hono\`. The report is `target/parity/java-hono.md`. The run fails on a
+difference not explained in `EXPLAINED`, and on an explanation for a scenario that no longer differs. CI's
+`differential-hono` job runs it on every commit, with the API's golden files and contract tests against
+Hono (`-Dapi.external`).
+
 ### Guardrails
 
 `.\mvnw verify` runs the tests, then the coverage ratchet (GR-06): if coverage rose,

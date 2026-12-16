@@ -372,6 +372,61 @@ jobs:
       - name: Unit tests
         run: npm run test
 
+  differential-hono:
+    name: The Java and Hono back ends compared, answer by answer (W17.S3), and the API's golden files on Hono
+    needs: guardrails
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Cache the Maven the wrapper runs (setup-java caches only the repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven for the wrapper, retried (Maven Central refuses some runners for a while)
+        run: for i in 1 2 3 4 5 6; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed"; sleep 30; done; exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend-hono/package-lock.json
+      - name: The jar (the API alone)
+        run: ./mvnw $MAVEN_ARGS package -DskipTests -Djacoco.skip=true
+      - name: Start the Java back end with its seed and test hook, on 18181
+        run: nohup java -jar target/bugzooky-boot.jar --server.port=18181 --spring.profiles.active=dev,test > java.log 2>&1 &
+      - name: Start the Hono back end under wrangler dev, on 8790
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npm ci --prefix backend-hono && (cd backend-hono && nohup npm run dev > ../hono.log 2>&1 &)
+      - name: Wait for both
+        run: |
+          for i in $(seq 1 90); do
+            curl -sf -o /dev/null http://127.0.0.1:18181/examples/api/v1/openapi.json \
+              && curl -sf -o /dev/null http://127.0.0.1:8790/examples/api/v1/openapi.json && exit 0
+            sleep 2
+          done
+          cat java.log hono.log; exit 1
+      - name: Every REST scenario on both, every answer compared (nothing unexplained)
+        run: ./mvnw $MAVEN_ARGS test -Dtest=JavaHonoDifferentialTest -Ddifferential.java=http://127.0.0.1:18181/examples -Ddifferential.hono=http://127.0.0.1:8790/examples -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false
+      - name: The API's golden files and contract tests against Hono
+        run: ./mvnw $MAVEN_ARGS test -Dtest=ApiGoldenTest,ApiContractTest -Dapi.external=http://127.0.0.1:8790/examples -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false
+      - name: The differential report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-hono-differential
+          path: |
+            target/parity/java-hono.md
+            java.log
+            hono.log
+          if-no-files-found: ignore
+
   container:
     name: Container image (W9.S6; it starts healthy, passes the smoke checks and the parity catalogue, logs JSON)
     needs: smoke

@@ -55,6 +55,25 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-106 — On Hono, attaching a file left the bug's version as it was
+
+- **Status:** Fixed
+- **Severity:** Medium (an edit read before someone attached a file was saved over their change on Hono,
+  where Java says it is stale)
+- **Found:** 2026-12-16 in W17.S3, by the first differential run of the two back ends: in eight attachment
+  scenarios the bug read after an upload had `version` 1 on Java and 0 on Hono.
+- **Symptom:** After an upload, a `PUT` with the version read before it succeeded on Hono and was a 409 on
+  Java.
+- **Root cause:** Java saves the bug with its new file, and JPA raises its version; Hono inserted the
+  attachment and its chunks and left the bug's row alone.
+- **Mitigation:** The upload's batch raises the bug's version in the same transaction
+  (`backend-hono/src/bugs.ts`); an upload that is refused changes nothing.
+- **Verified by:** the Hono upload tests, and the differential run, nothing unexplained.
+- **Regression test:** `backend-hono/test/attachments.test.ts`, "raises the bug's version, so an edit read
+  before the upload is refused as stale (BUG-106)"
+- **Parity:** none (the original kept no versions)
+- **Follow-up:** none
+
 ### BUG-105 — Signing in before the app's first answer was refused
 
 - **Status:** Fixed

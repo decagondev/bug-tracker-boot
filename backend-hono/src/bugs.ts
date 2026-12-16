@@ -466,10 +466,12 @@ bugs.post('/:id/attachments', async (c) => {
   const position =
     (await db.prepare('SELECT COUNT(*) AS n FROM attachment WHERE bug_id = ?').bind(id).first<number>('n')) ??
     0;
+  // BUG-106: as Java saves the bug with its new file, its version goes up, so an edit read before is stale.
   const statements = [
     db
       .prepare('INSERT INTO attachment (bug_id, position, name, size, content_type) VALUES (?, ?, ?, ?, ?)')
       .bind(id, position, file.name, data.length, contentType),
+    db.prepare('UPDATE bug SET version = version + 1 WHERE id = ?').bind(id),
   ];
   for (let at = 0, chunk = 0; at < data.length || chunk === 0; at += CHUNK, chunk++) {
     statements.push(

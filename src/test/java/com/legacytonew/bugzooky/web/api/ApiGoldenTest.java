@@ -3,18 +3,13 @@ package com.legacytonew.bugzooky.web.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.legacytonew.bugzooky.support.BugzookyWebTest;
+import com.legacytonew.bugzooky.support.CanonicalJson;
 import com.legacytonew.bugzooky.support.Page;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -132,36 +127,9 @@ class ApiGoldenTest extends BugzookyWebTest {
         answer.header("Location").ifPresent(location -> node.put("location", location));
         answer.header("Allow").ifPresent(allow -> node.put("allow", allow));
         if (!answer.body().isEmpty()) {
-            node.set("body", canonical(JSON.readTree(answer.body())));
+            node.set("body", CanonicalJson.of(JSON.readTree(answer.body())));
         }
         return node;
-    }
-
-    /** Keys sorted, and a time stamped in the last minutes as {@code <now>}, so a run is the same every day. */
-    static JsonNode canonical(JsonNode node) {
-        if (node.isObject()) {
-            Map<String, JsonNode> sorted = new TreeMap<>();
-            node.properties().forEach(e -> sorted.put(e.getKey(), canonical(e.getValue())));
-            ObjectNode copy = JsonNodeFactory.instance.objectNode();
-            sorted.forEach(copy::set);
-            return copy;
-        }
-        if (node.isArray()) {
-            List<JsonNode> items = node.valueStream().map(ApiGoldenTest::canonical).toList();
-            return JsonNodeFactory.instance.arrayNode().addAll(items);
-        }
-        if (node.isString() && isNow(node.asString())) {
-            return JsonNodeFactory.instance.stringNode("<now>");
-        }
-        return node;
-    }
-
-    static boolean isNow(String text) {
-        try {
-            return Duration.between(Instant.parse(text), Instant.now()).abs().compareTo(Duration.ofMinutes(10)) < 0;
-        } catch (DateTimeParseException e) {
-            return false;
-        }
     }
 
     private static void write(Path file, String text) {

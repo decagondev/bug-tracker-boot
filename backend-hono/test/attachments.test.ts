@@ -101,6 +101,30 @@ describe('adding a file', () => {
     }
   });
 
+  // BUG-106, found by the differential run (W17.S3): Java saves the bug with its new file, raising its version, so
+  // an edit read before the upload is refused as stale; Hono kept the version.
+  it("raises the bug's version, so an edit read before the upload is refused as stale (BUG-106)", async () => {
+    const before = await (await web.send('GET', '/api/v1/bugs/1')).json<{ version: number }>();
+    await web.upload(UPLOAD, form('hello.txt', 'text/plain', 'hello'));
+    await web.upload(UPLOAD, form('again.txt', 'text/plain', 'again'));
+
+    const after = await (await web.send('GET', '/api/v1/bugs/1')).json<{ version: number }>();
+    expect(after.version).toBe(before.version + 2);
+    const stale = await web.send('PUT', '/api/v1/bugs/1', {
+      body: JSON.stringify({ ...before, shortDescription: 'Edited before the upload' }),
+    });
+    expect(stale.status).toBe(409);
+  });
+
+  it("leaves the version alone when the file isn't kept", async () => {
+    const before = await (await web.send('GET', '/api/v1/bugs/1')).json<{ version: number }>();
+    await web.upload(UPLOAD, form('big.bin', 'application/octet-stream', bytes(2 * MB + 1)));
+    await web.upload(UPLOAD, form('x.txt', 'text/plain', 'x', 'notfile'));
+
+    const after = await (await web.send('GET', '/api/v1/bugs/1')).json<{ version: number }>();
+    expect(after.version).toBe(before.version);
+  });
+
   it('answers 404 for an unknown bug, and 400 for an id that is not a number', async () => {
     const unknown = await web.upload('/api/v1/bugs/99/attachments', form('hello.txt', 'text/plain', 'hello'));
     expect(unknown.status).toBe(404);

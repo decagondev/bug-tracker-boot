@@ -46,6 +46,37 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W17.S3: Java against Hono, answer by answer, and BUG-106 fixed
+
+- **Wave / slice:** W17.S3 — A differential run of the Java back end against the Hono one
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `JavaHonoDifferentialTest`: every scenario the REST driver runs, on both back ends from the seed, every
+    answer recorded (`WebClient.recordAnswers`) and compared request by request (`AnswerDiff`). The report
+    is `target/parity/java-hono.md`; the run fails on an unexplained difference, and on an explanation
+    that no longer applies.
+  - The golden files' canonical JSON moved to `support/CanonicalJson`, so both use the same form.
+  - CI's `differential-hono` job: the jar with its test hook and `wrangler dev`, the differential run, and
+    the API's golden files and contract tests against Hono, on every commit.
+  - BUG-106 fixed: on Hono, attaching a file left the bug's version as it was.
+  - The search test in `e2e/app.e2e.ts` waits for the filtered list: on Hono in CI it read the rows after the
+    address changed but before the list's answer arrived (W17.S2's run).
+- **Why this way:** The scenarios already drive the API the way the app does, so reusing them compares the
+  back ends on everything parity covers. Recording the raw answers, not the scenarios' verdicts, catches
+  what no scenario asserts: BUG-106 passed every scenario and every golden file.
+- **Learned:** The first run compared 89 scenarios and 689 answers and found 10 scenarios differing: eight
+  were BUG-106, and two were BHV-048, the app's page addresses, explained until the Worker hosts the app
+  (W17.S4).
+- **Bugs:** BUG-106 (fixed)
+- **Verified by:** `AnswerDiffTest` (5), the new CI guard and the Hono version tests, each seen failing
+  first; the differential run, 89 scenarios, 689 answers, 2 explained differences and none unexplained;
+  against Hono, golden files 30 of 30 and contract tests 4 of 4; 220 Hono tests; `clean verify -Pfrontend`
+  without the Docker tests (ENV-008).
+- **Docs site:** Plan: W17.S3 Done; Bugs: BUG-106; README: Java against Hono; dist rebuilt.
+- **Next:** W17.S4 — Hosting on Cloudflare: one Worker for the React app and the API, with D1; a deploy
+  script and a check of the live app
+
 ### 2026-12-16 — W17.S2: the browser suites on both back ends, and BUG-105 fixed
 
 - **Wave / slice:** W17.S2 — The React app's browser suites run against both back ends in CI

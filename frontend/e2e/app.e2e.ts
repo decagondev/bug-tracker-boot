@@ -145,9 +145,13 @@ test('someone searches the descriptions from the search box, and empties it to s
   await page.getByRole('searchbox', { name: 'Search bugs' }).fill(word);
   await expect(page).toHaveURL(new RegExp(`[?&]q=${encodeURIComponent(word).replace(/%20/g, '\\+')}$`));
   await expect(rows.filter({ hasText: wanted })).toHaveCount(1);
-  for (const text of await rows.locator('td:nth-child(3)').allTextContents()) {
-    expect(text.toLowerCase()).toContain(word.toLowerCase());
-  }
+  // The address changes before the list's answer arrives: wait for the list to be the filtered one (seen on the
+  // Hono back end in CI, W17.S3).
+  const filtered = async () => {
+    const texts = await rows.locator('td:nth-child(3)').allTextContents();
+    return texts.length > 0 && texts.every((t) => t.toLowerCase().includes(word.toLowerCase()));
+  };
+  await expect.poll(filtered).toBe(true);
 
   await page.getByRole('searchbox', { name: 'Search bugs' }).fill('');
   await expect(page).toHaveURL(/\/bugs$/);

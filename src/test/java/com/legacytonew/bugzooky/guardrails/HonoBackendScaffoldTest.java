@@ -82,4 +82,25 @@ class HonoBackendScaffoldTest {
                 .contains("npm run format:check").contains("npm run test");
         assertThat(((Map<String, Object>) job.get("defaults")).toString()).contains("working-directory=backend-hono");
     }
+
+    /**
+     * W17.S3: on every commit CI starts both back ends from the seed and compares their answers (the differential
+     * run, nothing unexplained), and runs the API's golden files and contract tests against Hono.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void ciComparesTheTwoBackEndsAnswerByAnswer() throws Exception {
+        Map<String, Object> ci = new Yaml().load(Files.readString(Path.of(".github", "workflows", "ci.yml"),
+                StandardCharsets.UTF_8));
+        Map<String, Object> job = (Map<String, Object>) ((Map<String, Object>) ci.get("jobs")).get("differential-hono");
+        assertThat(job).as("a differential-hono job").isNotNull();
+        String runs = String.join("\n", ((List<Map<String, Object>>) job.get("steps")).stream()
+                .map(step -> String.valueOf(step.getOrDefault("run", ""))).toList());
+
+        assertThat(runs).contains("--spring.profiles.active=dev,test").contains("npm run dev")
+                .contains("-Dtest=JavaHonoDifferentialTest")
+                .contains("-Ddifferential.java=http://127.0.0.1:18181/examples")
+                .contains("-Ddifferential.hono=http://127.0.0.1:8790/examples")
+                .contains("-Dtest=ApiGoldenTest,ApiContractTest").contains("-Dapi.external=http://127.0.0.1:8790/examples");
+    }
 }
