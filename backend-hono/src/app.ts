@@ -4,6 +4,7 @@ import { CONTRACT, isPublic, methodsAt } from './contract.ts';
 import { auth } from './auth.ts';
 import type { Env } from './env.ts';
 import { notLoggedIn, problem, refused } from './problem.ts';
+import { reference } from './reference.ts';
 import { reseed, seedIfEmpty } from './seed.ts';
 import { loadLogin, loadToken, tokenMatches } from './session.ts';
 
@@ -75,6 +76,7 @@ const guard = defineMiddleware<Env>(async (c, next) => {
 app.use('/api/v1/*', guard);
 
 app.route('/api/v1/auth', auth);
+app.route('/api/v1', reference);
 
 app.get('/api/v1/openapi.json', (c) => c.json(CONTRACT as object));
 

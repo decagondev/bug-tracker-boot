@@ -46,6 +46,29 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W15.S3: the reference lists on Hono
+
+- **Wave / slice:** W15.S3 — The reference lists on Hono: components, people, statuses, priorities
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `GET /statuses`, `/priorities`, `/components` and `/people` on Hono, as `ReferenceDataController`
+    answers them: the forms' orders, and components and people not deleted, by id, people without their
+    passwords.
+  - `GET /components/{id}` and `/people/{id}`, `AdminController`'s reads, brought forward from W16.S3 as
+    they only read: a deleted or unknown one is the 404 problem "No component has id 99.".
+  - An id in a path read as Spring reads an `int` (`+3` and `003` are 3; `1.0`, `abc` and anything past
+    2147483647 are the 400 problem "Failed to convert 'id' with value: 'abc'").
+- **Why this way:** The single reads share the lists' queries and rules, so they belong with them; the
+  writes stay in W16.S3.
+- **Learned:** nothing new.
+- **Bugs:** none
+- **Verified by:** 7 new Hono tests written first (6 failing); against Hono under `wrangler dev` the golden
+  files reach 15 of 30 (statuses, priorities, components, people, component-unknown added); rest parity
+  stays 11 of 35, as its next behaviours need the bug list; the gate without the Docker tests (ENV-008).
+- **Docs site:** Plan: W15.S3 Done; dist rebuilt.
+- **Next:** W15.S4 — The bug list on Hono: filters, search, sort and pages, in the Java back end's order
+
 ### 2026-12-16 — W15.S2: registration and its check on Hono
 
 - **Wave / slice:** W15.S2 — Registration and its check on Hono, with the original's rules and messages

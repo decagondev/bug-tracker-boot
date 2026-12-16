@@ -52,3 +52,15 @@ export function text(
   }
   return trimmed;
 }
+
+const INT_MAX = 2147483647;
+const INT_MIN = -2147483648;
+
+/** A path's number as Spring reads an `int` (Integer.parseInt), or its 400 problem (bug-not-a-number.json). */
+export function pathInt(value: string, name: string): number | Response {
+  const n = /^[+-]?\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isInteger(n) || n > INT_MAX || n < INT_MIN) {
+    return problem(400, 'Bad Request', `Failed to convert '${name}' with value: '${value}'`);
+  }
+  return n;
+}
