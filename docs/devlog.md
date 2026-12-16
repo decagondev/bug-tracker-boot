@@ -60,6 +60,7 @@ Copy this template to the top of **Entries**:
   - Unit tests for `HistoryService`, `CommentService` and the bug's new fields: PIT had 25 mutants alive in
     code only the web tests reached, and now kills all 227.
   - The comment test "says so when there are none" now waits for the list, as CI showed it must.
+  - The approved Linux pictures of the edit-bug screen, from the gate's CI run, show the Activity section.
 - **Why this way:** As every gate: the whole checklist, run once on the finished wave, and the live app
   moved only after it passed.
 - **Learned:** PIT runs only the module tests (`targetTests`), so a service tested only through the API
