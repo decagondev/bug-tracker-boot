@@ -411,6 +411,30 @@ Prove at every step that the app is still true to the original and feature compl
   recorded and shown with the comments as one timeline; the list sorts by most recently changed; the
   Java and the Hono back ends answer alike (golden files, contract, differential run). → Wave 19
 
+### E14 — Organising and following bugs
+
+- **F14.1 Quick wins on the story** · **F14.2 Labels and links** · **F14.3 Notifications in the app**
+- **US-40** As a *team member*, I want to find bugs by what anyone wrote about them, see the ones I filed,
+  correct what I said, take the list away as a spreadsheet and attach a screenshot straight from the
+  clipboard, so that the everyday work has fewer steps. *AC:* "Reported by me" is one click on the list
+  and the board; the list's search also finds words in a bug's long description and its comments; I can
+  edit and delete my own comments, an edited one marked as such; the list as filtered and sorted downloads
+  as CSV, alike from both back ends; a screenshot pasted onto a bug is attached as a file. → Wave 20
+- **US-41** As a *team member*, I want to tag bugs with words of my own and say how bugs relate, so that
+  related work is found together and a duplicate is closed in one step. *AC:* labels are free text anyone
+  adds, kept as one list of names that the form offers, so the same word is the same label whatever its
+  case; the list and the board filter by label and show each bug's labels; an administrator can rename,
+  merge and delete labels; a bug can be linked to another as a duplicate of it, as blocking it or as
+  related; marking a bug as a duplicate closes it; a blocked bug is marked on the list and the board;
+  label and link changes are in the bug's history. → Wave 21
+- **US-42** As a *team member*, I want to hear in the app about the bugs I care about and when someone
+  mentions me, so that nothing waits on me unseen. *AC:* the reporter, the owner and anyone who comments
+  watch a bug, and anyone can watch or stop watching it; a change or comment on a watched bug, and an
+  `@username` in a comment, notifies the people concerned but never the person who made it; a bell shows
+  how many are unread, lists them and opens the bug; they are marked read. In the app only: no email (the
+  free Cloudflare plan sends only to addresses verified one by one in the account, and sending to anyone
+  else needs a paid plan). → Wave 22
+
 ## 8. Waves and slices
 
 Status legend: **✅ Done** · **🔄 In progress** · **⬜ Planned**. One slice = one commit.
@@ -766,6 +790,55 @@ have nothing unexplained; PostgreSQL and D1 are migrated, and the live app on Cl
 | W19.S4 | Comments in the app | E13 / US-39 | ✅ Done |
 | W19.S5 | A bug's history: each change recorded on both back ends, shown with the comments as one timeline | E13 / US-39 | ✅ Done |
 | W19.S6 | Wave gate: live on Cloudflare, the gallery, the scorecard, the docs | E13 / US-39 | ✅ Done |
+
+### Wave 20 — Quick wins on the story
+
+*Exit criteria:* "Reported by me" filters the list and the board; the list's search finds words in long
+descriptions and comments; people edit and delete their own comments, and only their own; the list
+downloads as CSV with its filters and sort, the same bytes from both back ends; a pasted screenshot is
+attached; the golden files, the contract and the differential run of Java against Hono have nothing
+unexplained; the live app on Cloudflare has it all.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W20.S1 | "Reported by me": the reporter filter on both back ends, and one click in the app | E14 / US-40 | ⬜ Planned |
+| W20.S2 | The list's search also finds words in long descriptions and comments, on both back ends | E14 / US-40 | ⬜ Planned |
+| W20.S3 | Editing and deleting your own comments, on both back ends and in the app | E14 / US-40 | ⬜ Planned |
+| W20.S4 | The list as CSV, with its filters and sort, alike from both back ends; an Export button | E14 / US-40 | ⬜ Planned |
+| W20.S5 | A screenshot pasted onto a bug is attached as a file | E14 / US-40 | ⬜ Planned |
+| W20.S6 | Wave gate: live on Cloudflare, the gallery, the scorecard, the docs | E14 / US-40 | ⬜ Planned |
+
+### Wave 21 — Labels and links
+
+*Exit criteria:* labels are free text anyone adds, one list of names whatever their case, offered on the
+form; the list and the board filter by label and show labels; an administrator renames, merges and deletes
+labels; bugs link as duplicate of, blocks and related; marking a bug as a duplicate closes it; a blocked
+bug is marked on the list and the board; label and link changes are in the history; both back ends answer
+alike; PostgreSQL and D1 are migrated, and the live app on Cloudflare with them.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W21.S1 | Labels on both back ends: free text, one list of names, in the history; the decision recorded | E14 / US-41 | ⬜ Planned |
+| W21.S2 | Labels in the app: added or picked on the form, shown on the list and the board, and a filter | E14 / US-41 | ⬜ Planned |
+| W21.S3 | Tidying labels: an administrator renames, merges and deletes them | E14 / US-41 | ⬜ Planned |
+| W21.S4 | Links between bugs on both back ends: duplicate of (which closes the bug), blocks, related | E14 / US-41 | ⬜ Planned |
+| W21.S5 | Links in the app: a panel on the form, and blocked bugs marked on the list and the board | E14 / US-41 | ⬜ Planned |
+| W21.S6 | Wave gate: live on Cloudflare, the gallery, the scorecard, the docs | E14 / US-41 | ⬜ Planned |
+
+### Wave 22 — Notifications in the app
+
+*Exit criteria:* the reporter, the owner and commenters watch a bug, and anyone watches or stops; changes
+and comments on watched bugs and `@username` mentions notify the people concerned, never the one who acted;
+a bell shows the unread count, lists them, opens the bug and marks them read; no email (Wave 22 decision);
+both back ends answer alike; PostgreSQL and D1 are migrated, and the live app on Cloudflare with them.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W22.S1 | Watching a bug on both back ends: who watches automatically, and watching or stopping; the decision recorded | E14 / US-42 | ⬜ Planned |
+| W22.S2 | Notifications on both back ends: changes and comments on watched bugs, listed and marked read | E14 / US-42 | ⬜ Planned |
+| W22.S3 | `@username` mentions in comments, read alike on both back ends, with names offered as you type | E14 / US-42 | ⬜ Planned |
+| W22.S4 | The bell in the app: the unread count, the list, opening the bug, marking read | E14 / US-42 | ⬜ Planned |
+| W22.S5 | Wave gate: live on Cloudflare, the gallery, the scorecard, the docs | E14 / US-42 | ⬜ Planned |
 
 ## 9. Architecture decisions
 
