@@ -33,3 +33,22 @@ export function required(value: unknown, field: string, errors: FieldError[]): s
   }
   return trimmed;
 }
+
+/** A trimmed text of `min` to `max` characters, or the Java back end's message for one that isn't. */
+export function text(
+  value: unknown,
+  field: string,
+  min: number,
+  max: number,
+  errors: FieldError[],
+): string | null {
+  const trimmed = required(value, field, errors);
+  if (trimmed !== null && (trimmed.length < min || trimmed.length > max)) {
+    errors.push({
+      field,
+      message: `must be from ${String(min)} to ${String(max)} characters, not ${String(trimmed.length)}`,
+    });
+    return null;
+  }
+  return trimmed;
+}

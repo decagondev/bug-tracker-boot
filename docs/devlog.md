@@ -46,6 +46,29 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W15.S2: registration and its check on Hono
+
+- **Wave / slice:** W15.S2 — Registration and its check on Hono, with the original's rules and messages
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `POST /auth/register` on Hono: the registration pages' rules (a username of 5 to 20 that nobody not
+    deleted has, ignoring case; names of 1 to 50; a password of 5 to 20 and a confirmation that matches),
+    all trimmed, every broken rule named in `AuthController`'s words and order. The person gets the next
+    id, the password is kept as a BCrypt hash of work factor 10, and they are logged in: 201, with the
+    `Location` of their record.
+  - `POST /auth/register/check`: the first step's names on their own, 204 or the same messages, nothing
+    saved, passwords ignored.
+  - `src/ids.ts`: the next id taken and used up in one statement, as `IdSequence.next` does (ADR-015).
+- **Why this way:** One function checks the names for both operations, as on Java, so the two can't drift.
+- **Learned:** nothing new.
+- **Bugs:** none
+- **Verified by:** 9 new Hono tests written first (8 failing); against Hono under `wrangler dev` both
+  registration golden files pass (10 of 30) and rest parity reaches 11 of 35 behaviours (BHV-009 to
+  BHV-012 added); the gate without the Docker tests (ENV-008).
+- **Docs site:** Plan: W15.S2 Done; dist rebuilt.
+- **Next:** W15.S3 — The reference lists on Hono: components, people, statuses, priorities
+
 ### 2026-12-16 — W15.S1: sessions and the CSRF token on Hono
 
 - **Wave / slice:** W15.S1 — Sessions and the CSRF token on Hono: log in, log out, who am I, the 401 and
