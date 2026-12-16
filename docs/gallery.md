@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Lanes live on Cloudflare
+
+- **Slice:** W17.S5
+- **Date:** 2026-12-16
+- **Image:** gallery/w17-lanes-on-cloudflare.png
+- **App version:** `a79ecf3`, live at https://lanes.tomtarpeydev.workers.dev/
+- **Shows:** The live app's root address, sent to the sign-in page by the Worker that serves the app and the
+  API together on the Hono back end, with D1. No data shown: the live database has no seed.
+
 ### Lanes
 
 - **Slice:** W13.S6

@@ -46,6 +46,30 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W17.S5: Wave 17 gate, Lanes live on Cloudflare
+
+- **Wave / slice:** W17.S5 — Wave gate: the app live on Cloudflare, the scorecard, the gallery and the docs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The Wave 17 scorecard in `docs/parity/scorecards.md`: every exit criterion met. Hono at rest **34 of 34**
+    applicable behaviours (100 %), golden files 30 of 30, contract tests 4 of 4; the differential run with
+    one explained difference; the app live on the Worker `lanes` with D1, checked by the read-only smoke
+    checks.
+  - The gallery's first live shot: the app's root address on Cloudflare, sent to the sign-in page.
+  - This closes the second back end (ADR-021, Waves 14 to 17): the app runs on Java or on Hono, chosen by
+    one setting, and is hosted on Cloudflare's free plan.
+- **Why this way:** The gate measures the same way as every wave before it, so the two back ends are proved
+  alike rather than said to be.
+- **Learned:** Nothing new; the measurements came out as the slices left them.
+- **Bugs:** none
+- **Verified by:** the wave gate: `clean verify -Pfrontend,mutation,security` without the Docker tests
+  (ENV-008), 833 run, 0 failed; PIT 202 of 202 killed; OSV 115 dependencies, 0 advisories; `npm audit`
+  clean on both Node projects; against Hono, `ExternalParityTest`, `ApiGoldenTest` and `ApiContractTest`.
+- **Docs site:** Parity: the Wave 17 scorecard; Gallery: Lanes live on Cloudflare; Plan: W17.S5 Done; dist
+  rebuilt.
+- **Next:** none planned; the upstream bug-fix PRs (issue 158) stay on hold.
+
 ### 2026-12-16 — W17.S4: Lanes hosted on Cloudflare
 
 - **Wave / slice:** W17.S4 — Hosting on Cloudflare: one Worker for the React app and the API, with D1; a
