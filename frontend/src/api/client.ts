@@ -33,11 +33,20 @@ export function csrfToken(cookies: string): string | undefined {
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 
-/** Every write carries the cookie's token in X-XSRF-TOKEN, as Swagger UI does; reads don't need it. */
-function csrfHeader(readCookies: () => string): Middleware {
+/**
+ * Every write carries the cookie's token in X-XSRF-TOKEN, as Swagger UI does; reads don't need it. BUG-105: a
+ * write with no token yet (sent before the app's first answer set one) first asks the API for one, with a read
+ * of who is signed in, which sets the cookie whatever it answers.
+ */
+function csrfHeader(readCookies: () => string, fetchToken: () => Promise<unknown>): Middleware {
   return {
-    onRequest({ request }) {
-      const token = SAFE_METHODS.has(request.method) ? undefined : csrfToken(readCookies());
+    async onRequest({ request }) {
+      if (SAFE_METHODS.has(request.method)) return request;
+      let token = csrfToken(readCookies());
+      if (token === undefined) {
+        await fetchToken();
+        token = csrfToken(readCookies());
+      }
       if (token !== undefined) {
         request.headers.set('X-XSRF-TOKEN', token);
       }
@@ -65,7 +74,12 @@ export function createApiClient(options: ApiClientOptions = {}) {
     credentials: 'same-origin',
     ...(options.fetch ? { fetch: options.fetch } : {}),
   });
-  client.use(csrfHeader(options.readCookies ?? (() => document.cookie)));
+  const send = options.fetch ?? ((request: Request) => fetch(request));
+  const fetchToken = () =>
+    send(new Request(`${options.baseUrl ?? API_ROOT}/api/v1/auth/me`, { credentials: 'same-origin' })).catch(
+      () => undefined,
+    );
+  client.use(csrfHeader(options.readCookies ?? (() => document.cookie), fetchToken));
   return client;
 }
 

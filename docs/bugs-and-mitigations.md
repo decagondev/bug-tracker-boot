@@ -55,6 +55,24 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-105 — Signing in before the app's first answer was refused
+
+- **Status:** Fixed
+- **Severity:** Medium (the first sign-in could fail, saying only "This request was refused.")
+- **Found:** 2026-12-16 in W17.S2, running the browser suites against the Hono back end: a test that signs in
+  as soon as the page shows was refused once. The trace showed the login sent with no cookie and no
+  `X-XSRF-TOKEN`, 160 ms after the app's first `GET /auth/me`, whose answer had not yet set the token.
+- **Symptom:** a 403 on the first write, here the login, when it is sent before the first answer arrives:
+  on a slow back end or network, or a quick person. The Java back end has the same window, only shorter.
+- **Root cause:** The app's client put the token on a write only if the cookie already held one; with none
+  it sent the write without it, and both back ends rightly refused it.
+- **Mitigation:** A write with no token first asks the API for one (`GET /auth/me`, which sets the cookie
+  whatever it answers), then sends the write with it (`frontend/src/api/client.ts`).
+- **Verified by:** the client's tests, and the browser suites on both back ends, run several times.
+- **Regression test:** `client.test.ts`, "asks the API for a token before a write when there is none yet"
+- **Parity:** none (the original had no API and no CSRF token)
+- **Follow-up:** none
+
 ### BUG-104 — An upload that wasn't multipart was a 405 naming the method it used
 
 - **Status:** Fixed

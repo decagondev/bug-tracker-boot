@@ -46,6 +46,30 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W17.S2: the browser suites on both back ends, and BUG-105 fixed
+
+- **Wave / slice:** W17.S2 — The React app's browser suites run against both back ends in CI
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `playwright.config.ts` picks its servers with `LANES_BACKEND`: on Hono, the app is built into the
+    Worker's assets and served by `wrangler dev` on :8790, and `e2e/reset.ts` puts the seed back first.
+  - CI's new `frontend-hono` job runs the `app` and `a11y` suites on Hono in the runner's Chrome; the
+    `frontend` job keeps every suite on Java.
+  - BUG-105 fixed: a write sent before the app's first answer set the CSRF token, such as signing in at
+    once, went without it and was refused. The client now asks for the token first.
+- **Why this way:** The app on Hono is served as it will be hosted, by the Worker beside the API, not by
+  Vite, so the suites check the same arrangement W17.S4 deploys. The `visual` and `docs-site` projects
+  answer the API themselves or use none, so running them twice would check nothing new.
+- **Learned:** A slower back end showed a race the Java one hides: the Hono suites failed once on a
+  login sent 160 ms after the page's first request, before its answer set the token.
+- **Bugs:** BUG-105 (fixed)
+- **Verified by:** `FrontendScaffoldTest`'s new check and the client's tests, each seen failing first;
+  the `app` and `a11y` suites on Hono, 22 of 22, run three times; every suite on Java, 52 of 52; the app's
+  223 unit tests; `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W17.S2 Done; Bugs: BUG-105; README: the suites on either back end; dist rebuilt.
+- **Next:** W17.S3 — A differential run of the Java back end against the Hono one
+
 ### 2026-12-16 — W17.S1: one setting picks the back end
 
 - **Wave / slice:** W17.S1 — One setting picks the back end, for development and the build; how to run each

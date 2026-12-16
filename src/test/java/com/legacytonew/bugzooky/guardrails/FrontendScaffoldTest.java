@@ -186,6 +186,32 @@ class FrontendScaffoldTest {
     }
 
     /**
+     * W17.S2 (ADR-021): the app's browser suites run on either back end, picked by LANES_BACKEND, and CI runs
+     * them on Hono too: the app built into the Worker's assets and served by {@code wrangler dev}, its data reset
+     * before the run.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theBrowserSuitesRunOnBothBackEndsInCi() throws Exception {
+        String config = Files.readString(FRONTEND.resolve("playwright.config.ts"), StandardCharsets.UTF_8);
+        assertThat(config).contains("chooseBackend(process.env)").contains("npm --prefix ../backend-hono run dev")
+                .contains("globalSetup: './e2e/reset.ts'");
+        assertThat(Files.readString(FRONTEND.resolve("e2e/reset.ts"), StandardCharsets.UTF_8))
+                .contains("/examples/__test/reset");
+
+        Map<String, Object> ci = new Yaml().load(Files.readString(Path.of(".github", "workflows", "ci.yml"),
+                StandardCharsets.UTF_8));
+        Map<String, Object> job = (Map<String, Object>) ((Map<String, Object>) ci.get("jobs")).get("frontend-hono");
+        assertThat(job).as("a CI job for the browser suites on Hono").isNotNull();
+        List<Map<String, Object>> steps = (List<Map<String, Object>>) job.get("steps");
+        String runs = String.join("\n", steps.stream().map(step -> String.valueOf(step.getOrDefault("run", ""))).toList());
+        assertThat(runs).contains("npm ci --prefix ../backend-hono").contains("npx playwright test --project app --project a11y");
+        Map<String, Object> e2e = steps.stream()
+                .filter(step -> String.valueOf(step.get("run")).contains("npx playwright test")).findFirst().orElseThrow();
+        assertThat(e2e.get("env").toString()).contains("LANES_BACKEND=hono").contains("PW_CHANNEL=chrome");
+    }
+
+    /**
      * W8.S10 (GR-15): every screen has an approved picture at each width and in the dark theme, for every platform that has any; a
      * plain run never writes one (a missing picture fails), and the pictures' own project runs with the rest.
      */

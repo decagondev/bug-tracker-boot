@@ -63,13 +63,51 @@ describe('the API client', () => {
     expect(requests[0]?.headers.has('X-XSRF-TOKEN')).toBe(false);
   });
 
-  it('sends a write without a token when there is none yet (the API then refuses it with a 403)', async () => {
+  // BUG-105: a write sent before the first answer set the token (signing in at once on a slow back end) went
+  // without it and was refused. The client asks for the token first, as the app's first "who am I" would.
+  it('asks the API for a token before a write when there is none yet, then sends the write with it', async () => {
+    const { requests, fetch } = recordingFetch(200, scooby);
+    let cookies = '';
+    const client = createApiClient({
+      baseUrl: 'http://localhost/examples',
+      fetch: (request) => {
+        if (request.url.endsWith('/auth/me')) cookies = 'XSRF-TOKEN=fresh-1';
+        return fetch(request);
+      },
+      readCookies: () => cookies,
+    });
+
+    await client.POST('/api/v1/auth/login', { body: { username: 'scooby', password: 'secret' } });
+
+    expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual([
+      'GET http://localhost/examples/api/v1/auth/me',
+      'POST http://localhost/examples/api/v1/auth/login',
+    ]);
+    expect(requests[0]?.headers.has('X-XSRF-TOKEN')).toBe(false);
+    expect(requests[1]?.headers.get('X-XSRF-TOKEN')).toBe('fresh-1');
+  });
+
+  it('sends the write without a token when even that gives none (the API then refuses it with a 403)', async () => {
     const { requests, fetch } = recordingFetch(403, { title: 'Forbidden', status: 403 });
     const client = createApiClient({ baseUrl: 'http://localhost/examples', fetch, readCookies: () => '' });
 
     await client.POST('/api/v1/auth/logout');
 
-    expect(requests[0]?.headers.has('X-XSRF-TOKEN')).toBe(false);
+    expect(requests.map((r) => r.method)).toEqual(['GET', 'POST']);
+    expect(requests[1]?.headers.has('X-XSRF-TOKEN')).toBe(false);
+  });
+
+  it('asks for no token before a write when it has one', async () => {
+    const { requests, fetch } = recordingFetch(200, scooby);
+    const client = createApiClient({
+      baseUrl: 'http://localhost/examples',
+      fetch,
+      readCookies: () => 'XSRF-TOKEN=t',
+    });
+
+    await client.POST('/api/v1/auth/logout');
+
+    expect(requests.map((r) => r.method)).toEqual(['POST']);
   });
 });
 

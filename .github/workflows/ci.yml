@@ -310,6 +310,42 @@ jobs:
             frontend/test-results/
           if-no-files-found: ignore
 
+  frontend-hono:
+    name: The app's browser suites on the Hono back end (W17.S2, ADR-021)
+    needs: guardrails
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend-hono/package-lock.json
+      - name: Install both from their lockfiles
+        run: npm ci && npm ci --prefix ../backend-hono
+      - name: The app's suites in Chrome, the app built into the Worker and served by wrangler dev
+        # The runner's own Chrome: Playwright downloads no browser.
+        env:
+          LANES_BACKEND: hono
+          PW_CHANNEL: chrome
+          WRANGLER_SEND_METRICS: "false"
+        run: npx playwright test --project app --project a11y
+      - name: Playwright's report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-hono
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          if-no-files-found: ignore
+
   hono:
     name: Hono back end (ADR-021; typecheck, lint, format, tests)
     needs: guardrails

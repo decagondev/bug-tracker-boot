@@ -397,6 +397,11 @@ installed (`PW_CHANNEL=msedge` for Edge), so Playwright downloads no browser:
   developer's machine, `linux` from CI's runner. CI only checks; when a meant change fails there, its
   Playwright report (the `playwright-report` artifact of the failed run) has the runner's new pictures to
   look at and commit to `e2e/visual/linux/`.
+**On either back end (W17.S2).** With `LANES_BACKEND=hono` the suites that use a back end run on Hono:
+`$env:LANES_BACKEND='hono'; npx playwright test --project app --project a11y`. Playwright then builds the
+app into the Worker's assets and starts `wrangler dev` on :8790 (`npm --prefix ../backend-hono run dev`),
+and `e2e/reset.ts` puts the seed back first. CI's `frontend-hono` job runs them so on every commit; the
+`docs-site` and `visual` projects don't use a back end and run in the `frontend` job only.
 Playwright starts what isn't running (the docs site on :8001, the jar, the preview on :4173) and reuses what
 is, except in CI. `APP_PORT` moves the preview when another program has that port.
 
