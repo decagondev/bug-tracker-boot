@@ -1466,6 +1466,25 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Legacy risks
 
+### RISK-008 — D1 caps the queries one Worker request may make
+
+- **Status:** Mitigated
+- **Severity:** Medium (a large bulk save could fail on the live Hono back end)
+- **Found:** 2026-12-16 in W16.S2, from Cloudflare's published D1 limits: a Worker request may make a
+  limited number of D1 queries (far fewer on the free plan than on a paid one), and a query may bind at most
+  100 parameters.
+- **Symptom:** None; locally `wrangler dev` doesn't enforce them. A batch of 100 bugs checked and saved row by
+  row would have made several hundred queries.
+- **Root cause:** The Java back end's batch looks up each row's bug, component and owner one by one; copied
+  as it is, that is three queries a row.
+- **Mitigation:** The Hono batch reads the components, the people and the named bugs in one D1 batch up
+  front, takes all the new ids in one statement, saves in one D1 batch, and answers with two queries; lists
+  of ids go as one JSON parameter (`json_each`), never as 100 bound parameters.
+- **Verified by:** `bug-batch.test.ts`; to be measured on the live plan in W17.S4.
+- **Regression test:** —
+- **Parity:** none
+- **Follow-up:** W17.S4: check a 100-row batch on the live Worker.
+
 ### RISK-007 — Checking a BCrypt password in a Worker may go over the free plan's CPU time
 
 - **Status:** Open

@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { fields, invalid, jsonBody, pathInt, type FieldError, type Value } from './body.ts';
+import { fields, invalid, JsonNumber, jsonBody, pathInt, type FieldError, type Value } from './body.ts';
 import { contentDisposition, mediaType } from './downloads.ts';
 import type { Env } from './env.ts';
 import { nextId } from './ids.ts';
@@ -440,4 +440,217 @@ bugs.get('/:id/attachments/:index', async (c) => {
     'Content-Type': mediaType(file.content_type),
     'Content-Disposition': contentDisposition(file.name),
   });
+});
+
+/** A row of the batch (BulkBugInput): the Bulk page's five fields, and for an edit the bug's id and version. */
+const BULK_ROW = {
+  id: 'int',
+  version: 'int',
+  componentId: 'int',
+  ownerId: 'int',
+  priority: 'text',
+  shortDescription: 'text',
+  longDescription: 'text',
+} as const;
+
+type BulkRow = Record<keyof typeof BULK_ROW, Value>;
+
+/** The most rows one batch may hold, and the Bulk page's stricter limits (BugInputs, BHV-034). */
+const BATCH_MAX = 100;
+const SHORT_MAX = 75;
+const LONG_MIN = 25;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof JsonNumber);
+
+/** The batch's rows read as Jackson reads `BugBatchInput`: `null` for none, a row `null` where one is. */
+function bulkRows(body: Record<string, unknown>): (BulkRow | null)[] | null | Response {
+  const list = body.bugs;
+  if (list === undefined || list === null) return null;
+  if (!Array.isArray(list)) return invalid([{ field: 'bugs', message: "can't be read as a list" }]);
+  const rows: (BulkRow | null)[] = [];
+  for (const [n, row] of (list as unknown[]).entries()) {
+    if (row === null) {
+      rows.push(null);
+      continue;
+    }
+    if (!isObject(row))
+      return invalid([{ field: `bugs[${String(n)}]`, message: "can't be read as an object" }]);
+    const read = fields(row, BULK_ROW, `bugs[${String(n)}].`);
+    if (read instanceof Response) return read;
+    rows.push(read);
+  }
+  return rows;
+}
+
+interface Named {
+  id: number;
+  deleted: number;
+}
+
+/**
+ * Adding and editing several bugs at once, all or nothing (W6.S5, BHV-034, BHV-036): every row checked against
+ * the Bulk page's rules, then every edited bug's version, then all saved in one D1 batch. A new bug gets the
+ * next id and only the five fields: no open date, no status. Reads what it checks against up front, so a
+ * batch of any size costs a handful of queries.
+ */
+bugs.post('/batch', async (c) => {
+  const body = await jsonBody(c);
+  if (body instanceof Response) return body;
+  const rows = bulkRows(body);
+  if (rows instanceof Response) return rows;
+  if (rows === null || rows.length === 0 || rows.length > BATCH_MAX) {
+    return invalid([{ field: 'bugs', message: `must list from 1 to ${String(BATCH_MAX)} bugs` }]);
+  }
+  const db = c.env.DB;
+  const editedIds = rows.flatMap((row) => (row && typeof row.id === 'number' ? [row.id] : []));
+  const [componentRows, personRows, bugRows] = await db.batch([
+    db.prepare('SELECT id, deleted FROM component'),
+    db.prepare('SELECT id, deleted FROM person'),
+    db
+      .prepare(`${BUGS_WITH_NAMES} WHERE b.id IN (SELECT value FROM json_each(?))`)
+      .bind(JSON.stringify(editedIds)),
+  ]);
+  const components = new Map((componentRows?.results as Named[]).map((r) => [r.id, r.deleted]));
+  const people = new Map((personRows?.results as Named[]).map((r) => [r.id, r.deleted]));
+  const storedBugs = new Map((bugRows?.results as BugRow[]).map((b) => [b.id, b]));
+
+  const errors: FieldError[] = [];
+  const seen = new Set<number>();
+  const plan: { row: BulkRow; stored: BugRow | null }[] = [];
+  for (const [n, row] of rows.entries()) {
+    const at = `bugs[${String(n)}].`;
+    if (row === null) {
+      errors.push({ field: `bugs[${String(n)}]`, message: 'must be a bug' });
+      continue;
+    }
+    let stored: BugRow | null = null;
+    if (typeof row.id === 'number') {
+      stored = storedBugs.get(row.id) ?? null;
+      if (!stored) {
+        errors.push({
+          field: `${at}id`,
+          message: `no bug has id ${String(row.id)}; leave the id out to add a bug`,
+        });
+      } else if (seen.has(row.id)) {
+        errors.push({ field: `${at}id`, message: `bug ${String(row.id)} is already in an earlier row` });
+      }
+      seen.add(row.id);
+      if (typeof row.version !== 'number') {
+        errors.push({ field: `${at}version`, message: 'is required: send the version you read' });
+      }
+    }
+    const exists = (
+      table: Map<number, number>,
+      what: string,
+      id: Value,
+      current: number | null,
+      field: string,
+    ) => {
+      if (typeof id !== 'number') {
+        errors.push({ field, message: 'is required' });
+        return;
+      }
+      const deleted = table.get(id);
+      if (deleted === undefined || (deleted !== 0 && id !== current)) {
+        errors.push({ field, message: `no ${what} has id ${String(id)}` });
+      }
+    };
+    exists(components, 'component', row.componentId, stored?.component_id ?? null, `${at}componentId`);
+    exists(people, 'person', row.ownerId, stored?.owner_id ?? null, `${at}ownerId`);
+    if (row.priority === null || row.priority === undefined) {
+      errors.push({ field: `${at}priority`, message: 'is required' });
+    }
+    named(row.priority, PRIORITIES, `${at}priority`, errors);
+    const text = (value: Value, field: string) =>
+      typeof value === 'string' && value.trim() !== ''
+        ? value
+        : (errors.push({ field, message: 'is required' }), null);
+    const short = text(row.shortDescription, `${at}shortDescription`);
+    if (short !== null && short.length > SHORT_MAX) {
+      errors.push({
+        field: `${at}shortDescription`,
+        message: `must be at most ${String(SHORT_MAX)} characters, not ${String(short.length)}`,
+      });
+    }
+    const long = text(row.longDescription, `${at}longDescription`);
+    if (long !== null && long.length < LONG_MIN) {
+      errors.push({
+        field: `${at}longDescription`,
+        message: `must be at least ${String(LONG_MIN)} characters, not ${String(long.length)}`,
+      });
+    }
+    plan.push({ row, stored });
+  }
+  if (errors.length > 0) return invalid(errors);
+  for (const { row, stored } of plan) {
+    if (stored && row.version !== stored.version) return stale(stored.id);
+  }
+
+  // The new bugs' ids taken in one statement, in row order.
+  const added = plan.filter((p) => !p.stored).length;
+  let nextNew = 0;
+  if (added > 0) {
+    nextNew =
+      (await db
+        .prepare('UPDATE id_sequence SET next_id = next_id + ? WHERE name = ? RETURNING next_id - ? AS first')
+        .bind(added, 'bug', added)
+        .first<number>('first')) ?? 0;
+  }
+  const statements: D1PreparedStatement[] = [];
+  const ids: number[] = [];
+  for (const { row, stored } of plan) {
+    const values = [row.componentId, row.ownerId, row.priority, row.shortDescription, row.longDescription];
+    if (!stored) {
+      const id = nextNew++;
+      ids.push(id);
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO bug (id, component_id, owner_id, priority, short_description, long_description, version)
+             VALUES (?, ?, ?, ?, ?, ?, 0)`,
+          )
+          .bind(id, ...values),
+      );
+      continue;
+    }
+    ids.push(stored.id);
+    statements.push(
+      db
+        .prepare('INSERT INTO batch_guard (ok) SELECT COUNT(*) FROM bug WHERE id = ? AND version = ?')
+        .bind(stored.id, stored.version),
+    );
+    const now = [
+      stored.component_id,
+      stored.owner_id,
+      stored.priority,
+      stored.short_description,
+      stored.long_description,
+    ];
+    if (values.some((v, i) => v !== now[i])) {
+      statements.push(
+        db
+          .prepare(
+            `UPDATE bug SET component_id = ?, owner_id = ?, priority = ?, short_description = ?,
+             long_description = ?, version = version + 1 WHERE id = ?`,
+          )
+          .bind(...values, stored.id),
+      );
+    }
+  }
+  statements.push(db.prepare('DELETE FROM batch_guard'));
+  try {
+    await db.batch(statements);
+  } catch (e) {
+    // A version changed between the check and the save: the guard rolled everything back.
+    if (!String(e).includes('CHECK')) throw e;
+    const { results } = await db
+      .prepare('SELECT id, version FROM bug WHERE id IN (SELECT value FROM json_each(?))')
+      .bind(JSON.stringify(editedIds))
+      .all<{ id: number; version: number }>();
+    const now = new Map(results.map((b) => [b.id, b.version]));
+    const changed = plan.find((p) => p.stored && now.get(p.stored.id) !== p.stored.version);
+    return stale(changed?.stored?.id ?? 0);
+  }
+  return c.json({ bugs: await bugDtos(db, ids) });
 });

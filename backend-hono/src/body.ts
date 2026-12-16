@@ -49,7 +49,7 @@ export async function jsonBody(c: Context): Promise<Record<string, unknown> | Re
 const notJson = () => problem(400, 'Bad Request', "The body isn't valid JSON.");
 
 /** A number with the text it was written as: Jackson reads `2`, `2.0` and `2e0` differently. */
-class JsonNumber {
+export class JsonNumber {
   readonly value: number;
   readonly source: string;
 

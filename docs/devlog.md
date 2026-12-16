@@ -46,6 +46,34 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W16.S2: the bulk batch on Hono, all or nothing in one D1 batch
+
+- **Wave / slice:** W16.S2 — Bulk add and edit on Hono, all or nothing in one D1 batch
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `POST /api/v1/bugs/batch` on Hono with `BugInputs.applyBulk`'s rules in their order: 1 to 100 rows; per
+    row its id (known, not twice), its version, the five fields required, a short text of at most 75 and a
+    long one of at least 25 characters, a component or owner not deleted unless the bug has it (BHV-040).
+  - All or nothing: every rule, then every edited bug's version (409 for the first stale one), then one D1
+    batch. A guard table (`migrations/0003_batch_guard.sql`) makes a version changed after the check roll
+    the whole batch back: a row is inserted per edited bug, 0 for a stale one, which its CHECK refuses.
+  - A new bug gets the next id and only the five fields: no open date, no status (BHV-036). A row that
+    changes nothing keeps its version, as JPA does.
+  - The body read as Jackson reads `BugBatchInput`: "can't be read as a list", "can't be read as an
+    object", a field named as `bugs[n].field`.
+- **Why this way:** D1 caps the queries a request may make (RISK-008), so the batch reads what it checks up
+  front and saves in one statement batch, a handful of queries for any size. D1 has no transaction across
+  calls; the guard keeps the Java back end's all or nothing inside one batch.
+- **Learned:** A D1 batch is one transaction: a statement that fails, such as a CHECK, rolls back the ones
+  before it.
+- **Bugs:** none (RISK-008 recorded and mitigated)
+- **Verified by:** the batch tests (98 Hono tests in all), seen failing first; against Hono, API golden
+  files 27 of 30 (the three left are the admin batches) and rest parity 24 of 35, BHV-034 to BHV-036 passing;
+  `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W16.S2 Done; Bugs: RISK-008; dist rebuilt.
+- **Next:** W16.S3 — Administer on Hono: components and people, their batches, deleted ones kept, the id rules
+
 ### 2026-12-16 — W16.S1: adding and changing a bug on Hono, and two Java body bugs fixed
 
 - **Wave / slice:** W16.S1 — Adding and editing a bug on Hono: the original's rules and messages, and the
