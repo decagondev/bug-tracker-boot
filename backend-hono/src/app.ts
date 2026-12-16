@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { CONTRACT, isPublic, methodsAt } from './contract.ts';
+import { addresses, springError } from './addresses.ts';
 import { admin } from './admin.ts';
 import { auth } from './auth.ts';
 import { bugs } from './bugs.ts';
@@ -85,6 +86,9 @@ const guard = defineMiddleware<Env>(async (c, next) => {
   return undefined;
 });
 
+// W17.S4: the addresses the jar keeps working, sent on to the app's screens as it sends them.
+app.route('/', addresses);
+
 // W17.S1: the React app, built with LANES_BACKEND=hono, at /examples/app/ beside the API, as the jar serves it.
 // A screen's address is answered with the app, which shows the screen; a file the build lacks is not found.
 app.get('/app/*', async (c) => {
@@ -112,5 +116,5 @@ app.get('/api/v1', (c) =>
 app.notFound((c) =>
   c.req.path.startsWith(`${CONTEXT}/api/v1`)
     ? problem(501, 'Not Implemented', "This back end doesn't answer this yet.")
-    : problem(404, 'Not Found', 'Nothing is at this address.'),
+    : springError(c, 404, 'Not Found'),
 );

@@ -36,8 +36,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 @EnabledIfSystemProperty(named = "differential.hono", matches = "https?://.+")
 class JavaHonoDifferentialTest {
 
-    private static final String APP_ADDRESSES = "the jar sends the app's old page addresses and the original's on to "
-            + "the app's screens (DEV-011, DEV-041, DEV-042); the Worker does once it hosts the app (W17.S4)";
+    private static final String APP_ADDRESSES = "the app's page is text/html from the jar and text/html; charset=utf-8 "
+            + "from Cloudflare's asset server, which serves the Worker's files (W17.S4); the page names its charset itself";
 
     /** Scenarios whose answers differ on purpose, and why. Kept exact: a listed one that doesn't differ fails the run. */
     static final Map<String, String> EXPLAINED = Map.of(

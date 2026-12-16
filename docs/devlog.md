@@ -46,6 +46,35 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W17.S4 (in progress): the jar's kept addresses on Hono
+
+- **Wave / slice:** W17.S4 — Hosting on Cloudflare: one Worker for the React app and the API, with D1; a
+  deploy script and a check of the live app
+- **Status:** In progress
+- **Commit:** this commit
+- **What:**
+  - `backend-hono/src/addresses.ts` and `src/index.ts`: every address the jar keeps working, answered as it
+    answers it, each answer asked of the running Java back end: an address outside `/examples` is sent into
+    it (302); the entry addresses go to the login (302); the pages' addresses and the original's `.action`
+    addresses go for good to the app's screens (301), the bug form's `bug` put in the path as Spring
+    encodes a path segment; old attachment links go to the file or the login; a post to any of them is
+    Spring's 405 or 404; anything else that isn't the API is Spring Boot's own 404, with its
+    `Content-Disposition` for an address naming an unsafe extension.
+  - The differential run's two BHV-048 differences are gone but for one: the app's page is `text/html`
+    from the jar and `text/html; charset=utf-8` from Cloudflare's asset server, explained. CI's job builds
+    the app into both back ends, so it compares the pages and the addresses that lead to them.
+- **Why this way:** Kept links are part of what the app is (ADR-005); hosting the app on the Worker
+  without them would break every bookmark to the old pages.
+- **Learned:** Under a base path, Hono's `/` route is the context path without its slash; the entry
+  addresses are matched by their whole path.
+- **Bugs:** none
+- **Verified by:** `backend-hono/test/addresses.test.ts` (14 tests), seen failing first; 234 Hono tests;
+  against Hono, rest parity 34 of 34 applicable behaviours (BHV-048 passes), the differential run with one
+  explained difference; `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Devlog only; dist rebuilt.
+- **Next:** the Worker and its D1 database, which wait for the product owner's go-ahead: RISK-007 and RISK-008 measured
+  on the live plan, the deploy script and the live check.
+
 ### 2026-12-16 — W17.S3: Java against Hono, answer by answer, and BUG-106 fixed
 
 - **Wave / slice:** W17.S3 — A differential run of the Java back end against the Hono one

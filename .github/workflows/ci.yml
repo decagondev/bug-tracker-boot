@@ -395,9 +395,15 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: backend-hono/package-lock.json
-      - name: The jar (the API alone)
-        run: ./mvnw $MAVEN_ARGS package -DskipTests -Djacoco.skip=true
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend-hono/package-lock.json
+      - name: The jar with the app in it (the app's pages are compared too)
+        run: ./mvnw $MAVEN_ARGS -Pfrontend package -DskipTests -Djacoco.skip=true
+      - name: The app built into the Worker's assets (W17.S1)
+        env:
+          LANES_BACKEND: hono
+        run: npm run build --prefix frontend
       - name: Start the Java back end with its seed and test hook, on 18181
         run: nohup java -jar target/bugzooky-boot.jar --server.port=18181 --spring.profiles.active=dev,test > java.log 2>&1 &
       - name: Start the Hono back end under wrangler dev, on 8790

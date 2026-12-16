@@ -97,6 +97,8 @@ class HonoBackendScaffoldTest {
         String runs = String.join("\n", ((List<Map<String, Object>>) job.get("steps")).stream()
                 .map(step -> String.valueOf(step.getOrDefault("run", ""))).toList());
 
+        // W17.S4: the app is in both, so its pages and the addresses that lead to them are compared too.
+        assertThat(runs).contains("-Pfrontend package").contains("npm run build --prefix frontend");
         assertThat(runs).contains("--spring.profiles.active=dev,test").contains("npm run dev")
                 .contains("-Dtest=JavaHonoDifferentialTest")
                 .contains("-Ddifferential.java=http://127.0.0.1:18181/examples")
