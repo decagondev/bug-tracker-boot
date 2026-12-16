@@ -162,6 +162,35 @@ test('someone files a bug due yesterday and sees it marked overdue on the list a
   expect(problems).toEqual([]);
 });
 
+// W18.S3: a saved view, kept in the browser, opened again from the choice.
+test('someone saves a view of the board and opens it again from the list', async ({ page }) => {
+  const problems = watch(page);
+
+  await page.goto('/examples/app/login?next=%2Fbugs%3Fstatus%3DNew%26view%3Dboard');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('region', { name: 'Bugs by status' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save this view' }).click();
+  await page.getByLabel('Name of the view').fill('New on the board');
+  await page.getByRole('button', { name: 'Save view' }).click();
+  await expect(page.getByText('Saved the view “New on the board”.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'List' }).click();
+  await expect(page).toHaveURL(/\/bugs$/);
+  await page.getByLabel('Saved views').selectOption('New on the board');
+  await expect(page).toHaveURL(/\/bugs\?status=New&view=board$/);
+  await expect(page.getByRole('region', { name: 'Bugs by status' })).toBeVisible();
+
+  // Kept in the browser: still there after a reload.
+  await page.reload();
+  await expect(page.getByLabel('Saved views')).toHaveValue('New on the board');
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);

@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Saved views on the bug list
+
+- **Slice:** W18.S3
+- **Date:** 2026-12-16
+- **Image:** gallery/w18-saved-views.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers, on a fixed day)
+- **Shows:** The "Saved views" choice and "Save this view" under the filters.
+
 ### Overdue bugs on the board
 
 - **Slice:** W18.S2

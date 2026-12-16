@@ -21,6 +21,7 @@ import {
   type Status,
 } from '../bugs/listParams.ts';
 import { Board } from '../bugs/Board.tsx';
+import { SavedViewsBar } from '../bugs/SavedViewsBar.tsx';
 import { SearchBox } from '../bugs/SearchBox.tsx';
 import { bugListQuery, componentsQuery, peopleQuery } from '../bugs/queries.ts';
 import { clickBox } from '../bugs/rangeSelection.ts';
@@ -177,6 +178,12 @@ export function BugList() {
         }}
       />
       <Filters params={params} onApply={show} />
+      <SavedViewsBar
+        params={params}
+        onOpen={(next) => {
+          show({ ...next, page: 0 });
+        }}
+      />
       {noneSelected ? (
         <p role="alert" className="error">
           {NONE_SELECTED}

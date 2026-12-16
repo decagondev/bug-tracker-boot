@@ -46,6 +46,31 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W18.S3: saved views
+
+- **Wave / slice:** W18.S3 — Saved views: the list's filters, sort and view kept in the browser by name
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Under the filters, "Save this view" opens a small form for a name and keeps what the list shows, its
+    address without the page, in the browser's own storage (`lanes.views`); a name used again (case aside)
+    replaces the view before. "Saved views" lists them by name, opens one from its first page, and names
+    the one the list is showing, which can then be deleted. A blank name is refused in words, the box
+    marked invalid; Cancel returns focus to "Save this view".
+  - `bugs/savedViews.ts` (storage, read defensively: anything stored that isn't a list of views is left
+    out) and `bugs/SavedViewsBar.tsx`. DEV-047 grows.
+- **Why this way:** In the browser, a view needs no table, no API and no second back end, which is what
+  keeps this wave the app alone; the cost is that views don't follow a person to another browser.
+- **Learned:** On Windows two files whose names differ only by case (`savedViews.ts`, `SavedViews.tsx`) are
+  one file to the type checker's project service: the component is `SavedViewsBar`.
+- **Bugs:** none
+- **Verified by:** `bugs/savedViews.test.ts` (6 tests) and `savedViews.test.tsx` (4), seen failing first; a
+  new end-to-end test (save a board view, open it from the list, still there after a reload), the browser
+  suites 25 of 25 on Java and on Hono; the visual check's six list and board pictures renewed on Windows;
+  `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W18.S3 Done; Parity: DEV-047; Gallery: saved views; dist rebuilt.
+- **Next:** W18.S4 — A report template for new bugs: steps to reproduce, expected, actual
+
 ### 2026-12-16 — W18.S2: overdue bugs marked
 
 - **Wave / slice:** W18.S2 — Overdue bugs marked on the list and the board
