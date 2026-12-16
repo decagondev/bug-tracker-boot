@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Moving cards on the board
+
+- **Slice:** W13.S5
+- **Date:** 2026-12-16
+- **Image:** gallery/w13-board-move.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The board, each card with its Move button; cards can also be dragged between columns.
+
 ### Add 5 more rows
 
 - **Slice:** W13.S4

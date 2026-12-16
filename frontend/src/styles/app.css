@@ -872,6 +872,37 @@ input.headline {
   color: var(--bz-text-label);
 }
 
+/* Moving a card (W13.S5): a column a card is dragged over, a dragged card, and the Move list. */
+.board-column.drop-target {
+  outline: 2px dashed var(--bz-accent);
+  outline-offset: -2px;
+  background-color: var(--bz-accent-tint);
+}
+
+.board-card[draggable='true'] {
+  cursor: grab;
+}
+
+.board-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bz-space-2);
+  font-size: var(--bz-font-size-label);
+}
+
+.board-move-to {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bz-space-1);
+}
+
+.board-move-to button {
+  min-height: 32px;
+  padding: 0 var(--bz-space-2);
+  font-size: var(--bz-font-size-label);
+}
+
 /* Percent complete (W13.S3): a slider, and the box beside it for an exact or empty value. */
 .percent {
   display: flex;

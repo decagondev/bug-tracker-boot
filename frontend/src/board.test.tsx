@@ -213,7 +213,7 @@ describe('the board with a screen reader (W12.S3)', () => {
 
     const card = (await within(await board()).findByRole('link', { name: 'Bug number 7' })).closest('li');
     expect(card?.textContent).toBe(
-      `Priority: Blocker#7Bug number 7Component: Web InterfaceOpened ${formatOpened('2026-12-10T09:30:00Z')}SRAssigned to Shaggy Rogers`,
+      `Priority: Blocker#7Bug number 7Component: Web InterfaceOpened ${formatOpened('2026-12-10T09:30:00Z')}SRAssigned to Shaggy RogersMove`,
     );
     // The words for a screen reader are not drawn.
     expect([...(card?.querySelectorAll('.visually-hidden') ?? [])].map((each) => each.textContent)).toEqual([

@@ -179,14 +179,23 @@ test('someone using only a keyboard switches to the board, sorts it, and opens a
   await expect(page).toHaveURL(/desc=1&view=board$/);
   await expect(page.getByRole('button', { name: 'Descending' })).toBeFocused();
 
-  // Tab goes through the cards column by column; each card is one stop, its link, and shows its focus.
+  // Tab goes through the cards column by column; each card has two stops, its link and its Move button
+  // (W13.S5), and shows its focus.
   const cards = board.locator('.board-card a');
   const first = cards.first();
   await tabTo(first);
   expect(await first.evaluate((a) => getComputedStyle(a).outlineStyle)).not.toBe('none');
   if ((await cards.count()) > 1) {
     await page.keyboard.press('Tab');
+    await expect(
+      board
+        .locator('.board-card')
+        .first()
+        .getByRole('button', { name: /^Move bug / }),
+    ).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(cards.nth(1)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
   }
   const title = (await first.textContent()) ?? '';
@@ -237,5 +246,54 @@ test('someone adds five more rows on Bulk add with the keyboard and lands in the
   await expect(page.getByLabel('Component, row 6')).toBeFocused();
   await expect(page.getByRole('status').filter({ hasText: 'rows added' })).toHaveText(
     '5 rows added, 10 in all.',
+  );
+});
+
+// W13.S5: moving a card without a mouse.
+test('someone moves a board card with the keyboard, and the focus stays on it', async ({ page }) => {
+  await logIn(page);
+  await page.goto('/examples/app/bugs?view=board');
+  const board = page.getByRole('region', { name: 'Bugs by status' });
+  const card = board.locator('.board-card').first();
+  await expect(card).toBeVisible();
+  const id = (await card.locator('.board-card-id').innerText()).trim();
+  const from =
+    (
+      await card
+        .locator('xpath=ancestor::section[contains(@class,"board-column")]')
+        .getAttribute('aria-label')
+    )?.split(',')[0] ?? '';
+  const to = from === 'Resolved' ? 'New' : 'Resolved';
+
+  const move = card.getByRole('button', { name: `Move bug ${id}` });
+  await move.focus();
+  await page.keyboard.press('Enter');
+  await expect(move).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Tab');
+  while (
+    !((await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) ?? '').endsWith(to)
+  ) {
+    await page.keyboard.press('Tab');
+  }
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('status').filter({ hasText: 'moved' })).toHaveText(`Bug ${id} moved to ${to}.`);
+  const moved = board.locator('section.board-column', {
+    has: page.locator('.board-card-id', { hasText: new RegExp(`^${id}$`) }),
+  });
+  await expect(moved).toHaveAttribute('aria-label', new RegExp(`^${to}, `));
+  await expect(moved.locator('.board-card a').filter({ has: page.locator('xpath=.') })).not.toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.activeElement?.closest('[data-bug]')?.querySelector('.board-card-id')?.textContent,
+    ),
+  ).toBe(id);
+
+  // Back where it was, for the other tests.
+  const again = board.locator('.board-card').filter({ hasText: id });
+  await again.getByRole('button', { name: `Move bug ${id}` }).click();
+  await again.getByRole('button', { name: `Move to ${from}` }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'moved' })).toHaveText(
+    `Bug ${id} moved to ${from}.`,
   );
 });

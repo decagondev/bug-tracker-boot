@@ -216,6 +216,45 @@ test('someone attaches a file to a new bug, sees it listed and downloads the sam
   expect(problems).toEqual([]);
 });
 
+test('someone drags a card to another column on the board, and it is saved with that status', async ({
+  page,
+}) => {
+  await page.goto('/examples/app/login?next=%2Fbugs%3Fview%3Dboard');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const board = page.getByRole('region', { name: 'Bugs by status' });
+  const card = board.locator('.board-card').first();
+  await expect(card).toBeVisible();
+  const id = (await card.locator('.board-card-id').innerText()).trim();
+  const from =
+    (
+      await card
+        .locator('xpath=ancestor::section[contains(@class,"board-column")]')
+        .getAttribute('aria-label')
+    )?.split(',')[0] ?? '';
+  const to = from === 'Closed' ? 'New' : 'Closed';
+  const target = board
+    .locator('section.board-column')
+    .filter({ has: page.getByRole('heading', { name: new RegExp(`^${to}`) }) });
+
+  // A real drag, as a mouse makes it.
+  await card.dragTo(target);
+  await expect(page.getByRole('status').filter({ hasText: 'moved' })).toHaveText(`Bug ${id} moved to ${to}.`);
+  await expect(target.locator('.board-card-id', { hasText: new RegExp(`^${id}$`) })).toBeVisible();
+
+  // Saved: the bug's own page says so. Then back where it was, by the Move button, for the other tests.
+  await page.goto(`/examples/app/bugs/${id.slice(1)}`);
+  await expect(page.getByRole('radio', { name: to })).toBeChecked();
+  await page.goto('/examples/app/bugs?view=board');
+  const moved = board.locator('.board-card').filter({ hasText: id });
+  await moved.getByRole('button', { name: `Move bug ${id}` }).click();
+  await moved.getByRole('button', { name: `Move to ${from}` }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'moved' })).toHaveText(
+    `Bug ${id} moved to ${from}.`,
+  );
+});
+
 test('someone drops a file onto the attachments panel and it is attached on Save', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%2F1');
   await page.getByLabel('Username').fill(USER.username);

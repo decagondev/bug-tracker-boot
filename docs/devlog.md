@@ -46,6 +46,39 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W13.S5: drag a card between board columns to change its status
+
+- **Wave / slice:** W13.S5 — Drag a card between board columns to change its status
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - On the board a card can be dragged to another status's column; the column is outlined while
+    the card is over it. Dropped, the bug is saved with that status and the board is read again.
+  - Each card has a Move button for the keyboard (and anyone who would rather not drag): it lists
+    the other statuses, and the one picked moves the card. The focus stays on the moved card in
+    its new column, and a screen reader hears "Bug #3 moved to Resolved."
+  - A card dropped on its own column, or on "No status", does nothing.
+- **Why this way:** The summary the board shows is not the whole bug, so a move reads the bug and
+  sends it back with only its status changed, through the same `PUT /bugs/{id}` the form uses,
+  with the version read. A change someone made meanwhile is refused (DEV-036) and said: "Bug #3
+  was not moved: someone else changed it since the board was shown." A stored bug the form's rules
+  refuse is named the form's way ("Long Description is a required field. Open it to fix that.").
+  The stored percentage is sent back as it is, not as the form shows it, so 12.5% stays 12.5%.
+  No API change.
+- **Learned:**
+  - The moved card is drawn afresh in its new column, so focusing it as soon as the save answered
+    lost the focus when the board was read again; it is focused once the read is done. The
+    keyboard browser test found it.
+  - A card is now two Tab stops, its link and Move; the keyboard board test says so.
+- **Bugs:** none
+- **Verified by:** five move tests written first (4 failing; "dropped on its own column" passed, as
+  nothing was sent yet); 214 unit tests; a real mouse drag in the real app, checked on the bug's
+  own page and moved back; a keyboard move in the real app; 51 browser tests; the board's pictures
+  approved on both platforms; the app's parity driver; the full gate.
+- **Docs site:** Plan: W13.S5 Done; Quality: DEV-045 extended; Gallery: the board with Move; dist
+  rebuilt.
+- **Next:** W13.S6 — a new product name and logo, which needs the name chosen
+
 ### 2026-12-16 — W13.S4: "Add 5 more rows" on Bulk add
 
 - **Wave / slice:** W13.S4 — "Add more rows" on Bulk add
