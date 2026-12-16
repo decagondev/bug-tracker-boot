@@ -27,7 +27,8 @@ class DevDataSeederTest {
     private final InMemoryBugRepository bugs = new InMemoryBugRepository();
     private final org.springframework.security.crypto.password.PasswordEncoder passwords =
             new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4);
-    private final DevDataSeeder seeder = new DevDataSeeder(components, people, bugs, passwords);
+    private final DevDataSeeder seeder = new DevDataSeeder(components, people, bugs,
+            new com.legacytonew.bugzooky.bugs.adapter.InMemoryCommentStore(), passwords);
 
     @BeforeEach
     void seed() {

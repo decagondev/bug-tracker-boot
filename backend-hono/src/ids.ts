@@ -2,7 +2,10 @@
  * The next id for a table, used up in one statement, as the Java back end's `IdSequence.next` does (ADR-015):
  * ids are never reused, even after a delete.
  */
-export async function nextId(db: D1Database, table: 'bug' | 'component' | 'person'): Promise<number> {
+export async function nextId(
+  db: D1Database,
+  table: 'bug' | 'component' | 'person' | 'comment',
+): Promise<number> {
   const id = await db
     .prepare('UPDATE id_sequence SET next_id = next_id + 1 WHERE name = ? RETURNING next_id - 1 AS id')
     .bind(table)
@@ -14,7 +17,7 @@ export async function nextId(db: D1Database, table: 'bug' | 'component' | 'perso
 /** The next `count` ids for a table, used up in one statement: the first of them. */
 export async function nextIds(
   db: D1Database,
-  table: 'bug' | 'component' | 'person',
+  table: 'bug' | 'component' | 'person' | 'comment',
   count: number,
 ): Promise<number> {
   const first = await db

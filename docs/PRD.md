@@ -762,7 +762,7 @@ have nothing unexplained; PostgreSQL and D1 are migrated, and the live app on Cl
 |---|---|---|---|
 | W19.S1 | When a bug was filed and last changed, and who filed it, on both back ends, and the decision recorded | E13 / US-39 | ✅ Done |
 | W19.S2 | The times and the reporter in the app; the list sorted by most recently changed | E13 / US-39 | ✅ Done |
-| W19.S3 | Comments on a bug: the API on both back ends | E13 / US-39 | ⬜ Planned |
+| W19.S3 | Comments on a bug: the API on both back ends | E13 / US-39 | ✅ Done |
 | W19.S4 | Comments in the app | E13 / US-39 | ⬜ Planned |
 | W19.S5 | A bug's history: each change recorded on both back ends, shown with the comments as one timeline | E13 / US-39 | ⬜ Planned |
 | W19.S6 | Wave gate: live on Cloudflare, the gallery, the scorecard, the docs | E13 / US-39 | ⬜ Planned |

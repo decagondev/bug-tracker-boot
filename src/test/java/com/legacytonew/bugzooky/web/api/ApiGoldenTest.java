@@ -92,6 +92,11 @@ class ApiGoldenTest extends BugzookyWebTest {
                 new Exchange("people-batch-refused", true, "POST", API + "/people/batch", """
                         {"save": [{"id": 1, "username": "SCOOBY", "firstName": "", "lastName": "R", "password": "secret"},
                                   {"username": "new", "firstName": "N", "lastName": "B", "email": "a..b@c.d"}]}"""),
+                new Exchange("bug-comments", true, "GET", API + "/bugs/1/comments", null),
+                new Exchange("bug-comment", true, "POST", API + "/bugs/1/comments", """
+                        {"text": "  Seen it again today.  "}"""),
+                new Exchange("bug-comment-refused", true, "POST", API + "/bugs/1/comments", """
+                        {"text": " "}"""),
                 new Exchange("component-unknown", true, "GET", API + "/components/99", null),
                 new Exchange("no-such-address", true, "GET", API + "/nothing-here", null),
                 new Exchange("method-not-allowed", true, "DELETE", API + "/bugs", null));

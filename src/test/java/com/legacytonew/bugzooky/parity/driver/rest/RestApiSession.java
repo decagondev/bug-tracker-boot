@@ -324,6 +324,15 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
     }
 
     @Override
+    public List<String> commentOn(int bugId, String... texts) {
+        for (String text : texts) {
+            expect(send("POST", "/bugs/" + bugId + "/comments", json(Map.of("text", text))), 201);
+        }
+        return read(expect(web.get(API + "/bugs/" + bugId + "/comments"), 200)).valueStream()
+                .map(c -> c.get("author").get("username").asString() + ": " + c.get("text").asString()).toList();
+    }
+
+    @Override
     public String whereAPageAddressLeads(String address) {
         // A visitor's own client, with no session: this one refuses the 301 a moved address answers.
         WebClient visitor = new WebClient(java.net.URI.create(web.resolve("/x").toString().replaceFirst("/x$", "")));

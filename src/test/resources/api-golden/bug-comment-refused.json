@@ -1,0 +1,14 @@
+{
+  "request" : "POST /api/v1/bugs/1/comments (as scooby)",
+  "status" : 400,
+  "contentType" : "application/problem+json",
+  "body" : {
+    "detail" : "The request breaks 1 rule(s): see errors.",
+    "errors" : [ {
+      "field" : "text",
+      "message" : "is required"
+    } ],
+    "status" : 400,
+    "title" : "Bad Request"
+  }
+}

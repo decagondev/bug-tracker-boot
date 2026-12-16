@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W19.S3: comments on a bug, the API on both back ends
+
+- **Wave / slice:** W19.S3 — Comments on a bug: the API on both back ends
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `GET /api/v1/bugs/{id}/comments` lists a bug's comments oldest first, each with its author (a person, as
+    the owner is), the time it was written and its text; `POST` adds one by whoever is signed in: 201, its
+    address and the comment. The text is trimmed and from 1 to 4,000 characters, or a 400 naming `text`; an
+    unknown bug is a 404 problem.
+  - A comment is a row of its own (`bug_comment`, ADR-022): the bug, its version and its last change stay as
+    they were, so a comment never makes an edit someone has open stale.
+  - Java: Flyway's `V7`, a `CommentStore` port with a JDBC store and an in-memory one (`bugzooky.storage`),
+    a `CommentService` and `CommentsController`; the test reset empties the comments. Hono: migration `0006`,
+    `src/comments.ts`; the reseed empties them, and now resets every id sequence it doesn't seed to 0 (it gave
+    them the bugs' count).
+  - The golden files (`bug-comments`, `bug-comment`, `bug-comment-refused`), the kept contract and the app's
+    API types renewed; the contract test exercises both new answers. A DEV-048 scenario on the API.
+- **Why this way:** Comments as rows of their own keep the bug's optimistic locking (DEV-036) about its
+  fields alone; the same table and rules on both back ends keep them answering alike.
+- **Learned:** `ApiContractTest` holds that every answer the contract documents is one some request gets: a
+  new address needs a request there too.
+- **Bugs:** none
+- **Verified by:** `CommentsApiTest` (6 tests) and `comments.test.ts` (7 tests), written before the code;
+  `InMemoryCommentStoreTest`; the golden files and contract tests on Java and against Hono (37 of 37 each);
+  the differential run of Java against Hono, 706 answers, nothing unexplained; the external parity run against
+  Hono (rest 34 of 34); `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W19.S3 Done; Parity: DEV-048; dist rebuilt.
+- **Next:** W19.S4 — Comments in the app
+
 ### 2026-12-16 — W19.S2: the times and the reporter in the app
 
 - **Wave / slice:** W19.S2 — The times and the reporter in the app; the list sorted by most recently changed

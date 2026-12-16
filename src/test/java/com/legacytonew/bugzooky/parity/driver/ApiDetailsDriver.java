@@ -1,5 +1,6 @@
 package com.legacytonew.bugzooky.parity.driver;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,6 +27,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      * it, and its open date and last change as each answer gave them.
      */
     Filing fileThenChange(BugForm form, String newShortDescription);
+
+    /**
+     * Adds these comments to the bug, then lists its comments (W19.S3, DEV-048): each as "author: text", in the
+     * order the API lists them.
+     */
+    List<String> commentOn(int bugId, String... texts);
 
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }

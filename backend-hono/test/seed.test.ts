@@ -103,6 +103,7 @@ describe("D1 holds the Java back end's seed (W14.S4, G2)", () => {
 
     expect(await rows('SELECT name, next_id FROM id_sequence ORDER BY name')).toEqual([
       { name: 'bug', next_id: 5 },
+      { name: 'comment', next_id: 0 },
       { name: 'component', next_id: 5 },
       { name: 'person', next_id: 6 },
     ]);

@@ -64,7 +64,7 @@ const BUGS: [
  */
 export async function reseed(db: D1Database, now: Date): Promise<void> {
   await db.batch([
-    ...['attachment_chunk', 'attachment', 'bug', 'person', 'component'].map((table) =>
+    ...['bug_comment', 'attachment_chunk', 'attachment', 'bug', 'person', 'component'].map((table) =>
       db.prepare(`DELETE FROM ${table}`),
     ),
     ...COMPONENTS.map((name, id) =>
@@ -96,8 +96,10 @@ export async function reseed(db: D1Database, now: Date): Promise<void> {
         ),
     ),
     db
-      .prepare('UPDATE id_sequence SET next_id = CASE name WHEN ? THEN ? WHEN ? THEN ? ELSE ? END')
-      .bind('component', COMPONENTS.length, 'person', PEOPLE.length, BUGS.length),
+      .prepare(
+        'UPDATE id_sequence SET next_id = CASE name WHEN ? THEN ? WHEN ? THEN ? WHEN ? THEN ? ELSE 0 END',
+      )
+      .bind('component', COMPONENTS.length, 'person', PEOPLE.length, 'bug', BUGS.length),
   ]);
 }
 

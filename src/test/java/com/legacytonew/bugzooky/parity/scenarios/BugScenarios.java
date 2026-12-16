@@ -293,6 +293,16 @@ public final class BugScenarios implements ScenarioCatalog {
                                     .isAfter(java.time.Instant.parse(f.updatedWhenFiled()));
                         })),
 
+                // DEV-048 (W19.S3): comments on a bug, by whoever is signed in, oldest first.
+                scenario("BHV-026", "Comments are added to a bug by whoever is signed in, and listed oldest first")
+                        .implementsDeviation("DEV-048")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().commentOn(2, "  It fails on Tuesdays.  ", "And on Wednesdays."))
+                        .then(new Expectation<List<String>>("scooby's two comments, trimmed, in order", (listed, c) ->
+                                assertThat(listed).containsExactly("scooby: It fails on Tuesdays.",
+                                        "scooby: And on Wednesdays."))),
+
                 scenario("BHV-029", "A rejected save changes nothing")
                         .implementsDeviation("DEV-013")
                         .given(goldenSeed(), loggedInAs("scooby"))

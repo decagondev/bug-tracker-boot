@@ -5,6 +5,7 @@ import { addresses, springError } from './addresses.ts';
 import { admin } from './admin.ts';
 import { auth } from './auth.ts';
 import { bugs } from './bugs.ts';
+import { comments } from './comments.ts';
 import type { Env } from './env.ts';
 import { notLoggedIn, problem, refused } from './problem.ts';
 import { reference } from './reference.ts';
@@ -103,6 +104,7 @@ app.use('/api/v1/*', guard);
 
 app.route('/api/v1/auth', auth);
 app.route('/api/v1', reference);
+app.route('/api/v1/bugs/:id/comments', comments);
 app.route('/api/v1/bugs', bugs);
 app.route('/api/v1', admin);
 

@@ -1,0 +1,18 @@
+{
+  "request" : "POST /api/v1/bugs/1/comments (as scooby)",
+  "status" : 201,
+  "contentType" : "application/json",
+  "location" : "/examples/api/v1/bugs/1/comments/0",
+  "body" : {
+    "author" : {
+      "email" : "scooby@mystery.machine.tv",
+      "firstName" : "Scooby",
+      "id" : 0,
+      "lastName" : "Doo",
+      "username" : "scooby"
+    },
+    "createdDate" : "<now>",
+    "id" : 0,
+    "text" : "Seen it again today."
+  }
+}

@@ -93,6 +93,7 @@ class ApiContractTest extends BugzookyWebTest {
             case "POST /api/v1/bugs" -> bug(null);
             case "PUT /api/v1/bugs/{id}" -> bug(0);
             case "POST /api/v1/bugs/batch" -> batch(1, 0);
+            case "POST /api/v1/bugs/{id}/comments" -> Map.of("text", "A comment");
             case "POST /api/v1/components/batch" -> Map.of("save", List.of(Map.of("id", 1, "name", "Contract")));
             case "POST /api/v1/people/batch" -> Map.of("delete", List.of(5));
             case "POST /api/v1/auth/login" -> Map.of("username", "scooby", "password", "scooby");
@@ -158,6 +159,10 @@ class ApiContractTest extends BugzookyWebTest {
                 .extract().path("version");
         scooby.request().body(batch(bug, changed)).post(API + "/bugs/batch").then().statusCode(200);
         send(scooby.request(), "POST", API + "/bugs/" + bug + "/attachments", null, true).then().statusCode(201);
+
+        // Commenting on it (W19.S3).
+        scooby.request().body(Map.of("text", "A comment")).post(API + "/bugs/" + bug + "/comments").then().statusCode(201);
+        scooby.request().get(API + "/bugs/" + bug + "/comments").then().statusCode(200);
         scooby.request().get(API + "/bugs/" + bug + "/attachments/0").then().statusCode(200);
 
         // Someone new checks their first step, then registers.
