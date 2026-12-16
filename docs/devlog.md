@@ -46,6 +46,37 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W14.S4: D1 gets the Java back end's tables and seed, and a test-only reset
+
+- **Wave / slice:** W14.S4 — D1: the Java back end's tables and seed, and a test-only reset
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `backend-hono/migrations/0001_tables.sql`: the tables as Flyway leaves them after V5, in SQLite's
+    types (a time is ISO-8601 text, a flag 0 or 1, a file a BLOB), and the id counters.
+  - `src/seed.ts`: the seed as `DevDataSeeder` makes it (five components, six people, five bugs, ids from
+    0, counters on from there), in one D1 batch. The passwords are BCrypt hashes of the usernames, made
+    once with bcryptjs, so a reset hashes nothing, as on Java (RISK-001).
+  - `POST /examples/__test/reset`: puts the seed back and answers 204, only where `TEST_HOOK` is `on`
+    (local development and the tests); anywhere else nothing is at that address. Where it is on, an
+    empty database is seeded by the first request, as Java seeds one in its dev and test profiles.
+  - `npm run dev` applies the migrations to a local D1 before it starts.
+  - The tests now run inside the Workers runtime against a real local D1 (Cloudflare's Vitest plugin),
+    with every migration applied first.
+- **Why this way:** D1 is SQLite, so the tables keep the Java column names and meanings but take SQLite's
+  types; what a client sees is decided by the API, not the column types. Seeding from fixed hashes keeps
+  a reset quick, which the parity runs need: they reset before every scenario.
+- **Learned:** `@cloudflare/vitest-pool-workers` is deprecated and supports only Vitest 4; it is now
+  `@cloudflare/vitest-plugin`, which supports Vitest 5.
+- **Bugs:** none
+- **Verified by:** the seed, counter, reset and seed-when-empty tests written first and seen failing; a
+  deliberately wrong owner and surname in the seed failed two of them; `npm run dev` applied the
+  migration, the reset answered 204 and `wrangler d1 execute` showed the six people and five bugs; the
+  gate without the tests that need Docker (816 run, 0 failed): Docker Desktop stopped answering on this
+  machine, so CI, which runs them on every push, covered those.
+- **Docs site:** Plan: W14.S4 Done; dist rebuilt.
+- **Next:** W14.S5 — Wave 14 gate
+
 ### 2026-12-16 — W14.S3: the Hono back end's project
 
 - **Wave / slice:** W14.S3 — The Hono back end's project: TypeScript, wrangler, pinned, linted and tested

@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { CONTRACT, isPublic, methodsAt } from './contract.ts';
+import type { Bindings } from './env.ts';
 import { notLoggedIn, problem } from './problem.ts';
+import { reseed, seedIfEmpty } from './seed.ts';
 
 /** The context path both back ends keep (ADR-005, ADR-021). */
 export const CONTEXT = '/examples';
@@ -15,7 +17,20 @@ function loggedIn(): boolean {
  * kept contract decides what is an address (404 otherwise) and which methods it takes (405 with `Allow`);
  * then, as on Java, everything but the public operations needs a login (401).
  */
-export const app = new Hono().basePath(CONTEXT);
+export const app = new Hono<{ Bindings: Bindings }>().basePath(CONTEXT);
+
+// Where the data may be thrown away, an empty database is seeded first, as Java seeds one in dev and test.
+app.use('*', async (c, next) => {
+  if (c.env.TEST_HOOK === 'on') await seedIfEmpty(c.env.DB, new Date());
+  await next();
+});
+
+// The test-only reset (quality-strategy 4.5): only where TEST_HOOK is on; elsewhere nothing is at the address.
+app.post('/__test/reset', async (c) => {
+  if (c.env.TEST_HOOK !== 'on') return problem(404, 'Not Found', 'Nothing is at this address.');
+  await reseed(c.env.DB, new Date());
+  return c.body(null, 204);
+});
 
 app.use('/api/v1/*', async (c, next) => {
   const path = c.req.path.slice(CONTEXT.length);

@@ -2,3 +2,11 @@
 name = "lanes-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
+
+# The database (W14.S4). Locally, wrangler keeps it under .wrangler/; the real one is made in W17.S4 and its
+# id goes here then. Tables come from migrations/ (`npx wrangler d1 migrations apply lanes --local`).
+[[d1_databases]]
+binding = "DB"
+database_name = "lanes"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

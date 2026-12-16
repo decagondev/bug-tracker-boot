@@ -1,12 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { app } from './app.ts';
+// The kept contract, as the build reads it.
+import kept from '../../docs/api/openapi-v1.json' with { type: 'json' };
 
 const API = 'http://localhost/examples/api/v1';
-const kept: unknown = JSON.parse(readFileSync('../docs/api/openapi-v1.json', 'utf8'));
 
 async function answer(method: string, url: string) {
-  const res = await app.request(url, { method });
+  const res = await app.request(url, { method }, env);
   const text = await res.text();
   return {
     status: res.status,
