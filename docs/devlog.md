@@ -46,6 +46,27 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W18.S6: Wave 18 gate, quick wins in the app
+
+- **Wave / slice:** W18.S6 — Wave gate: the gallery, the scorecard, the docs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Every exit criterion of Wave 18 met; the scorecard's Wave 18 section, with the spa column at 44 of 44
+    and rest unchanged at 34 of 34.
+  - The live app on Cloudflare redeployed with Wave 18; the read-only smoke checks pass against it.
+  - The gallery's shot of the shortcuts dialog; the Linux pictures of W18.S5 copied from its CI run.
+- **Why this way:** As at every gate (GR-16); the live app redeployed so it has what the wave added.
+- **Learned:** The saved jar used for local screenshots goes stale with each slice; take it from the
+  gate's build.
+- **Bugs:** none new (BUG-107 was found and fixed in W18.S4)
+- **Verified by:** `clean verify -Pfrontend,mutation,security` without the Docker tests (834 run, 0
+  failed; PIT 202 of 202; OSV no advisories); `npm audit` in both Node projects; the parity scenarios in
+  Chrome (330 run, 0 failed); the read-only smoke checks against the live app.
+- **Docs site:** Plan: W18.S6 Done; Scorecards: Wave 18; Gallery: the shortcuts; dist rebuilt.
+- **Next:** W19.S1 — When a bug was filed and last changed, and who filed it, on both back ends, and the
+  decision recorded
+
 ### 2026-12-16 — W18.S5: keyboard shortcuts
 
 - **Wave / slice:** W18.S5 — Keyboard shortcuts, and `?` to list them

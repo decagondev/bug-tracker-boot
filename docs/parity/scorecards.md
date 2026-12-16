@@ -3,6 +3,110 @@
 The parity scorecard as it stood at each wave gate (GR-16), newest first. `ParityTest` writes the
 current one to `target/parity/scorecard.md` on every build; at a wave gate it is copied here.
 
+## Wave 18 gate — 2026-12-16
+
+At commit `390d67e` (W18.S5). Wave 18 is quick wins in the app (E13, US-38), with no change to the API:
+"Assigned to me" (W18.S1), overdue bugs marked (W18.S2), saved views (W18.S3), a report template for new
+bugs (W18.S4) and keyboard shortcuts with `?` to list them (W18.S5).
+
+- **The exit criteria:**
+  - *"Assigned to me" is one click on the list and the board:* the toggle above both views filters on the
+    signed-in person and shows when it is on (`aria-pressed`, a tick).
+  - *An overdue bug is marked on both, in words as well as colour:* "Overdue" beside the bug, with its due
+    date for screen readers, when the date is past and the bug neither Resolved nor Closed.
+  - *Views are saved by name in the browser and opened from the list:* filters, sort and view kept under
+    a name in the browser's storage; where there is none, the list still renders (BUG-107).
+  - *A new bug's description starts from a report template:* as the box's placeholder, put in with one
+    click; the box still starts empty and is still required (BHV-020, BHV-024).
+  - *Keyboard shortcuts, and `?` lists them:* `?`, `/`, `n`, `l`, `b`, `j`, `k` and Escape, none while
+    typing or with a modifier held.
+  - *The API is unchanged:* no Java or Hono source changed in the wave; the rest column stays at 34 of 34.
+  - *The browser suites and axe pass on both back ends:* 28 of 28 on Java and on Hono, the shortcuts'
+    dialog checked by axe in both themes.
+  - *The gallery shows the new screens:* six shots, `w18-*.png`.
+- **Live:** the app on Cloudflare redeployed with Wave 18 (no migrations), the read-only smoke checks 7
+  pass, 3 skipped as read-only intends.
+- **Mutation and security:** PIT 202 of 202 killed; OSV, 115 Java dependencies, no advisories; `npm audit`
+  on the Hono project and the app, no vulnerabilities. The build without the Docker tests: 834 run, 0
+  failed.
+- **Not run at this gate on this machine:** the tests that need Docker (ENV-008); CI ran them on every
+  commit of the wave.
+- **Deviations:** 47 in the ledger (46 Implemented, 1 Rejected): DEV-047, the everyday features, new in
+  this wave, with a parity scenario in the spa column.
+
+### Summary
+
+| Driver | Parity score | ✅ | ❌ | ⚖️ | ⬜ | ➖ | Scenarios run |
+|---|---|---|---|---|---|---|---|
+| rest | 100.0 % | 34 | 0 | 0 | 1 | 21 | 72 / 158 |
+| spa | 100.0 % | 44 | 0 | 0 | 0 | 12 | 94 / 158 |
+
+- **rest**: the REST API (/api/v1) as the SPA uses it, on the Java back end
+- **spa**: the React app in Chrome
+
+56 behaviours, 158 scenarios run.
+
+### Behaviours
+
+| Behaviour | Area | Policy | rest | spa | Scenarios |
+|---|---|---|---|---|---|
+| BHV-001 | Auth | Preserve | ✅ | ✅ | 2 |
+| BHV-002 | Login | Preserve | ➖ | ✅ | 1 |
+| BHV-003 | Login | DEV-001 | ✅ | ✅ | 2 |
+| BHV-004 | Login | DEV-001 | ✅ | ✅ | 3 |
+| BHV-005 | Login | DEV-001 | ✅ | ✅ | 2 |
+| BHV-006 | Login | Preserve (validation added by DEV-004; only a post logs in, DEV-034; a new session id, DEV-035) | ✅ | ✅ | 5 |
+| BHV-007 | Layout | Preserve (the name as text, DEV-018, DEV-020) | ➖ | ✅ | 3 |
+| BHV-008 | Logout | Preserve | ✅ | ✅ | 2 |
+| BHV-009 | Register | Preserve | ✅ | ✅ | 3 |
+| BHV-010 | Register | Preserve | ✅ | ✅ | 1 |
+| BHV-011 | Register | Preserve | ✅ | ✅ | 3 |
+| BHV-012 | Register | Preserve | ✅ | ✅ | 2 |
+| BHV-013 | Register | Preserve outcome (mechanism may change; DEV-031) | ➖ | ✅ | 3 |
+| BHV-014 | Login | DEV-009 | ✅ | ✅ | 1 |
+| BHV-015 | Robustness | DEV-010 | ➖ | ➖ | 3 |
+| BHV-016 | Seed | Preserve (dev/test seed) | ✅ | ✅ | 1 |
+| BHV-017 | List | Preserve (text as text, DEV-019) | ✅ | ✅ | 4 |
+| BHV-018 | List | Preserve | ➖ | ✅ | 1 |
+| BHV-019 | List | Preserve | ➖ | ✅ | 1 |
+| BHV-020 | Form | Preserve (status New, DEV-014) | ➖ | ✅ | 3 |
+| BHV-021 | Form | Preserve | ✅ | ✅ | 2 |
+| BHV-022 | Form | Preserve in UI; DEV-007 in API | ✅ | ✅ | 2 |
+| BHV-023 | Validate | Preserve | ✅ | ✅ | 1 |
+| BHV-024 | Validate | Preserve | ➖ | ✅ | 10 |
+| BHV-025 | Validate | Preserve | ➖ | ✅ | 4 |
+| BHV-026 | Save | Preserve | ✅ | ✅ | 2 |
+| BHV-027 | Save | Preserve (DEV-008 rejected) | ➖ | ✅ | 2 |
+| BHV-028 | Save | Preserve (text as text, DEV-019) | ✅ | ✅ | 3 |
+| BHV-029 | Save | Preserve (nothing changed, DEV-013) | ✅ | ✅ | 3 |
+| BHV-054 | Form | DEV-023 | ➖ | ➖ | 7 |
+| BHV-055 | Save | DEV-024 | ✅ | ➖ | 3 |
+| BHV-030 | Download | Preserve (names, DEV-012) | ✅ | ✅ | 12 |
+| BHV-031 | Download | DEV-002 | ✅ | ✅ | 2 |
+| BHV-050 | Download | DEV-012 | ✅ | ✅ | 2 |
+| BHV-051 | Converters | Preserve (the value named, DEV-016) | ➖ | ✅ | 2 |
+| BHV-052 | Converters | Preserve; refused by the API, DEV-040 | ✅ | ➖ | 1 |
+| BHV-032 | Download | Preserve | ✅ | ✅ | 1 |
+| BHV-033 | Bulk | Preserve | ➖ | ✅ | 2 |
+| BHV-034 | Bulk | Preserve (order within a column, DEV-026; nothing saved on errors, DEV-013) | ✅ | ✅ | 4 |
+| BHV-035 | Bulk | Preserve (blank rows anywhere, DEV-025) | ✅ | ✅ | 2 |
+| BHV-036 | Bulk | Preserve | ✅ | ✅ | 2 |
+| BHV-037 | Admin | Preserve (each form's own ticks and errors, DEV-028) | ➖ | ✅ | 3 |
+| BHV-038 | Admin | Preserve (blank row first when empty, DEV-027; nothing saved on errors, DEV-013; order, DEV-026) | ✅ | ✅ | 8 |
+| BHV-039 | Admin | Preserve (DEV-009 password on create; DEV-013, DEV-026, DEV-029) | ✅ | ✅ | 9 |
+| BHV-040 | Admin | Preserve (settled in W5.S2 and W5.S6: a deleted component or person stays as a row marked deleted, still named by its bugs and left out of every list; no foreign keys, as the original kept none; kept on save, DEV-015) | ✅ | ✅ | 5 |
+| BHV-041 | Admin | Preserve in HTML waves; internal detail afterwards | ➖ | ➖ | 1 |
+| BHV-042 | Admin | Preserve | ✅ | ✅ | 2 |
+| BHV-043 | Errors | Preserve | ➖ | ✅ | 2 |
+| BHV-044 | Layout | Deviate: Daylight's header and menu of three (DEV-043) and its words (DEV-044); no BUG-005 link (DEV-017) | ➖ | ✅ | 3 |
+| BHV-045 | Source viewer | Retire (DEV-003; DEV-021 for moved pages) | ➖ | ➖ | 4 |
+| BHV-046 | Data | DEV-006 | ⬜ | ➖ | 1 |
+| BHV-047 | Security | DEV-005 | ✅ | ➖ | 2 |
+| BHV-048 | URLs | DEV-011, DEV-041, DEV-042 | ✅ | ➖ | 5 |
+| BHV-049 | Locale | Preserve | ➖ | ➖ | 4 |
+| BHV-053 | URLs | DEV-022 | ➖ | ➖ | 1 |
+| BHV-056 | Layout files | Preserve (the script's type, DEV-033) | ➖ | ➖ | 3 |
+
 ## Wave 17 gate — 2026-12-16
 
 At commit `a79ecf3` (W17.S4). Wave 17 is choosing a back end and hosting the app on Cloudflare (E12, US-37):

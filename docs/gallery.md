@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Keyboard shortcuts, listed with ?
+
+- **Slice:** W18.S6
+- **Date:** 2026-12-16
+- **Image:** gallery/w18-shortcuts.png
+- **App version:** `390d67e`, the jar on this machine with the dev seed
+- **Shows:** The dialog `?` opens over the bug list: the eight shortcuts, focus on Close.
+
 ### Keyboard shortcuts told of on the bug list
 
 - **Slice:** W18.S5
