@@ -46,6 +46,30 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W13.S4: "Add 5 more rows" on Bulk add
+
+- **Wave / slice:** W13.S4 — "Add more rows" on Bulk add
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Bulk add has "Add 5 more rows" beside Save. Each press adds five blank rows, numbered on
+    (6 to 10, then 11 to 15), keeps what was typed in the others, and moves the focus to the first
+    new row's Component. A screen reader hears "5 rows added, 10 in all."
+  - Bulk edit doesn't offer it: its rows are the bugs that were picked.
+- **Why this way:** The pages always gave five rows (BHV-033); the page still opens with five and
+  blank rows are still skipped, so a save of five rows is the same request as before. Five at a
+  time, as the mock-up draws it. There is no top limit: the API takes the rows in one batch, as
+  it did, and refuses the batch as one if any row is bad.
+- **Learned:** The added rows are given the same blank values as the first five when they are
+  added, so the blank-row check and the batch treat them alike; a test fills an added row and
+  checks that only it is sent.
+- **Bugs:** none
+- **Verified by:** three tests written first (2 failing; "not offered when editing" passed, as
+  there was no button yet); 209 unit tests; a keyboard test in the real app; 49 browser tests;
+  Bulk add's pictures approved on both platforms; the app's parity driver; the full gate.
+- **Docs site:** Plan: W13.S4 Done; Quality: DEV-044 extended; Gallery: the button; dist rebuilt.
+- **Next:** W13.S5 — Drag a card between board columns to change its status
+
 ### 2026-12-16 — W13.S3: percent complete as a slider
 
 - **Wave / slice:** W13.S3 — Percent complete as a slider

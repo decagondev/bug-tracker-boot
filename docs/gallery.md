@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Add 5 more rows
+
+- **Slice:** W13.S4
+- **Date:** 2026-12-16
+- **Image:** gallery/w13-more-rows.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** Bulk add, with "Add 5 more rows" beside Save.
+
 ### Percent complete as a slider
 
 - **Slice:** W13.S3

@@ -102,6 +102,80 @@ describe('arriving at the bulk page (BHV-033)', () => {
   });
 });
 
+describe('adding more rows (W13.S4)', () => {
+  const more = () => screen.getByRole('button', { name: 'Add 5 more rows' });
+
+  it('adds five blank rows, numbered on, and moves to the first new one', async () => {
+    showBulk('/bugs/bulk');
+    const user = userEvent.setup();
+    await table();
+    await user.type(text('Short description', 2), 'Kept');
+
+    await user.click(more());
+
+    expect(rows()).toHaveLength(10);
+    expect(rows().map((r) => r.querySelector('td')?.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '10',
+    ]);
+    expect(cell('Component', 6).value).toBe('');
+    expect(cell('Component', 6).options[0]?.text).toBe('Select One');
+    expect(text('Short description', 2).value).toBe('Kept');
+    expect(document.activeElement).toBe(cell('Component', 6));
+    expect(screen.getByRole('status').textContent).toBe('5 rows added, 10 in all.');
+
+    await user.click(more());
+    expect(rows()).toHaveLength(15);
+  });
+
+  it('sends a filled added row with the others, still skipping blank ones', async () => {
+    const { batch, where } = showBulk('/bugs/bulk');
+    const user = userEvent.setup();
+    await table();
+    await user.click(more());
+
+    await user.selectOptions(cell('Component', 8), 'Persistence');
+    await user.selectOptions(cell('Assigned to', 8), 'shaggy');
+    await user.selectOptions(cell('Priority', 8), 'Low');
+    await user.type(text('Short description', 8), 'An added row');
+    await user.type(text('Long description', 8), LONG);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs');
+    });
+    expect(batch.batches).toEqual([
+      [
+        {
+          componentId: 1,
+          ownerId: 1,
+          priority: 'Low',
+          shortDescription: 'An added row',
+          longDescription: LONG,
+        },
+      ],
+    ]);
+  });
+
+  it('is not offered when editing picked bugs', async () => {
+    showBulk('/bugs/bulk?ids=3,4');
+    await table();
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+
+    expect(screen.queryByRole('button', { name: 'Add 5 more rows' })).toBeNull();
+  });
+});
+
 describe('saving the rows (BHV-034…BHV-036)', () => {
   it('adds the filled rows in one batch, skipping blank ones, and goes back to the list', async () => {
     const { batch, where } = showBulk('/bugs/bulk');

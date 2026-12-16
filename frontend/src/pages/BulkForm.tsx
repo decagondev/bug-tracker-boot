@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState, type SubmitEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
@@ -54,6 +54,8 @@ export function BulkForm() {
   const components = useQuery(componentsQuery(client));
   const people = useQuery(peopleQuery(client));
   const [messages, setMessages] = useState<string[]>([]);
+  // Rows added to Bulk add's five (W13.S4), counted for one set of bugs, and what was said about them.
+  const [added, setAdded] = useState({ key: '', rows: 0 });
 
   const loading = stored.some((query) => query.isPending);
   const bugs = stored.flatMap((query) => (query.data ? [query.data] : []));
@@ -66,7 +68,25 @@ export function BulkForm() {
       defaultValues: { rows: [] },
     });
   // The rows once the bugs are read: ids that found none are left out, and with none, five blank rows.
-  const rowCount = loadedKey === undefined ? 0 : bugs.length > 0 ? bugs.length : BLANK_ROWS;
+  const extra = added.key === loadedKey ? added.rows : 0;
+  const rowCount = loadedKey === undefined ? 0 : bugs.length > 0 ? bugs.length : BLANK_ROWS + extra;
+  const [addedSaid, setAddedSaid] = useState('');
+
+  const addRows = () => {
+    for (let row = rowCount; row < rowCount + BLANK_ROWS; row++) {
+      setValue(`rows.${String(row)}` as `rows.${number}`, { ...BLANK });
+    }
+    setAdded({ key: loadedKey ?? '', rows: extra + BLANK_ROWS });
+    setAddedSaid(`${String(BLANK_ROWS)} rows added, ${String(rowCount + BLANK_ROWS)} in all.`);
+    focusAt.current = rowCount;
+  };
+  // After rows are added, the first new one takes the focus, once it is drawn.
+  const focusAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusAt.current === null || focusAt.current >= rowCount) return;
+    setFocus(`rows.${String(focusAt.current)}.componentId` as `rows.${number}.componentId`);
+    focusAt.current = null;
+  }, [rowCount, setFocus]);
   useEffect(() => {
     if (loadedKey === undefined) return;
     const rows =
@@ -248,7 +268,15 @@ export function BulkForm() {
           <button type="submit" disabled={save.isPending || loading}>
             Save
           </button>
+          {editing ? null : (
+            <button type="button" disabled={loading} onClick={addRows}>
+              {`Add ${String(BLANK_ROWS)} more rows`}
+            </button>
+          )}
         </div>
+        <p role="status" className="visually-hidden">
+          {addedSaid}
+        </p>
       </form>
     </>
   );

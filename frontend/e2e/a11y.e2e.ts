@@ -220,3 +220,22 @@ test('someone moves percent complete with the arrow keys on its slider, and the 
   await expect(box).toHaveValue('100%');
   expect(await slider.evaluate((s) => getComputedStyle(s).outlineStyle)).not.toBe('none');
 });
+
+// W13.S4: more rows on Bulk add, by keyboard.
+test('someone adds five more rows on Bulk add with the keyboard and lands in the first new one', async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto('/examples/app/bugs/bulk');
+  const rows = page.locator('table.display tbody tr');
+  await expect(rows).toHaveCount(5);
+
+  await page.getByRole('button', { name: 'Add 5 more rows' }).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(rows).toHaveCount(10);
+  await expect(page.getByLabel('Component, row 6')).toBeFocused();
+  await expect(page.getByRole('status').filter({ hasText: 'rows added' })).toHaveText(
+    '5 rows added, 10 in all.',
+  );
+});
