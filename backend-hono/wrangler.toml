@@ -1,14 +1,15 @@
-# The Hono back end (ADR-021). Run it locally with `npm run dev`; it is not deployed until W17.S4.
-name = "lanes-api"
+# The Hono back end (ADR-021), and since W17.S4 the app's host: the Worker `lanes` on the free plan, at its
+# workers.dev address. Run it locally with `npm run dev`; deploy with `npm run deploy` (docs/README.md).
+name = "lanes"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# The database (W14.S4). Locally, wrangler keeps it under .wrangler/; the real one is made in W17.S4 and its
-# id goes here then. Tables come from migrations/ (`npx wrangler d1 migrations apply lanes --local`).
+# The database (W14.S4). Locally, wrangler keeps it under .wrangler/; the real one, `lanes`, was made in
+# W17.S4. Tables come from migrations/ (`npx wrangler d1 migrations apply lanes --local`, or `--remote`).
 [[d1_databases]]
 binding = "DB"
 database_name = "lanes"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "fb9e403b-7696-4947-9d3c-8cf60ef30620"
 migrations_dir = "migrations"
 
 # W17.S1: the React app, built with LANES_BACKEND=hono into public/examples/app/, served by the Worker at

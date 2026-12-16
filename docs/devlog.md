@@ -46,6 +46,38 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W17.S4: Lanes hosted on Cloudflare
+
+- **Wave / slice:** W17.S4 — Hosting on Cloudflare: one Worker for the React app and the API, with D1; a
+  deploy script and a check of the live app
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - With the product owner's go-ahead (free plan, the workers.dev address for now): the D1 database
+    `lanes`, its four migrations applied, and the Worker `lanes`, live at
+    <https://lanes.tomtarpeydev.workers.dev/examples/>, serving the React app and the API together. Live
+    there is no seed and no test hook.
+  - `npm run deploy` in `backend-hono/` (`deploy.js`): builds the app into the Worker's assets, applies new
+    migrations to the live database, deploys. The live check is the read-only smoke checks
+    (`scripts/smoke.ps1 -ReadOnly`), which pass against the Worker unchanged: 7 run, 3 skipped as
+    read-only intends.
+  - RISK-007 settled: BCrypt kept, as 53 of 53 live sign-ins and sign-ups went through on the free plan.
+    RISK-008 verified live: a 100-row batch saved and edited, a near-2 MB file kept byte for byte.
+  - "Hosting on Cloudflare" in `docs/README.md`: deploying, the live check, and adding a custom domain.
+- **Why this way:** One Worker for the app and the API keeps them on one origin, as the jar does, so the
+  session cookie and CSRF token work unchanged; nothing in the app names its host, so a custom domain is
+  a setting, not a change.
+- **Learned:** The free plan's 10 ms of CPU time is not enforced per request as published: a BCrypt check
+  that takes about 73 ms locally passes live. Cloudflare's filter refuses Python's default client
+  (error 1010), so the live measurements named their client.
+- **Bugs:** none (RISK-007 mitigated, RISK-008 verified)
+- **Verified by:** the live measurements above; the test data they made (100 bugs, a component, a file)
+  deleted from the live database afterwards, leaving one smoke account for the live check;
+  `HonoBackendScaffoldTest`'s hosting check (written after the deploy, not first); `clean verify
+  -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W17.S4 Done; Bugs: RISK-007, RISK-008; README: Hosting on Cloudflare; dist rebuilt.
+- **Next:** W17.S5 — Wave gate: the app live on Cloudflare, the scorecard, the gallery and the docs
+
 ### 2026-12-16 — W17.S4 (in progress): the jar's kept addresses on Hono
 
 - **Wave / slice:** W17.S4 — Hosting on Cloudflare: one Worker for the React app and the API, with D1; a

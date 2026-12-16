@@ -347,6 +347,29 @@ Either way log in as `scooby` / `scooby`. On Hono, `POST /examples/__test/reset`
 test hook does on Java. A name it doesn't know stops the dev server and the build with one that names the
 two it takes.
 
+**Hosting on Cloudflare (W17.S4).** The app runs live on the Hono back end: the Worker `lanes`, on the free
+plan, at <https://lanes.tomtarpeydev.workers.dev/examples/>, serving the React app and the API together with
+the D1 database `lanes` (`backend-hono/wrangler.toml`). Live there is no seed and no test hook: the first
+person registers. To deploy, signed in to wrangler (`npx wrangler login`):
+
+```powershell
+npm run deploy --prefix backend-hono
+```
+
+`backend-hono/deploy.js` builds the app into the Worker's assets (`LANES_BACKEND=hono`), applies any new
+migrations to the live database, and deploys. Then check the live app with the read-only smoke checks, as an
+account that exists there:
+
+```powershell
+$env:SMOKE_USERNAME='<user>'; $env:SMOKE_PASSWORD='<password>'; .\scripts\smoke.ps1 -BaseUrl https://lanes.tomtarpeydev.workers.dev/examples -ReadOnly
+```
+
+A custom domain needs no change in the app (its cookies name no domain, and its addresses are its own
+origin's): add it on the Worker in Cloudflare's dashboard, or as
+`routes = [{ pattern = "lanes.example.com", custom_domain = true }]` in `wrangler.toml`, which makes its DNS
+record and certificate; `workers_dev = false` then leaves only the domain serving it, as the docs site does.
+Point the smoke checks at the new address.
+
 **The API client (W7.S3).** `frontend/src/api/schema.d.ts` is generated from `docs/api/openapi-v1.json` by
 `npm run api:types`; after a contract change (`-Dcontract.update=true`), regenerate it and commit both: CI's
 `npm run api:check` fails while they differ. `src/api/client.ts` is the client (`openapi-fetch`): calls are

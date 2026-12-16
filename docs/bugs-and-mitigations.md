@@ -1536,29 +1536,30 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 - **Mitigation:** The Hono batch reads the components, the people and the named bugs in one D1 batch up
   front, takes all the new ids in one statement, saves in one D1 batch, and answers with two queries; lists
   of ids go as one JSON parameter (`json_each`), never as 100 bound parameters.
-- **Verified by:** `bug-batch.test.ts`; to be measured on the live plan in W17.S4.
+- **Verified by:** `bug-batch.test.ts`; on the live Worker and D1, free plan (W17.S4): a 100-row batch of new bugs saved in 235 ms, and the same 100 edited in one batch in 311 ms; a file of 2 MB less 1,000 bytes uploaded and downloaded byte for byte.
 - **Regression test:** —
 - **Parity:** none
-- **Follow-up:** W17.S4: check a 100-row batch on the live Worker.
+- **Follow-up:** none
 
 ### RISK-007 — Checking a BCrypt password in a Worker may go over the free plan's CPU time
 
-- **Status:** Open
+- **Status:** Mitigated
 - **Severity:** High (log-in would fail on the live Hono back end)
 - **Found:** 2026-12-16 in W15.S1, from Cloudflare's published limits: a Worker on the free plan gets 10
   ms of CPU time per request; checking a BCrypt hash of work factor 10 in JavaScript (bcryptjs) takes
   several times that.
-- **Symptom:** None yet; locally `wrangler dev` has no such limit. Live, a log-in could end in
-  Cloudflare's error 1102 instead of an answer.
+- **Symptom:** None seen. Locally one check takes about 73 ms (bcryptjs, Node.js 24); live, on the free
+  plan, 53 of 53 sign-ins and sign-ups answered in 200 to 370 ms, none with error 1102 (W17.S4).
 - **Root cause:** The passwords are BCrypt hashes of work factor 10 so both back ends share them (RISK-001,
   ADR-021), and BCrypt is meant to be slow; on Workers it runs in JavaScript, not native code.
-- **Mitigation:** None yet. To be decided in W17.S4 when the Worker is made, measured on the live plan:
-  keep BCrypt if it fits; else hashes both back ends can check with Web Crypto (PBKDF2, which Spring
-  Security's `DelegatingPasswordEncoder` also reads), changed as each person next logs in.
-- **Verified by:** —
+- **Mitigation:** Kept BCrypt: measured on the live Worker, Cloudflare's enforcement of the free plan's
+  CPU time lets a log-in through. Every deploy's live check logs in (S3, S4, S10), so a change in that
+  enforcement shows at once; the fallback stays PBKDF2 through Web Crypto, which Spring Security's
+  `DelegatingPasswordEncoder` also reads, changed as each person next logs in.
+- **Verified by:** 53 live sign-ins and sign-ups on the free plan, and the read-only smoke checks against the live Worker (W17.S4)
 - **Regression test:** —
 - **Parity:** BHV-003 to BHV-006 (log-in)
-- **Follow-up:** W17.S4
+- **Follow-up:** none; watch the live check after each deploy
 
 ### RISK-006 — Vulnerable third-party libraries outside the Spring Boot stack
 

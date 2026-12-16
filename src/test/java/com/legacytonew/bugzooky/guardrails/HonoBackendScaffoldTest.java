@@ -105,4 +105,24 @@ class HonoBackendScaffoldTest {
                 .contains("-Ddifferential.hono=http://127.0.0.1:8790/examples")
                 .contains("-Dtest=ApiGoldenTest,ApiContractTest").contains("-Dapi.external=http://127.0.0.1:8790/examples");
     }
+
+    /**
+     * W17.S4: the app is hosted on the Worker {@code lanes} with the live D1 database {@code lanes}; the test hook is
+     * never on there (only {@code npm run dev} turns it on), and {@code npm run deploy} builds the app into the
+     * Worker's assets, applies the migrations and deploys.
+     */
+    @Test
+    void theWorkerHostsTheAppWithTheLiveDatabaseAndNoTestHook() throws Exception {
+        String wrangler = Files.readString(HONO.resolve("wrangler.toml"), StandardCharsets.UTF_8);
+        assertThat(wrangler).contains("name = \"lanes\"").contains("database_name = \"lanes\"")
+                .doesNotContain("00000000-0000-0000-0000-000000000000").doesNotContain("TEST_HOOK")
+                .contains("[assets]").contains("binding = \"ASSETS\"");
+        JsonNode scripts = JSON.readTree(Files.readString(HONO.resolve("package.json"), StandardCharsets.UTF_8))
+                .path("scripts");
+        assertThat(scripts.path("deploy").asString()).isEqualTo("node deploy.js");
+        assertThat(scripts.path("dev").asString()).contains("--var TEST_HOOK:on");
+        assertThat(Files.readString(HONO.resolve("deploy.js"), StandardCharsets.UTF_8))
+                .contains("LANES_BACKEND: 'hono'").contains("'migrations', 'apply', 'lanes', '--remote'")
+                .contains("'wrangler', 'deploy'");
+    }
 }

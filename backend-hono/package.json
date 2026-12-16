@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "wrangler d1 migrations apply lanes --local --config wrangler.toml && wrangler dev --config wrangler.toml --port 8790 --var TEST_HOOK:on",
+    "deploy": "node deploy.js",
     "typecheck": "tsc --noEmit --pretty",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
