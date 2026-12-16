@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { pageTitle } from '../brand/name.ts';
 import { useState, type SubmitEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
@@ -56,7 +57,7 @@ export function Login() {
 
   return (
     <>
-      <title>Bugzooky - Sign in</title>
+      <title>{pageTitle('Sign in')}</title>
       <h1 className="section-title">Sign in</h1>
       {me.data ? null : <p className="lead">Enter your username and password to carry on.</p>}
       {loggedOut && !me.data ? (

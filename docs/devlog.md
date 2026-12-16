@@ -46,6 +46,28 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W13.S6 (groundwork): the product name and logo in one place
+
+- **Wave / slice:** W13.S6 — A new product name and logo in place of "Bugzooky" (groundwork only;
+  waiting for the new name to be chosen)
+- **Status:** In progress
+- **Commit:** this commit
+- **What:**
+  - The name is written out once, in `frontend/src/brand/name.ts`, with `pageTitle()` for every
+    page's title ("Bugzooky - Bugs"); the logo is drawn once, in `frontend/src/brand/Logo.tsx`.
+    The header and the eight pages' titles take them from there. Nothing on screen changed.
+  - A test fails if the name is written out anywhere else in the app's code.
+- **Why this way:** The slice can't be finished without a name, which is the owner's to choose.
+  With the name and logo in one place, the rename is a change to that folder, `index.html`'s first
+  title, the pictures and the docs, and a recorded deviation for the titles.
+- **Learned:** A file that exports both a component and constants breaks fast refresh (the lint
+  says so), so the name and the logo are two files.
+- **Bugs:** none
+- **Verified by:** 216 unit tests, including the new check, which fails when the name is added to
+  another file; 51 browser tests with every picture unchanged; the full gate.
+- **Docs site:** Plan: W13.S6 In progress; Design: the Wave 13 list says what was built; dist rebuilt.
+- **Next:** W13.S6 — the name and logo, once chosen
+
 ### 2026-12-16 — W13.S5: drag a card between board columns to change its status
 
 - **Wave / slice:** W13.S5 — Drag a card between board columns to change its status

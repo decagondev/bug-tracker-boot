@@ -16,7 +16,7 @@ of truth. The docs site in `site/` renders them in the browser, so it never need
 
 ## The slice loop
 
-1. Pick the next **⬜ Planned** slice in [PRD.md](PRD.md) and mark it **🚧 In progress**.
+1. Pick the next **⬜ Planned** slice in [PRD.md](PRD.md) and mark it **🔄 In progress**.
 2. Check which `BHV-nnn` behaviours the slice touches in the [parity matrix](parity-matrix.md).
    Their scenarios must stay green.
 3. Fixing a bug? Write the failing regression test first (`BUGnnn_…`), then the fix.

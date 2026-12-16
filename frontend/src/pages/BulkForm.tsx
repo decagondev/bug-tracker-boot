@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { pageTitle } from '../brand/name.ts';
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -172,7 +173,7 @@ export function BulkForm() {
 
   return (
     <>
-      <title>{`Bugzooky - ${title}`}</title>
+      <title>{pageTitle(title)}</title>
       <h1 className="section-title">{title}</h1>
       <p className="lead">
         {editing

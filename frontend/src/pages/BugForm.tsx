@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { pageTitle } from '../brand/name.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -205,7 +206,7 @@ export function BugForm() {
 
   return (
     <>
-      <title>{`Bugzooky - ${title}`}</title>
+      <title>{pageTitle(title)}</title>
       <p className="crumbs">
         <Link to="/bugs">Bugs</Link>
         {' / '}

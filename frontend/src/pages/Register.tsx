@@ -1,3 +1,4 @@
+import { pageTitle } from '../brand/name.ts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -137,7 +138,7 @@ export function Register() {
 
   return (
     <>
-      <title>Bugzooky - Create an account</title>
+      <title>{pageTitle('Create an account')}</title>
       <p className="step">{carried === null ? 'Step 1 of 2' : 'Step 2 of 2'}</p>
       <h1 className="section-title">Create an account</h1>
       <div className="steps" aria-hidden="true">

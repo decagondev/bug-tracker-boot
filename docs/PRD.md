@@ -376,7 +376,7 @@ Prove at every step that the app is still true to the original and feature compl
 
 ## 8. Waves and slices
 
-Status legend: **✅ Done** · **🚧 In progress** · **⬜ Planned**. One slice = one commit.
+Status legend: **✅ Done** · **🔄 In progress** · **⬜ Planned**. One slice = one commit.
 
 ### Wave 0 — Host the legacy app in Spring Boot
 
@@ -633,7 +633,7 @@ and 12 leave out. Each is built when it is chosen.
 | W13.S3 | Percent complete as a slider | E11 / US-31 | ✅ Done |
 | W13.S4 | "Add more rows" on Bulk add | E11 / US-31 | ✅ Done |
 | W13.S5 | Drag a card between board columns to change a bug's status | E11 / US-33 | ✅ Done |
-| W13.S6 | A new product name and logo in place of "Bugzooky" | E11 / US-30 | ⬜ Planned |
+| W13.S6 | A new product name and logo in place of "Bugzooky" | E11 / US-30 | 🔄 In progress |
 
 ## 9. Architecture decisions
 

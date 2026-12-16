@@ -1,4 +1,5 @@
 import { ComponentsForm } from '../admin/ComponentsForm.tsx';
+import { pageTitle } from '../brand/name.ts';
 import { PeopleForm } from '../admin/PeopleForm.tsx';
 
 /**
@@ -8,7 +9,7 @@ import { PeopleForm } from '../admin/PeopleForm.tsx';
 export function Administer() {
   return (
     <>
-      <title>Bugzooky - Administer</title>
+      <title>{pageTitle('Administer')}</title>
       <h1 className="section-title">Administer</h1>
       <p className="lead">The people who can be assigned bugs, and the components bugs belong to.</p>
       <div className="admin-columns">

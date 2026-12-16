@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { pageTitle } from '../brand/name.ts';
 import { useRef, useState, type MouseEvent, type SubmitEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
@@ -114,7 +115,7 @@ export function BugList() {
 
   return (
     <>
-      <title>Bugzooky - Bugs</title>
+      <title>{pageTitle('Bugs')}</title>
       <div className="page-head">
         <div>
           <h1 className="section-title">Bugs</h1>

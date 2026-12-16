@@ -4,7 +4,8 @@ The look the app is being rebuilt in, decided in Wave 10 and built in Waves 11 a
 the specification: the colours, type and components, what each screen looks like, and what changes
 from the look the app had on 2026-12-14 (the original Stripes demo's, kept on purpose until now).
 
-"Bugzooky" is a working name. A new product name is planned (W13.S6); nothing here depends on it.
+"Bugzooky" is a working name. A new product name is planned (W13.S6); nothing here depends on it. The app
+writes the name and draws the logo in one place, `frontend/src/brand/`.
 
 ## Where the designs are
 
@@ -138,7 +139,8 @@ Each has a `-dark` twin in the same folder.
 As built in Wave 11, three things differ from the mock-ups, each for the reason given in its slice's
 devlog entry: the bug list's filters are the form they were (tick-boxes, two lists, a text box), restyled
 as a card, not a row of drop-down chips with a search box; Administer is stacked; and Bulk add has no
-"Add 5 more rows" and a plain "Save". The search box and more rows are Wave 13 tickets.
+"Add 5 more rows" and a plain "Save". Wave 13 added the search box (W13.S1) and "Add 5 more rows"
+(W13.S4); the filters stay a card under the search box.
 
 ## Dark theme
 
@@ -158,8 +160,8 @@ as a card, not a row of drop-down chips with a search box; Administer is stacked
   date and the owner's initials. Bugs with no status have a column of their own when there are
   any. A sort control sits over the board, since it has no headings to click, and the list's
   paging under it. Two columns below 900 px, one below 560 px.
-- Cards are links to the bug form. Moving a card between columns by dragging is not part of
-  Wave 12 (it is W13.S5); status changes on the bug form, as today.
+- Cards are links to the bug form. Since W13.S5 a card can be dragged to another column, or moved
+  by its Move button, to change the bug's status.
 
 ## What changes from the old look
 
@@ -185,11 +187,12 @@ Validation and error messages keep their current wording.
 
 Drawn in the mock-ups but not built in Waves 11 and 12; each is a slice of Wave 13:
 
-- the search box on the bug list (needs a text filter in the API);
-- dropping a file onto the attachments panel;
-- percent complete as a slider;
-- "Add 5 more rows" on Bulk add;
-- dragging a card between board columns;
-- a new product name and logo.
+- the search box on the bug list — built, W13.S1;
+- dropping a file onto the attachments panel — built, W13.S2;
+- percent complete as a slider — built, W13.S3 (beside its box, which keeps exact and empty values);
+- "Add 5 more rows" on Bulk add — built, W13.S4;
+- dragging a card between board columns — built, W13.S5 (with a Move button for the keyboard);
+- a new product name and logo — waiting for the name to be chosen; the app keeps both in
+  `frontend/src/brand/` so the change is made there.
 
 Until its slice is built, a control from this list is left out of the screen, not shown disabled.

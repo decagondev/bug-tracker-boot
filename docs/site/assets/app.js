@@ -375,7 +375,7 @@
       '<p class="lede">One slice = one commit. Status comes live from the tables in <code>docs/PRD.md</code>.</p></header>' +
       '<div class="filters" role="group" aria-label="Filter slices">' +
         ['all', 'done', 'wip', 'planned'].map(function (f) {
-          var label = { all: 'All', done: '✅ Done', wip: '🚧 In progress', planned: '⬜ Planned' }[f];
+          var label = { all: 'All', done: '✅ Done', wip: '🔄 In progress', planned: '⬜ Planned' }[f];
           return '<button class="chip' + (f === 'all' ? ' active' : '') + '" data-filter="' + f + '">' + label + '</button>';
         }).join('') +
       '</div>' +
