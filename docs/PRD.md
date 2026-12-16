@@ -396,6 +396,21 @@ Prove at every step that the app is still true to the original and feature compl
   differential run of Java against Hono has nothing unexplained; the app is live on one Worker with D1.
   → Wave 17
 
+### E13 — Everyday tracker features
+
+- **F13.1 Quick wins in the app** · **F13.2 The conversation and the history on a bug**
+- **US-38** As a *team member*, I want my own bugs a click away, late ones to stand out, the views I use
+  kept, new reports to start from a template and the app to work from the keyboard, so that the
+  everyday work is quicker. *AC:* "Assigned to me" is one click on the list and the board; a bug past
+  its due date and not resolved or closed is marked on both; views (filters, sort, list or board) are
+  saved by name in the browser; a new bug's description starts as Steps to reproduce / Expected /
+  Actual; shortcuts move around the app and `?` lists them. No back end changes. → Wave 18
+- **US-39** As a *team member*, I want to discuss a bug on the bug itself and see who filed it, who
+  changed what and when, so that its story is in one place. *AC:* every bug records when it was filed
+  and last changed and who filed it; comments are added and listed on a bug; each change to a bug is
+  recorded and shown with the comments as one timeline; the list sorts by most recently changed; the
+  Java and the Hono back ends answer alike (golden files, contract, differential run). → Wave 19
+
 ## 8. Waves and slices
 
 Status legend: **✅ Done** · **🔄 In progress** · **⬜ Planned**. One slice = one commit.
@@ -717,6 +732,40 @@ checked after each deploy; the docs say how to run and deploy each back end.
 | W17.S3 | A differential run of the Java back end against the Hono one | E12 / US-37 | ✅ Done |
 | W17.S4 | Hosting on Cloudflare: one Worker for the React app and the API, with D1; a deploy script and a check of the live app | E12 / US-37 | ✅ Done |
 | W17.S5 | Wave gate: the app live on Cloudflare, the scorecard, the gallery and the docs | E12 / US-37 | ✅ Done |
+
+### Wave 18 — Quick wins in the app
+
+*Exit criteria:* "Assigned to me" is one click on the list and the board; a bug past its due date and
+not resolved or closed is marked on both, in words as well as colour; views are saved by name in the
+browser and opened from the list; a new bug's description starts from a report template; keyboard
+shortcuts move around the app and `?` lists them; the API is unchanged, so both back ends serve it as
+they are; the browser suites and axe pass on both; the gallery shows the new screens.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W18.S1 | "Assigned to me": one click on the list and the board | E13 / US-38 | ⬜ Planned |
+| W18.S2 | Overdue bugs marked on the list and the board | E13 / US-38 | ⬜ Planned |
+| W18.S3 | Saved views: the list's filters, sort and view kept in the browser by name | E13 / US-38 | ⬜ Planned |
+| W18.S4 | A report template for new bugs: steps to reproduce, expected, actual | E13 / US-38 | ⬜ Planned |
+| W18.S5 | Keyboard shortcuts, and `?` to list them | E13 / US-38 | ⬜ Planned |
+| W18.S6 | Wave gate: the gallery, the scorecard, the docs | E13 / US-38 | ⬜ Planned |
+
+### Wave 19 — The conversation and the history on a bug
+
+*Exit criteria:* every bug records when it was filed and last changed, and who filed it, on both back
+ends (bugs from before keep none); comments are added and listed on a bug; each change to a bug's
+fields and attachments is recorded and shown with the comments as one timeline; the list sorts by
+most recently changed; the golden files, the contract and the differential run of Java against Hono
+have nothing unexplained; PostgreSQL and D1 are migrated, and the live app on Cloudflare with them.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W19.S1 | When a bug was filed and last changed, and who filed it, on both back ends, and the decision recorded | E13 / US-39 | ⬜ Planned |
+| W19.S2 | The times and the reporter in the app; the list sorted by most recently changed | E13 / US-39 | ⬜ Planned |
+| W19.S3 | Comments on a bug: the API on both back ends | E13 / US-39 | ⬜ Planned |
+| W19.S4 | Comments in the app | E13 / US-39 | ⬜ Planned |
+| W19.S5 | A bug's history: each change recorded on both back ends, shown with the comments as one timeline | E13 / US-39 | ⬜ Planned |
+| W19.S6 | Wave gate: live on Cloudflare, the gallery, the scorecard, the docs | E13 / US-39 | ⬜ Planned |
 
 ## 9. Architecture decisions
 
