@@ -18,6 +18,7 @@ import {
   type Status,
 } from '../bugs/listParams.ts';
 import { Board } from '../bugs/Board.tsx';
+import { SearchBox } from '../bugs/SearchBox.tsx';
 import { bugListQuery, componentsQuery, peopleQuery } from '../bugs/queries.ts';
 import { clickBox } from '../bugs/rangeSelection.ts';
 import { Pill } from '../components/Pill.tsx';
@@ -148,6 +149,12 @@ export function BugList() {
           {registered}
         </p>
       ) : null}
+      <SearchBox
+        q={params.q ?? ''}
+        onSearch={(q) => {
+          show({ ...withText(params, q), page: 0 });
+        }}
+      />
       <Filters params={params} onApply={show} />
       {noneSelected ? (
         <p role="alert" className="error">
@@ -274,6 +281,14 @@ export function BugList() {
   );
 }
 
+/** The list with this text to search for, or none. */
+function withText(params: ListParams, q: string | undefined): ListParams {
+  const next = { ...params };
+  if (q) next.q = q;
+  else delete next.q;
+  return next;
+}
+
 /** The filters with a component or owner chosen from a select ("" for any). */
 function withId(params: ListParams, key: 'componentId' | 'ownerId', value: string): ListParams {
   const { componentId, ownerId, ...rest } = params;
@@ -292,11 +307,15 @@ function Filters({ params, onApply }: { params: ListParams; onApply: (next: List
   const people = useQuery(peopleQuery(client));
   const [draft, setDraft] = useState(params);
   // The form follows the address (Back, Clear, a sort) without being rebuilt, so focus stays where it was.
-  const shown = toSearch(params).toString();
+  // A search from the search box changes only the text (and goes to the first page): boxes ticked here and
+  // not yet applied stay ticked.
+  const shown = toSearch({ ...params, q: '', page: 0 }).toString();
   const [synced, setSynced] = useState(shown);
   if (synced !== shown) {
     setSynced(shown);
     setDraft(params);
+  } else if ((draft.q ?? '') !== (params.q ?? '')) {
+    setDraft(withText(draft, params.q));
   }
 
   const toggle = <T extends Status | Priority>(values: T[], value: T): T[] =>
@@ -374,16 +393,6 @@ function Filters({ params, onApply }: { params: ListParams; onApply: (next: List
               </option>
             ))}
           </select>
-        </label>{' '}
-        <label>
-          Description contains{' '}
-          <input
-            type="search"
-            value={draft.q ?? ''}
-            onChange={(event) => {
-              setDraft({ ...draft, q: event.target.value });
-            }}
-          />
         </label>{' '}
         <button type="submit">Filter</button>{' '}
         <button

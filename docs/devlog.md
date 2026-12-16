@@ -46,6 +46,34 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W13.S1: a search box on the bug list
+
+- **Wave / slice:** W13.S1 — A search box on the bug list (a text filter in the API first)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - A wide search box over the filters, with a magnifier and "Search descriptions". It searches
+    once typing pauses (300 ms) or at once on Enter, from the first page, keeping the filters, the
+    sort and the view; emptying it shows every bug again. The search is `q=` in the address, as
+    before, so Back and shared links carry it.
+  - The filters' "Description contains" box is gone: the search box took its place.
+  - Boxes ticked in the filters and not yet applied stay ticked when a search runs. Before, any
+    change to the address put the filters back as the address had them.
+- **Why this way:** No API change: the ticket said "a text filter in the API first", but the API
+  has had one since W7 (`GET /bugs?q=`, the descriptions, case ignored), which the old box used.
+  The box never overwrites what is being typed with a search it sent itself (the address catching
+  up a moment later would have eaten the letters typed in between); a search from elsewhere (Back,
+  Clear) does replace it.
+- **Learned:** The filters' form reset itself on any change to the address, the page among them,
+  so a search from page 2 lost the ticks; found by a test that ticked boxes and then searched.
+- **Bugs:** none
+- **Verified by:** the list's tests changed and four new ones written first (5 failing); 196 unit
+  tests, twice; a browser test against the real app (type, wait, every row matches; empty, every
+  bug); 46 browser tests; the bug list's and board's pictures approved on both platforms; the app's
+  parity driver; the full gate.
+- **Docs site:** Plan: W13.S1 Done; Quality: DEV-044 extended; Gallery: the search box; dist rebuilt.
+- **Next:** W13.S2 — Drop a file onto the attachments panel to upload it
+
 ### 2026-12-14 — Wave 12 gate: the board view is done, and the redesign with it
 
 - **Wave / slice:** W12.S4 — Wave gate: the board in the gallery, the parity scorecard, the docs

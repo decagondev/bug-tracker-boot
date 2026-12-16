@@ -128,6 +128,32 @@ test('someone switches the bug list to a board and back, and a link opens on the
   await expect(table.locator('tbody tr')).toHaveCount(inList);
 });
 
+test('someone searches the descriptions from the search box, and empties it to see every bug', async ({
+  page,
+}) => {
+  await page.goto('/examples/app/login?next=%2Fbugs');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const rows = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr');
+  await expect(rows.first()).toBeVisible();
+  const all = await rows.count();
+  const wanted = (await rows.first().locator('td:nth-child(3)').textContent()) ?? '';
+  const word = wanted.split(' ').find((w) => w.length > 3) ?? wanted;
+
+  // No Enter: the search runs once typing pauses.
+  await page.getByRole('searchbox', { name: 'Search bugs' }).fill(word);
+  await expect(page).toHaveURL(new RegExp(`[?&]q=${encodeURIComponent(word).replace(/%20/g, '\\+')}$`));
+  await expect(rows.filter({ hasText: wanted })).toHaveCount(1);
+  for (const text of await rows.locator('td:nth-child(3)').allTextContents()) {
+    expect(text.toLowerCase()).toContain(word.toLowerCase());
+  }
+
+  await page.getByRole('searchbox', { name: 'Search bugs' }).fill('');
+  await expect(page).toHaveURL(/\/bugs$/);
+  await expect(rows).toHaveCount(all);
+});
+
 test('someone files a bug, is taken back to it, edits it and finds it in the list', async ({ page }) => {
   const problems = watch(page);
   const title = `Filed end to end ${String(Date.now())}`;

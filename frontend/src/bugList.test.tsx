@@ -137,7 +137,10 @@ describe('the bug list (BHV-017)', () => {
     await user.click(within(filters).getByRole('checkbox', { name: 'Blocker' }));
     await user.selectOptions(await within(filters).findByLabelText('Component'), 'Persistence');
     await user.selectOptions(await within(filters).findByLabelText('Owner'), 'shaggy');
-    await user.type(within(filters).getByLabelText('Description contains'), 'crash');
+    await user.type(screen.getByRole('searchbox', { name: 'Search bugs' }), 'crash{Enter}');
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs?q=crash');
+    });
     await user.click(within(filters).getByRole('button', { name: 'Filter' }));
 
     await waitFor(() => {
@@ -156,6 +159,7 @@ describe('the bug list (BHV-017)', () => {
       expect(where()).toBe('/examples/app/bugs');
     });
     expect(within(filters).getByRole<HTMLInputElement>('checkbox', { name: 'New' }).checked).toBe(false);
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search bugs' }).value).toBe('');
   });
 
   it('shows the filters the address names, ticked', async () => {
@@ -163,7 +167,9 @@ describe('the bug list (BHV-017)', () => {
 
     const filters = await screen.findByRole('search', { name: 'Filter the bugs' });
     expect(within(filters).getByRole<HTMLInputElement>('checkbox', { name: 'Closed' }).checked).toBe(true);
-    expect(within(filters).getByLabelText<HTMLInputElement>('Description contains').value).toBe('crash');
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search bugs' }).value).toBe('crash');
+    // The search box took the filters' text field's place (W13.S1).
+    expect(within(filters).queryByRole('searchbox')).toBeNull();
   });
 
   it('pages through more bugs than fit on one page', async () => {
@@ -203,6 +209,79 @@ describe('the bug list (BHV-017)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The bug list couldn\u2019t be shown: The bugs can\u2019t be sorted by that.',
     );
+  });
+});
+
+describe('the search box (W13.S1)', () => {
+  const box = () => screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search bugs' });
+
+  it('searches the descriptions once typing pauses, from the first page, keeping the view and filters', async () => {
+    const { bugs, where } = showList('/bugs?priority=High&page=1&view=board');
+    const user = userEvent.setup();
+    await screen.findByRole('region', { name: 'Bugs by status' });
+    expect(screen.getByRole('search', { name: 'Search the bugs' })).toBeTruthy();
+    expect(box().placeholder).toBe('Search descriptions');
+
+    await user.type(box(), 'null pointer');
+
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs?priority=High&q=null+pointer&view=board');
+    });
+    await waitFor(() => {
+      expect(lastQuery(bugs)).toBe(`priority=High&q=null+pointer&sort=id&page=0&size=${String(PAGE_SIZE)}`);
+    });
+    // One search for the whole phrase, not one a letter.
+    expect(bugs.requests.filter((r) => r.searchParams.has('q'))).toHaveLength(1);
+    expect(box().value).toBe('null pointer');
+  });
+
+  it('searches at once on Enter, and shows every bug again when emptied', async () => {
+    const { where } = showList('/bugs');
+    const user = userEvent.setup();
+    await table();
+
+    await user.type(box(), '  crash  {Enter}');
+    expect(where()).toBe('/examples/app/bugs?q=crash');
+
+    await user.clear(box());
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs');
+    });
+  });
+
+  it('keeps filter boxes ticked and not yet applied when it searches', async () => {
+    const { where } = showList('/bugs');
+    const user = userEvent.setup();
+    await table();
+    const filters = screen.getByRole('search', { name: 'Filter the bugs' });
+
+    await user.click(within(filters).getByRole('checkbox', { name: 'Closed' }));
+    await user.type(box(), 'crash{Enter}');
+    expect(where()).toBe('/examples/app/bugs?q=crash');
+    expect(within(filters).getByRole<HTMLInputElement>('checkbox', { name: 'Closed' }).checked).toBe(true);
+
+    await user.click(within(filters).getByRole('button', { name: 'Filter' }));
+    await waitFor(() => {
+      expect(where()).toBe('/examples/app/bugs?status=Closed&q=crash');
+    });
+  });
+
+  it('follows the address: Back puts the last search back in the box', async () => {
+    const { router } = showList('/bugs');
+    const user = userEvent.setup();
+    await table();
+
+    await user.type(box(), 'crash{Enter}');
+    await user.clear(box());
+    await user.type(box(), 'login{Enter}');
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?q=login');
+    });
+
+    await router.navigate(-1);
+    await waitFor(() => {
+      expect(box().value).toBe('crash');
+    });
   });
 });
 

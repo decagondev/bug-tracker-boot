@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The search box
+
+- **Slice:** W13.S1
+- **Date:** 2026-12-16
+- **Image:** gallery/w13-search.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The search box over the filters, which no longer have a text box.
+
 ### The board
 
 - **Slice:** W12.S2
