@@ -374,6 +374,28 @@ Prove at every step that the app is still true to the original and feature compl
   I can see at a glance where work stands. *AC:* a List / Board switch; the board shows what the
   list would show under the same filters; the choice is kept in the address. → Wave 12
 
+### E12 — A second back end: Hono + D1 on Cloudflare
+
+- **F12.1 The back-end contract, checkable against any back end** · **F12.2 Hono + D1, read side** ·
+  **F12.3 Hono + D1, write side** · **F12.4 Choosing a back end, and hosting on Cloudflare**
+- **US-34** As a *maintainer*, I want what a back end must do written down as checks that run against
+  any running back end, so that a second one can be proven, not trusted. *AC:* the kept OpenAPI
+  contract, the API golden files and the API parity scenarios run against an address given to them;
+  the Spring Boot back end passes them run that way; ADR-021 records the choice. → Wave 14
+- **US-35** As a *team member*, I want to sign in and browse the bugs on the Hono back end exactly as
+  on the Java one, so that the back end can change under me unnoticed. *AC:* sign-in, registration,
+  the reference lists, the bug list (filters, search, sort, pages) and one bug with its attachments
+  answer as the Java back end does; the read-side parity scenarios pass on Hono. → Wave 15
+- **US-36** As a *team member*, I want to add, edit, bulk-edit and administer on the Hono back end,
+  with attachments stored in D1, so that it does everything the Java one does. *AC:* every API parity
+  scenario and golden file passes on Hono; uploads are capped at 2 MB on both back ends (a recorded
+  deviation), since a D1 row holds about 2 MB and R2 is not used. → Wave 16
+- **US-37** As the *product owner*, I want to choose the back end with one setting and run the app on
+  Cloudflare, so that it is cheap and simple to host while the Java back end stays available. *AC:* one
+  setting picks Java or Hono for development and the build; the browser suites pass on both; a
+  differential run of Java against Hono has nothing unexplained; the app is live on one Worker with D1.
+  → Wave 17
+
 ## 8. Waves and slices
 
 Status legend: **✅ Done** · **🔄 In progress** · **⬜ Planned**. One slice = one commit.
@@ -635,6 +657,67 @@ and 12 leave out. Each is built when it is chosen.
 | W13.S5 | Drag a card between board columns to change a bug's status | E11 / US-33 | ✅ Done |
 | W13.S6 | A new product name and logo in place of "Bugzooky" | E11 / US-30 | ✅ Done |
 
+### Wave 14 — A back-end contract any back end can be checked against
+
+*Exit criteria:* ADR-021 is accepted; the API's contract tests, golden files and parity scenarios run
+against any running back end, and the Spring Boot one passes them that way; a Hono project builds,
+lints and tests in CI and answers the API's index and its error shapes; D1 holds the Java back end's
+tables and seed, with a test-only reset; the parity scorecard has a Hono column.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W14.S1 | ADR-021: interchangeable back ends, defined by the kept contract, the API golden files and the parity scenarios; Java the reference | E12 / US-34 | ✅ Done |
+| W14.S2 | The API's contract and golden checks run against any running back end, proven on the Java app started on its own | E12 / US-34 | ⬜ Planned |
+| W14.S3 | The Hono back end's project: TypeScript, wrangler, pinned, linted and tested in CI; the API index and its error shapes | E12 / US-34 | ⬜ Planned |
+| W14.S4 | D1: the Java back end's tables and seed, and a test-only reset | E12 / US-34 | ⬜ Planned |
+| W14.S5 | Wave gate: the external parity run against Hono, a Hono column on the scorecard, the docs | E12 / US-34 | ⬜ Planned |
+
+### Wave 15 — Signing in and reading on Hono
+
+*Exit criteria:* on Hono, sign-in, sign-out, registration and "who am I" work with the session cookie
+and the CSRF token as on Java; the reference lists, the bug list (filters, search, sort, pages) and
+one bug with its attachments answer as Java's do; the React app browses on Hono locally; the
+read-side parity scenarios and golden files pass on Hono.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W15.S1 | Sessions and the CSRF token on Hono: log in, log out, who am I, the 401 and 403 problems | E12 / US-35 | ⬜ Planned |
+| W15.S2 | Registration and its check on Hono, with the original's rules and messages | E12 / US-35 | ⬜ Planned |
+| W15.S3 | The reference lists on Hono: components, people, statuses, priorities | E12 / US-35 | ⬜ Planned |
+| W15.S4 | The bug list on Hono: filters, search, sort and pages, in the Java back end's order | E12 / US-35 | ⬜ Planned |
+| W15.S5 | One bug on Hono, with its attachments' details, previews and downloads | E12 / US-35 | ⬜ Planned |
+| W15.S6 | Wave gate: the React app browsing on Hono, the read-side scorecard, the docs | E12 / US-35 | ⬜ Planned |
+
+### Wave 16 — Writing on Hono
+
+*Exit criteria:* on Hono, bugs are added and edited with the original's rules and messages and the
+version check; bulk saves are all or nothing; Administer works, deleted components and people kept
+for the bugs that name them; uploads are stored in D1, capped at 2 MB on both back ends; every API
+parity scenario and golden file passes on Hono.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W16.S1 | Adding and editing a bug on Hono: the original's rules and messages, and the version check | E12 / US-36 | ⬜ Planned |
+| W16.S2 | Bulk add and edit on Hono, all or nothing in one D1 batch | E12 / US-36 | ⬜ Planned |
+| W16.S3 | Administer on Hono: components and people, their batches, deleted ones kept, the id rules | E12 / US-36 | ⬜ Planned |
+| W16.S4 | Attachments stored in D1, and a 2 MB upload limit on both back ends | E12 / US-36 | ⬜ Planned |
+| W16.S5 | Wave gate: every API parity scenario and golden file on Hono, the scorecard, the docs | E12 / US-36 | ⬜ Planned |
+
+### Wave 17 — Choosing a back end, and hosting on Cloudflare
+
+*Exit criteria:* one setting picks the Java or the Hono back end for development and for the build;
+the React app's browser suites pass on both in CI; a differential run of Java against Hono has
+nothing unexplained; the app runs on Cloudflare, the React app and the API from one Worker with D1,
+checked after each deploy; the docs say how to run and deploy each back end.
+
+| Slice | Title | Epic / Story | Status |
+|---|---|---|---|
+| W17.S1 | One setting picks the back end, for development and the build; how to run each | E12 / US-37 | ⬜ Planned |
+| W17.S2 | The React app's browser suites run against both back ends in CI | E12 / US-37 | ⬜ Planned |
+| W17.S3 | A differential run of the Java back end against the Hono one | E12 / US-37 | ⬜ Planned |
+| W17.S4 | Hosting on Cloudflare: one Worker for the React app and the API, with D1; a deploy script and a check of the live app | E12 / US-37 | ⬜ Planned |
+| W17.S5 | Wave gate: the app live on Cloudflare, the scorecard, the gallery and the docs | E12 / US-37 | ⬜ Planned |
+
 ## 9. Architecture decisions
 
 | ID | Decision | Status |
@@ -659,6 +742,7 @@ and 12 leave out. Each is built when it is chosen.
 | ADR-019 | How the app runs in production (W9.S6): one container image, the executable jar on the official Eclipse Temurin 21 runtime, pinned by digest, run as its own user; the `prod` profile (PostgreSQL, no seed, no test hook, the session cookie over https only, `X-Forwarded-*` believed, a graceful stop); logs as one JSON object a line on stdout in Elastic Common Schema, Boot's built-in format, so no logging library or agent is added; of Actuator only `health` with its liveness and readiness probes, without details, since everything else it offers describes the app's insides to whoever asks. The image is built from a jar made beforehand, not in a multi-stage build: the build already needs the JDK and Node.js CI has, and building inside Docker would download both again. Buildpacks (`spring-boot:build-image`) were the alternative: no Dockerfile to keep, but a base image and layout the project doesn't choose or pin | Accepted (W9.S6) |
 | ADR-017 | The API in the parity harness (W6.S10). `RestApiDriver` drives the API as the SPA will: the screen it would show next, the fields a refusal names, who is signed in, and what changed; every scenario that applies to the matrix's API column runs on it. The pages' presentation isn't asked of it: on a driver that words its own refusals (`checksPresentation`), a scenario checks which fields are refused and what happens, not the words, their order, how often a message shows or how a value is formatted; the API's own words and shapes are pinned by its golden files (`ApiGoldenTest`, `src/test/resources/api-golden`, outside the GR-04 parity goldens). A behaviour ➖ in a driver's column isn't run on it (typed dates and percentages are the SPA's to read). A deliberate API difference is a ledger deviation with its own scenario for that column (`onlyIn`), and the page scenario it replaces leaves that column (`exceptIn`); the catalogue check holds both to the ledger (DEV-007, DEV-037–039). Each run checks the matrix's driver columns: ✅ exactly where the scenarios pass. A breaking change to the kept contract needs a new major version (GR-14: `scripts/CheckApiCompatibility.java`, in-house like `OpenApiContract` rather than openapi-diff, which brings a parser and its dependencies for OpenAPI 3.1 as springdoc writes it) | Accepted (W6.S10) |
 | ADR-020 | The original's look is no longer a requirement (W10.S3). Through Wave 9 the React app kept the Stripes demo's colours, fixed width, header image, footer and page wording, so that parity could be proven screen by screen. From Wave 11 the app follows [design.md](design.md) instead. What stays: behaviour and API parity (the REST and SPA drivers, the differential run) and every validation message. What goes: the test that held the design tokens to the original's stylesheet, and the checks of layout files and page wording; each on-screen wording change is recorded as a deviation when its screen is rebuilt. Considered and not taken: keeping the wording and changing only the colours (the menu and titles are part of what dates the app), and keeping the old look as a switchable "Classic" theme (two looks to test for no user) | Accepted (W10) |
+| ADR-021 | Interchangeable back ends (W14.S1). The React app may run on the Spring Boot back end or on a second one, a Hono app on Cloudflare Workers with a D1 database. What a back end must do is defined by checks, not by either implementation: the kept OpenAPI contract (`docs/api/openapi-v1.json`), the API golden files and the API parity scenarios, each runnable against a back end at a given address. The Java back end is the reference, as `baseline/wave-0` was for it. Both keep `/examples/api/v1`, the session cookie and the CSRF cookie and header, so the app needs no change. Attachments stay in the database (ADR-006): in D1 on Hono, so uploads are capped at 2 MB on both back ends; R2 is not used, as it needs a payment card on the account. NestJS was considered as a third back end and left out. What a back end must provide, and what checks it, is in [quality-strategy.md](quality-strategy.md) 4.5 | Accepted (W14.S1) |
 
 ## 10. Risks
 

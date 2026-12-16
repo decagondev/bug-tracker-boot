@@ -502,6 +502,26 @@ to `target/parity/scorecard.json` (for CI and tools) and `scorecard.md` (for peo
 `docs/parity/scorecards.md` (one section per wave, newest first), which the docs site shows as the
 Quality page's scorecard history.
 
+### 4.5 What a back end must provide (ADR-021, from W14.S1)
+
+The React app can run on more than one back end: the Spring Boot one, and from Wave 15 a Hono app on
+Cloudflare Workers with a D1 database (`backend-hono/`, W14.S3). A back end is accepted by checks, not by
+reading its code. The Spring Boot back end is the reference: where the checks leave something open, the
+Hono one answers as Java does.
+
+| Must | Checked by |
+|---|---|
+| Every operation in the kept contract, `docs/api/openapi-v1.json`, at the same addresses under `/examples/api/v1`, with the same bodies and status codes, every refusal an RFC 9457 problem | the contract tests and the API golden files (G4), run against the back end's address (W14.S2) |
+| The same words: validation messages, problem titles and details, as pinned by the API golden files | `ApiGoldenTest` against the back end's address (W14.S2) |
+| The same behaviour: every scenario in the parity catalogue that applies to the API column | the External mode (4.3) against the back end's address |
+| A session cookie (HttpOnly, SameSite=Lax) set on log-in and renewed with a new id; an `XSRF-TOKEN` cookie the app's scripts can read, required back in `X-XSRF-TOKEN` on every write | the identity scenarios and golden files (W15.S1) |
+| Passwords kept as BCrypt hashes, so both back ends can share one seed | the seed (W14.S4) and the log-in scenarios |
+| The seed of G2, and in a throwaway environment only, `POST /examples/__test/reset` putting the data back to it (204) | the External mode's first check |
+| Attachments kept in the database (ADR-006), uploads up to 2 MB on both back ends (W16.S4) | the attachment scenarios and golden files |
+
+What is not part of the contract: how a back end stores its data, its logs, its health endpoint, and
+the server-side Swagger UI. Each back end has its own unit tests, lint and CI job on top of these checks.
+
 ## 5. Smoke suite
 
 Ten checks, under 30 seconds (about 2–3 s of checks against a running app, measured W1.S5):

@@ -46,6 +46,34 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W14.S1: ADR-021, interchangeable back ends; Waves 14–17 planned
+
+- **Wave / slice:** W14.S1 — ADR-021: interchangeable back ends, defined by the kept contract, the API
+  golden files and the parity scenarios; Java the reference
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - A new epic, E12 "A second back end: Hono + D1 on Cloudflare", with stories US-34 to US-37 and
+    Waves 14 to 17 (21 slices) in the PRD; issues 186–206 under epic issue 207, milestones W14–W17.
+  - ADR-021: the React app may run on the Spring Boot back end or on a Hono app on Cloudflare Workers
+    with D1. A back end is accepted by checks — the kept OpenAPI contract, the API golden files and the
+    API parity scenarios, each run against a back end's address — with Java as the reference.
+  - `quality-strategy.md` 4.5 lists what a back end must provide and which check holds it to that:
+    the operations and words, the session and CSRF cookies, BCrypt hashes, the seed and a test-only
+    reset, attachments in the database.
+- **Why this way:** The maintainer wants the app cheap and simple to host on Cloudflare while keeping
+  the Java back end. The checks already exist from Waves 1–9; pointing them at an address makes a
+  second back end provable rather than trusted. Files stay in the database, in D1, so uploads drop to
+  2 MB on both back ends (W16.S4): R2 needs a payment card on the account, even on the free tier.
+  NestJS was considered and left out for now.
+- **Learned:** The parity harness's External mode (W9.S6) already runs every API scenario against any
+  address with a reset hook, so the Hono back end needs that hook and nothing harness-side; the API
+  golden and contract tests are the part still tied to an embedded Java app (W14.S2).
+- **Bugs:** none
+- **Verified by:** the docs checks (`Docs*Test`); the full gate.
+- **Docs site:** Plan: Waves 14–17; Quality: 4.5, what a back end must provide; dist rebuilt.
+- **Next:** W14.S2 — the API's contract and golden checks run against any running back end
+
 ### 2026-12-16 — W13.S6: the app is called Lanes
 
 - **Wave / slice:** W13.S6 — A new product name and logo in place of "Bugzooky"
