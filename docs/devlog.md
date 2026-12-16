@@ -46,6 +46,30 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W15.S6: Wave 15 gate
+
+- **Wave / slice:** W15.S6 — Wave gate: the React app browsing on Hono, the read-side scorecard, the docs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `LANES_API` in `frontend/vite.config.ts`: the dev server sends the app's API calls to the back end it
+    names (Spring's at `http://localhost:8080` when unset). W17.S1 makes it one setting for development
+    and the build.
+  - The React app browsed on Hono under `wrangler dev`: signing in, the list, a filter, the board, one bug,
+    the admin lists, logging out.
+  - The Wave 15 gate in `docs/parity/scorecards.md`: rest 14 of 35 behaviours, golden files 21 of 30,
+    contract tests 1 of 4 on Hono; every failure left is a write.
+- **Why this way:** One environment variable, read only by the dev server, is the least that lets the app
+  run on either back end now, and doesn't decide how W17.S1 picks a back end for the build.
+- **Learned:** The gate's `clean` empties `target/parity/external`; a Hono scorecard has to be copied out
+  before the next build.
+- **Bugs:** none
+- **Verified by:** `FrontendScaffoldTest` with the new check, seen failing first; the browser session
+  against Hono; `clean verify -Pfrontend,mutation,security` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W15.S6 Done; Scorecards: the Wave 15 gate; dist rebuilt.
+- **Next:** W16.S1 — Adding and editing a bug on Hono: the original's rules and messages, and the version
+  check
+
 ### 2026-12-16 — W15.S5: one bug on Hono, with its attachments
 
 - **Wave / slice:** W15.S5 — One bug on Hono, with its attachments' details, previews and downloads

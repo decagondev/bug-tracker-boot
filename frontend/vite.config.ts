@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-// Where Spring runs in development (`java -jar target/bugzooky-boot.jar`).
-const backend = 'http://localhost:8080';
+// Where the back end runs in development: Spring (`java -jar target/bugzooky-boot.jar`) unless LANES_API
+// names another, such as the Hono one under wrangler (`LANES_API=http://127.0.0.1:8790`; ADR-021, W15.S6).
+const backend = process.env.LANES_API ?? 'http://localhost:8080';
 
 // W7.S2 (ADR-004): the build is served by the jar at /examples/app/, beside the API at /examples/api/v1, so
 // the app's session cookie and CSRF token are the API's own. In development, Vite serves the app at the same

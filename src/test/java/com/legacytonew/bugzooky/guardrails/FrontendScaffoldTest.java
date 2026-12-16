@@ -94,6 +94,8 @@ class FrontendScaffoldTest {
         assertThat(config).contains("base: '/examples/app/'");
         assertThat(config).containsPattern("'/examples/api'\\s*:\\s*\\{?\\s*(target:\\s*)?backend");
         assertThat(config).contains("'http://localhost:8080'");
+        // W15.S6, ADR-021: LANES_API points the dev server at another back end, such as Hono's under wrangler.
+        assertThat(config).contains("process.env.LANES_API");
     }
 
     /** W7.S2: {@code -Pfrontend} installs from the lockfile, builds, and puts the build where the jar serves it. */

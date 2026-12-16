@@ -3,6 +3,102 @@
 The parity scorecard as it stood at each wave gate (GR-16), newest first. `ParityTest` writes the
 current one to `target/parity/scorecard.md` on every build; at a wave gate it is copied here.
 
+## Wave 15 gate — 2026-12-16
+
+At commit `7e96e3f` (W15.S5). Wave 15 is the read side of the Hono back end (E12, US-35): sessions and the
+CSRF token (W15.S1), registration (W15.S2), the reference lists (W15.S3), the bug list (W15.S4), and one bug
+with its attachments (W15.S5).
+
+- **The exit criteria:**
+  - *The React app browses on Hono:* with `LANES_API=http://127.0.0.1:8790` the Vite dev server sends the
+    app's API calls to the Hono back end under `wrangler dev`. In the browser: signing in as scooby, the
+    list of five bugs, a status filter, the board, bug #1, the admin lists, and logging out, with no error
+    but the app's first "who am I" before signing in.
+  - *Every read answers as on Java:* against Hono, all the golden files of reads pass (21 of 30; the nine
+    left are writes) and rest parity reaches 14 of 35 behaviours, every failure left a write (Wave 16).
+  - *Asked, not guessed:* the list's query rules, the order of the 401, 404 and 405, and Spring Security's
+    headers were taken from the running Java back end; asking it found BUG-100 and BUG-101, fixed on both.
+- **The Hono back end:** rest **14 of 35** behaviours (from 1 at the Wave 14 gate); API golden files **21 of
+  30** (from 2); contract tests **1 of 4** (each of the three failing stops at a write); 67 Hono tests.
+- **The Java back end:** two fixes (BUG-100, BUG-101), with regression tests; its golden files and contract
+  tests unchanged and passing.
+- **Mutation and security:** PIT 202 of 202 killed; OSV, 115 Java dependencies, no advisories; `npm
+  audit` on the Hono project, no vulnerabilities. The build without the Docker tests: 818 run, 0 failed.
+- **Not run at this gate on this machine:** the tests that need Docker (ENV-008); CI ran them on every
+  commit of the wave.
+- **Deviations:** unchanged (45 in the ledger; 44 Implemented, 1 Rejected).
+
+### Summary (the Hono back end)
+
+| Driver | Parity score | ✅ | ❌ | ⚖️ | ⬜ | ➖ | Scenarios run |
+|---|---|---|---|---|---|---|---|
+| rest | 40.0 % | 14 | 21 | 0 | 0 | 21 | 72 / 155 |
+
+- **rest**: the REST API (/api/v1) as the SPA uses it, at http://127.0.0.1:8790/examples
+
+56 behaviours, 155 scenarios run.
+
+### Behaviours (the Hono back end)
+
+| Behaviour | Area | Policy | rest | Scenarios |
+|---|---|---|---|---|
+| BHV-001 | Auth | Preserve | ✅ | 2 |
+| BHV-002 | Login | Preserve | ➖ | 1 |
+| BHV-003 | Login | DEV-001 | ✅ | 2 |
+| BHV-004 | Login | DEV-001 | ✅ | 3 |
+| BHV-005 | Login | DEV-001 | ✅ | 2 |
+| BHV-006 | Login | Preserve (validation added by DEV-004; only a post logs in, DEV-034; a new session id, DEV-035) | ✅ | 5 |
+| BHV-007 | Layout | Preserve (the name as text, DEV-018, DEV-020) | ➖ | 3 |
+| BHV-008 | Logout | Preserve | ✅ | 2 |
+| BHV-009 | Register | Preserve | ✅ | 3 |
+| BHV-010 | Register | Preserve | ✅ | 1 |
+| BHV-011 | Register | Preserve | ✅ | 3 |
+| BHV-012 | Register | Preserve | ✅ | 2 |
+| BHV-013 | Register | Preserve outcome (mechanism may change; DEV-031) | ➖ | 3 |
+| BHV-014 | Login | DEV-009 | ❌ | 1 |
+| BHV-015 | Robustness | DEV-010 | ➖ | 3 |
+| BHV-016 | Seed | Preserve (dev/test seed) | ✅ | 1 |
+| BHV-017 | List | Preserve (text as text, DEV-019) | ❌ | 3 |
+| BHV-018 | List | Preserve | ➖ | 1 |
+| BHV-019 | List | Preserve | ➖ | 1 |
+| BHV-020 | Form | Preserve (status New, DEV-014) | ➖ | 3 |
+| BHV-021 | Form | Preserve | ❌ | 2 |
+| BHV-022 | Form | Preserve in UI; DEV-007 in API | ✅ | 2 |
+| BHV-023 | Validate | Preserve | ❌ | 1 |
+| BHV-024 | Validate | Preserve | ➖ | 10 |
+| BHV-025 | Validate | Preserve | ➖ | 4 |
+| BHV-026 | Save | Preserve | ❌ | 2 |
+| BHV-027 | Save | Preserve (DEV-008 rejected) | ➖ | 2 |
+| BHV-028 | Save | Preserve (text as text, DEV-019) | ❌ | 3 |
+| BHV-029 | Save | Preserve (nothing changed, DEV-013) | ❌ | 2 |
+| BHV-054 | Form | DEV-023 | ➖ | 7 |
+| BHV-055 | Save | DEV-024 | ❌ | 3 |
+| BHV-030 | Download | Preserve (names, DEV-012) | ❌ | 11 |
+| BHV-031 | Download | DEV-002 | ❌ | 2 |
+| BHV-050 | Download | DEV-012 | ❌ | 2 |
+| BHV-051 | Converters | Preserve (the value named, DEV-016) | ➖ | 2 |
+| BHV-052 | Converters | Preserve; refused by the API, DEV-040 | ❌ | 1 |
+| BHV-032 | Download | Preserve | ✅ | 1 |
+| BHV-033 | Bulk | Preserve | ➖ | 2 |
+| BHV-034 | Bulk | Preserve (order within a column, DEV-026; nothing saved on errors, DEV-013) | ❌ | 4 |
+| BHV-035 | Bulk | Preserve (blank rows anywhere, DEV-025) | ❌ | 2 |
+| BHV-036 | Bulk | Preserve | ❌ | 2 |
+| BHV-037 | Admin | Preserve (each form's own ticks and errors, DEV-028) | ➖ | 3 |
+| BHV-038 | Admin | Preserve (blank row first when empty, DEV-027; nothing saved on errors, DEV-013; order, DEV-026) | ❌ | 8 |
+| BHV-039 | Admin | Preserve (DEV-009 password on create; DEV-013, DEV-026, DEV-029) | ❌ | 9 |
+| BHV-040 | Admin | Preserve (settled in W5.S2 and W5.S6: a deleted component or person stays as a row marked deleted, still named by its bugs and left out of every list; no foreign keys, as the original kept none; kept on save, DEV-015) | ❌ | 5 |
+| BHV-041 | Admin | Preserve in HTML waves; internal detail afterwards | ➖ | 1 |
+| BHV-042 | Admin | Preserve | ❌ | 2 |
+| BHV-043 | Errors | Preserve | ➖ | 2 |
+| BHV-044 | Layout | Deviate: Daylight's header and menu of three (DEV-043) and its words (DEV-044); no BUG-005 link (DEV-017) | ➖ | 3 |
+| BHV-045 | Source viewer | Retire (DEV-003; DEV-021 for moved pages) | ➖ | 4 |
+| BHV-046 | Data | DEV-006 | ❌ | 1 |
+| BHV-047 | Security | DEV-005 | ✅ | 2 |
+| BHV-048 | URLs | DEV-011, DEV-041, DEV-042 | ❌ | 5 |
+| BHV-049 | Locale | Preserve | ➖ | 4 |
+| BHV-053 | URLs | DEV-022 | ➖ | 1 |
+| BHV-056 | Layout files | Preserve (the script's type, DEV-033) | ➖ | 3 |
+
 ## Wave 14 gate — 2026-12-16
 
 At commit `8c3fa22` (W14.S4). Wave 14 is the ground for a second back end (E12, ADR-021): what any back
