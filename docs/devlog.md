@@ -61,7 +61,11 @@ Copy this template to the top of **Entries**:
     one setting, and is hosted on Cloudflare's free plan.
 - **Why this way:** The gate measures the same way as every wave before it, so the two back ends are proved
   alike rather than said to be.
-- **Learned:** Nothing new; the measurements came out as the slices left them.
+- **Learned:** CI's run of this commit found a race in the keyboard test of the board, on Hono: sorting
+  fetches the list again, and the test tabbed through the old order while the sorted one was still on its
+  way, so the cards reordered under the focus (Java answers sooner, so it rarely lost). The test now waits
+  for the sorted list, and follows the card in focus rather than the first one, as the other suites add
+  bugs while it runs. 10 of 10 alone on Hono; both suites 22 of 22, three times on Hono and twice on Java.
 - **Bugs:** none
 - **Verified by:** the wave gate: `clean verify -Pfrontend,mutation,security` without the Docker tests
   (ENV-008), 833 run, 0 failed; PIT 202 of 202 killed; OSV 115 dependencies, 0 advisories; `npm audit`

@@ -175,7 +175,11 @@ test('someone using only a keyboard switches to the board, sorts it, and opens a
   // The sort control comes before the cards, and works from the keyboard.
   const direction = page.getByRole('button', { name: 'Ascending' });
   await tabTo(direction);
+  // The board keeps showing the old order until the sorted list arrives: wait for it, or the cards can
+  // reorder under the focus (seen in CI on Hono, whose answer comes later than Java's).
+  const sorted = page.waitForResponse((r) => r.url().includes('/api/v1/bugs?sort=id%2Cdesc'));
   await page.keyboard.press('Enter');
+  await sorted;
   await expect(page).toHaveURL(/desc=1&view=board$/);
   await expect(page.getByRole('button', { name: 'Descending' })).toBeFocused();
 
@@ -185,20 +189,35 @@ test('someone using only a keyboard switches to the board, sorts it, and opens a
   const first = cards.first();
   await tabTo(first);
   expect(await first.evaluate((a) => getComputedStyle(a).outlineStyle)).not.toBe('none');
+  // The stops are followed from the card in focus, not by position: the other suites add bugs while this one
+  // runs, and a new bug can go to the top of the board between two key presses (seen in CI on Hono).
+  const focused = () =>
+    page.evaluate(() => {
+      const e = document.activeElement;
+      const card = e?.closest('.board-card');
+      return {
+        card: card?.querySelector('a')?.getAttribute('href') ?? null,
+        tag: e?.tagName ?? '',
+        label: e?.getAttribute('aria-label') ?? '',
+      };
+    });
+  const onLink = await focused();
+  expect(onLink.tag).toBe('A');
   if ((await cards.count()) > 1) {
     await page.keyboard.press('Tab');
-    await expect(
-      board
-        .locator('.board-card')
-        .first()
-        .getByRole('button', { name: /^Move bug / }),
-    ).toBeFocused();
+    const onMove = await focused();
+    expect(onMove).toMatchObject({ card: onLink.card, tag: 'BUTTON' });
+    expect(onMove.label).toMatch(/^Move bug /);
     await page.keyboard.press('Tab');
-    await expect(cards.nth(1)).toBeFocused();
+    const onNext = await focused();
+    expect(onNext.tag).toBe('A');
+    expect(onNext.card).not.toBe(onLink.card);
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
+    expect(await focused()).toMatchObject({ card: onLink.card, tag: 'A' });
   }
-  const title = (await first.textContent()) ?? '';
+  const focusedLink = page.locator(`.board-card a[href="${onLink.card ?? ''}"]`);
+  const title = (await focusedLink.textContent()) ?? '';
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Edit bug' })).toBeVisible();
   await expect(page.locator('#shortDescription')).toHaveValue(title);
