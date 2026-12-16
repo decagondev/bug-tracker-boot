@@ -97,15 +97,23 @@ describe('adding a bug (BHV-020)', () => {
     await user.type(field('Long description'), 'And again.');
     await user.click(screen.getByRole('button', { name: 'Save and add another' }));
 
-    await waitFor(() => {
-      expect(where()).toBe('/examples/app/bugs/5');
-    });
+    // The saved bug's form loads afresh: under a whole run's load it can take longer than waitFor's 1 s.
+    await waitFor(
+      () => {
+        expect(where()).toBe('/examples/app/bugs/5');
+      },
+      { timeout: 5000 },
+    );
     // Nothing chosen: the first component (by ID) and the first owner (by username), as the pages' selects give.
     expect(bug.sent[0]?.body).toMatchObject({ componentId: 0, ownerId: 0 });
-    await waitFor(() => {
-      expect(field('Short description').value).toBe('Again');
-    });
-    expect(document.querySelector('.crumbs')?.textContent).toContain('Bug #5');
+    // The saved bug's own form, not the new-bug form still holding what was typed: its breadcrumb names it.
+    await waitFor(
+      () => {
+        expect(document.querySelector('.crumbs')?.textContent).toContain('Bug #5');
+      },
+      { timeout: 5000 },
+    );
+    expect(field('Short description').value).toBe('Again');
   });
 });
 

@@ -303,6 +303,15 @@ public final class BugScenarios implements ScenarioCatalog {
                                 assertThat(listed).containsExactly("scooby: It fails on Tuesdays.",
                                         "scooby: And on Wednesdays."))),
 
+                // DEV-048 (W19.S5): a bug's history, a save that changes nothing leaving none.
+                scenario("BHV-026", "A save that changes a bug is in its history; one that changes nothing is not")
+                        .implementsDeviation("DEV-048")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().historyAfterReprioritising(1, "Low"))
+                        .then(new Expectation<List<String>>("one change, by scooby, of the priority", (listed, c) ->
+                                assertThat(listed).containsExactly("scooby: priority Blocker -> Low"))),
+
                 scenario("BHV-029", "A rejected save changes nothing")
                         .implementsDeviation("DEV-013")
                         .given(goldenSeed(), loggedInAs("scooby"))

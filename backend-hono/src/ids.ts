@@ -4,7 +4,7 @@
  */
 export async function nextId(
   db: D1Database,
-  table: 'bug' | 'component' | 'person' | 'comment',
+  table: 'bug' | 'component' | 'person' | 'comment' | 'change',
 ): Promise<number> {
   const id = await db
     .prepare('UPDATE id_sequence SET next_id = next_id + 1 WHERE name = ? RETURNING next_id - 1 AS id')
@@ -17,7 +17,7 @@ export async function nextId(
 /** The next `count` ids for a table, used up in one statement: the first of them. */
 export async function nextIds(
   db: D1Database,
-  table: 'bug' | 'component' | 'person' | 'comment',
+  table: 'bug' | 'component' | 'person' | 'comment' | 'change',
   count: number,
 ): Promise<number> {
   const first = await db

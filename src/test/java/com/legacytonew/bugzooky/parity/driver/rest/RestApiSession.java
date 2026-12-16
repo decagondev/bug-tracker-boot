@@ -333,6 +333,24 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
     }
 
     @Override
+    public List<String> historyAfterReprioritising(int bugId, String priority) {
+        JsonNode stored = read(expect(web.get(API + "/bugs/" + bugId), 200));
+        JsonNode saved = read(expect(send("PUT", "/bugs/" + bugId,
+                json(changeOf(BugForm.edit(bugId).priority(priority), stored))), 200));
+        expect(send("PUT", "/bugs/" + bugId, json(changeOf(BugForm.edit(bugId), saved))), 200);
+        return read(expect(web.get(API + "/bugs/" + bugId + "/history"), 200)).valueStream()
+                .map(c -> c.get("author").get("username").asString() + ": " + c.get("changes").valueStream()
+                        .map(f -> f.get("field").asString() + " " + shown(f.get("from")) + " -> "
+                                + shown(f.get("to")))
+                        .collect(java.util.stream.Collectors.joining("; ")))
+                .toList();
+    }
+
+    private static String shown(JsonNode value) {
+        return value == null || value.isNull() ? "none" : value.asString();
+    }
+
+    @Override
     public String whereAPageAddressLeads(String address) {
         // A visitor's own client, with no session: this one refuses the 301 a moved address answers.
         WebClient visitor = new WebClient(java.net.URI.create(web.resolve("/x").toString().replaceFirst("/x$", "")));

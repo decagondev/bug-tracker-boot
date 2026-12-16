@@ -163,6 +163,7 @@ class ApiContractTest extends BugzookyWebTest {
         // Commenting on it (W19.S3).
         scooby.request().body(Map.of("text", "A comment")).post(API + "/bugs/" + bug + "/comments").then().statusCode(201);
         scooby.request().get(API + "/bugs/" + bug + "/comments").then().statusCode(200);
+        scooby.request().get(API + "/bugs/" + bug + "/history").then().statusCode(200);
         scooby.request().get(API + "/bugs/" + bug + "/attachments/0").then().statusCode(200);
 
         // Someone new checks their first step, then registers.

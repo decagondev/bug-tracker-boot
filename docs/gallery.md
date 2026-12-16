@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### A bug's activity: its changes and comments, one timeline
+
+- **Slice:** W19.S5
+- **Date:** 2026-12-16
+- **Image:** gallery/w19-activity.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers and clock)
+- **Shows:** The Activity section under the bug's form: a comment, then a change by Scooby Doo listing each
+  field from what to what ("Status: New → Assigned"), then a later comment; the box to add one.
+
 ### Comments on a bug
 
 - **Slice:** W19.S4

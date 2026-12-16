@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bugs/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/components": {
         parameters: {
             query?: never;
@@ -349,6 +365,14 @@ export interface components {
         BugBatchInput: {
             bugs?: components["schemas"]["BulkBugInput"][];
         };
+        BugChangeDto: {
+            author: components["schemas"]["PersonDto"] | null;
+            /** Format: date-time */
+            changedDate: string | null;
+            changes: components["schemas"]["FieldChangeDto"][];
+            /** Format: int32 */
+            id: number;
+        };
         BugDto: {
             attachments: components["schemas"]["AttachmentDto"][];
             component: components["schemas"]["ComponentDto"] | null;
@@ -455,6 +479,11 @@ export interface components {
         };
         ComponentInput: {
             name?: string;
+        };
+        FieldChangeDto: {
+            field: string | null;
+            from: string | null;
+            to: string | null;
         };
         LoginInput: {
             password?: string;
@@ -1215,6 +1244,46 @@ export interface operations {
             };
             /** @description Refused: a write needs the XSRF-TOKEN cookie's value in the X-XSRF-TOKEN header */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Nothing has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugChangeDto"][];
+                };
+            };
+            /** @description Not logged in (for the login itself: the username or password is wrong) */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

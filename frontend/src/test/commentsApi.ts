@@ -42,3 +42,10 @@ export function commentsApi(bugId: number, start: Comment[] = []) {
   ];
   return { handlers, sent, comments };
 }
+
+type Change = components['schemas']['BugChangeDto'];
+
+/** A bug's history as an MSW handler (W19.S5): these changes, oldest first. */
+export function historyApi(bugId: number, changes: Change[] = []) {
+  return [http.get(`${API}/bugs/${String(bugId)}/history`, () => HttpResponse.json(changes))];
+}

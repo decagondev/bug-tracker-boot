@@ -1,6 +1,9 @@
 package com.legacytonew.bugzooky.web.api;
 
 import com.legacytonew.bugzooky.bugs.application.BugService;
+import com.legacytonew.bugzooky.bugs.application.HistoryService;
+import com.legacytonew.bugzooky.people.application.PersonService;
+import com.legacytonew.bugzooky.web.security.Logins;
 import com.legacytonew.bugzooky.bugs.domain.Attachment;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.web.download.DownloadNames;
@@ -39,9 +42,13 @@ class AttachmentsController {
     static final String UNKNOWN_TYPE = MediaType.APPLICATION_OCTET_STREAM_VALUE;
 
     private final BugService bugs;
+    private final HistoryService history;
+    private final PersonService people;
 
-    AttachmentsController(BugService bugs) {
+    AttachmentsController(BugService bugs, HistoryService history, PersonService people) {
         this.bugs = bugs;
+        this.history = history;
+        this.people = people;
     }
 
     /** Adds the file to the bug: 201, the download's address, and the attachment. */
@@ -61,6 +68,7 @@ class AttachmentsController {
         String type = file.getContentType();
         attachment.setContentType(type == null || type.isBlank() ? UNKNOWN_TYPE : type);
         Bug saved = bugs.save(bug, attachment);
+        history.recordAttachment(id, attachment.getName(), Logins.current().map(people::asStored).orElse(null));
         int index = saved.getAttachments().size() - 1;
         return ResponseEntity.created(URI.create(request.getContextPath() + ApiPaths.BASE + "/bugs/" + id + "/attachments/" + index))
                 .body(AttachmentDto.of(index, attachment));

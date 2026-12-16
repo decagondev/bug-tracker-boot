@@ -1,0 +1,6 @@
+{
+  "request" : "GET /api/v1/bugs/1/history (as scooby)",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : [ ]
+}

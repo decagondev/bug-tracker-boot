@@ -93,6 +93,7 @@ class ApiGoldenTest extends BugzookyWebTest {
                         {"save": [{"id": 1, "username": "SCOOBY", "firstName": "", "lastName": "R", "password": "secret"},
                                   {"username": "new", "firstName": "N", "lastName": "B", "email": "a..b@c.d"}]}"""),
                 new Exchange("bug-comments", true, "GET", API + "/bugs/1/comments", null),
+                new Exchange("bug-history", true, "GET", API + "/bugs/1/history", null),
                 new Exchange("bug-comment", true, "POST", API + "/bugs/1/comments", """
                         {"text": "  Seen it again today.  "}"""),
                 new Exchange("bug-comment-refused", true, "POST", API + "/bugs/1/comments", """

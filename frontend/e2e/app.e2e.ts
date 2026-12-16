@@ -247,17 +247,41 @@ test('someone comments on a bug, and the comment is still there after a reload',
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  const comments = page.getByRole('region', { name: 'Comments' });
+  const comments = page.getByRole('region', { name: 'Activity' });
   await comments.getByLabel('Add a comment').fill(`  ${text}  `);
   await comments.getByRole('button', { name: 'Comment' }).click();
 
-  const mine = comments.getByRole('listitem').filter({ hasText: text });
+  const mine = comments.locator('.activity > li.comment').filter({ hasText: text });
   await expect(mine).toContainText('Scooby Doo');
   await expect(comments.getByLabel('Add a comment')).toHaveValue('');
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Comments' }).getByRole('listitem').last()).toContainText(
-    text,
-  );
+  await expect(
+    page.getByRole('region', { name: 'Activity' }).locator('.activity > li.comment').last(),
+  ).toContainText(text);
+
+  expect(problems).toEqual([]);
+});
+
+test('someone changes a bug and finds the change in its activity, from what to what', async ({ page }) => {
+  const problems = watch(page);
+  const title = `History end to end ${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2Fnew');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Short description').fill(title);
+  await page.getByLabel('Long description').fill('Changed once, to see its history.');
+  await page.getByRole('button', { name: 'Save and add another' }).click();
+  const activity = page.getByRole('region', { name: 'Activity' });
+  await expect(activity.getByText('No activity yet.')).toBeVisible();
+
+  // The long description, not the title: other suites running meanwhile may be reading the titles.
+  await page.getByLabel('Long description').fill('Changed once, to see its history. Now changed.');
+  await page.getByRole('button', { name: 'Save and add another' }).click();
+
+  await expect(activity.locator('.change-fields li')).toHaveText(['Long description edited']);
+  await expect(activity.locator('.activity-head').first()).toContainText('Scooby Doo changed the bug');
 
   expect(problems).toEqual([]);
 });

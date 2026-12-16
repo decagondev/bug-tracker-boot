@@ -70,3 +70,23 @@ export function commentsQuery(client: ApiClient, id: number) {
     },
   });
 }
+
+export type Comment = components['schemas']['CommentDto'];
+export type BugChange = components['schemas']['BugChangeDto'];
+
+/**
+ * A bug's history, oldest first (W19.S5), as of this version of the bug: each save (an upload too) moves the
+ * version on, so the history is asked for afresh.
+ */
+export function historyQuery(client: ApiClient, id: number, version: number) {
+  return queryOptions({
+    queryKey: ['bugs', 'history', id, version],
+    queryFn: async () => {
+      const { data, error, response } = await client.GET('/api/v1/bugs/{id}/history', {
+        params: { path: { id } },
+      });
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+  });
+}

@@ -82,6 +82,7 @@ async function fixedApi(page: Page, signedIn: boolean) {
     }
     if (path === '/bugs/3') return json(BUG);
     if (path === '/bugs/3/comments') return json(COMMENTS);
+    if (path === '/bugs/3/history') return json(HISTORY);
     return json({ status: 404 }, 404);
   });
 }
@@ -99,6 +100,19 @@ const COMMENTS = [
     author: PEOPLE[0],
     createdDate: new Date(2026, 11, 16, 8, 15).toISOString(),
     text: 'Looking into it.',
+  },
+];
+
+/** A change to the bug (W19.S5), between the two comments. */
+const HISTORY = [
+  {
+    id: 0,
+    author: PEOPLE[0],
+    changedDate: new Date(2026, 11, 15, 16, 0).toISOString(),
+    changes: [
+      { field: 'status', from: 'New', to: 'Assigned' },
+      { field: 'percentComplete', from: null, to: '25%' },
+    ],
   },
 ];
 
@@ -133,7 +147,7 @@ const SCREENS = [
     loaded: '.board-card',
   },
   { name: 'add-bug', path: '/bugs/new', signedIn: true, heading: 'New bug', loaded: '#ownerId option' },
-  { name: 'edit-bug', path: '/bugs/3', signedIn: true, heading: 'Edit bug', loaded: '.comment-list li' },
+  { name: 'edit-bug', path: '/bugs/3', signedIn: true, heading: 'Edit bug', loaded: '.activity li' },
   {
     name: 'bulk-add',
     path: '/bugs/bulk',

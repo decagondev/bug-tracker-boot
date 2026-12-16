@@ -595,7 +595,7 @@ th[aria-sort='descending'] .sort-button::after {
   color: var(--bz-text-secondary);
 }
 
-/* A bug's comments (W19.S4): under its form, oldest first, then the box to add one. */
+/* A bug's activity (W19.S4, W19.S5): its changes and comments under its form, oldest first, then the box. */
 .comments {
   margin-top: var(--bz-space-6);
 }
@@ -604,19 +604,25 @@ th[aria-sort='descending'] .sort-button::after {
   margin-top: 0;
 }
 
-.comment-list {
+.activity {
   margin: 0 0 var(--bz-space-4);
   padding: 0;
   list-style: none;
 }
 
-.comment {
+.activity > li {
   padding: var(--bz-space-3) 0;
   border-bottom: 1px solid var(--bz-border);
 }
 
-.comment-head {
+.activity-head {
   margin: 0 0 4px;
+}
+
+.change-fields {
+  margin: 0;
+  padding-left: var(--bz-space-5);
+  color: var(--bz-text-muted);
 }
 
 .comment-text {

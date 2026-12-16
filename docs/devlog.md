@@ -46,6 +46,41 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W19.S5: a bug's history, one timeline with its comments
+
+- **Wave / slice:** W19.S5 — Change history, one timeline with the comments
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Both back ends record each save that changes a bug: who saved it, when, and each field it changed, from
+    what to what as the form shows it (the component by name, the owner by username, the due date as its day,
+    the percent complete as a whole percent). The single form, the Bulk page and adding a file all record;
+    filing a bug and a save that changes nothing don't. `GET /api/v1/bugs/{id}/history` lists them oldest
+    first.
+  - Java: Flyway's `V8` (`bug_change`, `bug_change_field`), a `HistoryStore` port with JDBC and in-memory
+    stores, a `HistoryService` that compares the bug's shown values before and after a save, and
+    `BugHistoryController`. Hono: migration `0007` and `src/history.ts`, the same comparison on the bug as the
+    API shows it.
+  - The app's Comments section is now Activity: the changes and comments as one timeline, oldest first. A
+    change lists each field by the form's label ("Status: Assigned → Resolved"); a long description is "edited",
+    not repeated; an added file is named.
+  - The golden file `bug-history`, the kept contract and the app's API types renewed; a DEV-048 scenario.
+- **Why this way:** Comparing the bug as it is shown, before and after, keeps one rule on both back ends
+  whatever path saved it, and stores what a person saw then, so a renamed component doesn't rewrite the past.
+- **Learned:**
+  - Hono's guard answers only the addresses in the kept contract, so the contract is renewed from Java
+    before Hono's new route can be tested.
+  - Two app tests raced. The BHV-027 test waited for a box that still held what was typed on the new-bug
+    form, so it read the breadcrumb before the saved bug loaded. The W19.S4 comment test read the list before
+    it loaded (CI caught that one). Both now wait for what they read.
+- **Bugs:** none
+- **Verified by:** `BugChangesApiTest` (8 tests) and `history.test.ts` (9 tests), written before the code;
+  `history.test.tsx` (3 tests); `InMemoryHistoryStoreTest`, which keeps line coverage at 100 %; the parity run with the new scenario; the golden files and contract tests;
+  the end-to-end test against Java and against Hono; the visual suite with the edit-bug pictures renewed;
+  `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W19.S5 Done; Parity: DEV-048; Gallery: the activity timeline; dist rebuilt.
+- **Next:** W19.S6 — Wave 19 gate
+
 ### 2026-12-16 — W19.S4: comments in the app
 
 - **Wave / slice:** W19.S4 — Comments in the app

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { authApi } from './test/authApi.ts';
 import { STORED, bugApi } from './test/bugApi.ts';
 import { bugsApi, shaggy } from './test/bugsApi.ts';
-import { commentsApi } from './test/commentsApi.ts';
+import { commentsApi, historyApi } from './test/commentsApi.ts';
 import { renderApp } from './test/renderApp.tsx';
 import { startApiServer } from './test/server.ts';
 
@@ -19,11 +19,12 @@ function showBug(comments = commentsApi(3)) {
     ...bugApi(STORED).handlers,
     ...bugsApi().handlers,
     ...comments.handlers,
+    ...historyApi(3),
   ]);
   return comments;
 }
 
-const section = () => screen.findByRole('region', { name: 'Comments' });
+const section = () => screen.findByRole('region', { name: 'Activity' });
 
 // W19.S4 (US-39, DEV-048): comments on a bug, in the app.
 describe('comments on a bug', () => {
@@ -35,7 +36,7 @@ describe('comments on a bug', () => {
       ]),
     );
 
-    const items = within(await section()).getAllByRole('listitem');
+    const items = await within(await section()).findAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(within(items[0] as HTMLElement).getByText('Shaggy Rogers')).toBeTruthy();
     expect(items[0]?.querySelector('time')?.getAttribute('datetime')).toBe(EARLIER);
@@ -48,7 +49,7 @@ describe('comments on a bug', () => {
   it('says so when there are none', async () => {
     showBug();
 
-    expect(within(await section()).getByText('No comments yet.')).toBeTruthy();
+    expect(within(await section()).getByText('No activity yet.')).toBeTruthy();
   });
 
   it('adds one, shows it, and empties the box', async () => {
@@ -60,7 +61,7 @@ describe('comments on a bug', () => {
     await user.click(screen.getByRole('button', { name: 'Comment' }));
 
     await waitFor(() => {
-      expect(within(screen.getByRole('region', { name: 'Comments' })).getAllByRole('listitem')).toHaveLength(
+      expect(within(screen.getByRole('region', { name: 'Activity' })).getAllByRole('listitem')).toHaveLength(
         1,
       );
     });
@@ -107,6 +108,6 @@ describe('comments on a bug', () => {
     renderApp('/bugs/new', authApi({ signedIn: true }), [...bugApi(null).handlers, ...bugsApi().handlers]);
     await screen.findByRole('heading', { name: 'New bug' });
 
-    expect(screen.queryByRole('region', { name: 'Comments' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Activity' })).toBeNull();
   });
 });

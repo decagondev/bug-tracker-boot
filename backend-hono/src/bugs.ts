@@ -12,6 +12,7 @@ import {
 } from './body.ts';
 import { contentDisposition, mediaType } from './downloads.ts';
 import type { Env } from './env.ts';
+import { recordAttachment, recordSave, shown } from './history.ts';
 import { nextId, nextIds } from './ids.ts';
 import { PRIORITIES, STATUSES } from './reference.ts';
 import { problem, tooLarge } from './problem.ts';
@@ -444,6 +445,7 @@ bugs.put('/:id', async (c) => {
   const bug = await apply(c.env.DB, input, stored);
   if (Array.isArray(bug)) return invalid(bug);
   if (FIELDS.some((f) => bug[f] !== stored[f])) {
+    const before = shown({ ...summary(stored), longDescription: stored.long_description });
     const saved = await c.env.DB.prepare(
       `UPDATE bug SET ${FIELDS.map((f) => `${f} = ?`).join(', ')}, version = version + 1, updated_date = ?
        WHERE id = ? AND version = ?`,
@@ -451,6 +453,9 @@ bugs.put('/:id', async (c) => {
       .bind(...FIELDS.map((f) => bug[f]), new Date().toISOString(), id, stored.version)
       .run();
     if (saved.meta.changes === 0) return stale(id);
+    const after = await oneBug(c.env.DB, id);
+    if (after) await recordSave(c.env.DB, id, before, shown(after), c.get('person')?.id ?? null);
+    return c.json(after);
   }
   return c.json(await oneBug(c.env.DB, id));
 });
@@ -506,6 +511,7 @@ bugs.post('/:id/attachments', async (c) => {
     );
   }
   await db.batch(statements);
+  await recordAttachment(db, id, file.name, c.get('person')?.id ?? null);
   c.header('Location', `/examples/api/v1/bugs/${String(id)}/attachments/${String(position)}`);
   const head = Array.from(data.subarray(0, 30));
   return c.json(
@@ -725,6 +731,7 @@ bugs.post('/batch', async (c) => {
     }
   }
   statements.push(db.prepare('DELETE FROM batch_guard'));
+  const before = new Map((await bugDtos(db, editedIds)).map((b) => [b.id, shown(b)]));
   try {
     await db.batch(statements);
   } catch (e) {
@@ -738,5 +745,10 @@ bugs.post('/batch', async (c) => {
     const changed = plan.find((p) => p.stored && now.get(p.stored.id) !== p.stored.version);
     return stale(changed?.stored?.id ?? 0);
   }
-  return c.json({ bugs: await bugDtos(db, ids) });
+  const saved = await bugDtos(db, ids);
+  for (const after of saved) {
+    const was = before.get(after.id);
+    if (was) await recordSave(db, after.id, was, shown(after), reporter);
+  }
+  return c.json({ bugs: saved });
 });

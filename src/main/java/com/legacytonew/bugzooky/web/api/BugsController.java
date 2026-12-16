@@ -3,6 +3,9 @@ package com.legacytonew.bugzooky.web.api;
 import com.legacytonew.bugzooky.bugs.application.BugPage;
 import com.legacytonew.bugzooky.bugs.application.BugSearch;
 import com.legacytonew.bugzooky.bugs.application.BugService;
+import com.legacytonew.bugzooky.bugs.application.HistoryService;
+import java.util.HashMap;
+import java.util.Map;
 import com.legacytonew.bugzooky.bugs.application.BugSort;
 import com.legacytonew.bugzooky.bugs.domain.Priority;
 import com.legacytonew.bugzooky.bugs.domain.Status;
@@ -43,9 +46,11 @@ class BugsController {
     private final BugInputs inputs;
     private final Clock clock;
     private final PersonService people;
+    private final HistoryService history;
 
-    BugsController(BugService bugs, BugInputs inputs, Clock clock, PersonService people) {
+    BugsController(BugService bugs, BugInputs inputs, Clock clock, PersonService people, HistoryService history) {
         this.bugs = bugs;
+        this.history = history;
         this.inputs = inputs;
         this.clock = clock;
         this.people = people;
@@ -76,8 +81,11 @@ class BugsController {
     BugDto replace(@PathVariable int id, @RequestBody BugInput input) {
         Bug bug = bugs.find(id).orElseThrow(() -> notFound(id));
         bugs.checkUnchanged(bug, input.version());
+        Map<String, String> before = history.shown(bug);
         inputs.apply(input, bug, true, clock.getZone());
-        return BugDto.of(bugs.save(bug, null), clock.getZone());
+        Bug saved = bugs.save(bug, null);
+        history.recordSave(id, before, history.shown(saved), reporter());
+        return BugDto.of(saved, clock.getZone());
     }
 
     /**
@@ -87,10 +95,18 @@ class BugsController {
      */
     @PostMapping("/batch")
     BugBatchDto batch(@RequestBody BugBatchInput input) {
-        List<Bug> changed = inputs.applyBulk(input.bugs(), bugs::find, bugs::checkUnchanged);
+        Map<Integer, Map<String, String>> before = new HashMap<>();
+        List<Bug> changed = inputs.applyBulk(input.bugs(),
+                id -> bugs.find(id).map(b -> {
+                    before.put(id, history.shown(b));
+                    return b;
+                }), bugs::checkUnchanged);
         Person reporter = reporter();
+        Map<Bug, Map<String, String>> edited = new java.util.IdentityHashMap<>();
+        changed.stream().filter(b -> b.getId() != null).forEach(b -> edited.put(b, before.get(b.getId())));
         changed.stream().filter(b -> b.getId() == null).forEach(b -> b.setReporter(reporter));
         bugs.saveAll(changed);
+        edited.forEach((b, was) -> history.recordSave(b.getId(), was, history.shown(b), reporter));
         return new BugBatchDto(changed.stream().map(b -> BugDto.of(b, clock.getZone())).toList());
     }
 

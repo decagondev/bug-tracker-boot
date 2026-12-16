@@ -34,6 +34,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> commentOn(int bugId, String... texts);
 
+    /**
+     * Saves the bug with this priority, then saves it again unchanged, then lists its history (W19.S5,
+     * DEV-048): each change as "author: field from -> to; ...", in the order the API lists them.
+     */
+    List<String> historyAfterReprioritising(int bugId, String priority);
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }
