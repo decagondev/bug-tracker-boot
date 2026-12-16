@@ -46,6 +46,30 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W19.S4: comments in the app
+
+- **Wave / slice:** W19.S4 — Comments in the app
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - A Comments section under an existing bug's form: the comments oldest first, each with who wrote it and
+    when ("yesterday", the exact time on hover, as the list's Changed column), the text as plain text keeping
+    its line breaks; "No comments yet." when there are none. A new bug has none to show.
+  - "Add a comment": a box and a Comment button, off while the box is empty; Ctrl+Enter (or the command key)
+    sends too. The new comment shows at once and the box empties; what the API refuses shows by the box, which
+    is marked invalid.
+  - The visual test's fixed API answers two comments, so the edit-bug pictures show the section.
+- **Why this way:** Under the form, not beside it, so the phone layout needs nothing new; the text is
+  rendered as text, never markup, so a comment can't change the page.
+- **Learned:** Spaces alone still reach the API (the button only waits for something typed), so the API's
+  own rule is the one the person sees, on both back ends alike.
+- **Bugs:** none
+- **Verified by:** `comments.test.tsx` (7 tests), written before the code; the end-to-end test against Java
+  and against Hono (a comment by Scooby Doo, still there after a reload); the a11y suite in both themes; the
+  visual suite with the edit-bug pictures renewed; `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W19.S4 Done; Parity: DEV-048; Gallery: the comments; dist rebuilt.
+- **Next:** W19.S5 — Change history, one timeline with the comments
+
 ### 2026-12-16 — W19.S3: comments on a bug, the API on both back ends
 
 - **Wave / slice:** W19.S3 — Comments on a bug: the API on both back ends

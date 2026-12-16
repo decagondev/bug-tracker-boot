@@ -595,6 +595,40 @@ th[aria-sort='descending'] .sort-button::after {
   color: var(--bz-text-secondary);
 }
 
+/* A bug's comments (W19.S4): under its form, oldest first, then the box to add one. */
+.comments {
+  margin-top: var(--bz-space-6);
+}
+
+.comments h2 {
+  margin-top: 0;
+}
+
+.comment-list {
+  margin: 0 0 var(--bz-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.comment {
+  padding: var(--bz-space-3) 0;
+  border-bottom: 1px solid var(--bz-border);
+}
+
+.comment-head {
+  margin: 0 0 4px;
+}
+
+.comment-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment-form textarea {
+  width: 100%;
+}
+
 /* Keyboard shortcuts (W18.S5): the hint under the list, and the dialog ? opens. */
 .shortcut-hint {
   margin: var(--bz-space-3) 0 0;

@@ -22,6 +22,7 @@ import { formatChanged, formatExact, formatOpened } from '../bugs/format.ts';
 import { parsePercent } from '../bugs/percent.ts';
 import { PRIORITIES, STATUSES } from '../bugs/listParams.ts';
 import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
+import { Comments } from '../bugs/Comments.tsx';
 import { ErrorList } from '../layout/ErrorList.tsx';
 import { fullName } from '../layout/names.ts';
 import { shownLabel } from '../text/shownLabel.ts';
@@ -466,6 +467,7 @@ export function BugForm() {
           </button>
         </div>
       </form>
+      {bug ? <Comments bugId={bug.id} /> : null}
     </>
   );
 }

@@ -81,9 +81,26 @@ async function fixedApi(page: Page, signedIn: boolean) {
       return json({ items: SUMMARIES, page: 0, size: 20, totalItems: SUMMARIES.length, totalPages: 1 });
     }
     if (path === '/bugs/3') return json(BUG);
+    if (path === '/bugs/3/comments') return json(COMMENTS);
     return json({ status: 404 }, 404);
   });
 }
+
+/** Two comments on the bug (W19.S4), written before the fixed day the pictures are taken on. */
+const COMMENTS = [
+  {
+    id: 0,
+    author: PEOPLE[1],
+    createdDate: new Date(2026, 11, 15, 14, 30).toISOString(),
+    text: 'Seen it again on the board page.\nIt happens after a long list loads.',
+  },
+  {
+    id: 1,
+    author: PEOPLE[0],
+    createdDate: new Date(2026, 11, 16, 8, 15).toISOString(),
+    text: 'Looking into it.',
+  },
+];
 
 /** Each screen: its address, whether someone is signed in, and what shows that it has loaded. */
 const SCREENS = [
@@ -116,7 +133,7 @@ const SCREENS = [
     loaded: '.board-card',
   },
   { name: 'add-bug', path: '/bugs/new', signedIn: true, heading: 'New bug', loaded: '#ownerId option' },
-  { name: 'edit-bug', path: '/bugs/3', signedIn: true, heading: 'Edit bug', loaded: '#attachments li' },
+  { name: 'edit-bug', path: '/bugs/3', signedIn: true, heading: 'Edit bug', loaded: '.comment-list li' },
   {
     name: 'bulk-add',
     path: '/bugs/bulk',

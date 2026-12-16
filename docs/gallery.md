@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Comments on a bug
+
+- **Slice:** W19.S4
+- **Date:** 2026-12-16
+- **Image:** gallery/w19-comments.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers and clock)
+- **Shows:** A Comments section under the bug's form: two comments oldest first, each with who wrote it and
+  how long ago, the text keeping its line break; the box to add one, its Comment button off while empty.
+
 ### Who filed a bug, and when it last changed
 
 - **Slice:** W19.S2

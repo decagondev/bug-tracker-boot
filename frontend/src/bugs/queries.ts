@@ -56,3 +56,17 @@ export function bugQuery(client: ApiClient, id: number) {
     },
   });
 }
+
+/** A bug's comments, oldest first (W19.S4). */
+export function commentsQuery(client: ApiClient, id: number) {
+  return queryOptions({
+    queryKey: ['bugs', 'comments', id],
+    queryFn: async () => {
+      const { data, error, response } = await client.GET('/api/v1/bugs/{id}/comments', {
+        params: { path: { id } },
+      });
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+  });
+}

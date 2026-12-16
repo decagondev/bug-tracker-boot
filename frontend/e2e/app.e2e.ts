@@ -239,6 +239,29 @@ test('someone files a bug, sees who filed it, and finds it first by Changed', as
   expect(problems).toEqual([]);
 });
 
+test('someone comments on a bug, and the comment is still there after a reload', async ({ page }) => {
+  const problems = watch(page);
+  const text = `A comment end to end ${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2F2');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const comments = page.getByRole('region', { name: 'Comments' });
+  await comments.getByLabel('Add a comment').fill(`  ${text}  `);
+  await comments.getByRole('button', { name: 'Comment' }).click();
+
+  const mine = comments.getByRole('listitem').filter({ hasText: text });
+  await expect(mine).toContainText('Scooby Doo');
+  await expect(comments.getByLabel('Add a comment')).toHaveValue('');
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Comments' }).getByRole('listitem').last()).toContainText(
+    text,
+  );
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);
