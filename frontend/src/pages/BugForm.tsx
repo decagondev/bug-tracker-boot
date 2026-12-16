@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
@@ -52,6 +52,11 @@ export function BugForm() {
   const bug: Bug | null = stored.data ?? null;
   const [unplaced, setUnplaced] = useState<string[]>([]);
   const [conflict, setConflict] = useState(false);
+  // A file being dragged over the attachments panel (W13.S2), and a count that gives the picker a new box.
+  const [dragging, setDragging] = useState(false);
+  const [cleared, setCleared] = useState(0);
+  const pickerBox = useRef<HTMLInputElement | null>(null);
+  const [picked, setPicked] = useState<{ key: string; file: File } | null>(null);
 
   const { register, handleSubmit, reset, setError, getValues, setValue, formState } = useForm<BugFormValues>({
     resolver: zodResolver(bugFormSchema),
@@ -176,6 +181,11 @@ export function BugForm() {
         : {};
   };
   const title = bug ? 'Edit bug' : 'New bug';
+  const { ref: pickerRef, onChange: pickerChanged, ...picker } = register('newAttachment');
+  // A new picker for each stored version (a saved file is not sent again), and after Remove.
+  const pickerKey = `${bug ? `${String(bug.id)}-${String(bug.version)}-${String(bug.attachments.length)}` : 'new'}-${String(cleared)}`;
+  // The file chosen or dropped for this picker: one chosen for an earlier one has been sent or removed.
+  const chosen = picked?.key === pickerKey ? picked.file : undefined;
   const label = (field: Field) => shownLabel(FIELDS[field]);
 
   return (
@@ -250,17 +260,72 @@ export function BugForm() {
                   </li>
                 ))}
               </ul>
-              <label htmlFor="newAttachment">{label('newAttachment')}</label>
-              {/* A new picker for each stored version: a saved file is not sent again. */}
-              <input
-                key={
-                  bug ? `${String(bug.id)}-${String(bug.version)}-${String(bug.attachments.length)}` : 'new'
-                }
-                id="newAttachment"
-                type="file"
-                {...register('newAttachment')}
-                {...described('newAttachment')}
-              />
+              {/*
+                A place to drop a file (W13.S2), which is also the picker's label: a click on it opens the
+                picker, and the picker in it takes the keyboard. One file, as the picker takes one.
+              */}
+              <label
+                htmlFor="newAttachment"
+                className={dragging ? 'drop-zone over' : 'drop-zone'}
+                onDragEnter={(event) => {
+                  event.preventDefault();
+                  setDragging(true);
+                }}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                }}
+                onDragLeave={() => {
+                  setDragging(false);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDragging(false);
+                  const first = event.dataTransfer.files[0];
+                  if (!first) return;
+                  const one = fileList([first]);
+                  setValue('newAttachment', one, { shouldValidate: true });
+                  // The picker's own box holds it too, as if it had been chosen there. After setValue, which
+                  // empties a file box it is given a value for.
+                  if (pickerBox.current && typeof DataTransfer === 'function') pickerBox.current.files = one;
+                  setPicked({ key: pickerKey, file: first });
+                }}
+              >
+                Drop a file here or <span className="link-text">browse</span> · up to 10 MB
+                <input
+                  key={pickerKey}
+                  id="newAttachment"
+                  type="file"
+                  className="visually-hidden"
+                  aria-label={label('newAttachment')}
+                  {...picker}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    setPicked(file ? { key: pickerKey, file } : null);
+                    void pickerChanged(event);
+                  }}
+                  ref={(element) => {
+                    pickerRef(element);
+                    pickerBox.current = element;
+                  }}
+                  {...described('newAttachment')}
+                />
+              </label>
+              {chosen ? (
+                <p className="chosen-file">
+                  {`${chosen.name} (${String(chosen.size)} bytes) will be attached when you save.`}{' '}
+                  <button
+                    type="button"
+                    className="link-button"
+                    aria-label={`Remove ${chosen.name}`}
+                    onClick={() => {
+                      setValue('newAttachment', fileList([]));
+                      setCleared((n) => n + 1);
+                    }}
+                  >
+                    Remove
+                  </button>
+                </p>
+              ) : null}
               <FieldError field="newAttachment" message={errorFor('newAttachment')} />
             </div>
           </div>
@@ -353,4 +418,18 @@ function FieldError({ field, message }: { field: Field; message: string | undefi
 /** The options, with the bug's own added if it is no longer among them (deleted since, DEV-015). */
 function withOwn<T extends { id: number }>(all: T[], own: T | null): T[] {
   return own && !all.some((each) => each.id === own.id) ? [...all, own] : [...all];
+}
+
+/**
+ * A list of files for the picker: a browser makes one with DataTransfer; a test's page without it gets a
+ * look-alike, which is all the form reads (`[0]`, `length`).
+ */
+function fileList(files: File[]): FileList {
+  if (typeof DataTransfer === 'function') {
+    const transfer = new DataTransfer();
+    files.forEach((file) => transfer.items.add(file));
+    return transfer.files;
+  }
+  const list: unknown = Object.assign([...files], { item: (index: number) => files[index] ?? null });
+  return list as FileList;
 }

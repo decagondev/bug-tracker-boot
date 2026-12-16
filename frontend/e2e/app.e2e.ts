@@ -216,6 +216,42 @@ test('someone attaches a file to a new bug, sees it listed and downloads the sam
   expect(problems).toEqual([]);
 });
 
+test('someone drops a file onto the attachments panel and it is attached on Save', async ({ page }) => {
+  await page.goto('/examples/app/login?next=%2Fbugs%2F1');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.locator('#shortDescription')).not.toHaveValue('');
+  const before = await page.locator('#attachments > li').count();
+  const name = `dropped-${String(Date.now())}.txt`;
+
+  // A real drop: a DataTransfer holding two files, dragged over the panel and let go.
+  const transfer = await page.evaluateHandle((fileName) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(['Dropped by the end-to-end test.'], fileName, { type: 'text/plain' }));
+    dt.items.add(new File(['second'], 'second.txt', { type: 'text/plain' }));
+    return dt;
+  }, name);
+  const zone = page.locator('.drop-zone');
+  await zone.dispatchEvent('dragenter', { dataTransfer: transfer });
+  await expect(zone).toHaveClass('drop-zone over');
+  await zone.dispatchEvent('dragover', { dataTransfer: transfer });
+  await zone.dispatchEvent('drop', { dataTransfer: transfer });
+  await expect(zone).toHaveClass('drop-zone');
+
+  await expect(page.getByText(`${name} (31 bytes) will be attached when you save.`)).toBeVisible();
+  // The picker holds the one file, as if it had been chosen there.
+  const inPicker = await page
+    .locator('#newAttachment')
+    .evaluate((input: HTMLInputElement) => [...(input.files ?? [])].map((f) => f.name));
+  expect(inPicker).toEqual([name]);
+
+  await page.getByRole('button', { name: 'Save and add another' }).click();
+  await expect(page.locator('#attachments > li')).toHaveCount(before + 1);
+  await expect(page.locator('#attachments > li').last()).toContainText(name);
+  await expect(page.getByText(/will be attached when you save/)).toHaveCount(0);
+});
+
 test('someone adds a bug on the bulk page, then picks it in the list and edits it in bulk', async ({
   page,
 }) => {

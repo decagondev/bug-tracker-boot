@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Drop a file on the attachments panel
+
+- **Slice:** W13.S2
+- **Date:** 2026-12-16
+- **Image:** gallery/w13-drop-zone.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers)
+- **Shows:** The bug form with the dashed panel under the attachments.
+
 ### The search box
 
 - **Slice:** W13.S1

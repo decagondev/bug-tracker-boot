@@ -46,6 +46,37 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W13.S2: drop a file onto the attachments panel
+
+- **Wave / slice:** W13.S2 — Drop a file onto the attachments panel to upload it
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Under the attachments, a dashed panel: "Drop a file here or browse · up to 10 MB". A file
+    dragged over it tints it; dropped, it is the file to attach. The panel is the picker's label,
+    so a click anywhere on it opens the picker, and the picker inside it takes the keyboard.
+  - Chosen or dropped, the file is named under the panel, "trace.txt (45 bytes) will be attached
+    when you save.", with Remove to take it off. It is sent on Save, after the bug, as before.
+  - One file, as the picker takes one: of several dropped, the first. The 10 MB limit and its
+    message are the same for a dropped file.
+- **Why this way:** The drop doesn't upload at once: the file goes when the bug is saved, as a
+  picked one does, so a refused bug still sends no file (BHV-029) and there is one way a file
+  gets to a bug. The mock-up's Remove on a stored attachment is not built: the API can't delete
+  an attachment, and that would be a new feature, not this ticket.
+- **Learned:**
+  - **The form library empties a file box whenever it is given that field's value.** The dropped
+    file went into the form but the picker's box stayed empty until the box was filled after
+    `setValue`. A browser test found it; the unit tests' page can't make a list of files.
+  - The hidden picker made the bug form 1357 px wide: a rule giving every input in a field the
+    full width beat the rule that hides it. The accessibility check's width test caught it.
+- **Bugs:** none
+- **Verified by:** six drop tests written first (6 failing); 202 unit tests; a browser test that
+  drops two files on the panel of the real app, checks the picker holds the first and that Save
+  attaches it; 47 browser tests; the bug form's pictures approved on both platforms; the app's
+  parity driver (its attachment scenarios use the picker, now hidden in the panel); the full gate.
+- **Docs site:** Plan: W13.S2 Done; Quality: DEV-044 extended; Gallery: the panel; dist rebuilt.
+- **Next:** W13.S3 — Percent complete as a slider
+
 ### 2026-12-16 — W13.S1: a search box on the bug list
 
 - **Wave / slice:** W13.S1 — A search box on the bug list (a text filter in the API first)

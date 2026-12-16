@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { authApi } from './test/authApi.ts';
@@ -151,5 +151,95 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
     );
     expect(where()).toBe('/examples/app/bugs/5');
     expect(screen.getByRole('heading', { name: 'Edit bug' })).toBeTruthy();
+  });
+});
+
+describe('dropping a file on the attachments panel (W13.S2)', () => {
+  const zone = () => screen.getByText(/^Drop a file here or/).closest('.drop-zone') as HTMLElement;
+  const drop = (target: HTMLElement, ...files: File[]) => {
+    fireEvent.dragEnter(target, { dataTransfer: { files, types: ['Files'] } });
+    fireEvent.dragOver(target, { dataTransfer: { files, types: ['Files'] } });
+    fireEvent.drop(target, { dataTransfer: { files, types: ['Files'] } });
+  };
+
+  it('offers a place to drop a file, which also opens the picker, and says the limit', async () => {
+    showForm('/bugs/3');
+    await loaded();
+
+    expect(zone().textContent).toBe('Drop a file here or browse · up to 10 MB');
+    // Its words are the picker's label, so a click anywhere on it opens the picker.
+    expect(zone().tagName).toBe('LABEL');
+    expect(zone().getAttribute('for')).toBe('newAttachment');
+    expect(picker().type).toBe('file');
+  });
+
+  it('takes a dropped file as the one to attach, names it, and sends it on Save', async () => {
+    const { bug } = showForm('/bugs/3');
+    const user = userEvent.setup();
+    await loaded();
+
+    drop(zone(), text('dropped.txt', 'NullPointerException'));
+
+    expect(screen.getByText('dropped.txt (20 bytes) will be attached when you save.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Save and add another' }));
+
+    await screen.findByRole('link', { name: 'NullPointerException...' });
+    expect(bug.uploads).toEqual([
+      { path: '/bugs/3/attachments', name: 'dropped.txt', size: 20, type: 'text/plain' },
+    ]);
+    expect(screen.queryByText(/will be attached when you save/)).toBeNull();
+  });
+
+  it('shows where a file can be dropped while one is dragged over it', async () => {
+    showForm('/bugs/3');
+    await loaded();
+
+    fireEvent.dragEnter(zone(), { dataTransfer: { files: [], types: ['Files'] } });
+    expect(zone().className).toBe('drop-zone over');
+    fireEvent.dragLeave(zone(), { dataTransfer: { files: [], types: ['Files'] } });
+    expect(zone().className).toBe('drop-zone');
+  });
+
+  it('takes the first of several files, as the picker takes one', async () => {
+    showForm('/bugs/3');
+    await loaded();
+
+    drop(zone(), text('one.txt', 'a'), text('two.txt', 'b'));
+
+    expect(screen.getByText('one.txt (1 bytes) will be attached when you save.')).toBeTruthy();
+    // The picker's own box holding the dropped file is the browser's to show: `app.e2e.ts` checks it.
+  });
+
+  it('refuses a dropped file over the 10 MB limit with the same message, sending nothing', async () => {
+    const { bug } = showForm('/bugs/3');
+    const user = userEvent.setup();
+    await loaded();
+    const big = text('huge.log', 'x');
+    Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
+
+    drop(zone(), big);
+    await user.click(screen.getByRole('button', { name: 'Save and return' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The form is too large to be sent: with its files it may be at most 10 MB.',
+    );
+    expect(bug.uploads).toEqual([]);
+  });
+
+  it('lets the chosen file be taken off before saving', async () => {
+    const { bug } = showForm('/bugs/3');
+    const user = userEvent.setup();
+    await loaded();
+
+    drop(zone(), text('wrong.txt', 'oops'));
+    await user.click(screen.getByRole('button', { name: 'Remove wrong.txt' }));
+
+    expect(screen.queryByText(/will be attached/)).toBeNull();
+    expect(picker().files).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Save and add another' }));
+    await waitFor(() => {
+      expect(bug.sent.map((s) => s.method)).toEqual(['PUT']);
+    });
+    expect(bug.uploads).toEqual([]);
   });
 });
