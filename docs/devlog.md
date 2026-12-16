@@ -46,6 +46,31 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W16.S5: Wave 16 gate
+
+- **Wave / slice:** W16.S5 — Wave gate: every API parity scenario and golden file on Hono, the scorecard, the docs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The React app wrote on Hono under `wrangler dev`, in the browser: a new bug with a file (downloaded
+    back byte for byte), a component added on the admin page, a bulk row, and a card moved on the board.
+  - The Wave 16 gate in `docs/parity/scorecards.md`: on Hono, rest 33 of 35 behaviours, golden files 30 of
+    30, contract tests 4 of 4, 212 Hono tests.
+  - Mutation and security: PIT 202 of 202 killed; OSV, 115 Java dependencies, no advisories; `npm audit`
+    on the Hono project and the app, no vulnerabilities.
+- **Why this way:** The two behaviours left on Hono are not the API's: BHV-048 is the app's own page
+  addresses, served beside the API only once the app is hosted on Cloudflare (W17.S4), and BHV-046, data
+  kept across a restart, needs a server the build starts itself. The gate records them rather than calling
+  the API unfinished.
+- **Learned:** A change to wording the app shows breaks the kept pictures on both platforms; W16.S4's
+  CI run caught it, and its Playwright report had the runner's new pictures (committed in W16.S4's fix).
+- **Bugs:** none
+- **Verified by:** the browser session against Hono; the Hono scenarios, golden files and contract tests;
+  the visual tests, 29 of 29 on Windows; `clean verify -Pfrontend,mutation,security` without the Docker
+  tests (ENV-008), 824 run, 0 failed.
+- **Docs site:** Plan: W16.S5 Done; Scorecards: the Wave 16 gate; dist rebuilt.
+- **Next:** W17.S1 — One setting picks the back end, for development and the build; how to run each
+
 ### 2026-12-16 — W16.S4: attachments in D1, a 2 MB limit on both back ends, and BUG-104 fixed
 
 - **Wave / slice:** W16.S4 — Attachments stored in D1, and a 2 MB upload limit on both back ends
