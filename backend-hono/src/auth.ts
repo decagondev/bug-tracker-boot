@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { Hono } from 'hono';
-import { invalid, jsonBody, required, text, type FieldError } from './body.ts';
+import { fields, invalid, jsonBody, required, text, type FieldError } from './body.ts';
 import type { Env } from './env.ts';
 import { nextId } from './ids.ts';
 import { findByUsername, personDto, type PersonRow } from './people.ts';
@@ -13,6 +13,16 @@ const NAME = [1, 50] as const;
 const PASSWORD = [5, 20] as const;
 /** The work factor of the hashes made here, the Java back end's (RISK-001). */
 const BCRYPT_COST = 10;
+
+/** The log-in's and registration's bodies, read as Jackson reads the Java records: every field text. */
+const LOGIN = { username: 'text', password: 'text' } as const;
+const REGISTER = {
+  username: 'text',
+  firstName: 'text',
+  lastName: 'text',
+  password: 'text',
+  confirmPassword: 'text',
+} as const;
 
 /** The registration pages' names (BHV-009, BHV-010): each field's own rules, then the username free. */
 async function checkNames(db: D1Database, body: Record<string, unknown>, errors: FieldError[]) {
@@ -30,7 +40,9 @@ async function checkNames(db: D1Database, body: Record<string, unknown>, errors:
 export const auth = new Hono<Env>();
 
 auth.post('/login', async (c) => {
-  const body = await jsonBody(c);
+  const read = await jsonBody(c);
+  if (read instanceof Response) return read;
+  const body = fields(read, LOGIN);
   if (body instanceof Response) return body;
   const errors: FieldError[] = [];
   const username = required(body.username, 'username', errors);
@@ -56,7 +68,9 @@ auth.get('/me', (c) => {
 });
 
 auth.post('/register', async (c) => {
-  const body = await jsonBody(c);
+  const read = await jsonBody(c);
+  if (read instanceof Response) return read;
+  const body = fields(read, REGISTER);
   if (body instanceof Response) return body;
   const errors: FieldError[] = [];
   const { username, firstName, lastName } = await checkNames(c.env.DB, body, errors);
@@ -94,7 +108,9 @@ auth.post('/register', async (c) => {
 
 // Registration's first step on its own (W8.S7): the names checked, nothing saved, passwords ignored.
 auth.post('/register/check', async (c) => {
-  const body = await jsonBody(c);
+  const read = await jsonBody(c);
+  if (read instanceof Response) return read;
+  const body = fields(read, REGISTER);
   if (body instanceof Response) return body;
   const errors: FieldError[] = [];
   await checkNames(c.env.DB, body, errors);

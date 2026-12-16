@@ -55,6 +55,37 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-103 — A due date sent as a number was read as a count of days
+
+- **Status:** Fixed
+- **Severity:** Low (a client error saved as a nonsense date instead of refused)
+- **Found:** 2026-12-16 in W16.S1, asking the Java back end how it reads a bug's body to match it on Hono:
+  `{"dueDate": 20261231}` saved a bug due on `+57443-05-15`.
+- **Symptom:** A number for `dueDate` was taken, as a day 20,261,231 days after 1 January 1970.
+- **Root cause:** Jackson's `LocalDate` reader is lenient by default and reads a whole number as an epoch day.
+- **Mitigation:** `StrictJson` makes the `LocalDate` reader strict: a day is yyyy-mm-dd text, and a number is
+  refused as "can't be read as a date (yyyy-mm-dd)", naming the field. The Hono back end does the same.
+- **Verified by:** `BugsApiTest` and the Hono write tests.
+- **Regression test:** `BugsApiTest.BUG103_aDueDateSentAsANumberIsRefused`
+- **Parity:** none (the original's form sent text)
+- **Follow-up:** none
+
+### BUG-102 — A whole number sent with a fraction was cut to the number before the point
+
+- **Status:** Fixed
+- **Severity:** Medium (a bug saved with an owner or component the client didn't send)
+- **Found:** 2026-12-16 in W16.S1, as BUG-103: `{"ownerId": 2.7}` saved a bug owned by person 2, and
+  `"version": 1.9` passed for version 1.
+- **Symptom:** A fractional number for an id or a version was taken as the whole number before its point.
+- **Root cause:** Jackson's default coercion turns a floating-point token into an `Integer` by cutting it.
+- **Mitigation:** `StrictJson` refuses a floating-point token for any whole-number field: "can't be read as a
+  whole number: 2.7", naming the field. Jackson goes by how the number is written, so `2.0` and `1e10` are
+  refused too. The Hono back end reads each number's source text to do the same.
+- **Verified by:** `BugsApiTest` and the Hono write tests.
+- **Regression test:** `BugsApiTest.BUG102_aWholeNumberWithAFractionIsRefused`
+- **Parity:** none (the original's form sent text)
+- **Follow-up:** none
+
 ### BUG-101 — An empty item in the bug list's statuses or priorities was a 500
 
 - **Status:** Fixed

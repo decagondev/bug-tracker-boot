@@ -1,7 +1,8 @@
-import { Hono } from 'hono';
-import { pathInt } from './body.ts';
+import { Hono, type Context } from 'hono';
+import { fields, invalid, jsonBody, pathInt, type FieldError, type Value } from './body.ts';
 import { contentDisposition, mediaType } from './downloads.ts';
 import type { Env } from './env.ts';
+import { nextId } from './ids.ts';
 import { PRIORITIES, STATUSES } from './reference.ts';
 import { problem } from './problem.ts';
 
@@ -199,31 +200,226 @@ function preview(a: AttachmentRow): string {
     : '[Binary File]';
 }
 
-/** One bug (BugDto): the list's fields, its long text and version, and its attachments in order. */
+/** Bugs as the API answers with them (BugDto), in the order of `ids`: two queries however many there are. */
+async function bugDtos(db: D1Database, ids: number[]) {
+  const list = JSON.stringify(ids);
+  const [bugRows, attachmentRows] = await db.batch([
+    db.prepare(`${BUGS_WITH_NAMES} WHERE b.id IN (SELECT value FROM json_each(?))`).bind(list),
+    db
+      .prepare(
+        `SELECT a.bug_id, a.position, a.name, a.size, a.content_type, substr(d.data, 1, 30) AS head
+         FROM attachment a LEFT JOIN attachment_content d ON d.bug_id = a.bug_id AND d.position = a.position
+         WHERE a.bug_id IN (SELECT value FROM json_each(?)) ORDER BY a.bug_id, a.position`,
+      )
+      .bind(list),
+  ]);
+  const byId = new Map((bugRows?.results as BugRow[]).map((b) => [b.id, b]));
+  const attachments = (attachmentRows?.results ?? []) as (AttachmentRow & { bug_id: number })[];
+  return ids.flatMap((id) => {
+    const bug = byId.get(id);
+    if (!bug) return [];
+    return [
+      {
+        ...summary(bug),
+        attachments: attachments
+          .filter((a) => a.bug_id === id)
+          .map((a) => ({
+            contentType: a.content_type,
+            index: a.position,
+            name: a.name,
+            preview: preview(a),
+            size: a.size,
+          })),
+        longDescription: bug.long_description,
+        version: bug.version,
+      },
+    ];
+  });
+}
+
+/** One bug as the API answers with it, or none. */
+async function oneBug(db: D1Database, id: number) {
+  return (await bugDtos(db, [id]))[0] ?? null;
+}
+
+const noBug = (id: number) => problem(404, 'Not Found', `No bug has id ${String(id)}.`);
+
 bugs.get('/:id', async (c) => {
   const id = pathInt(c.req.param('id'), 'id');
   if (id instanceof Response) return id;
-  const bug = await c.env.DB.prepare(`${BUGS_WITH_NAMES} WHERE b.id = ?`).bind(id).first<BugRow>();
-  if (!bug) return problem(404, 'Not Found', `No bug has id ${String(id)}.`);
-  const { results } = await c.env.DB.prepare(
-    `SELECT a.position, a.name, a.size, a.content_type, substr(d.data, 1, 30) AS head
-     FROM attachment a LEFT JOIN attachment_content d ON d.bug_id = a.bug_id AND d.position = a.position
-     WHERE a.bug_id = ? ORDER BY a.position`,
-  )
+  const bug = await oneBug(c.env.DB, id);
+  return bug ? c.json(bug) : noBug(id);
+});
+
+/** A bug's body (BugInput): the form's fields by the Java record's types. */
+const BUG_INPUT = {
+  shortDescription: 'text',
+  longDescription: 'text',
+  status: 'text',
+  priority: 'text',
+  componentId: 'int',
+  ownerId: 'int',
+  dueDate: 'date',
+  percentComplete: 'float',
+  version: 'int',
+} as const;
+
+type BugInput = Record<keyof typeof BUG_INPUT, Value>;
+
+/** A bug's stored fields, as the form sets them. */
+interface BugFields {
+  short_description: string;
+  long_description: string;
+  status: string | null;
+  priority: string | null;
+  component_id: number | null;
+  owner_id: number | null;
+  due_date: string | null;
+  percent_complete: number | null;
+}
+
+const FIELDS = [
+  'short_description',
+  'long_description',
+  'status',
+  'priority',
+  'component_id',
+  'owner_id',
+  'due_date',
+  'percent_complete',
+] as const;
+
+/** A name one of `names`, or the Java back end's message listing them. */
+function named(value: Value, names: readonly string[], field: string, errors: FieldError[]): string | null {
+  if (value === null || value === undefined) return null;
+  const name = String(value);
+  if (!names.includes(name))
+    errors.push({ field, message: `must be one of [${names.join(', ')}], not ${name}` });
+  return name;
+}
+
+/**
+ * A component or person that exists and isn't deleted, or the bug's own, deleted or not (BHV-040, DEV-015);
+ * else the Java back end's message.
+ */
+async function existing(
+  db: D1Database,
+  table: 'component' | 'person',
+  id: Value,
+  current: number | null,
+  field: string,
+  errors: FieldError[],
+): Promise<number | null> {
+  if (typeof id !== 'number') return null;
+  const found = await db
+    .prepare(`SELECT id FROM ${table} WHERE id = ?${id === current ? '' : ' AND deleted = 0'}`)
     .bind(id)
-    .all<AttachmentRow>();
-  return c.json({
-    ...summary(bug),
-    attachments: results.map((a) => ({
-      contentType: a.content_type,
-      index: a.position,
-      name: a.name,
-      preview: preview(a),
-      size: a.size,
-    })),
-    longDescription: bug.long_description,
-    version: bug.version,
-  });
+    .first();
+  if (!found) errors.push({ field, message: `no ${table} has id ${String(id)}` });
+  return id;
+}
+
+/**
+ * The input checked against the form's rules, in its order (BugInputs.apply): every broken rule named, or the
+ * fields to store. Texts are kept as sent; only a blank one is refused.
+ */
+async function apply(
+  db: D1Database,
+  input: BugInput,
+  stored: BugRow | null,
+): Promise<BugFields | FieldError[]> {
+  const errors: FieldError[] = [];
+  const text = (value: Value, field: string) => {
+    const given = typeof value === 'string' && value.trim() !== '';
+    if (!given) errors.push({ field, message: 'is required' });
+    return given ? value : '';
+  };
+  const short = text(input.shortDescription, 'shortDescription');
+  const long = text(input.longDescription, 'longDescription');
+  const status = named(input.status, STATUSES, 'status', errors);
+  const priority = named(input.priority, PRIORITIES, 'priority', errors);
+  const component = await existing(
+    db,
+    'component',
+    input.componentId,
+    stored?.component_id ?? null,
+    'componentId',
+    errors,
+  );
+  const owner = await existing(db, 'person', input.ownerId, stored?.owner_id ?? null, 'ownerId', errors);
+  const percent = typeof input.percentComplete === 'number' ? input.percentComplete : null;
+  if (percent !== null && (percent < 0 || percent > 1)) {
+    errors.push({ field: 'percentComplete', message: 'must be a fraction from 0 to 1' });
+  }
+  if (stored && (input.version === null || input.version === undefined)) {
+    errors.push({ field: 'version', message: 'is required: send the version you read' });
+  }
+  if (errors.length > 0) return errors;
+  return {
+    short_description: short,
+    long_description: long,
+    status,
+    priority,
+    component_id: component,
+    owner_id: owner,
+    due_date: typeof input.dueDate === 'string' ? input.dueDate : null,
+    percent_complete: percent,
+  };
+}
+
+async function bugInput(c: Context<Env>): Promise<BugInput | Response> {
+  const body = await jsonBody(c);
+  return body instanceof Response ? body : fields(body, BUG_INPUT);
+}
+
+const stale = (id: number) =>
+  problem(
+    409,
+    'Conflict',
+    `Bug ${String(id)} was changed by someone else since you read it: read it again and send its new version.`,
+  );
+
+/** Filing a bug (W6.S4): the next id, version 0, opened now; 201 with its address. */
+bugs.post('/', async (c) => {
+  const input = await bugInput(c);
+  if (input instanceof Response) return input;
+  const bug = await apply(c.env.DB, input, null);
+  if (Array.isArray(bug)) return invalid(bug);
+  const id = await nextId(c.env.DB, 'bug');
+  await c.env.DB.prepare(
+    `INSERT INTO bug (id, open_date, ${FIELDS.join(', ')}, version) VALUES (?, ?, ${FIELDS.map(() => '?').join(', ')}, 0)`,
+  )
+    .bind(id, new Date().toISOString(), ...FIELDS.map((f) => bug[f]))
+    .run();
+  c.header('Location', `/examples/api/v1/bugs/${String(id)}`);
+  return c.json(await oneBug(c.env.DB, id), 201);
+});
+
+/**
+ * Changing a bug (W6.S4): its fields replaced, its id, open date and attachments kept. In Spring's order: the
+ * body read, the bug found, the version checked (DEV-036), then the rules. As JPA does, the version counts
+ * only a save that changed something.
+ */
+bugs.put('/:id', async (c) => {
+  const id = pathInt(c.req.param('id'), 'id');
+  if (id instanceof Response) return id;
+  const input = await bugInput(c);
+  if (input instanceof Response) return input;
+  const stored = await c.env.DB.prepare(`${BUGS_WITH_NAMES} WHERE b.id = ?`).bind(id).first<BugRow>();
+  if (!stored) return noBug(id);
+  if (typeof input.version === 'number' && input.version !== stored.version) return stale(id);
+  const bug = await apply(c.env.DB, input, stored);
+  if (Array.isArray(bug)) return invalid(bug);
+  if (FIELDS.some((f) => bug[f] !== stored[f])) {
+    const saved = await c.env.DB.prepare(
+      `UPDATE bug SET ${FIELDS.map((f) => `${f} = ?`).join(', ')}, version = version + 1
+       WHERE id = ? AND version = ?`,
+    )
+      .bind(...FIELDS.map((f) => bug[f]), id, stored.version)
+      .run();
+    if (saved.meta.changes === 0) return stale(id);
+  }
+  return c.json(await oneBug(c.env.DB, id));
 });
 
 /** The file itself: its exact bytes, its stored type, always saved, never shown (DEV-012). */

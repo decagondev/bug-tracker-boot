@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W16.S1: adding and changing a bug on Hono, and two Java body bugs fixed
+
+- **Wave / slice:** W16.S1 — Adding and editing a bug on Hono: the original's rules and messages, and the
+  version check
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `POST /api/v1/bugs` and `PUT /api/v1/bugs/{id}` on Hono, with `BugInputs.apply`'s rules in their order:
+    the descriptions kept as sent, statuses and priorities by name, a component or owner that exists and
+    isn't deleted unless the bug already has it (BHV-040), a percent from 0 to 1 as a float, the version.
+  - The order of a change's answers, as Spring gives them: the body read, then 404, then 409 for a stale
+    version, then the rules; the version counts only a save that changed something, as JPA's does.
+  - Every body read as Spring and Jackson read one, the log-in's and registration's included: 415 for a type
+    that isn't JSON, "Failed to read request" for none or one that isn't an object, numbers and booleans
+    taken as text, whole numbers from text, the first value it can't read named by its field.
+  - BUG-102 and BUG-103 fixed on the Java back end (`StrictJson`) and matched on Hono.
+- **Why this way:** Each answer was asked of the running Java back end before it was written, as in Wave 15.
+  Two of those answers were wrong on Java, so both back ends were fixed rather than the bug copied.
+- **Learned:**
+  - `JSON.parse` loses how a number was written; its reviver's `context.source` (ES2025, in workerd)
+    keeps it, which matching Jackson needs: `2`, `2.0` and `1.50` read differently.
+  - A text body given to `new Request` gets a `text/plain` type; a test sending no type sends bytes.
+- **Bugs:** BUG-102, BUG-103 (fixed)
+- **Verified by:** the Hono write tests (89 in all) and the Java regression tests, each seen failing first;
+  against Hono, API golden files 26 of 30 (the four left are batches), contract tests 2 of 4 and rest parity
+  21 of 35, every failure left a batch, an attachment, the admin page or the app's own addresses (BHV-048,
+  with hosting in W17.S4); `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W16.S1 Done; Bugs: BUG-102, BUG-103; dist rebuilt.
+- **Next:** W16.S2 — Bulk add and edit on Hono, all or nothing in one D1 batch
+
 ### 2026-12-16 — W15.S6: Wave 15 gate
 
 - **Wave / slice:** W15.S6 — Wave gate: the React app browsing on Hono, the read-side scorecard, the docs

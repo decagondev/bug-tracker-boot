@@ -14,7 +14,7 @@ export class Client {
   async send(
     method: string,
     path: string,
-    init: { body?: string; token?: string | null } = {},
+    init: { body?: string; token?: string | null; contentType?: string | null } = {},
   ): Promise<Response> {
     // As the app does: a write starts with the token, so ask for one first if there is none yet.
     if (method !== 'GET' && init.token === undefined && !this.cookies.has('XSRF-TOKEN')) {
@@ -23,12 +23,19 @@ export class Client {
     const headers = new Headers();
     const jar = [...this.cookies].map(([name, c]) => `${name}=${c.value}`).join('; ');
     if (jar) headers.set('Cookie', jar);
-    if (init.body !== undefined) headers.set('Content-Type', 'application/json');
+    // As the app does: JSON, unless a test sends another type, or none (null).
+    const type = init.contentType === undefined ? 'application/json' : init.contentType;
+    if (init.body !== undefined && type !== null) headers.set('Content-Type', type);
     // As the app does: the token's cookie, sent back in the header, unless a test says otherwise.
     const token = init.token === undefined ? this.cookies.get('XSRF-TOKEN')?.value : init.token;
     if (token !== null && token !== undefined && method !== 'GET') headers.set('X-XSRF-TOKEN', token);
     const res = await app.fetch(
-      new Request(`http://localhost/examples${path}`, { method, headers, body: init.body }),
+      new Request(`http://localhost/examples${path}`, {
+        method,
+        headers,
+        // Bytes, as a text body would be given a type of its own.
+        body: init.body === undefined ? undefined : new TextEncoder().encode(init.body),
+      }),
       env,
     );
     this.last = res.headers;

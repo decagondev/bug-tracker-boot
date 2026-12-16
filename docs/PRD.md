@@ -697,7 +697,7 @@ parity scenario and golden file passes on Hono.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
-| W16.S1 | Adding and editing a bug on Hono: the original's rules and messages, and the version check | E12 / US-36 | ⬜ Planned |
+| W16.S1 | Adding and editing a bug on Hono: the original's rules and messages, and the version check | E12 / US-36 | ✅ Done |
 | W16.S2 | Bulk add and edit on Hono, all or nothing in one D1 batch | E12 / US-36 | ⬜ Planned |
 | W16.S3 | Administer on Hono: components and people, their batches, deleted ones kept, the id rules | E12 / US-36 | ⬜ Planned |
 | W16.S4 | Attachments stored in D1, and a 2 MB upload limit on both back ends | E12 / US-36 | ⬜ Planned |

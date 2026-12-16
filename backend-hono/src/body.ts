@@ -1,20 +1,191 @@
 import type { Context } from 'hono';
 import { problem } from './problem.ts';
 
+const INT_MAX = 2147483647;
+const INT_MIN = -2147483648;
+
 export interface FieldError {
   field: string;
   message: string;
 }
 
-/** The request's JSON body as an object, or the API's 400 problem for one that isn't JSON. */
+/** The types Spring reads a body from, as its 415 lists them. */
+const ACCEPTED = 'application/json, application/yaml, application/*+json';
+
+/** A content type as Spring names it in a 415: no spaces between parameters, a charset when there was none. */
+function named(type: string | undefined): string {
+  if (type === undefined || type.trim() === '') return 'application/octet-stream';
+  const parts = type.split(';').map((part) => part.trim());
+  if (!parts.slice(1).some((part) => /^charset=/i.test(part))) parts.push('charset=UTF-8');
+  return parts.join(';');
+}
+
+/**
+ * The request's JSON object, read as Spring reads a `@RequestBody`, or the problem Spring answers with: 415 for
+ * a body that isn't JSON by its type, "Failed to read request" for none or one that isn't an object, and the
+ * Java back end's own words for one that isn't JSON (ApiProblems).
+ */
 export async function jsonBody(c: Context): Promise<Record<string, unknown> | Response> {
-  const text = await c.req.text();
-  try {
-    const value: unknown = text.trim() === '' ? {} : JSON.parse(text);
-    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  } catch {
-    return problem(400, 'Bad Request', "The body isn't valid JSON.");
+  const type = c.req.header('Content-Type');
+  const media = (type ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+  if (!(media === 'application/json' || /^application\/[^/]*\+json$/.test(media))) {
+    return problem(415, 'Unsupported Media Type', `Content-Type '${named(type)}' is not supported.`, {
+      headers: { Accept: ACCEPTED },
+    });
   }
+  const text = await c.req.text();
+  if (text.trim() === '') return problem(400, 'Bad Request', 'Failed to read request');
+  let value: unknown;
+  try {
+    value = JSON.parse(text, keepSource as Parameters<typeof JSON.parse>[1]);
+  } catch {
+    return notJson();
+  }
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : problem(400, 'Bad Request', 'Failed to read request');
+}
+
+const notJson = () => problem(400, 'Bad Request', "The body isn't valid JSON.");
+
+/** A number with the text it was written as: Jackson reads `2`, `2.0` and `2e0` differently. */
+class JsonNumber {
+  readonly value: number;
+  readonly source: string;
+
+  constructor(value: number, source: string) {
+    this.value = value;
+    this.source = source;
+  }
+}
+
+/** `JSON.parse`'s reviver, given each value's source text (ES2025), keeping it for every number. */
+function keepSource(_key: string, value: unknown, context?: { source?: string }): unknown {
+  return typeof value === 'number' ? new JsonNumber(value, context?.source ?? String(value)) : value;
+}
+
+/** A number as Java's `Double.toString` writes it, as Jackson's refusals name one. */
+function javaDouble(n: number): string {
+  if (n === 0) return Object.is(n, -0) ? '-0.0' : '0.0';
+  const size = Math.abs(n);
+  if (size >= 1e-3 && size < 1e7) {
+    const plain = String(n);
+    return plain.includes('.') ? plain : `${plain}.0`;
+  }
+  const [mantissa = '', exponent = ''] = n.toExponential().split('e');
+  return `${mantissa.includes('.') ? mantissa : `${mantissa}.0`}E${exponent.replace('+', '')}`;
+}
+
+/** What a field of a body is read as: the Java record's types. */
+export type Kind = 'text' | 'int' | 'float' | 'date';
+export type Value = string | number | null | undefined;
+
+const KIND_NAMES: Record<Kind, string> = {
+  text: 'text',
+  int: 'a whole number',
+  float: 'a number',
+  date: 'a date (yyyy-mm-dd)',
+};
+
+/** A float's value as Java writes a `Float`: the fewest digits that read back as the same float. */
+export function float(value: number): number {
+  const f = Math.fround(value);
+  for (let digits = 1; digits < 10; digits++) {
+    const shorter = Number(f.toPrecision(digits));
+    if (Math.fround(shorter) === f) return shorter;
+  }
+  return f;
+}
+
+class Unreadable extends Error {
+  readonly answer: Response;
+
+  constructor(answer: Response) {
+    super('unreadable');
+    this.answer = answer;
+  }
+}
+
+/** A value Jackson can't read into the field's type, and how its refusal names the value, if it does. */
+class Cant {
+  readonly shown: string | null;
+
+  constructor(shown: string | null = null) {
+    this.shown = shown;
+  }
+}
+
+/**
+ * One value read as Jackson reads it into `kind`, or `Cant`. A whole number must be written as one (BUG-102),
+ * past an int's range the body isn't JSON to Jackson, and a day is text only (BUG-103).
+ */
+function coerce(value: unknown, kind: Kind): Value | Cant {
+  if (value === null || value === undefined) return null;
+  const number = value instanceof JsonNumber ? value : null;
+  const isText = typeof value === 'string';
+  switch (kind) {
+    case 'text':
+      if (number) return number.source;
+      return isText || typeof value === 'boolean' ? String(value) : new Cant();
+    case 'int': {
+      if (number) {
+        if (/[.eE]/.test(number.source)) return new Cant(javaDouble(number.value));
+        if (number.value > INT_MAX || number.value < INT_MIN) throw new Unreadable(notJson());
+        return number.value;
+      }
+      if (!isText) return new Cant();
+      const trimmed = value.trim();
+      if (trimmed === '') return null;
+      const n = /^[+-]?\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+      return Number.isInteger(n) && n <= INT_MAX && n >= INT_MIN ? n : new Cant(value);
+    }
+    case 'float': {
+      if (number) return float(number.value);
+      if (!isText) return new Cant();
+      const trimmed = value.trim();
+      if (trimmed === '') return null;
+      return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(trimmed)
+        ? float(Number(trimmed))
+        : new Cant(value);
+    }
+    case 'date': {
+      if (!isText) return new Cant();
+      if (value === '') return null;
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null;
+      return day && !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value)
+        ? value
+        : new Cant(value);
+    }
+  }
+}
+
+/**
+ * A body's fields read as Jackson reads them into the Java back end's record: in the body's order, stopping at
+ * the first that can't be read, which is a 400 naming it as `at` + its name (ApiProblems); a field the record
+ * hasn't is ignored, one left out is `undefined`.
+ */
+export function fields<K extends string>(
+  body: Record<string, unknown>,
+  kinds: Record<K, Kind>,
+  at = '',
+): Record<K, Value> | Response {
+  const values = {} as Record<K, Value>;
+  try {
+    for (const [name, value] of Object.entries(body)) {
+      if (!Object.hasOwn(kinds, name)) continue;
+      const kind = kinds[name as K];
+      const read = coerce(value, kind);
+      if (read instanceof Cant) {
+        const shown = read.shown === null ? '' : `: ${read.shown}`;
+        return invalid([{ field: at + name, message: `can't be read as ${KIND_NAMES[kind]}${shown}` }]);
+      }
+      values[name as K] = read;
+    }
+  } catch (e) {
+    if (e instanceof Unreadable) return e.answer;
+    throw e;
+  }
+  return values;
 }
 
 /** The 400 problem naming every broken rule, in the Java back end's words (InvalidInputException). */
@@ -52,9 +223,6 @@ export function text(
   }
   return trimmed;
 }
-
-const INT_MAX = 2147483647;
-const INT_MIN = -2147483648;
 
 /** A path's number as Spring reads an `int` (Integer.parseInt), or its 400 problem (bug-not-a-number.json). */
 export function pathInt(value: string, name: string): number | Response {

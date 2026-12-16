@@ -119,6 +119,43 @@ class BugsApiTest extends BugzookyWebTest {
         assertThat(bug.get("percentComplete").isNull()).isTrue();
     }
 
+    /** BUG-102: a whole number sent with a fraction, such as an owner id of 2.7, was cut to 2 and saved. */
+    @Test
+    void BUG102_aWholeNumberWithAFractionIsRefused() {
+        loginAsScooby();
+
+        Page filed = web.json("POST", ApiPaths.BASE + "/bugs", """
+                {"shortDescription": "a", "longDescription": "b", "ownerId": 2.7}""");
+
+        assertThat(filed.status()).as(filed.body()).isEqualTo(400);
+        assertThat(JSON.readTree(filed.body()).get("errors").toString())
+                .isEqualTo("[{\"field\":\"ownerId\",\"message\":\"can't be read as a whole number: 2.7\"}]");
+        // Jackson goes by how the number is written: with a point or an exponent, it isn't whole.
+        assertThat(errors("{\"shortDescription\": \"a\", \"longDescription\": \"b\", \"ownerId\": 2.0}"))
+                .isEqualTo("[{\"field\":\"ownerId\",\"message\":\"can't be read as a whole number: 2.0\"}]");
+        assertThat(errors("{\"shortDescription\": \"a\", \"longDescription\": \"b\", \"ownerId\": 1e10}"))
+                .isEqualTo("[{\"field\":\"ownerId\",\"message\":\"can't be read as a whole number: 1.0E10\"}]");
+    }
+
+    private String errors(String body) {
+        Page refused = web.json("POST", ApiPaths.BASE + "/bugs", body);
+        assertThat(refused.status()).as(refused.body()).isEqualTo(400);
+        return JSON.readTree(refused.body()).get("errors").toString();
+    }
+
+    /** BUG-103: a due date sent as a number was read as a count of days from 1970: 20261231 was in the year 57443. */
+    @Test
+    void BUG103_aDueDateSentAsANumberIsRefused() {
+        loginAsScooby();
+
+        Page filed = web.json("POST", ApiPaths.BASE + "/bugs", """
+                {"shortDescription": "a", "longDescription": "b", "dueDate": 20261231}""");
+
+        assertThat(filed.status()).as(filed.body()).isEqualTo(400);
+        assertThat(JSON.readTree(filed.body()).get("errors").toString())
+                .isEqualTo("[{\"field\":\"dueDate\",\"message\":\"can't be read as a date (yyyy-mm-dd)\"}]");
+    }
+
     @Test
     void aSavedBugShowsItsDueDatePercentAndAttachment() {
         loginAsScooby();
