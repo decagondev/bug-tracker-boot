@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W16.S3: Administer on Hono, components and people, one at a time and in batches
+
+- **Wave / slice:** W16.S3 — Administer on Hono: components and people, their batches, deleted ones kept,
+  the id rules
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `POST`, `PUT` and `DELETE` for `/api/v1/components` and `/api/v1/people`, and both admin batches, on
+    Hono with `AdminController`'s rules and words: names trimmed as Java trims, 3 to 25 characters for a
+    component, a username of 3 to 15 one person's in any case (DEV-030), a password of 6 to 20 for a new
+    person and none for a change, a delete that marks the row deleted and leaves it on its bugs (BHV-040).
+  - The batches all or nothing in one D1 batch: renames and additions, then deletions; new ids taken in one
+    statement; a username taken only by someone outside the batch or an earlier row, so two people may
+    swap names; `save[n].field` and `delete[n]` in the Java back end's words.
+  - `src/emails.ts`, Jakarta Mail's strict `InternetAddress` parsing and checks ported, quirks included
+    (`a@b(c).tv` is `a@b`; a group is kept whole), checked against a table of 94 inputs that Jakarta Mail
+    itself answered (`test/legacy-emails.json`, from `LegacyEmailsParityTest`'s inputs and more).
+- **Why this way:** The address rules are the original's, not RFC 5322's, so porting the parser that
+  decides them was the only way to answer as Java does. The table was made first, from Jakarta Mail run
+  directly, and the port written until all of it matched.
+- **Learned:** Java's `trim` and `isBlank` are not JavaScript's: `trim` takes every character up to a space,
+  `isBlank` leaves out the no-break spaces; small helpers copy each.
+- **Bugs:** none
+- **Verified by:** the admin tests and the address table (206 Hono tests in all), seen failing first; against
+  Hono, all 30 API golden files, contract tests 3 of 4 (the fourth stops at attachments) and rest parity 29
+  of 35, every failure left an attachment (W16.S4) or the app's own addresses (BHV-048, W17.S4);
+  `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W16.S3 Done; dist rebuilt.
+- **Next:** W16.S4 — Attachments stored in D1, and a 2 MB upload limit on both back ends
+
 ### 2026-12-16 — W16.S2: the bulk batch on Hono, all or nothing in one D1 batch
 
 - **Wave / slice:** W16.S2 — Bulk add and edit on Hono, all or nothing in one D1 batch

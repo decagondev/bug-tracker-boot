@@ -232,3 +232,63 @@ export function pathInt(value: string, name: string): number | Response {
   }
   return n;
 }
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof JsonNumber);
+
+/**
+ * A list of objects in the body, read as Jackson reads a `List` of a record: `null` for none, an item `null`
+ * where one is, a refusal naming `name[n].field` for the first value it can't read.
+ */
+export function objectList<K extends string>(
+  value: unknown,
+  name: string,
+  kinds: Record<K, Kind>,
+): (Record<K, Value> | null)[] | null | Response {
+  if (value === undefined || value === null) return null;
+  if (!Array.isArray(value)) return invalid([{ field: name, message: "can't be read as a list" }]);
+  const items: (Record<K, Value> | null)[] = [];
+  for (const [n, item] of (value as unknown[]).entries()) {
+    if (item === null) {
+      items.push(null);
+      continue;
+    }
+    if (!isObject(item))
+      return invalid([{ field: `${name}[${String(n)}]`, message: "can't be read as an object" }]);
+    const read = fields(item, kinds, `${name}[${String(n)}].`);
+    if (read instanceof Response) return read;
+    items.push(read);
+  }
+  return items;
+}
+
+/** A list of whole numbers in the body, read as Jackson reads a `List<Integer>`: `null` for none. */
+export function intList(value: unknown, name: string): (number | null)[] | null | Response {
+  if (value === undefined || value === null) return null;
+  if (!Array.isArray(value)) return invalid([{ field: name, message: "can't be read as a list" }]);
+  const items: (number | null)[] = [];
+  for (const [n, item] of (value as unknown[]).entries()) {
+    const read = fields({ [`[${String(n)}]`]: item }, { [`[${String(n)}]`]: 'int' }, name);
+    if (read instanceof Response) return read;
+    const got = read[`[${String(n)}]`];
+    items.push(typeof got === 'number' ? got : null);
+  }
+  return items;
+}
+
+/** Java's `Character.isWhitespace`: the separators but the no-break spaces, and the control ones it names. */
+const JAVA_SPACES = new Set([0x1680, 0x2028, 0x2029, 0x205f, 0x3000]);
+function javaSpace(code: number): boolean {
+  return (
+    (code >= 9 && code <= 13) ||
+    (code >= 0x1c && code <= 0x20) ||
+    JAVA_SPACES.has(code) ||
+    (code >= 0x2000 && code <= 0x200a && code !== 0x2007)
+  );
+}
+
+/** Java's `String.isBlank`: empty, or only what `Character.isWhitespace` calls white space. */
+export function javaBlank(text: string): boolean {
+  for (let i = 0; i < text.length; i++) if (!javaSpace(text.charCodeAt(i))) return false;
+  return true;
+}

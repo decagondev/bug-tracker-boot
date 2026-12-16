@@ -1,8 +1,8 @@
 import { Hono, type Context } from 'hono';
-import { fields, invalid, JsonNumber, jsonBody, pathInt, type FieldError, type Value } from './body.ts';
+import { fields, invalid, jsonBody, objectList, pathInt, type FieldError, type Value } from './body.ts';
 import { contentDisposition, mediaType } from './downloads.ts';
 import type { Env } from './env.ts';
-import { nextId } from './ids.ts';
+import { nextId, nextIds } from './ids.ts';
 import { PRIORITIES, STATUSES } from './reference.ts';
 import { problem } from './problem.ts';
 
@@ -460,27 +460,9 @@ const BATCH_MAX = 100;
 const SHORT_MAX = 75;
 const LONG_MIN = 25;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof JsonNumber);
-
 /** The batch's rows read as Jackson reads `BugBatchInput`: `null` for none, a row `null` where one is. */
 function bulkRows(body: Record<string, unknown>): (BulkRow | null)[] | null | Response {
-  const list = body.bugs;
-  if (list === undefined || list === null) return null;
-  if (!Array.isArray(list)) return invalid([{ field: 'bugs', message: "can't be read as a list" }]);
-  const rows: (BulkRow | null)[] = [];
-  for (const [n, row] of (list as unknown[]).entries()) {
-    if (row === null) {
-      rows.push(null);
-      continue;
-    }
-    if (!isObject(row))
-      return invalid([{ field: `bugs[${String(n)}]`, message: "can't be read as an object" }]);
-    const read = fields(row, BULK_ROW, `bugs[${String(n)}].`);
-    if (read instanceof Response) return read;
-    rows.push(read);
-  }
-  return rows;
+  return objectList(body.bugs, 'bugs', BULK_ROW);
 }
 
 interface Named {
@@ -589,14 +571,7 @@ bugs.post('/batch', async (c) => {
 
   // The new bugs' ids taken in one statement, in row order.
   const added = plan.filter((p) => !p.stored).length;
-  let nextNew = 0;
-  if (added > 0) {
-    nextNew =
-      (await db
-        .prepare('UPDATE id_sequence SET next_id = next_id + ? WHERE name = ? RETURNING next_id - ? AS first')
-        .bind(added, 'bug', added)
-        .first<number>('first')) ?? 0;
-  }
+  let nextNew = added > 0 ? await nextIds(db, 'bug', added) : 0;
   const statements: D1PreparedStatement[] = [];
   const ids: number[] = [];
   for (const { row, stored } of plan) {

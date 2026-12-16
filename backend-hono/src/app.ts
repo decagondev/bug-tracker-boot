@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { CONTRACT, isPublic, methodsAt } from './contract.ts';
+import { admin } from './admin.ts';
 import { auth } from './auth.ts';
 import { bugs } from './bugs.ts';
 import type { Env } from './env.ts';
@@ -89,6 +90,7 @@ app.use('/api/v1/*', guard);
 app.route('/api/v1/auth', auth);
 app.route('/api/v1', reference);
 app.route('/api/v1/bugs', bugs);
+app.route('/api/v1', admin);
 
 app.get('/api/v1/openapi.json', (c) => c.json(CONTRACT as object));
 
