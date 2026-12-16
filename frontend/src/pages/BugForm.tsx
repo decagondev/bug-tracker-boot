@@ -18,11 +18,12 @@ import {
   type BugFormValues,
   type Field,
 } from '../bugs/bugForm.ts';
-import { formatOpened } from '../bugs/format.ts';
+import { formatChanged, formatExact, formatOpened } from '../bugs/format.ts';
 import { parsePercent } from '../bugs/percent.ts';
 import { PRIORITIES, STATUSES } from '../bugs/listParams.ts';
 import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
 import { ErrorList } from '../layout/ErrorList.tsx';
+import { fullName } from '../layout/names.ts';
 import { shownLabel } from '../text/shownLabel.ts';
 
 const CONFLICT = 'Someone else saved this bug since you opened it. Nothing was changed.';
@@ -213,16 +214,25 @@ export function BugForm() {
       <p className="crumbs">
         <Link to="/bugs">Bugs</Link>
         {' / '}
-        {bug ? (
-          <>
-            {`Bug #${String(bug.id)} · opened `}
-            <time dateTime={bug.openDate ?? undefined}>{formatOpened(bug.openDate)}</time>
-          </>
-        ) : (
-          'New bug'
-        )}
+        {bug ? `Bug #${String(bug.id)}` : 'New bug'}
       </p>
       <h1 className="section-title">{title}</h1>
+      {bug?.openDate ? (
+        // W19.S2 (DEV-048): who filed it, if known, and when it last changed.
+        <p className="bug-story">
+          {'Filed '}
+          <time dateTime={bug.openDate}>{formatOpened(bug.openDate)}</time>
+          {bug.reporter ? ` by ${fullName(bug.reporter)}` : null}
+          {bug.updatedDate ? (
+            <>
+              {' · Changed '}
+              <time dateTime={bug.updatedDate} title={formatExact(bug.updatedDate)}>
+                {formatChanged(bug.updatedDate)}
+              </time>
+            </>
+          ) : null}
+        </p>
+      ) : null}
       {notAnId ? <p role="alert" className="error">{`The number ${idParam} is not a valid Bug ID`}</p> : null}
       {stored.isError ? (
         <p role="alert" className="error">{`The bug couldn’t be loaded: ${stored.error.message}`}</p>

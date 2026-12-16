@@ -15,6 +15,7 @@ export const SORT_FIELDS = [
   'priority',
   'status',
   'owner',
+  'updatedDate',
 ] as const;
 export type SortField = (typeof SORT_FIELDS)[number];
 

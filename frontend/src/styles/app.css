@@ -588,6 +588,13 @@ th[aria-sort='descending'] .sort-button::after {
   gap: var(--bz-space-2);
 }
 
+/* A bug's story under its heading (W19.S2): filed when, by whom, and its last change. */
+.bug-story {
+  margin: calc(-1 * var(--bz-space-2)) 0 var(--bz-space-4);
+  font-size: 0.875rem;
+  color: var(--bz-text-secondary);
+}
+
 /* Keyboard shortcuts (W18.S5): the hint under the list, and the dialog ? opens. */
 .shortcut-hint {
   margin: var(--bz-space-3) 0 0;

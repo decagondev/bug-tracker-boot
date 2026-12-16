@@ -4,7 +4,7 @@ import { useRef, useState, type MouseEvent, type SubmitEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { currentUserQuery } from '../api/queries.ts';
-import { formatOpened, isOverdue } from '../bugs/format.ts';
+import { formatChanged, formatExact, formatOpened, isOverdue } from '../bugs/format.ts';
 import { Overdue } from '../bugs/Overdue.tsx';
 import {
   DEFAULTS,
@@ -35,7 +35,11 @@ const COLUMNS: { field: SortField; label: string }[] = [
   { field: 'status', label: 'Status' },
   { field: 'owner', label: 'Owner' },
   { field: 'openDate', label: 'Opened' },
+  { field: 'updatedDate', label: 'Changed' },
 ];
+
+/** Sorting by the last change starts with the most recent (W19.S2); every other field starts ascending. */
+const NEWEST_FIRST: ReadonlySet<SortField> = new Set(['updatedDate']);
 
 const NONE_SELECTED = 'You must select at least one bug to edit.';
 
@@ -60,7 +64,12 @@ export function BugList() {
     setSearch(toSearch(next));
   };
   const sortBy = (field: SortField) => {
-    show({ ...params, sort: field, desc: params.sort === field && !params.desc, page: 0 });
+    show({
+      ...params,
+      sort: field,
+      desc: params.sort === field ? !params.desc : NEWEST_FIRST.has(field),
+      page: 0,
+    });
   };
   const items = list.data?.items ?? [];
   const order = items.map((item) => item.id);
@@ -210,7 +219,8 @@ export function BugList() {
               <select
                 value={params.sort}
                 onChange={(event) => {
-                  show({ ...params, sort: event.target.value as SortField, desc: false, page: 0 });
+                  const field = event.target.value as SortField;
+                  show({ ...params, sort: field, desc: NEWEST_FIRST.has(field), page: 0 });
                 }}
               >
                 {COLUMNS.map((column) => (
@@ -300,6 +310,13 @@ export function BugList() {
                     </td>
                     <td>{item.owner?.username}</td>
                     <td className="quiet">{formatOpened(item.openDate)}</td>
+                    <td className="quiet">
+                      {item.updatedDate ? (
+                        <time dateTime={item.updatedDate} title={formatExact(item.updatedDate)}>
+                          {formatChanged(item.updatedDate)}
+                        </time>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>

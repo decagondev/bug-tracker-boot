@@ -28,6 +28,15 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Who filed a bug, and when it last changed
+
+- **Slice:** W19.S2
+- **Date:** 2026-12-16
+- **Image:** gallery/w19-bug-story.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers and clock)
+- **Shows:** "Filed 13 Nov 2026 by Scooby Doo · Changed 2 days ago" under the bug's heading; the list has a
+  Changed column, sorted newest first at one click.
+
 ### Keyboard shortcuts, listed with ?
 
 - **Slice:** W18.S6

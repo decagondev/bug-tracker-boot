@@ -46,6 +46,31 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W19.S2: the times and the reporter in the app
+
+- **Wave / slice:** W19.S2 — The times and the reporter in the app; the list sorted by most recently changed
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The list's last column, Changed, says when each bug last changed in words while recent ("just now",
+    "5 minutes ago", "3 hours ago", "yesterday", "4 days ago"), then the day, with the exact time on hover
+    (`<time>` with its `datetime`).
+  - Sorting by it, from the heading or the board's Sort by, starts with the most recently changed; every
+    other field still starts ascending.
+  - A bug's form says "Filed (day) by (name) · Changed (when)" under its heading; a bug from before names no
+    one. The day filed is printed as the list's Opened column prints it, and the breadcrumb no longer
+    repeats it. DEV-048 grows.
+- **Why this way:** Recent changes matter in minutes and hours, older ones by the day, as bug trackers in
+  wide use say them; the exact time stays a hover away.
+- **Learned:** Nothing new.
+- **Bugs:** none
+- **Verified by:** `bugTimes.test.tsx` (6 tests), seen failing first; a new end-to-end test (a bug filed,
+  its story, then first by Changed among its own), the browser suites 29 of 29 on Java and on Hono; the
+  parity scenarios in Chrome (332 run, 0 failed); the visual check's list and edit pictures renewed on
+  Windows; `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W19.S2 Done; Parity: DEV-048; Gallery: the bug's story; dist rebuilt.
+- **Next:** W19.S3 — Comments on a bug: the API on both back ends
+
 ### 2026-12-16 — W19.S1: when a bug was last changed, and who filed it, on both back ends
 
 - **Wave / slice:** W19.S1 — When a bug was filed and last changed, and who filed it, on both back ends,

@@ -32,3 +32,29 @@ export function isOverdue(bug: { dueDate: string | null; status: string | null }
 export function formatDue(dueDate: string): string {
   return MEDIUM_DATE.format(new Date(`${dueDate}T00:00:00Z`));
 }
+
+const RELATIVE = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+const DAY_IN_ZONE = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const EXACT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+/**
+ * When a bug was last changed (W19.S2, DEV-048), as people say it: "just now", "5 minutes ago", "3 hours ago",
+ * "yesterday", "4 days ago", then from a week the day, in the reader's language and zone.
+ */
+export function formatChanged(when: string | null, now: Date = new Date()): string {
+  if (!when) return '';
+  const then = new Date(when);
+  const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return RELATIVE.format(-minutes, 'minute');
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return RELATIVE.format(-hours, 'hour');
+  const days = Math.floor(hours / 24);
+  if (days < 7) return RELATIVE.format(-days, 'day');
+  return DAY_IN_ZONE.format(then);
+}
+
+/** A moment to the minute, in the reader's language and zone: the title of a time said in words. */
+export function formatExact(when: string): string {
+  return EXACT.format(new Date(when));
+}

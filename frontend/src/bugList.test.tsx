@@ -2,7 +2,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatOpened } from './bugs/format.ts';
+import { formatChanged, formatOpened } from './bugs/format.ts';
 import { PAGE_SIZE } from './bugs/listParams.ts';
 import { authApi } from './test/authApi.ts';
 import { bug, bugsApi, shaggy } from './test/bugsApi.ts';
@@ -44,7 +44,17 @@ describe('the bug list (BHV-017)', () => {
     showList('/bugs', bugs);
 
     const headers = [...(await table()).querySelectorAll('thead th')].map((th) => th.textContent);
-    expect(headers).toEqual(['', 'ID', 'Description', 'Component', 'Priority', 'Status', 'Owner', 'Opened']);
+    expect(headers).toEqual([
+      '',
+      'ID',
+      'Description',
+      'Component',
+      'Priority',
+      'Status',
+      'Owner',
+      'Opened',
+      'Changed',
+    ]);
     expect(await rows()).toEqual([
       [
         '',
@@ -55,8 +65,19 @@ describe('the bug list (BHV-017)', () => {
         'New',
         'scooby',
         formatOpened('2026-12-10T09:30:00Z'),
+        formatChanged('2026-12-10T09:30:00Z'),
       ],
-      ['', '#2', '<b>not bold</b>', '', 'Low', 'Assigned', 'shaggy', formatOpened('2026-12-10T09:30:00Z')],
+      [
+        '',
+        '#2',
+        '<b>not bold</b>',
+        '',
+        'Low',
+        'Assigned',
+        'shaggy',
+        formatOpened('2026-12-10T09:30:00Z'),
+        formatChanged('2026-12-10T09:30:00Z'),
+      ],
     ]);
     // The description is the way to the bug (Daylight, W11.S6): no Edit column.
     const links = [...(await table()).querySelectorAll('tbody a')];

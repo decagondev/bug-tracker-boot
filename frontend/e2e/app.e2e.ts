@@ -214,6 +214,31 @@ test('someone files a bug from the report template', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+// W19.S2: who filed a bug and when it last changed, and the list sorted by the last change.
+test('someone files a bug, sees who filed it, and finds it first by Changed', async ({ page }) => {
+  const problems = watch(page);
+  const title = `Story end to end ${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2Fnew');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'New bug' })).toBeVisible();
+  await page.getByLabel('Short description').fill(title);
+  await page.getByLabel('Long description').fill('Who filed it, and when it last changed.');
+  await page.getByRole('button', { name: 'Save and add another' }).click();
+
+  await expect(page.locator('.bug-story')).toHaveText(/^Filed .+ by Scooby Doo · Changed just now$/);
+
+  // Only this test's bugs, as the other suites file bugs meanwhile; the newest of them first.
+  await page.goto('/examples/app/bugs?q=Story%20end%20to%20end');
+  await page.getByRole('button', { name: 'Changed' }).click();
+  await expect(page).toHaveURL(/sort=updatedDate&desc=1/);
+  await expect(page.locator('tbody tr').first().getByRole('link')).toHaveText(title);
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);
