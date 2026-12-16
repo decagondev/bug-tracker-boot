@@ -46,6 +46,32 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-16 — W18.S5: keyboard shortcuts
+
+- **Wave / slice:** W18.S5 — Keyboard shortcuts, and `?` to list them
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - For someone signed in: `?` lists the shortcuts in a dialog (modal, labelled, focus on Close, Escape
+    closes it and focus goes back where it was); `/` goes to the search box; `n` starts a new bug; `l` and
+    `b` switch the list between List and Board; `j` and `k` move through the bugs' links, on the list or
+    the board, stopping at either end. None acts while typing in a box or with Ctrl, Alt or the command
+    key held, so the browser's and the system's own shortcuts are left alone (`layout/Shortcuts.tsx`).
+  - The bug list says "Press ? for keyboard shortcuts" under the table or the board, hidden at phone width.
+  - The dialog's veil is the page's own colour, blurred, so it is light in the light theme and dark in the
+    dark one, and the stylesheet keeps to the design's colours. DEV-047 grows.
+  - The Linux pictures of W18.S4 copied from its CI run.
+- **Why this way:** Single keys, as Linear and GitHub use, only where nothing is being typed; the shortcuts
+  press the screen's own buttons and links, so they do what a click does.
+- **Learned:** Nothing new.
+- **Bugs:** none
+- **Verified by:** `shortcuts.test.tsx` (7 tests), seen failing first; a new accessibility test by keyboard
+  alone (`?`, axe on the dialog in both themes, Escape, `j`, `n`), the browser suites 28 of 28 on Java and
+  on Hono; the visual check's four list and board pictures at desktop width renewed on Windows (the phone's
+  are unchanged, the hint hidden there); `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W18.S5 Done; Parity: DEV-047; Gallery: the shortcuts hint; dist rebuilt.
+- **Next:** W18.S6 — Wave gate: the gallery, the scorecard, the docs
+
 ### 2026-12-16 — W18.S4: a report template for new bugs, and BUG-107 fixed
 
 - **Wave / slice:** W18.S4 — A report template for new bugs: steps to reproduce, expected, actual

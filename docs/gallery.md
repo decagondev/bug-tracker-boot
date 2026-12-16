@@ -28,6 +28,14 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Keyboard shortcuts told of on the bug list
+
+- **Slice:** W18.S5
+- **Date:** 2026-12-16
+- **Image:** gallery/w18-shortcuts-hint.png
+- **App version:** HEAD (the approved picture of the visual check, dark theme, fixed API answers)
+- **Shows:** "Press ? for keyboard shortcuts" under the list; `?` opens the list of shortcuts.
+
 ### The report template on a new bug
 
 - **Slice:** W18.S4

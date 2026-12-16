@@ -316,3 +316,29 @@ test('someone moves a board card with the keyboard, and the focus stays on it', 
     `Bug ${id} moved to ${from}.`,
   );
 });
+
+// W18.S5: the shortcuts, by keyboard alone; their dialog passes axe in both themes.
+for (const theme of THEMES) {
+  test(`someone lists the shortcuts with ?, closes them with Escape and starts a bug with n: ${theme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await logIn(page);
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+
+    await page.keyboard.press('?');
+    const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+    const findings: Finding[] = [];
+    await check(page, `shortcuts, ${theme}`, findings);
+    expect(findings).toEqual([]);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.keyboard.press('j');
+    await expect(page.locator('tbody tr a').first()).toBeFocused();
+    await page.keyboard.press('n');
+    await expect(page.getByRole('heading', { level: 1, name: 'New bug' })).toBeVisible();
+  });
+}

@@ -117,6 +117,13 @@ export function BugList() {
     </>
   ) : null;
 
+  // W18.S5: where the shortcuts are told of (not on a phone, which has no keyboard to use them).
+  const hint = (
+    <p className="shortcut-hint">
+      Press <kbd>?</kbd> for keyboard shortcuts
+    </p>
+  );
+
   return (
     <>
       <title>{pageTitle('Bugs')}</title>
@@ -228,6 +235,7 @@ export function BugList() {
             <span className="spacer" />
             {paging}
           </div>
+          {hint}
         </>
       ) : null}
       {page && page.items.length > 0 && params.view === 'list' ? (
@@ -304,6 +312,7 @@ export function BugList() {
             <span className="spacer" />
             {paging}
           </div>
+          {hint}
         </>
       ) : null}
     </>

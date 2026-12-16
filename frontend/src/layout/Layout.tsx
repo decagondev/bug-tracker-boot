@@ -7,6 +7,7 @@ import { ApiError } from '../api/client.ts';
 import { currentUserQuery } from '../api/queries.ts';
 import { ThemeToggle } from '../theme/ThemeToggle.tsx';
 import { fullName, initials } from './names.ts';
+import { Shortcuts } from './Shortcuts.tsx';
 
 /**
  * Daylight's menu (W11.S2, DEV-043). `under` is where an entry's screens live: the bug form is one of
@@ -123,6 +124,7 @@ export function Layout() {
         ) : null}
         <Outlet />
       </main>
+      {me.data ? <Shortcuts /> : null}
     </div>
   );
 }

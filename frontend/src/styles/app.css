@@ -588,6 +588,73 @@ th[aria-sort='descending'] .sort-button::after {
   gap: var(--bz-space-2);
 }
 
+/* Keyboard shortcuts (W18.S5): the hint under the list, and the dialog ? opens. */
+.shortcut-hint {
+  margin: var(--bz-space-3) 0 0;
+  font-size: 0.8125rem;
+  color: var(--bz-text-label);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 5px;
+  border: 1px solid var(--bz-border-strong);
+  border-radius: 4px;
+  background-color: var(--bz-surface);
+  font:
+    600 0.8125rem/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  text-align: center;
+  color: var(--bz-text);
+}
+
+@media (max-width: 600px) {
+  .shortcut-hint {
+    display: none;
+  }
+}
+
+.shortcuts-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--bz-space-4);
+  /* The page's own colour over it, blurred: a light veil in the light theme, a dark one in the dark. */
+  background-color: color-mix(in srgb, var(--bz-page) 75%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.shortcuts {
+  width: min(420px, 100%);
+  box-shadow: 0 12px 32px var(--bz-border-strong);
+}
+
+.shortcuts h2 {
+  margin-top: 0;
+}
+
+.shortcuts table {
+  width: 100%;
+  margin-bottom: var(--bz-space-4);
+  border-collapse: collapse;
+}
+
+.shortcuts th,
+.shortcuts td {
+  padding: 6px 0;
+  text-align: left;
+}
+
+.shortcuts th {
+  width: 4.5em;
+}
+
 /* The board (W12): a column for each status. */
 .board {
   display: grid;
