@@ -28,6 +28,24 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### The bell, opened
+
+- **Slice:** W22.S5
+- **Date:** 2026-12-17
+- **Image:** gallery/w22-bell.png
+- **App version:** HEAD (seed data on the Java back end; shaggy has just mentioned scooby on bug 3)
+- **Shows:** The bell in the header with one unread (W22.S4), and its list: who did what to which bug, how long
+  ago, unread ones bold with a dot, and Mark all read.
+
+### Mentioning someone in a comment
+
+- **Slice:** W22.S5
+- **Date:** 2026-12-17
+- **Image:** gallery/w22-mention.png
+- **App version:** HEAD (seed data on the Java back end)
+- **Shows:** Typing an @ in the comment box offers the people to mention, everyone but the writer (W22.S3); the
+  arrows move through them and Enter, Tab or a click writes the username in.
+
 ### Tidying labels on the Administer page
 
 - **Slice:** W21.S6

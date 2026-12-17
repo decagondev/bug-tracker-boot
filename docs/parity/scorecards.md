@@ -3,6 +3,37 @@
 The parity scorecard as it stood at each wave gate (GR-16), newest first. `ParityTest` writes the
 current one to `target/parity/scorecard.md` on every build; at a wave gate it is copied here.
 
+## Wave 22 gate — 2026-12-17
+
+At commit `6f1b5c8` (W22.S4) and this gate's fixes. Wave 22 ends E14 (US-42): following bugs in the app, with no
+email (ADR-024): watching (W22.S1), notifications (W22.S2), mentions (W22.S3) and the bell (W22.S4), on both
+back ends.
+
+- **The exit criteria:**
+  - *Watching is worked out, and a choice holds:* a bug's reporter, owner and commenters watch it; `GET`,
+    `PUT` and `DELETE /api/v1/bugs/{id}/watch`; stopping holds even for the owner; the form's Watch toggle.
+  - *Changes and comments notify the watchers but whoever made them:* every change the history records and
+    every comment; `GET /api/v1/notifications` and `POST /api/v1/notifications/read`.
+  - *A mention notifies that person once:* an `@username` in a comment, watching or not, and those an edit
+    newly mentions; names offered as you type, everyone but the writer.
+  - *The bell shows what is unread and opens it:* the count, the list, a notification opening its bug and
+    marking itself read, Mark all read.
+  - *The contract only grows (GR-14):* five new operations, all additive.
+  - *Java and Hono answer alike:* the differential run compared 821 answers in 102 scenarios, with only the
+    two known BHV-048 differences; the golden files and contract tests pass against Hono (38 of 38); the
+    external REST parity run passes.
+  - *The browser suites and axe pass on both back ends:* 42 of 42 on Java and on Hono.
+- **Parity:** spa 44 of 44, rest 34 of 34 (`ParityTest` with the `spa` profile, 358 run, 0 failed); DEV-049
+  has nine API scenarios.
+- **Live:** the D1 database migrated (0011, 0012) and the Worker deployed (version `7e5bcf54`); the read-only
+  smoke checks 7 pass, 3 skipped as read-only intends; the notifications and watching answer a 401 problem to
+  someone not signed in.
+- **Mutation and security:** PIT 436 of 436 killed. OSV, 115 Java dependencies, no advisories; `npm audit` on
+  the Hono project and the app, no vulnerabilities. The build without the Docker tests: 991 run, 0 failed, line
+  coverage 100 %. GR-13: first load 129.7 kB of 130 kB; styles 5.3 kB of a budget raised to 6 kB (W22.S4).
+- **Bugs:** none found by the gate. Two faults the wave's own tests caught were fixed before shipping: the
+  mention list covering the Comment button (W22.S4), and it offering the writer themself (this gate).
+
 ## Wave 21 gate — 2026-12-17
 
 At commit `a5cfe6c` (W21.S5). Wave 21 is the second of E14 (US-41): free-text labels (W21.S1, W21.S2),

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { useApi } from '../api/apiContext.ts';
+import { currentUserQuery } from '../api/queries.ts';
 import type { Person } from '../api/client.ts';
 import { fullName } from '../layout/names.ts';
 import { peopleQuery } from './queries.ts';
@@ -27,12 +28,14 @@ type BoxProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onC
 
 /**
  * A comment box that offers people to mention (W22.S3, ADR-024): typing an @ and the start of a username or a
- * name lists those who match; the arrows move through them, Enter or Tab or a click writes the username in,
+ * name lists those who match, but the writer; the arrows move through them, Enter or Tab or a click writes the username in,
  * and Escape closes the list. With the list closed, keys go to the box's own `onKeyDown`.
  */
 export function MentionBox({ id, value, onValue, onKeyDown, ...rest }: BoxProps) {
   const client = useApi();
-  const people = useQuery(peopleQuery(client)).data ?? [];
+  // Everyone but whoever is writing: mentioning yourself tells nobody anything.
+  const me = useQuery(currentUserQuery(client)).data;
+  const people = (useQuery(peopleQuery(client)).data ?? []).filter((p) => p.id !== me?.id);
   const box = useRef<HTMLTextAreaElement>(null);
   const [caret, setCaret] = useState<number | null>(null);
   const [active, setActive] = useState(0);

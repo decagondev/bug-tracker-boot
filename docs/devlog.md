@@ -46,6 +46,31 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W22.S5: Wave 22 gate
+
+- **Wave / slice:** W22.S5 — Wave 22 gate (E14, US-42)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The gate, with mutation and security: 991 tests, 0 failed, line coverage 100 %; PIT 436 of 436; OSV 115
+    dependencies, no advisories; `npm audit` clean on the app and on Hono.
+  - Java against Hono: 821 answers in 102 scenarios, only the two known BHV-048 differences; golden and contract
+    tests on Hono 38 of 38; the external REST parity run passes. SPA parity: spa 44 of 44, rest 34 of 34.
+  - The browser suites, 42 of 42 on both back ends; the 29 pictures.
+  - Live: D1 migrations 0011 and 0012 applied, the Worker deployed (version `7e5bcf54`), the read-only smoke
+    checks pass, and the new addresses answer 401 to someone not signed in.
+  - The mention list no longer offers the writer themself, as the gallery shot showed it doing.
+  - The mention and bell app tests get 15 seconds: W22.S4's CI ran one past vitest's 5.
+  - The Linux pictures with the bell come from this commit's CI run, in the next commit.
+  - Gallery: the bell opened, and the mention list. The scorecard is in `docs/parity/scorecards.md`.
+- **Why this way:** Showing the writer their own name offered nothing, so it goes, as the back ends already
+  ignore a mention of yourself.
+- **Learned:** A gallery shot taken with seed data is a last look as a user: it showed the writer offered first.
+- **Bugs:** none found by the gate
+- **Verified by:** the checks above.
+- **Docs site:** Plan: W22.S5 Done; Parity: Wave 22 scorecard; Gallery: two shots; dist rebuilt.
+- **Next:** E14 is done. The next wave is to be planned from the PRD's remaining features.
+
 ### 2026-12-17 — W22.S4: the bell
 
 - **Wave / slice:** W22.S4 — The bell: unread count, the list, opening the bug, marking read (E14, US-42)

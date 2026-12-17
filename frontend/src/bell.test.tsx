@@ -30,7 +30,8 @@ function show(notifications = notificationsApi()) {
 const bell = () => screen.findByRole('button', { name: /^Notifications/ });
 
 // W22.S4 (US-42, ADR-024): the bell in the header, with what's new on the bugs you watch.
-describe('the bell', () => {
+// The whole app is drawn for each: more time than vitest's 5 s on CI's machines.
+describe('the bell', { timeout: 15_000 }, () => {
   it('says how many are unread, and lists them newest first, saying who did what to which bug', async () => {
     const user = userEvent.setup();
     show(
