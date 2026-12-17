@@ -89,6 +89,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> notifyThenRead();
 
+    /**
+     * A comment on bug 3 mentioning velma, then its edit adding daphne, by the signed-in person; then velma's,
+     * daphne's and shaggy's notifications (W22.S3, DEV-049).
+     */
+    List<String> mentionThenEdit();
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

@@ -884,3 +884,27 @@ test('a visitor registers in two steps and lands on the bug list, signed in and 
 
   expect(problems).toEqual([]);
 });
+
+test('someone mentions a person in a comment, picking their name from those offered', async ({ page }) => {
+  const problems = watch(page);
+  const word = `Mention${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2F0');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const activity = page.getByRole('region', { name: 'Activity' });
+  const box = activity.getByLabel('Add a comment');
+  await box.pressSequentially(`${word}, over to @vel`);
+  const offered = page.getByRole('listbox', { name: 'People to mention' });
+  // People are offered in id order; a registration test may add another Velma after the seeded one.
+  await expect(offered.getByRole('option').first()).toHaveText('velma Velma Dinkly');
+  await box.press('Enter');
+  await expect(box).toHaveValue(`${word}, over to @velma `);
+  await activity.getByRole('button', { name: 'Comment' }).click();
+
+  const mine = activity.locator('.activity > li.comment').filter({ hasText: word });
+  await expect(mine.locator('.mention')).toHaveText('@velma');
+
+  expect(problems).toEqual([]);
+});

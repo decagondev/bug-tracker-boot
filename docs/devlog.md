@@ -46,6 +46,39 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W22.S3: mentions
+
+- **Wave / slice:** W22.S3 — `@username` mentions in comments, with names offered as you type (E14, US-42)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - A mention is an `@` not right after a letter, digit, `_` or another `@` (so `mail@daphne` is none), then
+    letters, digits, `_`, `.` and `-`, less any `.` or `-` at the end, matched to a username ignoring case.
+    Someone deleted, or a name nobody has, is no mention.
+  - A new comment notifies each person it mentions with kind `mention`, watching the bug or not, in place of
+    the `comment` notification a watcher would get, so nobody hears twice. An edit notifies only those it
+    newly mentions; watchers hear nothing of an edit. The writer never hears of their own comment.
+  - Java: `Mentions` reads the names; the comment service passes them with its `BugActivity`, and an edit
+    publishes one of its own. Hono's `mentions` uses the same pattern.
+  - In the app the comment boxes (new and edit) offer up to six people whose username, first name or last
+    name starts as typed after an @: arrows move, Enter, Tab or a click writes `@username ` in, and Escape
+    closes the list. A comment's text marks each mention of someone there is.
+  - A DEV-049 scenario compares the two back ends on a mention and an edit that adds one.
+- **Why this way:** One notification per person per comment keeps a mention from being lost among comment
+  notifications. The box keeps its textbox role and uses `aria-autocomplete` and `aria-activedescendant`, which
+  a textarea may carry, rather than a combobox role it may not.
+- **Learned:** A test that finds an option by name on the bug form also finds the owner picker's options; look
+  inside the list.
+- **Bugs:** none
+- **Verified by:** `MentionsApiTest` (3 tests), seen failing first; `MentionsTest` (3) and three new
+  `NotificationServiceTest` cases; a targeted mutation run (27 of 27 killed, after removing an equivalent guard);
+  the Hono `mentions.test.ts` (4) and its 314 tests; the app's `mentions.test.tsx` (4) and its 324 tests; the
+  browser suites on Java (41) and Hono (41) with a new end-to-end test; the pictures (29); the differential run of
+  Java against Hono (821 answers in 102 scenarios, the 2 known BHV-048 differences); golden and contract tests on
+  Hono (38); the gate.
+- **Docs site:** Plan: W22.S3 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W22.S4 — The bell: unread count, the list, opening the bug, marking read
+
 ### 2026-12-17 — W22.S2: notifications
 
 - **Wave / slice:** W22.S2 — Notifications on both back ends: changes and comments on watched bugs, listed and marked read (E14, US-42)

@@ -4,7 +4,7 @@ import { instant } from './bugs.ts';
 import type { Env } from './env.ts';
 import { nextId } from './ids.ts';
 import { problem } from './problem.ts';
-import { notify } from './notifications.ts';
+import { mentions, notify } from './notifications.ts';
 
 /** The longest comment kept, as on Java (`CommentsController.TEXT_MAX`). */
 const TEXT_MAX = 4000;
@@ -102,7 +102,7 @@ comments.post('/', async (c) => {
     .bind(commentId, id, c.get('person')?.id ?? null, new Date().toISOString(), text)
     .run();
   // W22.S2: the bug's watchers hear of it.
-  await notify(c.env.DB, id, 'comment', c.get('person')?.id ?? null);
+  await notify(c.env.DB, id, 'comment', c.get('person')?.id ?? null, mentions(text));
   const stored = await c.env.DB.prepare(`${COMMENTS_WITH_AUTHORS} WHERE k.id = ?`)
     .bind(commentId)
     .first<CommentRow>();
@@ -158,6 +158,10 @@ comments.put('/:commentId', async (c) => {
   await c.env.DB.prepare('UPDATE bug_comment SET text = ?, edited_date = ? WHERE id = ?')
     .bind(text, now, commentId)
     .run();
+  // W22.S3: those the edit newly mentions hear of it.
+  const before = new Set(mentions(comment.text));
+  const added = mentions(text).filter((name) => !before.has(name));
+  await notify(c.env.DB, id, 'edit', comment.author_id, added);
   return c.json(commentDto({ ...comment, text, edited_date: now }));
 });
 

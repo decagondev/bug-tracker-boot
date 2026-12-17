@@ -477,6 +477,23 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
         return seenAll;
     }
 
+    @Override
+    public List<String> mentionThenEdit() {
+        int id = read(expect(send("POST", "/bugs/3/comments", json(Map.of("text", "Over to @Velma."))), 201))
+                .get("id").asInt();
+        expect(send("PUT", "/bugs/3/comments/" + id, json(Map.of("text", "Over to @Velma, and @daphne-"))), 200);
+        List<String> seenAll = new java.util.ArrayList<>();
+        for (String who : List.of("velma", "daphne", "shaggy")) {
+            logout();
+            login(who, who);
+            seenAll.add(who + ": " + read(expect(web.get(API + "/notifications"), 200)).get("items").valueStream()
+                    .map(n -> n.get("kind").asString() + " #" + n.get("bug").get("id").asInt() + " by "
+                            + n.get("actor").get("username").asString())
+                    .collect(java.util.stream.Collectors.joining(", ")));
+        }
+        return seenAll;
+    }
+
     private static String shown(JsonNode value) {
         return value == null || value.isNull() ? "none" : value.asString();
     }

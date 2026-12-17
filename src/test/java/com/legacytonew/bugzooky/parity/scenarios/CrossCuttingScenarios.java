@@ -217,6 +217,16 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                                         "1: change #2 by scooby read, comment #2 by scooby",
                                         "0: change #2 by scooby read, comment #2 by scooby read"))),
 
+                // DEV-049 (W22.S3, ADR-024): an @username in a comment, or added by its edit.
+                scenario("BHV-017", "A mention notifies that person, and an edit notifies those it newly mentions")
+                        .implementsDeviation("DEV-049")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().mentionThenEdit())
+                        .then(new Expectation<List<String>>("each person's notifications", (seen, c) ->
+                                assertThat(seen).containsExactly("velma: mention #3 by scooby",
+                                        "daphne: mention #3 by scooby", "shaggy: "))),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")

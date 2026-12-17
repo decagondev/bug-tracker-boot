@@ -5,14 +5,18 @@ import com.legacytonew.bugzooky.bugs.domain.Notification;
 import com.legacytonew.bugzooky.people.domain.Person;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
+import com.legacytonew.bugzooky.people.application.PersonService;
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
 import java.util.List;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 /**
  * Notifications (W22.S2, ADR-024): a change or a comment on a bug notifies each person who watches it then,
- * never whoever made it. Each person lists theirs, newest first, and marks them read.
+ * never whoever made it; an {@code @username} in a comment notifies that person as a mention (W22.S3). Each person lists theirs, newest first, and marks them read.
  */
 @Service
 public class NotificationService {
@@ -23,23 +27,41 @@ public class NotificationService {
     private final NotificationStore notifications;
     private final BugService bugs;
     private final WatchService watching;
+    private final PersonService people;
     private final Clock clock;
 
-    public NotificationService(NotificationStore notifications, BugService bugs, WatchService watching, Clock clock) {
+    public NotificationService(NotificationStore notifications, BugService bugs, WatchService watching,
+            PersonService people, Clock clock) {
         this.notifications = notifications;
         this.bugs = bugs;
         this.watching = watching;
+        this.people = people;
         this.clock = clock;
     }
 
-    /** Notifies the bug's watchers of what was done to it, but whoever did it. */
+    /**
+     * Notifies those the activity newly mentions, as a mention, and then, but for an edit, the bug's other
+     * watchers; never whoever did it.
+     */
     @EventListener
     public void on(BugActivity activity) {
         Integer actor = activity.actor() == null ? null : activity.actor().getId();
-        bugs.find(activity.bugId()).ifPresent(bug -> watching.watchers(bug).stream()
-                .filter(p -> !p.getId().equals(actor))
-                .forEach(p -> notifications.add(p.getId(), activity.bugId(), activity.kind(), actor,
-                        clock.instant().truncatedTo(ChronoUnit.MILLIS))));
+        bugs.find(activity.bugId()).ifPresent(bug -> {
+            // Whoever did it is told nothing: a null actor (nobody signed in) is nobody's id.
+            Set<Integer> told = new HashSet<>();
+            told.add(actor);
+            activity.mentions().stream().map(people::findByUsername).flatMap(Optional::stream)
+                    .filter(p -> told.add(p.getId()))
+                    .forEach(p -> add(p, activity, BugActivity.MENTION, actor));
+            if (!activity.kind().equals(BugActivity.EDIT)) {
+                watching.watchers(bug).stream().filter(p -> told.add(p.getId()))
+                        .forEach(p -> add(p, activity, activity.kind(), actor));
+            }
+        });
+    }
+
+    private void add(Person person, BugActivity activity, String kind, Integer actor) {
+        notifications.add(person.getId(), activity.bugId(), kind, actor, clock.instant().truncatedTo(ChronoUnit.MILLIS));
     }
 
     /** The person's newest notifications, newest first. */

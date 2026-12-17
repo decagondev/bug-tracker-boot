@@ -25,7 +25,7 @@ class NotificationServiceTest {
     private final CommentService comments = new CommentService(new InMemoryCommentStore(), seeded.clock);
     private final WatchService watching = new WatchService(new InMemoryWatchStore(), comments, seeded.people);
     private final NotificationService notifications = new NotificationService(new InMemoryNotificationStore(),
-            seeded.bugs, watching, seeded.clock);
+            seeded.bugs, watching, seeded.people, seeded.clock);
 
     private Person person(int id) {
         return seeded.people.find(id).orElseThrow();
@@ -72,6 +72,44 @@ class NotificationServiceTest {
         assertThat(notifications.unread(person(1))).isEqualTo(50);
         notifications.markRead(person(1), null);
         assertThat(notifications.unread(person(1))).isZero();
+    }
+
+    @Test
+    void aMentionIsHeardOnceInPlaceOfTheCommentAndNeverByWhoeverWroteIt() {
+        watching.choose(2, person(4), true);
+
+        notifications.on(new BugActivity(2, BugActivity.COMMENT, person(0),
+                java.util.Set.of("velma", "shaggy", "scooby", "nobody")));
+
+        assertThat(of(4)).containsExactly("mention #2 by 0");
+        assertThat(of(1)).containsExactly("mention #2 by 0");
+        assertThat(of(0)).isEmpty();
+        assertThat(of(3)).isEmpty();
+    }
+
+    @Test
+    void anEditIsHeardOnlyByThoseItNewlyMentionsAndAMentionByNobodySignedInByAll() {
+        watching.choose(2, person(4), true);
+
+        notifications.on(new BugActivity(2, BugActivity.EDIT, person(0), java.util.Set.of("daphne")));
+        notifications.on(new BugActivity(2, BugActivity.EDIT, null, java.util.Set.of("scooby")));
+
+        assertThat(of(3)).containsExactly("mention #2 by 0");
+        assertThat(of(0)).containsExactly("mention #2 by null");
+        assertThat(of(1)).isEmpty();
+        assertThat(of(4)).isEmpty();
+    }
+
+    @Test
+    void anEditTellsWhoItNewlyMentions() {
+        List<Object> told = new ArrayList<>();
+        comments.setEvents(told::add);
+        var written = comments.add(4, person(2), "To @velma");
+
+        comments.edit(written, "To @velma and @daphne");
+
+        assertThat(told).containsExactly(new BugActivity(4, "comment", person(2), java.util.Set.of("velma")),
+                new BugActivity(4, "edit", person(2), java.util.Set.of("daphne")));
     }
 
     @Test

@@ -11,27 +11,55 @@ const instant = (iso: string) => iso.replace(/\.000Z$/, 'Z');
 /** How many of a person's notifications are listed, the newest (NotificationService.LISTED). */
 const LISTED = 50;
 
+const MENTION = /(?<![A-Za-z0-9_@])@([A-Za-z0-9_.-]+)/g;
+
 /**
- * Notifies the bug's watchers of a change or a comment, but whoever made it (W22.S2, ADR-024,
- * NotificationService.on).
+ * The `@username` mentions in a comment (W22.S3, Mentions.in): lower case, each once, in the order first
+ * mentioned, less any `.` or `-` at the end.
+ */
+export function mentions(text: string): string[] {
+  const names = [...text.matchAll(MENTION)].map((m) => (m[1] ?? '').replace(/[.-]+$/, '').toLowerCase());
+  return [...new Set(names.filter((name) => name !== ''))];
+}
+
+/**
+ * Notifies those the activity newly mentions, as a mention, and then, but for an edit, the bug's other
+ * watchers; never whoever did it (W22.S2, W22.S3, ADR-024, NotificationService.on).
  */
 export async function notify(
   db: D1Database,
   bugId: number,
-  kind: 'change' | 'comment',
+  kind: 'change' | 'comment' | 'edit',
   actor: number | null,
+  mentioned: string[] = [],
 ) {
+  if ((await db.prepare('SELECT id FROM bug WHERE id = ?').bind(bugId).first()) === null) return;
   const now = new Date().toISOString();
-  for (const person of await watchers(db, bugId)) {
-    if (person.id === actor) continue;
+  const told = new Set<number | null>([actor]);
+  const add = async (person: number, what: string) => {
     const id = await nextId(db, 'notification');
     await db
       .prepare(
         `INSERT INTO notification (id, person_id, bug_id, kind, actor_id, created_date, is_read)
          VALUES (?, ?, ?, ?, ?, ?, 0)`,
       )
-      .bind(id, person.id, bugId, kind, actor, now)
+      .bind(id, person, bugId, what, actor, now)
       .run();
+  };
+  for (const name of mentioned) {
+    const person = await db
+      .prepare('SELECT id FROM person WHERE deleted = 0 AND lower(username) = ?')
+      .bind(name)
+      .first<{ id: number }>();
+    if (person === null || told.has(person.id)) continue;
+    told.add(person.id);
+    await add(person.id, 'mention');
+  }
+  if (kind === 'edit') return;
+  for (const person of await watchers(db, bugId)) {
+    if (told.has(person.id)) continue;
+    told.add(person.id);
+    await add(person.id, kind);
   }
 }
 

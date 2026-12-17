@@ -836,7 +836,7 @@ both back ends answer alike; PostgreSQL and D1 are migrated, and the live app on
 |---|---|---|---|
 | W22.S1 | Watching a bug on both back ends: who watches automatically, and watching or stopping; the decision recorded | E14 / US-42 | ✅ Done |
 | W22.S2 | Notifications on both back ends: changes and comments on watched bugs, listed and marked read | E14 / US-42 | ✅ Done |
-| W22.S3 | `@username` mentions in comments, read alike on both back ends, with names offered as you type | E14 / US-42 | ⬜ Planned |
+| W22.S3 | `@username` mentions in comments, read alike on both back ends, with names offered as you type | E14 / US-42 | ✅ Done |
 | W22.S4 | The bell in the app: the unread count, the list, opening the bug, marking read | E14 / US-42 | ⬜ Planned |
 | W22.S5 | Wave gate: live on Cloudflare, the gallery, the scorecard, the docs | E14 / US-42 | ⬜ Planned |
 

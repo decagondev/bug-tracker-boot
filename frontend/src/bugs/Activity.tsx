@@ -5,6 +5,7 @@ import { ApiError } from '../api/client.ts';
 import { currentUserQuery } from '../api/queries.ts';
 import { fullName } from '../layout/names.ts';
 import { formatChanged, formatExact } from './format.ts';
+import { MentionBox, MentionedText } from './Mentions.tsx';
 import { commentsQuery, historyQuery, type BugChange, type Comment } from './queries.ts';
 
 /** The API's word for a blank comment, said as the app's field errors say theirs. */
@@ -133,7 +134,9 @@ function CommentItem({ bugId, comment, mine }: { bugId: number; comment: Comment
     <li className="comment">
       <Head who={comment.author} did="commented" at={comment.createdDate ?? ''} edited={comment.editedDate} />
       {editing === null ? (
-        <p className="comment-text">{comment.text}</p>
+        <p className="comment-text">
+          <MentionedText text={comment.text ?? ''} />
+        </p>
       ) : (
         <form
           className="comment-form"
@@ -145,16 +148,14 @@ function CommentItem({ bugId, comment, mine }: { bugId: number; comment: Comment
           <label htmlFor={boxId} className="visually-hidden">
             Edit your comment
           </label>
-          <textarea
+          <MentionBox
             id={boxId}
             rows={3}
             value={editing}
             autoFocus
             aria-invalid={refused ? true : undefined}
             aria-describedby={refused ? `${boxId}-error` : undefined}
-            onChange={(event) => {
-              setEditing(event.target.value);
-            }}
+            onValue={setEditing}
             onKeyDown={onKey}
           />
           {refused ? (
@@ -311,15 +312,13 @@ export function Activity({ bugId, version }: { bugId: number; version: number })
         }}
       >
         <label htmlFor="new-comment">Add a comment</label>
-        <textarea
+        <MentionBox
           id="new-comment"
           rows={3}
           value={text}
           aria-invalid={refused ? true : undefined}
           aria-describedby={refused ? 'new-comment-error' : undefined}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
+          onValue={setText}
           onKeyDown={onKey}
         />
         {refused ? (

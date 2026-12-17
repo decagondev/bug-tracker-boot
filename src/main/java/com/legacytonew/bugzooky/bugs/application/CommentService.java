@@ -1,5 +1,6 @@
 package com.legacytonew.bugzooky.bugs.application;
 
+import com.legacytonew.bugzooky.bugs.domain.Mentions;
 import com.legacytonew.bugzooky.bugs.application.port.CommentStore;
 import com.legacytonew.bugzooky.bugs.domain.Comment;
 import com.legacytonew.bugzooky.people.domain.Person;
@@ -40,7 +41,11 @@ public class CommentService {
 
     /** Changes the comment's text, as edited now (W20.S3); the text is already checked. */
     public Comment edit(Comment comment, String text) {
-        return comments.edit(comment, text, clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS));
+        Comment edited = comments.edit(comment, text,
+                clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS));
+        events.publishEvent(new BugActivity(comment.bugId(), BugActivity.EDIT, comment.author(),
+                Mentions.added(comment.text(), text)));
+        return edited;
     }
 
     /** Removes the comment (W20.S3). */
@@ -52,11 +57,11 @@ public class CommentService {
     public Comment add(int bugId, Person author, String text) {
         Comment added = comments.add(bugId, author, clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS),
                 text);
-        events.publishEvent(new BugActivity(bugId, BugActivity.COMMENT, author));
+        events.publishEvent(new BugActivity(bugId, BugActivity.COMMENT, author, Mentions.in(text)));
         return added;
     }
 
-    /** Where a new comment is told (W22.S2), so the bug's watchers hear of it; nowhere until set. */
+    /** Where a new or edited comment is told (W22.S2, W22.S3), so watchers and those mentioned hear; nowhere until set. */
     @org.springframework.beans.factory.annotation.Autowired
     public void setEvents(org.springframework.context.ApplicationEventPublisher events) {
         this.events = events;
