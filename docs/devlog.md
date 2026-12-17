@@ -61,7 +61,8 @@ Copy this template to the top of **Entries**:
     checks pass, and the new addresses answer 401 to someone not signed in.
   - The mention list no longer offers the writer themself, as the gallery shot showed it doing.
   - The mention and bell app tests get 15 seconds: W22.S4's CI ran one past vitest's 5.
-  - The Linux pictures with the bell come from this commit's CI run, in the next commit.
+  - The 21 Linux pictures with the bell came from this commit's CI run (after a Maven download flake was rerun)
+    and are in `202e89b`; this note followed it, as GR-11 counts pictures as code.
   - Gallery: the bell opened, and the mention list. The scorecard is in `docs/parity/scorecards.md`.
 - **Why this way:** Showing the writer their own name offered nothing, so it goes, as the back ends already
   ignore a mention of yourself.
