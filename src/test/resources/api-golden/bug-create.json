@@ -11,6 +11,7 @@
     },
     "dueDate" : "2026-12-31",
     "id" : 5,
+    "labels" : [ ],
     "longDescription" : "Golden",
     "openDate" : "<now>",
     "owner" : {

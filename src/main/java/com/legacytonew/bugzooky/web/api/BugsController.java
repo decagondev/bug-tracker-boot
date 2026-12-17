@@ -4,6 +4,7 @@ import com.legacytonew.bugzooky.bugs.application.BugPage;
 import com.legacytonew.bugzooky.bugs.application.BugSearch;
 import com.legacytonew.bugzooky.bugs.application.BugService;
 import com.legacytonew.bugzooky.bugs.application.CommentService;
+import com.legacytonew.bugzooky.bugs.application.LabelService;
 import com.legacytonew.bugzooky.bugs.application.HistoryService;
 import java.util.HashMap;
 import java.util.Map;
@@ -50,10 +51,12 @@ class BugsController {
     private final PersonService people;
     private final HistoryService history;
     private final CommentService comments;
+    private final LabelService labels;
 
     BugsController(BugService bugs, BugInputs inputs, Clock clock, PersonService people, HistoryService history,
-            CommentService comments) {
+            CommentService comments, LabelService labels) {
         this.comments = comments;
+        this.labels = labels;
         this.bugs = bugs;
         this.history = history;
         this.inputs = inputs;
@@ -75,7 +78,7 @@ class BugsController {
         bug.setReporter(reporter());
         Bug saved = bugs.save(bug, null);
         return ResponseEntity.created(URI.create(request.getContextPath() + ApiPaths.BASE + "/bugs/" + saved.getId()))
-                .body(BugDto.of(saved, clock.getZone()));
+                .body(BugDto.of(saved, clock.getZone(), labels.namesOf(saved.getId())));
     }
 
     /**
@@ -90,7 +93,7 @@ class BugsController {
         inputs.apply(input, bug, true, clock.getZone());
         Bug saved = bugs.save(bug, null);
         history.recordSave(id, before, history.shown(saved), reporter());
-        return BugDto.of(saved, clock.getZone());
+        return BugDto.of(saved, clock.getZone(), labels.namesOf(saved.getId()));
     }
 
     /**
@@ -112,7 +115,9 @@ class BugsController {
         changed.stream().filter(b -> b.getId() == null).forEach(b -> b.setReporter(reporter));
         bugs.saveAll(changed);
         edited.forEach((b, was) -> history.recordSave(b.getId(), was, history.shown(b), reporter));
-        return new BugBatchDto(changed.stream().map(b -> BugDto.of(b, clock.getZone())).toList());
+        Map<Integer, List<String>> named = labels.namesByBug();
+        return new BugBatchDto(changed.stream()
+                .map(b -> BugDto.of(b, clock.getZone(), named.getOrDefault(b.getId(), List.of()))).toList());
     }
 
     @GetMapping
@@ -120,11 +125,15 @@ class BugsController {
             @RequestParam(required = false) List<Priority> priority,
             @RequestParam(required = false) Integer componentId, @RequestParam(required = false) Integer ownerId,
             @RequestParam(required = false) Integer reporterId,
+            @RequestParam(required = false) List<String> label,
             @RequestParam(required = false) String q, @RequestParam(defaultValue = "id") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + BugSearch.DEFAULT_SIZE) int size) {
-        BugPage found = bugs.search(search(status, priority, componentId, ownerId, reporterId, q, sort, page, size));
-        return new BugPageDto(found.items().stream().map(b -> BugSummaryDto.of(b, clock.getZone())).toList(),
+        BugPage found = bugs.search(search(status, priority, componentId, ownerId, reporterId, label, q, sort, page,
+                size));
+        Map<Integer, List<String>> named = labels.namesByBug();
+        return new BugPageDto(found.items().stream()
+                .map(b -> BugSummaryDto.of(b, clock.getZone(), named.getOrDefault(b.getId(), List.of()))).toList(),
                 found.page(), found.size(), found.totalItems(), found.totalPages());
     }
 
@@ -137,17 +146,21 @@ class BugsController {
             @RequestParam(required = false) List<Priority> priority,
             @RequestParam(required = false) Integer componentId, @RequestParam(required = false) Integer ownerId,
             @RequestParam(required = false) Integer reporterId,
+            @RequestParam(required = false) List<String> label,
             @RequestParam(required = false) String q, @RequestParam(defaultValue = "id") String sort) {
-        List<Bug> found = bugs.searchAll(search(status, priority, componentId, ownerId, reporterId, q, sort, 0,
-                BugSearch.DEFAULT_SIZE));
+        List<Bug> found = bugs.searchAll(search(status, priority, componentId, ownerId, reporterId, label, q, sort,
+                0, BugSearch.DEFAULT_SIZE));
+        Map<Integer, List<String>> named = labels.namesByBug();
         return ResponseEntity.ok()
                 .contentType(new org.springframework.http.MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
                 .header("Content-Disposition", "attachment; filename=\"bugs.csv\"")
-                .body(BugsCsv.of(found.stream().map(b -> BugSummaryDto.of(b, clock.getZone())).toList()));
+                .body(BugsCsv.of(found.stream()
+                        .map(b -> BugSummaryDto.of(b, clock.getZone(), named.getOrDefault(b.getId(), List.of())))
+                        .toList()));
     }
 
     private BugSearch search(List<Status> status, List<Priority> priority, Integer componentId, Integer ownerId,
-            Integer reporterId, String q, String sort, int page, int size) {
+            Integer reporterId, List<String> label, String q, String sort, int page, int size) {
         String[] parts = sort.split(",", -1);
         if (parts.length > 2 || parts.length == 2 && !List.of("asc", "desc").contains(parts[1])) {
             throw badRequest("Sort by a field, optionally followed by \",asc\" or \",desc\": not " + sort + ".");
@@ -159,12 +172,16 @@ class BugsController {
         } catch (IllegalArgumentException e) {
             throw badRequest(e.getMessage());
         }
+        if (label != null && label.stream().anyMatch(l -> !l.isBlank())) {
+            search = search.withLabelled(labels.bugsWithAny(label.stream().map(String::strip)
+                    .filter(l -> !l.isEmpty()).toList()));
+        }
         return search.text() == null ? search : search.withCommentMatches(comments.bugsMentioning(search.text()));
     }
 
     @GetMapping("/{id}")
     BugDto one(@PathVariable int id) {
-        return bugs.find(id).map(b -> BugDto.of(b, clock.getZone())).orElseThrow(() -> notFound(id));
+        return bugs.find(id).map(b -> BugDto.of(b, clock.getZone(), labels.namesOf(id))).orElseThrow(() -> notFound(id));
     }
 
     /** The values listed, an empty item left out (BUG-101: Spring reads one as null, which was a 500). */

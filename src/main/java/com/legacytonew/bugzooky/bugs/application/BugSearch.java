@@ -12,12 +12,13 @@ import java.util.function.Predicate;
 /**
  * The API's bug list query (W6.S3). Filters combine: any of the statuses, any of the priorities, the
  * component, the owner, who filed it (W20.S1), and text in the short or long description or a comment
- * (case ignored, W20.S2); an empty set or a null means
+ * (case ignored, W20.S2), and labels (W21.S1: {@code labelled}, the bugs with any asked for, null for no
+ * such filter); an empty set or a null means
  * "any". Sorted by one field, ties by id; then one page of {@code size}, counted from 0.
  */
 public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer componentId, Integer ownerId,
         Integer reporterId, String text, BugSort sort, boolean descending, int page, int size,
-        Set<Integer> commentMatches) {
+        Set<Integer> commentMatches, Set<Integer> labelled) {
 
     public static final int DEFAULT_SIZE = 20;
     public static final int MAX_SIZE = 100;
@@ -34,18 +35,26 @@ public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer 
         text = text == null || text.isBlank() ? null : text.strip().toLowerCase(Locale.ROOT);
         sort = sort == null ? BugSort.id : sort;
         commentMatches = commentMatches == null ? Set.of() : Set.copyOf(commentMatches);
+        labelled = labelled == null ? null : Set.copyOf(labelled);
     }
 
     /** A search with no comment matching the text, as before W20.S2. */
     public BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer componentId, Integer ownerId,
             Integer reporterId, String text, BugSort sort, boolean descending, int page, int size) {
-        this(statuses, priorities, componentId, ownerId, reporterId, text, sort, descending, page, size, Set.of());
+        this(statuses, priorities, componentId, ownerId, reporterId, text, sort, descending, page, size, Set.of(),
+                null);
     }
 
     /** This search, with the ids of the bugs that have a comment holding its text (W20.S2). */
     public BugSearch withCommentMatches(Set<Integer> bugIds) {
         return new BugSearch(statuses, priorities, componentId, ownerId, reporterId, text, sort, descending, page,
-                size, bugIds);
+                size, bugIds, labelled);
+    }
+
+    /** This search, kept to the bugs with these ids: those with any of the labels asked for (W21.S1). */
+    public BugSearch withLabelled(Set<Integer> bugIds) {
+        return new BugSearch(statuses, priorities, componentId, ownerId, reporterId, text, sort, descending, page,
+                size, commentMatches, bugIds);
     }
 
     /** Every bug, by id, the first page. */
@@ -75,7 +84,8 @@ public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer 
                 && (ownerId == null || bug.getOwner() != null && ownerId.equals(bug.getOwner().getId()))
                 && (reporterId == null || bug.getReporter() != null && reporterId.equals(bug.getReporter().getId()))
                 && (text == null || holds(bug.getShortDescription()) || holds(bug.getLongDescription())
-                        || commentMatches.contains(bug.getId()));
+                        || commentMatches.contains(bug.getId()))
+                && (labelled == null || labelled.contains(bug.getId()));
     }
 
     private boolean holds(String value) {

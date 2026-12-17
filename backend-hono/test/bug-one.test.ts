@@ -43,6 +43,7 @@ describe('one bug', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       attachments: [],
+      labels: [],
       component: { id: 2, name: 'Component 2' },
       dueDate: null,
       id: 1,

@@ -380,6 +380,20 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
         }).toList();
     }
 
+    @Override
+    public List<String> labelThenList(String query) {
+        List<String> seen = new java.util.ArrayList<>();
+        seen.add(read(expect(send("PUT", "/bugs/2/labels", json(Map.of("labels", List.of("ui", " Login ")))), 200))
+                .toString());
+        seen.add(read(expect(send("PUT", "/bugs/4/labels", json(Map.of("labels", List.of("UI", "Crash")))), 200))
+                .toString());
+        seen.add(read(expect(web.get(API + "/bugs?" + query), 200)).get("items").valueStream()
+                .map(b -> String.valueOf(b.get("id").asInt())).collect(java.util.stream.Collectors.joining(",")));
+        read(expect(web.get(API + "/labels"), 200)).valueStream()
+                .forEach(l -> seen.add(l.get("name").asString() + "=" + l.get("bugs").asInt()));
+        return seen;
+    }
+
     private static String shown(JsonNode value) {
         return value == null || value.isNull() ? "none" : value.asString();
     }

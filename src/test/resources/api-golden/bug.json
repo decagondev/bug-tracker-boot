@@ -10,6 +10,7 @@
     },
     "dueDate" : null,
     "id" : 1,
+    "labels" : [ ],
     "longDescription" : "How terrible - I found another bug.",
     "openDate" : "<now>",
     "owner" : {

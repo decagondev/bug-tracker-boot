@@ -15,6 +15,7 @@ import { contentDisposition, mediaType } from './downloads.ts';
 import type { Env } from './env.ts';
 import { recordAttachment, recordSave, shown } from './history.ts';
 import { nextId, nextIds } from './ids.ts';
+import { bugsWithAny, namesByBug } from './labels.ts';
 import { PRIORITIES, STATUSES } from './reference.ts';
 import { problem, tooLarge } from './problem.ts';
 
@@ -56,8 +57,9 @@ export function instant(iso: string | null): string | null {
 }
 
 /** A bug as the list shows it (BugSummaryDto): everything but the long text and the attachments. */
-function summary(b: BugRow) {
+function summary(b: BugRow, labels: string[] = []) {
   return {
+    labels,
     component: b.component_id === null ? null : { id: b.component_id, name: b.c_name },
     dueDate: b.due_date,
     id: b.id,
@@ -143,18 +145,25 @@ function parameters(query: URLSearchParams, paged = true) {
     return new Set(items);
   };
   const text = (name: string): string | null => (given(name) ? values(name).join(',') : null);
+  // W21.S1: a list of any names, split at commas and trimmed as Spring binds a `List<String>`.
+  const names = (name: string): string[] =>
+    values(name)
+      .flatMap((v) => v.split(','))
+      .map((v) => v.trim())
+      .filter((v) => v !== '');
 
   const statuses = list('status', STATUSES);
   const priorities = list('priority', PRIORITIES);
   const componentId = number('componentId');
   const ownerId = number('ownerId');
   const reporterId = number('reporterId'); // W20.S1: who filed it, read after the owner as Spring does
+  const label = names('label'); // W21.S1: any of these labels
   const q = text('q');
   const sort = text('sort') ?? 'id';
   // W20.S4: the export binds no page or size, as Spring's doesn't.
   const page = paged ? (number('page') ?? 0) : 0;
   const size = paged ? (number('size') ?? DEFAULT_SIZE) : DEFAULT_SIZE;
-  return { statuses, priorities, componentId, ownerId, reporterId, q, sort, page, size };
+  return { statuses, priorities, componentId, ownerId, reporterId, label, q, sort, page, size };
 }
 
 function compare(a: Key, b: Key, descending: boolean): number {
@@ -203,6 +212,7 @@ async function matchingBugs(c: Context<Env>, paged: boolean) {
     for (const k of comments.results) if (k.text.toLowerCase().includes(text)) mentioned.add(k.bug_id);
   }
   const holds = (value: string | null) => value?.toLowerCase().includes(text ?? '') ?? false;
+  const labelled = p.label.length > 0 ? await bugsWithAny(c.env.DB, p.label) : null;
   const matching = results
     .filter(
       (b) =>
@@ -211,7 +221,8 @@ async function matchingBugs(c: Context<Env>, paged: boolean) {
         (p.componentId === null || b.component_id === p.componentId) &&
         (p.ownerId === null || b.owner_id === p.ownerId) &&
         (p.reporterId === null || b.reporter_id === p.reporterId) &&
-        (text === null || holds(b.short_description) || holds(b.long_description) || mentioned.has(b.id)),
+        (text === null || holds(b.short_description) || holds(b.long_description) || mentioned.has(b.id)) &&
+        (labelled === null || labelled.has(b.id)),
     )
     .sort((a, b) => compare(key(a), key(b), descending) || a.id - b.id);
   return { matching, p };
@@ -222,8 +233,9 @@ bugs.get('/', async (c) => {
   if (found instanceof Response) return found;
   const { matching, p } = found;
   const from = p.page * p.size;
+  const named = await namesByBug(c.env.DB);
   return c.json({
-    items: matching.slice(from, from + p.size).map(summary),
+    items: matching.slice(from, from + p.size).map((b) => summary(b, named.get(b.id))),
     page: p.page,
     size: p.size,
     totalItems: matching.length,
@@ -235,7 +247,7 @@ bugs.get('/', async (c) => {
 bugs.get('/export', async (c) => {
   const found = await matchingBugs(c, false);
   if (found instanceof Response) return found;
-  return new Response(bugsCsv(found.matching.map(summary)), {
+  return new Response(bugsCsv(found.matching.map((b) => summary(b))), {
     headers: {
       'Content-Type': 'text/csv;charset=UTF-8',
       'Content-Disposition': 'attachment; filename="bugs.csv"',
@@ -273,13 +285,14 @@ async function bugDtos(db: D1Database, ids: number[]) {
       .bind(list),
   ]);
   const byId = new Map((bugRows?.results as BugRow[]).map((b) => [b.id, b]));
+  const named = await namesByBug(db);
   const attachments = (attachmentRows?.results ?? []) as (AttachmentRow & { bug_id: number })[];
   return ids.flatMap((id) => {
     const bug = byId.get(id);
     if (!bug) return [];
     return [
       {
-        ...summary(bug),
+        ...summary(bug, named.get(id)),
         attachments: attachments
           .filter((a) => a.bug_id === id)
           .map((a) => ({

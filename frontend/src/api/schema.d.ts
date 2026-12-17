@@ -235,8 +235,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bugs/{id}/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set"];
         post?: never;
         delete?: never;
         options?: never;
@@ -287,6 +303,22 @@ export interface paths {
         put: operations["renameComponent"];
         post?: never;
         delete: operations["deleteComponent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -412,6 +444,7 @@ export interface components {
             dueDate: string | null;
             /** Format: int32 */
             id: number;
+            labels: string[];
             longDescription: string | null;
             /** Format: date-time */
             openDate: string | null;
@@ -460,6 +493,7 @@ export interface components {
             dueDate: string | null;
             /** Format: int32 */
             id: number;
+            labels: string[];
             /** Format: date-time */
             openDate: string | null;
             owner: components["schemas"]["PersonDto"] | null;
@@ -518,6 +552,16 @@ export interface components {
             field: string | null;
             from: string | null;
             to: string | null;
+        };
+        LabelDto: {
+            /** Format: int32 */
+            bugs: number;
+            /** Format: int32 */
+            id: number;
+            name: string | null;
+        };
+        LabelsInput: {
+            labels?: string[];
         };
         LoginInput: {
             password?: string;
@@ -812,6 +856,7 @@ export interface operations {
                 componentId?: number;
                 ownerId?: number;
                 reporterId?: number;
+                label?: string[];
                 q?: string;
                 sort?: string;
                 page?: number;
@@ -973,6 +1018,7 @@ export interface operations {
                 componentId?: number;
                 ownerId?: number;
                 reporterId?: number;
+                label?: string[];
                 q?: string;
                 sort?: string;
             };
@@ -1454,7 +1500,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1476,6 +1522,68 @@ export interface operations {
             };
             /** @description Not logged in (for the login itself: the username or password is wrong) */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Nothing has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description The input can't be used: the problem's errors name each field and why */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not logged in (for the login itself: the username or password is wrong) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Refused: a write needs the XSRF-TOKEN cookie's value in the X-XSRF-TOKEN header */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1767,6 +1875,35 @@ export interface operations {
             };
             /** @description Nothing has that id */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelDto"][];
+                };
+            };
+            /** @description Not logged in (for the login itself: the username or password is wrong) */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

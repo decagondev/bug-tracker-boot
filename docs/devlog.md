@@ -46,6 +46,43 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W21.S1: labels on both back ends, and BUG-108 fixed
+
+- **Wave / slice:** W21.S1 — Labels on both back ends: free text, one list of names, in the history; the
+  decision recorded (E14, US-41)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - ADR-023: labels are free text anyone adds, one list of names whatever their case, spelt as first used;
+    a bug's labels are rows of their own, set together; links (W21.S4) are named there too.
+  - `PUT /api/v1/bugs/{id}/labels` sets a bug's labels, each trimmed, 1 to 40 characters with no comma, at
+    most 20; a name already listed, whatever its case, is that label. The bug's version and last change
+    stay as they were; the history records each change as the field `labels`.
+  - `GET /api/v1/labels` lists each name with how many bugs have it; one nobody uses stays listed (the
+    administrator's tidying is W21.S3).
+  - Bugs, the list and the batch answer carry `labels`, in order; `label` on the list and the export keeps
+    the bugs with any of those named, case ignored.
+  - Java: Flyway `V10__labels.sql`, `Label`, `LabelStore` (memory and JDBC), `LabelService`,
+    `LabelsController`. Hono: D1 migration `0009_labels.sql`, `labels.ts`. Names compare in lower case by
+    Unicode's rules on both.
+  - A DEV-049 scenario compares the two back ends on labelling and listing by label.
+  - BUG-108: on Hono, a JSON body that wasn't UTF-8 was read with U+FFFD for its bad bytes; it is now the
+    400 problem Java gives.
+- **Why this way:** The user's decision (2026-12-16): free text, not a fixed set. Labels as rows of their
+  own, like comments, so labelling needs no form save and can't clash with someone editing the bug. A comma
+  is refused because the list's filter and the history join names with commas.
+- **Learned:** A record's second constructor made springdoc call `labels` optional on the summary and
+  required on the bug; one constructor keeps the contract the same for both. Comparing odd bodies by hand on
+  both back ends found a difference no scenario covered.
+- **Bugs:** BUG-108 (fixed)
+- **Verified by:** `LabelsApiTest` (7 tests) and the Hono `labels.test.ts` (7), both seen failing first;
+  `LabelServiceTest`, `InMemoryLabelStoreTest`, a `BugSearchTest` case; the BUG-108 Hono test, seen failing
+  first; the differential run of Java against Hono (749 answers in 97 scenarios, the 2 known BHV-048
+  differences); golden and contract tests on Hono (38); the external REST parity run; the gate.
+- **Docs site:** Plan: W21.S1 Done, ADR-023; Bugs: BUG-108; Parity: DEV-049; dist rebuilt.
+- **Next:** W21.S2 — Labels in the app: added or picked on the form, shown on the list and the board, and a
+  filter
+
 ### 2026-12-17 — W20.S6: Wave 20 gate
 
 - **Wave / slice:** W20.S6 — Wave 20 gate: live on Cloudflare, the gallery, the scorecard, the docs

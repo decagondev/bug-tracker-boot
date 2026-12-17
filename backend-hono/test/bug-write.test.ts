@@ -54,6 +54,7 @@ describe('adding a bug', () => {
     expect(bug.updatedDate).toBe(bug.openDate);
     expect({ ...bug, openDate: '<now>', updatedDate: '<now>' }).toEqual({
       attachments: [],
+      labels: [],
       component: { id: 1, name: 'Component 1' },
       dueDate: '2026-12-31',
       id: 5,
@@ -222,6 +223,17 @@ describe('the body, read as Jackson reads it', () => {
       "The body isn't valid JSON.",
     );
     expect(await errors('{"shortDescription":')).toBe("The body isn't valid JSON.");
+  });
+
+  it("BUG-108: calls a body that isn't UTF-8 a body that isn't JSON, as Jackson does", async () => {
+    // {"shortDescription":"\xC4","longDescription":"b"}: a lone Latin-1 byte, as a client in another code page sends.
+    const bytes = new Uint8Array([
+      ...new TextEncoder().encode('{"shortDescription":"'),
+      0xc4,
+      ...new TextEncoder().encode('","longDescription":"b"}'),
+    ]);
+    const problem = await refusal(await web.send('POST', BUGS, { body: bytes }), 400);
+    expect(problem.detail).toBe("The body isn't valid JSON.");
   });
 
   it('answers "Failed to read request" for no body, or one that is not an object', async () => {

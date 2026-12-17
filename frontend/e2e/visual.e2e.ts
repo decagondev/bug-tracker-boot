@@ -50,6 +50,7 @@ const SUMMARIES: BugSummary[] = Array.from({ length: 5 }, (_, id) => ({
   dueDate: id === 3 ? '2026-12-31' : id === 1 ? '2026-12-01' : null,
   percentComplete: id === 3 ? 0.25 : null,
   updatedDate: `2026-12-${String(10 + id)}T14:00:00Z`,
+  labels: [],
 }));
 const BUG: Bug = {
   ...SUMMARIES[3],

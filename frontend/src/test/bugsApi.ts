@@ -31,6 +31,7 @@ export function bug(id: number, overrides: Partial<BugSummary> = {}): BugSummary
     dueDate: null,
     percentComplete: null,
     updatedDate: '2026-12-10T09:30:00Z',
+    labels: [],
     ...overrides,
   };
 }

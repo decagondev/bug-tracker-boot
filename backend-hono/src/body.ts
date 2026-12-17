@@ -38,7 +38,14 @@ export async function jsonBody(c: Context): Promise<Record<string, unknown> | Re
   if (!(media === 'application/json' || /^application\/[^/]*\+json$/.test(media))) {
     return unsupported(type, ACCEPTED);
   }
-  const text = await c.req.text();
+  // BUG-108: bytes that aren't UTF-8 are a body that isn't JSON, as Jackson finds them, not replaced; a
+  // leading byte-order mark is skipped, as Jackson skips it.
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(await c.req.arrayBuffer());
+  } catch {
+    return notJson();
+  }
   if (text.trim() === '') return problem(400, 'Bad Request', 'Failed to read request');
   let value: unknown;
   try {
@@ -296,4 +303,13 @@ function javaSpace(code: number): boolean {
 export function javaBlank(text: string): boolean {
   for (let i = 0; i < text.length; i++) if (!javaSpace(text.charCodeAt(i))) return false;
   return true;
+}
+
+/** Java's `String.strip`: without what `Character.isWhitespace` calls white space at either end. */
+export function javaStrip(text: string): string {
+  let from = 0;
+  let to = text.length;
+  while (from < to && javaSpace(text.charCodeAt(from))) from++;
+  while (to > from && javaSpace(text.charCodeAt(to - 1))) to--;
+  return text.slice(from, to);
 }

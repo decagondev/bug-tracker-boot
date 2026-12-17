@@ -14,7 +14,7 @@ export class Client {
   async send(
     method: string,
     path: string,
-    init: { body?: string; token?: string | null; contentType?: string | null } = {},
+    init: { body?: string | Uint8Array; token?: string | null; contentType?: string | null } = {},
   ): Promise<Response> {
     // As the app does: a write starts with the token, so ask for one first if there is none yet.
     if (method !== 'GET' && init.token === undefined && !this.cookies.has('XSRF-TOKEN')) {
@@ -34,7 +34,10 @@ export class Client {
         method,
         headers,
         // Bytes, as a text body would be given a type of its own.
-        body: init.body === undefined ? undefined : new TextEncoder().encode(init.body),
+        body:
+          init.body === undefined || init.body instanceof Uint8Array
+            ? init.body
+            : new TextEncoder().encode(init.body),
       }),
       env,
     );

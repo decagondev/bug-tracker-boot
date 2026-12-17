@@ -163,6 +163,16 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                                         "2,Three bugs?  This is just getting out of hand.,New,High,Component 0,"
                                                 + "shaggy,<opened>,<changed>,,"))),
 
+                // DEV-049 (W21.S1, ADR-023): labels, one list of names whatever their case, and the list by them.
+                scenario("BHV-017", "Bugs are labelled with free text, one list of names, and listed by label")
+                        .implementsDeviation("DEV-049")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().labelThenList("label=ui&label=nobody"))
+                        .then(new Expectation<List<String>>("each name once, spelt as first used", (seen, c) ->
+                                assertThat(seen).containsExactly("[\"Login\",\"ui\"]", "[\"Crash\",\"ui\"]",
+                                        "2,4", "Crash=1", "Login=1", "ui=2"))),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")

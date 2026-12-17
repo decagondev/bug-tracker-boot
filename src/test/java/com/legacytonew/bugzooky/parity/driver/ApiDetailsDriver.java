@@ -58,6 +58,13 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> exportCsv(String query);
 
+    /**
+     * Labels two bugs, the second naming a label again in another case, then lists by one label (W21.S1,
+     * DEV-049): the first bug's labels, the second's, the list's ids for {@code query}, then each label listed
+     * as "name=bugs".
+     */
+    List<String> labelThenList(String query);
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

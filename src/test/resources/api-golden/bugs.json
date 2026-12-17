@@ -10,6 +10,7 @@
       },
       "dueDate" : null,
       "id" : 0,
+      "labels" : [ ],
       "openDate" : "<now>",
       "owner" : {
         "email" : "daphne@mystery.machine.tv",
@@ -30,6 +31,7 @@
       },
       "dueDate" : null,
       "id" : 1,
+      "labels" : [ ],
       "openDate" : "<now>",
       "owner" : {
         "email" : "velma@mystery.machine.tv",
@@ -50,6 +52,7 @@
       },
       "dueDate" : null,
       "id" : 2,
+      "labels" : [ ],
       "openDate" : "<now>",
       "owner" : {
         "email" : "shaggy@mystery.machine.tv",
@@ -70,6 +73,7 @@
       },
       "dueDate" : null,
       "id" : 3,
+      "labels" : [ ],
       "openDate" : "<now>",
       "owner" : {
         "email" : "scooby@mystery.machine.tv",
@@ -90,6 +94,7 @@
       },
       "dueDate" : null,
       "id" : 4,
+      "labels" : [ ],
       "openDate" : "<now>",
       "owner" : {
         "email" : "fred@mystery.machine.tv",

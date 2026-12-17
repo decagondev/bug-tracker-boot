@@ -55,6 +55,25 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-108 — On Hono, a body that wasn't UTF-8 was read with stand-ins for its bad bytes
+
+- **Status:** Fixed
+- **Severity:** Low (the stored text held U+FFFD where the client meant another letter; Java refused it)
+- **Found:** 2026-12-17 in W21.S1, by hand while comparing odd label bodies on both back ends: a label "Ä"
+  sent from a shell in a Latin-1 code page, the single byte 0xC4, was stored by Hono as "\uFFFD" and refused
+  by Java as "The body isn't valid JSON."; a comment the same.
+- **Symptom:** A 200 on Hono and a 400 problem on Java for the same bytes, on every JSON write.
+- **Root cause:** `jsonBody` read the body with `c.req.text()`, which decodes UTF-8 leniently, putting
+  U+FFFD in place of each bad byte; Jackson refuses bytes that aren't UTF-8.
+- **Mitigation:** `jsonBody` decodes with `TextDecoder('utf-8', { fatal: true })`, and bytes that aren't
+  UTF-8 are the same 400 problem as on Java. A leading byte-order mark is still skipped, as Jackson skips it.
+  A real fix.
+- **Verified by:** the Hono body tests; by hand, the same bodies sent to both back ends answer alike.
+- **Regression test:** the Hono test "BUG-108: calls a body that isn't UTF-8 a body that isn't JSON, as
+  Jackson does" (`bug-write.test.ts`)
+- **Parity:** none
+- **Follow-up:** none
+
 ### BUG-107 — The bug list failed to render where the browser keeps nothing
 
 - **Status:** Fixed

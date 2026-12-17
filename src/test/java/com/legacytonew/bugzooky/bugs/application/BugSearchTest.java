@@ -93,6 +93,21 @@ class BugSearchTest {
     }
 
     @Test
+    void keepsToTheLabelledBugsWhenAskedAndAllWhenNot() {
+        List<Bug> three = List.of(bug(8, "A", Status.New, Priority.Low, null, null, null, null),
+                bug(9, "B", Status.New, Priority.Low, null, null, null, null),
+                bug(10, "C", Status.New, Priority.Low, null, null, null, null));
+        BugSearch all = new BugSearch(null, null, null, null, null, null, BugSort.id, false, 0, 10);
+
+        assertThat(all.labelled()).isNull();
+        assertThat(ids(all.apply(three))).containsExactly(8, 9, 10);
+        assertThat(ids(all.withLabelled(java.util.Set.of(9, 10)).apply(three))).containsExactly(9, 10);
+        assertThat(ids(all.withLabelled(java.util.Set.of()).apply(three))).isEmpty();
+        assertThat(all.withLabelled(java.util.Set.of(9)).withCommentMatches(java.util.Set.of(8)).labelled())
+                .containsExactly(9);
+    }
+
+    @Test
     void filtersByWhoFiledTheBug() {
         Person velma = new Person("velma", "pw", "Velma", "Dinkly", "v@example.test");
         velma.setId(7);

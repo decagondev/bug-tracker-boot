@@ -10,6 +10,7 @@
       },
       "dueDate" : null,
       "id" : 1,
+      "labels" : [ ],
       "openDate" : "<now>",
       "owner" : {
         "email" : "velma@mystery.machine.tv",

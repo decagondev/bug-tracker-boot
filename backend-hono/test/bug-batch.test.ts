@@ -49,6 +49,7 @@ describe('the bulk batch', () => {
     expect(Date.parse(bugs[0]?.updatedDate as string)).toBeGreaterThan(Date.now() - 60_000);
     expect({ ...bugs[0], updatedDate: '<now>' }).toEqual({
       attachments: [],
+      labels: [],
       component: { id: 1, name: 'Component 1' },
       dueDate: null,
       id: 5,

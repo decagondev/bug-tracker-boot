@@ -12,13 +12,14 @@ import java.util.stream.IntStream;
  * in the server's time zone, as the form takes it. The percent complete is the stored fraction, from 0 to 1
  * (the form shows and takes it multiplied by 100). The version is the one a change must send back
  * (DEV-036, W6.S4). The updated date is when a save last changed it, and the reporter who filed it, if known
- * (W19.S1, ADR-022).
+ * (W19.S1, ADR-022). Its labels are in order (W21.S1, ADR-023).
  */
 public record BugDto(int id, Integer version, String shortDescription, String longDescription, String status,
         String priority, ComponentDto component, PersonDto owner, Instant openDate, LocalDate dueDate,
-        Float percentComplete, List<AttachmentDto> attachments, Instant updatedDate, PersonDto reporter) {
+        Float percentComplete, List<AttachmentDto> attachments, Instant updatedDate, PersonDto reporter,
+        List<String> labels) {
 
-    static BugDto of(Bug bug, ZoneId zone) {
+    static BugDto of(Bug bug, ZoneId zone, List<String> labels) {
         return new BugDto(bug.getId(), bug.getVersion(), bug.getShortDescription(), bug.getLongDescription(),
                 name(bug.getStatus()), name(bug.getPriority()),
                 bug.getComponent() == null ? null : ComponentDto.of(bug.getComponent()),
@@ -27,7 +28,8 @@ public record BugDto(int id, Integer version, String shortDescription, String lo
                 bug.getPercentComplete(),
                 IntStream.range(0, bug.getAttachments().size())
                         .mapToObj(i -> AttachmentDto.of(i, bug.getAttachments().get(i))).toList(),
-                instant(bug.getUpdatedDate()), bug.getReporter() == null ? null : PersonDto.of(bug.getReporter()));
+                instant(bug.getUpdatedDate()), bug.getReporter() == null ? null : PersonDto.of(bug.getReporter()),
+                labels);
     }
 
     static Instant instant(java.util.Date date) {

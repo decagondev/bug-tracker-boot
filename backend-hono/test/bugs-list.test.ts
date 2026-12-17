@@ -53,6 +53,7 @@ describe('the bug list', () => {
       component: { id: 2, name: 'Component 2' },
       dueDate: null,
       id: 1,
+      labels: [],
       openDate: '2026-12-16T09:00:00.001Z',
       owner: {
         email: 'velma@mystery.machine.tv',

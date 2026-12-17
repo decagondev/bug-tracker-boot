@@ -29,7 +29,8 @@ class DevDataSeederTest {
             new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4);
     private final DevDataSeeder seeder = new DevDataSeeder(components, people, bugs,
             new com.legacytonew.bugzooky.bugs.adapter.InMemoryCommentStore(),
-            new com.legacytonew.bugzooky.bugs.adapter.InMemoryHistoryStore(), passwords);
+            new com.legacytonew.bugzooky.bugs.adapter.InMemoryHistoryStore(),
+                new com.legacytonew.bugzooky.bugs.adapter.InMemoryLabelStore(), passwords);
 
     @BeforeEach
     void seed() {
