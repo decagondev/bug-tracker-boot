@@ -30,6 +30,20 @@ class InMemoryLabelStoreTest {
     }
 
     @Test
+    void renamesALabelAndDeletesOneFromTheListAndEveryBugKeepingItsIdUnused() {
+        Label ui = store.add("ui");
+        Label login = store.add("Login");
+        store.set(2, List.of(ui.id(), login.id()));
+
+        store.rename(ui.id(), "Interface");
+        store.delete(login.id());
+
+        assertThat(store.all()).containsExactly(new Label(0, "Interface"));
+        assertThat(store.of(2)).containsExactly(new Label(0, "Interface"));
+        assertThat(store.add("Next").id()).isEqualTo(2);
+    }
+
+    @Test
     void deleteAllEmptiesItAndIdsStartAgainFromZero() {
         store.set(2, List.of(store.add("Gone").id()));
 

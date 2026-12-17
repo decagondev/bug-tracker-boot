@@ -1319,3 +1319,22 @@ input.headline {
   margin: var(--bz-space-1) 0 0;
   font-size: var(--bz-font-size-small);
 }
+
+/* Tidying labels on the Administer page (W21.S3). */
+.admin-labels {
+  max-width: 640px;
+  margin-top: var(--bz-space-6);
+}
+
+.label-admin td > input {
+  width: 100%;
+}
+
+.label-admin td:nth-child(2) {
+  width: 4rem;
+}
+
+.label-admin-actions {
+  white-space: nowrap;
+  text-align: right;
+}

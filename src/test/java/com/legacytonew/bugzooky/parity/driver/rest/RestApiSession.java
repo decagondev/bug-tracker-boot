@@ -394,6 +394,31 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
         return seen;
     }
 
+    @Override
+    public List<String> tidyLabels() {
+        List<String> seen = new java.util.ArrayList<>();
+        expect(send("PUT", "/bugs/2/labels", json(Map.of("labels", List.of("ui", "Interface")))), 200);
+        expect(send("PUT", "/bugs/3/labels", json(Map.of("labels", List.of("ui")))), 200);
+        java.util.function.Function<String, Integer> id = name -> read(expect(web.get(API + "/labels"), 200))
+                .valueStream().filter(l -> l.get("name").asString().equals(name)).findFirst().orElseThrow()
+                .get("id").asInt();
+        Runnable list = () -> seen.add(read(expect(web.get(API + "/labels"), 200)).valueStream()
+                .map(l -> l.get("name").asString() + "=" + l.get("bugs").asInt())
+                .collect(java.util.stream.Collectors.joining(", ")));
+        JsonNode merged = read(expect(send("PUT", "/labels/" + id.apply("ui"), json(Map.of("name", "interface"))), 200));
+        seen.add("merged into " + merged.get("name").asString() + "=" + merged.get("bugs").asInt());
+        list.run();
+        expect(send("PUT", "/labels/" + id.apply("Interface"), json(Map.of("name", "UI kit"))), 200);
+        list.run();
+        expect(send("DELETE", "/labels/" + id.apply("UI kit"), ""), 204);
+        list.run();
+        JsonNode history = read(expect(web.get(API + "/bugs/3/history"), 200));
+        history.valueStream().forEach(c -> seen.add(c.get("changes").valueStream()
+                .map(f -> shown(f.get("from")) + " -> " + shown(f.get("to")))
+                .collect(java.util.stream.Collectors.joining("; "))));
+        return seen;
+    }
+
     private static String shown(JsonNode value) {
         return value == null || value.isNull() ? "none" : value.asString();
     }

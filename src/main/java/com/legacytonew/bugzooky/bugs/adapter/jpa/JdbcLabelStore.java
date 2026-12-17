@@ -72,6 +72,17 @@ public class JdbcLabelStore implements LabelStore {
     }
 
     @Override
+    public void rename(int id, String name) {
+        jdbc.sql("UPDATE label SET name = ?, name_key = ? WHERE id = ?").params(name, Label.keyOf(name), id).update();
+    }
+
+    @Override
+    public void delete(int id) {
+        jdbc.sql("DELETE FROM bug_label WHERE label_id = ?").param(id).update();
+        jdbc.sql("DELETE FROM label WHERE id = ?").param(id).update();
+    }
+
+    @Override
     public void deleteAll() {
         jdbc.sql("DELETE FROM bug_label").update();
         jdbc.sql("DELETE FROM label").update();

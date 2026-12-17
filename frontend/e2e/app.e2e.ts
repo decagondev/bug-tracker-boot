@@ -334,6 +334,36 @@ test('someone labels a bug on its form and finds it by the label', async ({ page
   expect(problems).toEqual([]);
 });
 
+test('someone renames a label on the Administer page, and the bug shows the new name', async ({ page }) => {
+  const problems = watch(page);
+  const stamp = String(Date.now());
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2F3');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByLabel('Short description')).not.toHaveValue('');
+  await page.getByLabel('Labels').fill(`old-${stamp}`);
+  await page.getByLabel('Labels').press('Enter');
+  await page.getByRole('button', { name: 'Save and return' }).click();
+  await expect(page).toHaveURL(/\/examples\/app\/bugs$/);
+
+  await page.getByRole('link', { name: 'Administer' }).click();
+  const name = page.getByLabel(`Name of label old-${stamp}`);
+  await name.fill(`new-${stamp}`);
+  await name.press('Enter');
+  await expect(page.getByRole('status')).toHaveText(`“old-${stamp}” is now “new-${stamp}”.`);
+
+  await page.goto('/examples/app/bugs');
+  const row = page
+    .getByRole('table', { name: 'Bugs' })
+    .locator('tbody tr')
+    .filter({ hasText: 'Oh good lord' });
+  await expect(row.getByRole('list', { name: 'Labels' })).toContainText(`new-${stamp}`);
+
+  expect(problems).toEqual([]);
+});
+
 test('someone finds a bug by a word only one of its comments has', async ({ page }) => {
   const problems = watch(page);
   const word = `Quokka${String(Date.now())}`;

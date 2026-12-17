@@ -46,6 +46,42 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W21.S3: tidying labels
+
+- **Wave / slice:** W21.S3 — Tidying labels: an administrator renames, merges and deletes them (E14, US-41)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `PUT /api/v1/labels/{id}` renames a label, its name checked as on a bug (trimmed, 1 to 40 characters, no
+    comma); a name another label has, whatever its case, merges the two into that one, which every bug with
+    either then has. It answers the label as it now is, with how many bugs have it.
+  - `DELETE /api/v1/labels/{id}` takes a label off every bug and off the list (204).
+  - Each bug a rename, merge or delete changes records it in its history, by whoever did it; a bug it leaves
+    as it was records nothing. An unknown label is a 404 problem.
+  - Anyone signed in may tidy labels, as anyone may administer (BHV-042).
+  - Java: `LabelStore.rename` and `delete` (memory and JDBC), `LabelService.rename` and `delete`; the name
+    check is shared with a bug's labels. Hono: the same in `labels.ts`.
+  - The Administer page has a Labels section: each label's name in a box with how many bugs have it, Rename
+    (or Enter) and Delete, which asks first ("Take it off 2 bugs?"); it says what happened, "merged into"
+    included, and why a name was refused.
+  - A DEV-049 scenario compares the two back ends on a merge, a rename and a delete.
+  - The Linux pictures of the list, the board and both forms, from CI's run on W21.S2; the admin pictures
+    renewed for the Labels section.
+- **Why this way:** A rename to a name already used is what someone tidying means by a merge, so one action
+  does both and says which happened. Recording each bug's change keeps its history true to what it shows.
+- **Learned:** W21.S2's CI failed only on the expected Linux pictures and on a Maven Central rate limit
+  (429) in the Java-and-Hono job. Locally, the browser suites on Hono timed out once or twice in different
+  tests from run to run, and passed in full on another run: the dev server is slow when the machine is busy.
+- **Bugs:** none
+- **Verified by:** `LabelsTidyApiTest` (7 tests) and the Hono `labels-tidy.test.ts` (7), seen failing first;
+  `LabelServiceTest` and `InMemoryLabelStoreTest` cases; `labelsAdmin.test.tsx` (6), seen failing first; the
+  app's 309 tests; the browser suites on Java (38) and Hono (38, after the reruns above), with a new
+  end-to-end test that renames a label; the pictures (29); the differential run of Java against Hono (765
+  answers in 98 scenarios, the 2 known BHV-048 differences); golden and contract tests on Hono (38); the
+  external REST parity run; the gate.
+- **Docs site:** Plan: W21.S3 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W21.S4 — Links between bugs on both back ends: duplicate of (which closes the bug), blocks, related
+
 ### 2026-12-17 — W21.S2: labels in the app
 
 - **Wave / slice:** W21.S2 — Labels in the app: added or picked on the form, shown on the list and the

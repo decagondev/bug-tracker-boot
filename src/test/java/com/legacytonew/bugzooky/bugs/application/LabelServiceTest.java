@@ -57,6 +57,58 @@ class LabelServiceTest {
     }
 
     @Test
+    void renamesALabelOnEveryBugAndRecordsEachChange() {
+        labels.set(2, List.of("ui", "b"), velma);
+        labels.set(3, List.of("ui"), velma);
+        int ui = labels.all().get(1).label().id();
+
+        assertThat(labels.rename(ui, "Interface", velma)).hasValueSatisfying(u -> {
+            assertThat(u.label()).isEqualTo(new Label(ui, "Interface"));
+            assertThat(u.bugs()).isEqualTo(2);
+        });
+        assertThat(labels.namesOf(2)).containsExactly("b", "Interface");
+        assertThat(history.of(3).getLast().changes())
+                .containsExactly(new FieldChange("labels", "ui", "Interface"));
+        assertThat(history.of(3).getLast().author()).isSameAs(velma);
+    }
+
+    @Test
+    void renamingToAnotherLabelsNameMergesThemIntoThatOne() {
+        labels.set(2, List.of("ui", "Interface"), velma);
+        labels.set(3, List.of("ui"), velma);
+        labels.set(4, List.of("Interface"), velma);
+        int iface = labels.all().get(0).label().id();
+        int ui = labels.all().get(1).label().id();
+
+        assertThat(labels.rename(ui, "INTERFACE", velma)).hasValueSatisfying(u -> {
+            assertThat(u.label()).isEqualTo(new Label(iface, "Interface"));
+            assertThat(u.bugs()).isEqualTo(3);
+        });
+        assertThat(labels.namesOf(2)).containsExactly("Interface");
+        assertThat(labels.namesOf(3)).containsExactly("Interface");
+        assertThat(history.of(4)).hasSize(1);
+        assertThat(labels.all()).hasSize(1);
+    }
+
+    @Test
+    void deletesALabelFromEveryBugAndRecordsIt() {
+        labels.set(2, List.of("ui", "b"), velma);
+        int ui = labels.all().get(1).label().id();
+
+        assertThat(labels.delete(ui, velma)).isTrue();
+
+        assertThat(labels.namesOf(2)).containsExactly("b");
+        assertThat(history.of(2).getLast().changes()).containsExactly(new FieldChange("labels", "b, ui", "b"));
+        assertThat(labels.all()).extracting(u -> u.label().name()).containsExactly("b");
+    }
+
+    @Test
+    void anUnknownLabelIsNeitherRenamedNorDeleted() {
+        assertThat(labels.rename(7, "x", velma)).isEmpty();
+        assertThat(labels.delete(7, velma)).isFalse();
+    }
+
+    @Test
     void ordersByNameCaseIgnoredThenAsWritten() {
         assertThat(List.of(new Label(0, "b"), new Label(1, "A"), new Label(2, "a")).stream()
                 .sorted(LabelService.ORDER).map(Label::name)).containsExactly("A", "a", "b");

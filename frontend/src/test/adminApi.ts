@@ -1,3 +1,4 @@
+import { labelsHandler } from './labelsApi.ts';
 import { http, HttpResponse } from 'msw';
 import type { components } from '../api/schema';
 
@@ -75,6 +76,7 @@ export function adminApi(stored: Component[] = STORED_COMPONENTS, storedPeople: 
       people = people.filter((p) => !(body.delete ?? []).includes(p.id));
       return HttpResponse.json(people);
     }),
+    labelsHandler,
   ];
   return {
     handlers,

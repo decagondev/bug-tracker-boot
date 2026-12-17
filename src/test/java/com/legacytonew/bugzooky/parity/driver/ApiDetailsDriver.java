@@ -65,6 +65,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> labelThenList(String query);
 
+    /**
+     * Labels two bugs, merges one label into another by renaming it, renames the result, then deletes it
+     * (W21.S3, DEV-049): each label listed as "name=bugs" after each step, and the second bug's last change.
+     */
+    List<String> tidyLabels();
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

@@ -12,7 +12,10 @@ import java.util.Set;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
-/** The labels in memory (W21.S1), with {@code bugzooky.storage=memory}, as the other in-memory stores. */
+/**
+ * The labels in memory (W21.S1), with {@code bugzooky.storage=memory}, as the other in-memory stores. A label's
+ * id is its place in the list, which keeps a deleted one's place empty, so ids aren't reused.
+ */
 @Repository
 @ConditionalOnProperty(name = "bugzooky.storage", havingValue = "memory", matchIfMissing = true)
 public class InMemoryLabelStore implements LabelStore {
@@ -22,7 +25,7 @@ public class InMemoryLabelStore implements LabelStore {
 
     @Override
     public synchronized List<Label> all() {
-        return List.copyOf(labels);
+        return labels.stream().filter(java.util.Objects::nonNull).toList();
     }
 
     @Override
@@ -51,6 +54,17 @@ public class InMemoryLabelStore implements LabelStore {
     @Override
     public synchronized void set(int bugId, Collection<Integer> labelIds) {
         bugLabels.put(bugId, new LinkedHashSet<>(labelIds));
+    }
+
+    @Override
+    public synchronized void rename(int id, String name) {
+        labels.set(id, new Label(id, name));
+    }
+
+    @Override
+    public synchronized void delete(int id) {
+        labels.set(id, null);
+        bugLabels.values().forEach(ids -> ids.remove(id));
     }
 
     @Override

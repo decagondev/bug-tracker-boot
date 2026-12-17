@@ -95,6 +95,7 @@ class ApiContractTest extends BugzookyWebTest {
             case "POST /api/v1/bugs/batch" -> batch(1, 0);
             case "POST /api/v1/bugs/{id}/comments", "PUT /api/v1/bugs/{id}/comments/{commentId}" -> Map.of("text", "A comment");
             case "PUT /api/v1/bugs/{id}/labels" -> Map.of("labels", List.of("Contract"));
+            case "PUT /api/v1/labels/{id}" -> Map.of("name", "Contract");
             case "POST /api/v1/components/batch" -> Map.of("save", List.of(Map.of("id", 1, "name", "Contract")));
             case "POST /api/v1/people/batch" -> Map.of("delete", List.of(5));
             case "POST /api/v1/auth/login" -> Map.of("username", "scooby", "password", "scooby");
@@ -173,7 +174,10 @@ class ApiContractTest extends BugzookyWebTest {
         // Labelling it, and every label listed (W21.S1).
         scooby.request().body(Map.of("labels", List.of("Contract"))).put(API + "/bugs/" + bug + "/labels").then()
                 .statusCode(200);
-        scooby.request().get(API + "/labels").then().statusCode(200);
+        int labelId = scooby.request().get(API + "/labels").then().statusCode(200).extract().path("[0].id");
+        // Tidying it (W21.S3): a rename, then a delete.
+        scooby.request().body(Map.of("name", "Contracts")).put(API + "/labels/" + labelId).then().statusCode(200);
+        scooby.request().delete(API + "/labels/" + labelId).then().statusCode(204);
         // The list as a CSV file (W20.S4).
         scooby.request().get(API + "/bugs/export?status=New").then().statusCode(200).contentType("text/csv");
         scooby.request().get(API + "/bugs/" + bug + "/attachments/0").then().statusCode(200);

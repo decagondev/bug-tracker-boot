@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -79,6 +80,54 @@ public class LabelService {
         List<String> after = namesOf(bugId);
         history.recordSave(bugId, shown(before), shown(after), author);
         return after;
+    }
+
+    /**
+     * Renames a label (W21.S3): a name another label has, whatever its case, merges the two into that one,
+     * which every bug with either then has. Each bug it changes records it. The label it is now, if the id
+     * names one.
+     */
+    public Optional<Use> rename(int id, String name, Person author) {
+        Optional<Label> found = labels.all().stream().filter(l -> l.id() == id).findFirst();
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        Optional<Label> other = labels.all().stream()
+                .filter(l -> l.id() != id && l.key().equals(Label.keyOf(name))).findFirst();
+        Map<Integer, List<String>> before = namesByBug();
+        int now = other.map(Label::id).orElse(id);
+        if (other.isPresent()) {
+            labels.byBug().forEach((bug, each) -> {
+                if (each.stream().anyMatch(l -> l.id() == id)) {
+                    Set<Integer> ids = new java.util.LinkedHashSet<>();
+                    each.forEach(l -> ids.add(l.id() == id ? now : l.id()));
+                    labels.set(bug, ids);
+                }
+            });
+            labels.delete(id);
+        } else {
+            labels.rename(id, name);
+        }
+        recordChanges(before, author);
+        return all().stream().filter(u -> u.label().id() == now).findFirst();
+    }
+
+    /** Deletes a label, from every bug too (W21.S3); each bug it changes records it. Whether the id named one. */
+    public boolean delete(int id, Person author) {
+        if (labels.all().stream().noneMatch(l -> l.id() == id)) {
+            return false;
+        }
+        Map<Integer, List<String>> before = namesByBug();
+        labels.delete(id);
+        recordChanges(before, author);
+        return true;
+    }
+
+    /** Records, on each bug whose labels are no longer as they were, the change. */
+    private void recordChanges(Map<Integer, List<String>> before, Person author) {
+        Map<Integer, List<String>> after = namesByBug();
+        new java.util.TreeSet<>(before.keySet()).forEach(bug ->
+                history.recordSave(bug, shown(before.get(bug)), shown(after.getOrDefault(bug, List.of())), author));
     }
 
     private static List<String> names(List<Label> each) {

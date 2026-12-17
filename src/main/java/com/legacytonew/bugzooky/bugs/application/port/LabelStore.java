@@ -23,6 +23,12 @@ public interface LabelStore {
     /** Makes these labels the bug's, and no others. */
     void set(int bugId, Collection<Integer> labelIds);
 
+    /** Gives the label another name (W21.S3); it must be no other's, whatever the case. */
+    void rename(int id, String name);
+
+    /** Removes the label from the list and from every bug (W21.S3). */
+    void delete(int id);
+
     /** Empties the store; ids start again from 0 (the test reset hook's fresh start). */
     void deleteAll();
 }

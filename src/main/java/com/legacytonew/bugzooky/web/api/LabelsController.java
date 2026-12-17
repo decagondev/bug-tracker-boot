@@ -8,11 +8,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -20,7 +22,8 @@ import org.springframework.web.server.ResponseStatusException;
  * Labels (W21.S1, ADR-023, DEV-049): every name listed with how many bugs have it, and a bug's labels set
  * together, by whoever is signed in. Each name is trimmed, 1 to 40 characters with no comma, at most 20 on a
  * bug; one
- * already listed, whatever its case, is that label. An unknown bug is a 404 problem.
+ * already listed, whatever its case, is that label. An unknown bug is a 404 problem. Anyone signed in may
+ * also rename, merge and delete labels (W21.S3), as anyone may administer (BHV-042).
  */
 @RestController
 @RequestMapping(ApiPaths.BASE)
@@ -54,6 +57,31 @@ class LabelsController {
         return labels.set(id, checked(input), Logins.current().map(people::asStored).orElse(null));
     }
 
+    /** Renames a label, or merges it into the one with that name, whatever its case (W21.S3). */
+    @PutMapping("/labels/{id}")
+    LabelDto rename(@PathVariable int id, @RequestBody LabelInput input) {
+        List<InvalidInputException.FieldError> errors = new ArrayList<>();
+        String name = name(input.name(), "name", errors);
+        if (!errors.isEmpty()) {
+            throw new InvalidInputException(errors);
+        }
+        return labels.rename(id, name, Logins.current().map(people::asStored).orElse(null)).map(LabelDto::of)
+                .orElseThrow(() -> noLabel(id));
+    }
+
+    /** Deletes a label, from every bug too (W21.S3). */
+    @DeleteMapping("/labels/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable int id) {
+        if (!labels.delete(id, Logins.current().map(people::asStored).orElse(null))) {
+            throw noLabel(id);
+        }
+    }
+
+    private static ResponseStatusException noLabel(int id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "No label has id " + id + ".");
+    }
+
     private static List<String> checked(LabelsInput input) {
         if (input.labels() == null) {
             throw refused("labels", "is required");
@@ -64,21 +92,26 @@ class LabelsController {
         List<String> names = new ArrayList<>();
         List<InvalidInputException.FieldError> errors = new ArrayList<>();
         for (int i = 0; i < input.labels().size(); i++) {
-            String name = input.labels().get(i) == null ? "" : input.labels().get(i).strip();
-            if (name.isEmpty()) {
-                errors.add(new InvalidInputException.FieldError("labels[" + i + "]", "is required"));
-            } else if (name.contains(",")) {
-                errors.add(new InvalidInputException.FieldError("labels[" + i + "]", "must not contain a comma"));
-            } else if (name.length() > NAME_MAX) {
-                errors.add(new InvalidInputException.FieldError("labels[" + i + "]",
-                        "must be at most " + NAME_MAX + " characters, not " + name.length()));
-            }
-            names.add(name);
+            names.add(name(input.labels().get(i), "labels[" + i + "]", errors));
         }
         if (!errors.isEmpty()) {
             throw new InvalidInputException(errors);
         }
         return names;
+    }
+
+    /** A name trimmed, and what is wrong with it added to the errors: blank, a comma, or too long. */
+    private static String name(String raw, String field, List<InvalidInputException.FieldError> errors) {
+        String name = raw == null ? "" : raw.strip();
+        if (name.isEmpty()) {
+            errors.add(new InvalidInputException.FieldError(field, "is required"));
+        } else if (name.contains(",")) {
+            errors.add(new InvalidInputException.FieldError(field, "must not contain a comma"));
+        } else if (name.length() > NAME_MAX) {
+            errors.add(new InvalidInputException.FieldError(field,
+                    "must be at most " + NAME_MAX + " characters, not " + name.length()));
+        }
+        return name;
     }
 
     private static InvalidInputException refused(String field, String message) {

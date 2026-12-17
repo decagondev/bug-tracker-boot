@@ -62,15 +62,98 @@ const shown = (names: string[]): [string, string | null][] => [
  */
 export const labels = new Hono<Env>();
 
-labels.get('/labels', async (c) => {
+/** Every label, in order, with how many bugs have it, as the API lists them (LabelDto). */
+async function uses(db: D1Database) {
   const [all, byBug] = await Promise.all([
-    c.env.DB.prepare('SELECT id, name FROM label').all<LabelRow>(),
-    labelsByBug(c.env.DB),
+    db.prepare('SELECT id, name FROM label').all<LabelRow>(),
+    labelsByBug(db),
   ]);
-  const uses = new Map<number, number>();
-  for (const each of byBug.values()) for (const l of each) uses.set(l.id, (uses.get(l.id) ?? 0) + 1);
-  return c.json(all.results.sort(order).map((l) => ({ bugs: uses.get(l.id) ?? 0, id: l.id, name: l.name })));
+  const counts = new Map<number, number>();
+  for (const each of byBug.values()) for (const l of each) counts.set(l.id, (counts.get(l.id) ?? 0) + 1);
+  return all.results.sort(order).map((l) => ({ bugs: counts.get(l.id) ?? 0, id: l.id, name: l.name }));
+}
+
+labels.get('/labels', async (c) => c.json(await uses(c.env.DB)));
+
+const noLabel = (id: number) => problem(404, 'Not Found', `No label has id ${String(id)}.`);
+
+/** Records, on each bug whose labels are no longer as they were, the change (W21.S3). */
+async function recordChanges(db: D1Database, before: Map<number, string[]>, author: number | null) {
+  const after = await namesByBug(db);
+  for (const bug of [...before.keys()].sort((a, b) => a - b)) {
+    await recordSave(db, bug, shown(before.get(bug) ?? []), shown(after.get(bug) ?? []), author);
+  }
+}
+
+/**
+ * Renames a label (W21.S3), by anyone signed in as administering is (BHV-042): a name another label has,
+ * whatever its case, merges the two into that one. Each bug it changes records it. In Spring's order: the
+ * id, the body, the name, then the label.
+ */
+labels.put('/labels/:id', async (c) => {
+  const id = pathInt(c.req.param('id'), 'id');
+  if (id instanceof Response) return id;
+  const body = await jsonBody(c);
+  if (body instanceof Response) return body;
+  const read = fields(body, { name: 'text' });
+  if (read instanceof Response) return read;
+  const errors: FieldError[] = [];
+  const name = checkedName(read.name, 'name', errors);
+  if (errors.length > 0) return invalid(errors);
+  const db = c.env.DB;
+  const all = (await db.prepare('SELECT id, name FROM label').all<LabelRow>()).results;
+  if (!all.some((l) => l.id === id)) return noLabel(id);
+  const other = all.find((l) => l.id !== id && labelKey(l.name) === labelKey(name));
+  const before = await namesByBug(db);
+  if (other) {
+    await db.batch([
+      db
+        .prepare(
+          'INSERT OR IGNORE INTO bug_label (bug_id, label_id) SELECT bug_id, ? FROM bug_label WHERE label_id = ?',
+        )
+        .bind(other.id, id),
+      db.prepare('DELETE FROM bug_label WHERE label_id = ?').bind(id),
+      db.prepare('DELETE FROM label WHERE id = ?').bind(id),
+    ]);
+  } else {
+    await db
+      .prepare('UPDATE label SET name = ?, name_key = ? WHERE id = ?')
+      .bind(name, labelKey(name), id)
+      .run();
+  }
+  await recordChanges(db, before, c.get('person')?.id ?? null);
+  const now = other?.id ?? id;
+  return c.json((await uses(db)).find((l) => l.id === now));
 });
+
+/** Deletes a label, from every bug too (W21.S3); each bug it changes records it. */
+labels.delete('/labels/:id', async (c) => {
+  const id = pathInt(c.req.param('id'), 'id');
+  if (id instanceof Response) return id;
+  const db = c.env.DB;
+  if (!(await db.prepare('SELECT id FROM label WHERE id = ?').bind(id).first())) return noLabel(id);
+  const before = await namesByBug(db);
+  await db.batch([
+    db.prepare('DELETE FROM bug_label WHERE label_id = ?').bind(id),
+    db.prepare('DELETE FROM label WHERE id = ?').bind(id),
+  ]);
+  await recordChanges(db, before, c.get('person')?.id ?? null);
+  return c.body(null, 204);
+});
+
+/** A name trimmed, and what is wrong with it added to the errors: blank, a comma, or too long (as Java). */
+function checkedName(value: unknown, field: string, errors: FieldError[]): string {
+  const name = javaStrip(typeof value === 'string' ? value : '');
+  if (name === '') errors.push({ field, message: 'is required' });
+  else if (name.includes(',')) errors.push({ field, message: 'must not contain a comma' });
+  else if (name.length > NAME_MAX) {
+    errors.push({
+      field,
+      message: `must be at most ${String(NAME_MAX)} characters, not ${String(name.length)}`,
+    });
+  }
+  return name;
+}
 
 /** The body's names, trimmed and checked, or the 400 problem saying what is wrong with them. */
 function checked(body: Record<string, unknown>): string[] | Response {
@@ -92,18 +175,7 @@ function checked(body: Record<string, unknown>): string[] | Response {
     const field = `[${String(i)}]`;
     const read = fields({ [field]: item }, { [field]: 'text' }, 'labels');
     if (read instanceof Response) return read;
-    const got = read[field];
-    const name = javaStrip(typeof got === 'string' ? got : '');
-    if (name === '') errors.push({ field: `labels${field}`, message: 'is required' });
-    else if (name.includes(','))
-      errors.push({ field: `labels${field}`, message: 'must not contain a comma' });
-    else if (name.length > NAME_MAX) {
-      errors.push({
-        field: `labels${field}`,
-        message: `must be at most ${String(NAME_MAX)} characters, not ${String(name.length)}`,
-      });
-    }
-    names.push(name);
+    names.push(checkedName(read[field], `labels${field}`, errors));
   }
   return errors.length > 0 ? invalid(errors) : names;
 }

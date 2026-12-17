@@ -173,6 +173,17 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                                 assertThat(seen).containsExactly("[\"Login\",\"ui\"]", "[\"Crash\",\"ui\"]",
                                         "2,4", "Crash=1", "Login=1", "ui=2"))),
 
+                // DEV-049 (W21.S3): tidying labels, a merge, a rename and a delete, each in the bugs' history.
+                scenario("BHV-017", "Labels are merged, renamed and deleted, and each bug's history says so")
+                        .implementsDeviation("DEV-049")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().tidyLabels())
+                        .then(new Expectation<List<String>>("the merge, the rename and the delete", (seen, c) ->
+                                assertThat(seen).containsExactly("merged into Interface=2", "Interface=2",
+                                        "UI kit=2", "", "none -> ui", "ui -> Interface", "Interface -> UI kit",
+                                        "UI kit -> none"))),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")
