@@ -823,7 +823,7 @@ alike; PostgreSQL and D1 are migrated, and the live app on Cloudflare with them.
 | W21.S3 | Tidying labels: an administrator renames, merges and deletes them | E14 / US-41 | ✅ Done |
 | W21.S4 | Links between bugs on both back ends: duplicate of (which closes the bug), blocks, related | E14 / US-41 | ✅ Done |
 | W21.S5 | Links in the app: a panel on the form, and blocked bugs marked on the list and the board | E14 / US-41 | ✅ Done |
-| W21.S6 | Wave gate: live on Cloudflare, the gallery, the scorecard, the docs | E14 / US-41 | ⬜ Planned |
+| W21.S6 | Wave gate: live on Cloudflare, the gallery, the scorecard, the docs | E14 / US-41 | ✅ Done |
 
 ### Wave 22 — Notifications in the app
 

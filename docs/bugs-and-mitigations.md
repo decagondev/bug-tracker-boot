@@ -55,6 +55,26 @@ same slice. The devlog references these IDs; see [devlog.md](devlog.md) and the 
 
 ## Bugs
 
+### BUG-109 — On Hono, files sent to one bug at once clashed, and all but one failed
+
+- **Status:** Fixed
+- **Severity:** Low (only uploads to the same bug at the same moment; the others were answered 500 and not kept)
+- **Found:** 2026-12-17 at the W21.S6 gate, by the browser test that pastes a screenshot, run three times at
+  once against Hono: the dev server logged "UNIQUE constraint failed: attachment.bug_id, attachment.position".
+- **Symptom:** Of three files sent to one bug at once, one was kept (201) and two answered a 500.
+- **Root cause:** The upload counted the bug's files to number the new one, then wrote it in a later batch;
+  two uploads counting before either wrote took the same number.
+- **Mitigation:** The number is counted inside the write batch, which D1 runs as one transaction, and read
+  back with `RETURNING`; the file's chunks take the same number. A real fix.
+- **Verified by:** the Hono attachment tests; the browser suites on Hono.
+- **Regression test:** the Hono test "BUG-109: adds two files sent at once, each after the other, both kept"
+  (`attachments.test.ts`)
+- **Parity:** Java, sent three files at once by hand, kept the first and answered 409 to the others, its
+  version check seeing another save (DEV-036); nothing is lost on either, and Hono now keeps all three. The
+  differential run has no scenario for files sent at once.
+- **Follow-up:** none. The paste test now uses bug 0, which no other browser test saves: in parallel workers
+  it and the labels test both saved bug 2, so one could meet a version conflict.
+
 ### BUG-108 — On Hono, a body that wasn't UTF-8 was read with stand-ins for its bad bytes
 
 - **Status:** Fixed

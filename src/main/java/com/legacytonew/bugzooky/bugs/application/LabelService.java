@@ -97,12 +97,11 @@ public class LabelService {
         Map<Integer, List<String>> before = namesByBug();
         int now = other.map(Label::id).orElse(id);
         if (other.isPresent()) {
+            // Every bug's labels with this one swapped for the other: a bug without it keeps the same ones.
             labels.byBug().forEach((bug, each) -> {
-                if (each.stream().anyMatch(l -> l.id() == id)) {
-                    Set<Integer> ids = new java.util.LinkedHashSet<>();
-                    each.forEach(l -> ids.add(l.id() == id ? now : l.id()));
-                    labels.set(bug, ids);
-                }
+                Set<Integer> ids = new java.util.LinkedHashSet<>();
+                each.forEach(l -> ids.add(l.id() == id ? now : l.id()));
+                labels.set(bug, ids);
             });
             labels.delete(id);
         } else {

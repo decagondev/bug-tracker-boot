@@ -3,6 +3,42 @@
 The parity scorecard as it stood at each wave gate (GR-16), newest first. `ParityTest` writes the
 current one to `target/parity/scorecard.md` on every build; at a wave gate it is copied here.
 
+## Wave 21 gate — 2026-12-17
+
+At commit `a5cfe6c` (W21.S5). Wave 21 is the second of E14 (US-41): free-text labels (W21.S1, W21.S2),
+tidying them (W21.S3), and links between bugs, a duplicate closed (W21.S4, W21.S5), on both back ends.
+
+- **The exit criteria:**
+  - *Labels are free text, one list of names whatever their case:* `GET /api/v1/labels`, `PUT
+    /api/v1/bugs/{id}/labels`, the list's `label` filter; each change in the bug's history (ADR-023).
+  - *Labels can be renamed, merged and deleted:* `PUT` and `DELETE /api/v1/labels/{id}`; a rename to another's
+    name merges the two; the Administer page's Labels section.
+  - *Marking a bug a duplicate closes it:* `POST /api/v1/bugs/{id}/links`, from either side, as a save does,
+    its version moved on and its history recording the status.
+  - *Blocks and relations are seen from both sides:* `GET` and `DELETE` on the links; the form's Links panel;
+    the list's `blockedBy`, marked "Blocked by" on the list and the board.
+  - *The contract only grows (GR-14):* six new operations, a new parameter and two new fields, all additive.
+  - *Java and Hono answer alike:* the differential run compared 776 answers in 99 scenarios, with only the
+    two known BHV-048 differences; the golden files and contract tests pass against Hono (38 of 38); the
+    external REST parity run passes.
+  - *The browser suites and axe pass on both back ends:* 39 of 39 on Java; on Hono 38 of 39, and the one, a
+    keyboard test on the board, passed when the a11y suite ran again (11 of 11).
+- **Parity:** spa 44 of 44, rest 34 of 34 (`ParityTest` with the `spa` profile, 352 run, 0 failed); DEV-049
+  has six API scenarios.
+- **Live:** the D1 database migrated (0009, 0010) and the Worker deployed (version `11810185`); the read-only
+  smoke checks 7 pass, 3 skipped as read-only intends; the labels and links answer a 401 problem to someone
+  not signed in.
+- **Mutation and security:** PIT 397 of 397 killed: the gate's first run left 14 mutants of the label and link
+  services alive, which new unit tests kill, and a guard that only skipped rewriting a bug's unchanged labels
+  is gone. OSV, 115 Java dependencies, no advisories; `npm audit` on the Hono project and the app, no
+  vulnerabilities. The build without the Docker tests: 955 run, 0 failed, line coverage 100 %.
+- **Bugs:** BUG-108 (a body that wasn't UTF-8, at W21.S1) and BUG-109 (files sent to one bug at once, found at
+  this gate), both on Hono, both fixed.
+- **Not run at this gate on this machine:** the tests that need Docker (ENV-008); CI ran them on every
+  commit of the wave.
+- **Deviations:** 49 in the ledger (48 Implemented, 1 Rejected): DEV-049, organising and following bugs,
+  growing through Wave 22.
+
 ## Wave 20 gate — 2026-12-17
 
 At commit `f2cd9be` (W20.S5). Wave 20 is the first of E14, organising and following bugs (US-40): the bugs

@@ -549,14 +549,17 @@ bugs.post('/:id/attachments', async (c) => {
   if (!(file instanceof File) || javaBlank(file.name)) return invalid([{ field: 'file', message: NO_FILE }]);
   const data = new Uint8Array(await file.arrayBuffer());
   const contentType = javaBlank(file.type) ? 'application/octet-stream' : file.type;
-  const position =
-    (await db.prepare('SELECT COUNT(*) AS n FROM attachment WHERE bug_id = ?').bind(id).first<number>('n')) ??
-    0;
+  // BUG-109: the file's position is counted inside the batch, which D1 runs as one transaction, so two files
+  // sent at once each get their own; its chunks take the same one, the last there.
+  const last = '(SELECT COUNT(*) - 1 FROM attachment WHERE bug_id = ?)';
   // BUG-106: as Java saves the bug with its new file, its version goes up, so an edit read before is stale.
   const statements = [
     db
-      .prepare('INSERT INTO attachment (bug_id, position, name, size, content_type) VALUES (?, ?, ?, ?, ?)')
-      .bind(id, position, file.name, data.length, contentType),
+      .prepare(
+        `INSERT INTO attachment (bug_id, position, name, size, content_type)
+         VALUES (?, (SELECT COUNT(*) FROM attachment WHERE bug_id = ?), ?, ?, ?) RETURNING position`,
+      )
+      .bind(id, id, file.name, data.length, contentType),
     db
       .prepare('UPDATE bug SET version = version + 1, updated_date = ? WHERE id = ?')
       .bind(new Date().toISOString(), id),
@@ -564,11 +567,12 @@ bugs.post('/:id/attachments', async (c) => {
   for (let at = 0, chunk = 0; at < data.length || chunk === 0; at += CHUNK, chunk++) {
     statements.push(
       db
-        .prepare('INSERT INTO attachment_chunk (bug_id, position, chunk, data) VALUES (?, ?, ?, ?)')
-        .bind(id, position, chunk, data.subarray(at, at + CHUNK)),
+        .prepare(`INSERT INTO attachment_chunk (bug_id, position, chunk, data) VALUES (?, ${last}, ?, ?)`)
+        .bind(id, id, chunk, data.subarray(at, at + CHUNK)),
     );
   }
-  await db.batch(statements);
+  const [added] = await db.batch<{ position: number }>(statements);
+  const position = added?.results[0]?.position ?? 0;
   await recordAttachment(db, id, file.name, c.get('person')?.id ?? null);
   c.header('Location', `/examples/api/v1/bugs/${String(id)}/attachments/${String(position)}`);
   const head = Array.from(data.subarray(0, 30));

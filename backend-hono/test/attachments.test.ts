@@ -55,6 +55,23 @@ describe('adding a file', () => {
     ).toHaveLength(2);
   });
 
+  it('BUG-109: adds two files sent at once, each after the other, both kept', async () => {
+    const answers = await Promise.all(
+      ['a.txt', 'b.txt', 'c.txt'].map((name) => web.upload(UPLOAD, form(name, 'text/plain', name))),
+    );
+
+    expect(answers.map((r) => r.status)).toEqual([201, 201, 201]);
+    const indexes = await Promise.all(answers.map(async (r) => (await r.json<{ index: number }>()).index));
+    expect([...indexes].sort()).toEqual([0, 1, 2]);
+    const stored = await web.get('/api/v1/bugs/1').then((r) => r.json<{ attachments: { name: string }[] }>());
+    expect(stored.attachments.map((a) => a.name).sort()).toEqual(['a.txt', 'b.txt', 'c.txt']);
+    for (const [at, index] of indexes.entries()) {
+      expect(await (await web.get(`${UPLOAD}/${String(index)}`)).text()).toBe(
+        ['a.txt', 'b.txt', 'c.txt'][at],
+      );
+    }
+  });
+
   it('keeps the exact bytes, over several chunks, and an empty file', async () => {
     // Under the limit with the multipart framing around it, as the limit is on the whole request.
     const data = bytes(2 * MB - 1000);

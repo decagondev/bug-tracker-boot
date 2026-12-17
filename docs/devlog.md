@@ -46,6 +46,39 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W21.S6: Wave 21 gate
+
+- **Wave / slice:** W21.S6 — Wave gate: live on Cloudflare, the gallery, the scorecard, the docs (E14, US-41)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The gate: the build with mutation and security, the SPA parity run, the differential run of Java
+    against Hono, the golden and contract tests and REST parity on Hono, the browser suites on both back
+    ends, `npm audit` on both projects. The results are in the "Wave 21 gate" scorecard.
+  - Live: `npm run deploy` applied D1 migrations 0009 and 0010 to the live database and deployed the Worker;
+    the read-only smoke checks pass, and the labels and links refuse someone not signed in.
+  - PIT: unit tests for the label and link services that tell their filters apart (renaming the label named,
+    not the first; a change of case is a rename; a merge keeps a bug's other labels; removing the link named;
+    a relation is no block). The merge no longer guards rewriting a bug's labels it leaves unchanged, a
+    mutant no test could kill.
+  - BUG-109: on Hono, files sent to one bug at once took the same number, and all but one failed; the number
+    is now counted inside the write batch. Found by running the paste test three times at once; that test now
+    uses bug 0, as it and the labels test saved bug 2 in parallel workers.
+  - The gallery: the Administer page's Labels section, a bug's labels and links on its form, and the list
+    with labels and a blocked bug.
+  - The approved Linux pictures of the list, the board and the form, from CI's run on W21.S5.
+- **Why this way:** As every gate: the whole checklist, run once on the finished wave, and the live app
+  moved only after it passed.
+- **Learned:** Each new service method had its unit test this wave, as Wave 20 taught, yet PIT still found
+  filters the tests never told apart: a test needs more than one label or link for an id or kind check to
+  matter. And browser tests that save the same seeded bug in parallel can race.
+- **Bugs:** BUG-109 (fixed)
+- **Verified by:** the commands above; the numbers are in the scorecard. The Hono attachment test for
+  BUG-109, seen failing first (201, 500, 500).
+- **Docs site:** Plan: W21.S6 Done; Parity: the Wave 21 gate scorecard; Bugs: BUG-109; Gallery: three shots;
+  dist rebuilt.
+- **Next:** W22.S1 — Watching a bug on both back ends: who watches automatically, and watching or stopping; the decision recorded
+
 ### 2026-12-17 — W21.S5: links in the app
 
 - **Wave / slice:** W21.S5 — Links in the app: a panel on the form, and blocked bugs marked on the list and the board (E14, US-41)

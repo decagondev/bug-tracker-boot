@@ -478,7 +478,7 @@ test('someone exports the filtered list as a CSV file', async ({ page }) => {
 test('someone pastes a screenshot onto a bug and it is attached on Save', async ({ page }) => {
   const problems = watch(page);
 
-  await page.goto('/examples/app/login?next=%2Fbugs%2F2');
+  await page.goto('/examples/app/login?next=%2Fbugs%2F0');
   await page.getByLabel('Username').fill(USER.username);
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();

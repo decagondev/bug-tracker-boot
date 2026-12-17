@@ -28,6 +28,33 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Tidying labels on the Administer page
+
+- **Slice:** W21.S6
+- **Date:** 2026-12-17
+- **Image:** gallery/w21-admin-labels.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers and clock)
+- **Shows:** The Labels section (W21.S3): each label's name in a box with how many bugs have it, Rename and
+  Delete; renaming one to another's name merges the two.
+
+### A bug's labels and links on its form
+
+- **Slice:** W21.S6
+- **Date:** 2026-12-17
+- **Image:** gallery/w21-form-links.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers and clock)
+- **Shows:** The Labels field with its tags (W21.S2), and the Links panel (W21.S5): a closed bug that
+  duplicates this one and a related bug, each opening that bug, then a kind and a bug number to add one.
+
+### The list: labels, a label filter, a blocked bug
+
+- **Slice:** W21.S6
+- **Date:** 2026-12-17
+- **Image:** gallery/w21-list.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers and clock)
+- **Shows:** Labels under the descriptions and the Label filter (W21.S2), and bug 2 marked "Blocked by #1",
+  an open bug that blocks it (W21.S5).
+
 ### Your own comment, edited; pasting a screenshot
 
 - **Slice:** W20.S6

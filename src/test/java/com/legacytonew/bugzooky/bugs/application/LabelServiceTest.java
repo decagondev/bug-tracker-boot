@@ -106,6 +106,49 @@ class LabelServiceTest {
     void anUnknownLabelIsNeitherRenamedNorDeleted() {
         assertThat(labels.rename(7, "x", velma)).isEmpty();
         assertThat(labels.delete(7, velma)).isFalse();
+        labels.set(2, List.of("ui"), velma);
+        assertThat(labels.rename(7, "x", velma)).isEmpty();
+        assertThat(labels.delete(7, velma)).isFalse();
+        assertThat(labels.namesOf(2)).containsExactly("ui");
+    }
+
+    @Test
+    void renamesTheLabelNamedNotTheFirstAndAChangeOfCaseIsARename() {
+        labels.set(2, List.of("first", "ui"), velma);
+        int ui = labels.all().get(1).label().id();
+
+        assertThat(labels.rename(ui, "UI", velma)).hasValueSatisfying(u -> {
+            assertThat(u.label()).isEqualTo(new Label(ui, "UI"));
+            assertThat(u.bugs()).isEqualTo(1);
+        });
+        assertThat(labels.namesOf(2)).containsExactly("first", "UI");
+        assertThat(labels.all()).hasSize(2);
+    }
+
+    @Test
+    void aMergeKeepsEachBugsOtherLabelsAndLeavesBugsWithoutItAlone() {
+        labels.set(2, List.of("keep", "ui"), velma);
+        labels.set(3, List.of("Login"), velma);
+        labels.set(4, List.of("keep"), velma);
+        int ui = labels.all().stream().filter(u -> u.label().name().equals("ui")).findFirst().orElseThrow()
+                .label().id();
+
+        labels.rename(ui, "login", velma);
+
+        assertThat(labels.namesOf(2)).containsExactly("keep", "Login");
+        assertThat(labels.namesOf(3)).containsExactly("Login");
+        assertThat(labels.namesOf(4)).containsExactly("keep");
+        assertThat(history.of(4)).hasSize(1);
+    }
+
+    @Test
+    void deletesOnlyTheLabelNamed() {
+        labels.set(2, List.of("first", "ui"), velma);
+        int ui = labels.all().get(1).label().id();
+
+        assertThat(labels.delete(ui, velma)).isTrue();
+
+        assertThat(labels.namesOf(2)).containsExactly("first");
     }
 
     @Test

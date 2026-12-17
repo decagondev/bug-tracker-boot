@@ -99,6 +99,30 @@ class LinkServiceTest {
     }
 
     @Test
+    void aRelationIsNoBlockAndOnlyADuplicateLinkFromThisSideMakesItADuplicate() {
+        links.add(1, Link.Kind.relatedTo, 2, velma);
+        links.add(4, Link.Kind.blocks, 2, velma);
+        links.add(3, Link.Kind.blocks, 1, velma);
+
+        assertThat(links.openBlockersByBug()).containsExactly(java.util.Map.entry(1, List.of(3)),
+                java.util.Map.entry(2, List.of(4)));
+        assertThat(links.duplicateOf(3)).isEmpty();
+        assertThat(links.duplicateOf(1)).isEmpty();
+    }
+
+    @Test
+    void removesOnlyTheLinkNamed() {
+        links.add(1, Link.Kind.blocks, 2, velma);
+        int second = links.add(1, Link.Kind.relatedTo, 3, velma).id();
+
+        assertThat(links.remove(1, second, velma)).isTrue();
+
+        assertThat(seen(1)).containsExactly("blocks #2");
+        assertThat(history.of(1).getLast().changes())
+                .containsExactly(new FieldChange("link", "Related to #3", null));
+    }
+
+    @Test
     void removingRecordsItOnTheBugItWasRemovedFrom() {
         int id = links.add(1, Link.Kind.blocks, 2, velma).id();
 
