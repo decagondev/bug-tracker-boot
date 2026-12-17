@@ -39,10 +39,14 @@ export function MentionBox({ id, value, onValue, onKeyDown, ...rest }: BoxProps)
   const [closed, setClosed] = useState(false);
 
   const typed = caret === null ? undefined : TYPING.exec(value.slice(0, caret))?.[1];
-  const offered =
+  const matching =
     typed === undefined || closed
       ? []
       : people.filter((p) => p.username && startsAs(p, typed.toLowerCase())).slice(0, OFFERED);
+  // A name typed in full, with no other to choose, has nothing left to offer: the list would only cover
+  // what is under the box, such as its button.
+  const complete = matching.length === 1 && matching[0]?.username?.toLowerCase() === typed?.toLowerCase();
+  const offered = complete ? [] : matching;
   const open = offered.length > 0;
   const shown = Math.min(active, offered.length - 1);
   const listId = `${id}-people`;

@@ -46,6 +46,39 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W22.S4: the bell
+
+- **Wave / slice:** W22.S4 — The bell: unread count, the list, opening the bug, marking read (E14, US-42)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - A bell in the header, between the theme switch and who is signed in, with how many notifications are
+    unread ("99+" past 99). Its name is "Notifications" and then, if any, "N unread". It asks again every
+    minute and when the window comes back into focus.
+  - Pressing it opens the newest notifications, newest first: "Shaggy Rogers mentioned you on #3 Oh good
+    lord…", "… changed #2 …", "… commented on #2 …", and how long ago. Unread ones are bold with a dot. One
+    opens its bug and marks itself read; "Mark all read" marks the rest. Escape (giving the bell back the
+    focus) or a click outside closes the list. With none: "Nothing yet. Watch a bug to hear of its changes
+    and comments here."
+  - The list is loaded the first time the bell opens, so the first page's scripts stay within GR-13's 130 kB
+    (129.7 kB).
+  - **GR-13's style budget is raised from 5 to 6 kB** (5.3 kB now). Every stylesheet counts, so splitting
+    can't help, and Wave 22 added the watch toggle, the mention list and the bell. W22.S3's CI found the
+    stylesheet at 5.0 kB, over the old budget, before the bell was added.
+  - The comment box's mention list closes once a name is typed in full with no other to offer: it was
+    covering the Comment button.
+- **Why this way:** The bell asks for its count on its own rather than being pushed to: the free plan has no
+  always-open connection to spare, and a minute is soon enough for a bug tracker.
+- **Learned:** An end-to-end test with two people is steadier with two browser sessions than with one that logs
+  out and in: a log-out while the page is still refreshing gets those refreshes refused.
+- **Bugs:** none (the mention list covering the button was caught by the new end-to-end test before it shipped)
+- **Verified by:** the app's `bell.test.tsx` (5 tests), seen failing first, the new mention-list case, and its
+  330 tests; the bundle budget; the browser suites on Java (42) and Hono (42) with a new end-to-end test in
+  which shaggy mentions scooby and scooby opens the bug from the bell; the 21 renewed pictures showing the bell
+  (29 in all); the gate.
+- **Docs site:** Plan: W22.S4 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W22.S5 — Wave 22 gate
+
 ### 2026-12-17 — W22.S3: mentions
 
 - **Wave / slice:** W22.S3 — `@username` mentions in comments, with names offered as you type (E14, US-42)

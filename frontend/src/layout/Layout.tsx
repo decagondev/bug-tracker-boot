@@ -5,6 +5,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { ApiError } from '../api/client.ts';
 import { currentUserQuery } from '../api/queries.ts';
+import { Bell } from '../notifications/Bell.tsx';
 import { ThemeToggle } from '../theme/ThemeToggle.tsx';
 import { fullName, initials } from './names.ts';
 import { Shortcuts } from './Shortcuts.tsx';
@@ -98,6 +99,7 @@ export function Layout() {
               </ul>
             </nav>
             <ThemeToggle />
+            <Bell />
             <p className="account">
               <span className="avatar" aria-hidden="true">
                 {initials(me.data)}

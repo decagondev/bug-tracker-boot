@@ -62,7 +62,7 @@ describe('the bundle budget (GR-13)', () => {
     expect(result.status).toBe(0);
     expect(result.output).toMatch(/OK {3}first load: 12\d\.\d kB gzipped in 2 file\(s\), budget 130 kB/);
     expect(result.output).toMatch(/OK {3}all scripts: 18\d\.\d kB gzipped in 3 file\(s\), budget 250 kB/);
-    expect(result.output).toMatch(/OK {3}styles: 2\.\d kB gzipped in 1 file\(s\), budget 5 kB/);
+    expect(result.output).toMatch(/OK {3}styles: 2\.\d kB gzipped in 1 file\(s\), budget 6 kB/);
   });
 
   it('fails when what the first page loads is over, preloads included', () => {

@@ -95,6 +95,8 @@ async function fixedApi(page: Page, signedIn: boolean) {
     if (path === '/bugs/3/history') return json(HISTORY);
     if (path === '/bugs/3/links') return json(LINKS);
     if (path === '/bugs/3/watch') return json({ watching: true, watchers: [PEOPLE[0], PEOPLE[2]] });
+    // W22.S4: two unread, so the bell shows its count; the list itself is opened by no picture.
+    if (path === '/notifications') return json({ unread: 2, items: [] });
     return json({ status: 404 }, 404);
   });
 }

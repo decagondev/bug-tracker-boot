@@ -74,6 +74,18 @@ describe('mentioning someone in a comment', () => {
     expect(comment.value).toBe('@shaggy ');
   });
 
+  it('offers nothing more once a name is typed in full, so the list covers nothing', async () => {
+    const user = userEvent.setup();
+    showBug();
+    const comment = await box();
+
+    await user.type(comment, 'Over to @Shagg');
+    expect(await screen.findByRole('listbox')).toBeTruthy();
+    await user.type(comment, 'y');
+
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
   it('offers nobody after an @ inside a word, or for a name nobody has', async () => {
     const user = userEvent.setup();
     showBug();

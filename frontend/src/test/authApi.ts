@@ -74,6 +74,8 @@ export function authApi(options: { signedIn?: boolean } = {}) {
   };
 
   const handlers = [
+    // Nothing new for whoever is signed in (W22.S4), unless a test gives its own notifications.
+    http.get(`${API}/notifications`, () => HttpResponse.json({ unread: 0, items: [] })),
     http.get(`${API}/auth/me`, async ({ request }) => {
       await seen(request);
       return signedIn

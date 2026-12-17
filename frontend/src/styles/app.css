@@ -183,7 +183,7 @@ a:focus-visible {
 /* --- Shared pieces (W11.S4, design.md "Components") --- */
 
 /* Buttons: secondary unless they send a form; one primary per group of actions. */
-button:not(.link-button, .theme-toggle, .sort-button, .label-remove, .watch-toggle),
+button:not(.link-button, .theme-toggle, .sort-button, .label-remove, .watch-toggle, .bell-button),
 .button {
   display: inline-flex;
   align-items: center;
@@ -1453,4 +1453,118 @@ input.headline {
 
 .watch-count {
   margin-left: var(--bz-space-2);
+}
+
+/* W22.S4: the bell in the header, and the list it opens. */
+.bell {
+  position: relative;
+}
+
+.bell-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: var(--bz-radius-menu);
+  background: none;
+  color: var(--bz-text-label);
+  cursor: pointer;
+}
+
+.bell-button:hover,
+.bell-button[aria-expanded='true'] {
+  background-color: var(--bz-surface-subtle);
+  color: var(--bz-text);
+}
+
+.bell-count {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--bz-accent);
+  color: var(--bz-on-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+.bell-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(24rem, calc(100vw - 2 * var(--bz-space-4)));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--bz-space-3);
+  box-shadow: 0 12px 32px var(--bz-border-strong);
+}
+
+.bell-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bz-space-3);
+  margin-bottom: var(--bz-space-2);
+}
+
+.bell-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.bell-empty {
+  margin: var(--bz-space-2) 0;
+}
+
+.bell-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bell-list a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--bz-space-2);
+  border-radius: var(--bz-radius-menu);
+  color: var(--bz-text-label);
+  text-decoration: none;
+}
+
+.bell-list a:hover,
+.bell-list a:focus-visible {
+  background: var(--bz-surface-subtle);
+}
+
+.bell-list .unread a {
+  color: var(--bz-text);
+  font-weight: 600;
+}
+
+.bell-list .unread .notice-what::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--bz-space-2);
+  border-radius: 50%;
+  background: var(--bz-accent);
+  vertical-align: middle;
+}
+
+.bell-list time {
+  color: var(--bz-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
 }

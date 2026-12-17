@@ -908,3 +908,45 @@ test('someone mentions a person in a comment, picking their name from those offe
 
   expect(problems).toEqual([]);
 });
+
+test('someone hears from the bell that another person mentioned them, and opens the bug from it', async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  const word = `Bell${String(Date.now())}`;
+
+  // Shaggy, in a browser of their own, mentions scooby in a comment on bug 1.
+  const theirs = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const other = await theirs.newPage();
+  await other.goto('/examples/app/login?next=%2Fbugs%2F1');
+  await other.getByLabel('Username').fill('shaggy');
+  await other.getByLabel('Password').fill('shaggy');
+  await other.getByRole('button', { name: 'Sign in' }).click();
+  const activity = other.getByRole('region', { name: 'Activity' });
+  await activity.getByLabel('Add a comment').fill(`${word}: over to @scooby`);
+  await activity.getByRole('button', { name: 'Comment' }).click();
+  await expect(activity.getByText(word, { exact: false })).toBeVisible();
+  await theirs.close();
+
+  await page.goto('/examples/app/login');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const bell = page.getByRole('button', { name: /^Notifications/ });
+  await expect(bell).toContainText('unread');
+  await bell.click();
+  await page
+    .getByRole('region', { name: 'Notifications' })
+    .getByRole('link', { name: /Shaggy Rogers mentioned you on #1/ })
+    .first()
+    .click();
+
+  await expect(page).toHaveURL(/\/examples\/app\/bugs\/1$/);
+  await expect(
+    page.getByRole('region', { name: 'Activity' }).getByText(word, { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Notifications' })).toHaveCount(0);
+
+  expect(problems).toEqual([]);
+});

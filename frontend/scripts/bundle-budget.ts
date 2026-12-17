@@ -8,7 +8,9 @@ import { basename, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 /** Kilobytes (1,000 bytes), gzipped. */
-export const BUDGET_KB = { firstLoad: 130, allScripts: 250, styles: 5 } as const;
+// styles raised from 5 to 6 kB in W22.S4: every stylesheet counts, so no splitting helps; Wave 22 added the watch
+// toggle, the mention list and the bell.
+export const BUDGET_KB = { firstLoad: 130, allScripts: 250, styles: 6 } as const;
 
 const folder = process.argv[2] ?? 'dist';
 const assets = join(folder, 'assets');
