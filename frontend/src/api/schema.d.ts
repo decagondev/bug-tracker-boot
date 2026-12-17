@@ -777,6 +777,7 @@ export interface operations {
                 priority?: ("Blocker" | "Critical" | "High" | "Medium" | "Low" | "Trivial")[];
                 componentId?: number;
                 ownerId?: number;
+                reporterId?: number;
                 q?: string;
                 sort?: string;
                 page?: number;

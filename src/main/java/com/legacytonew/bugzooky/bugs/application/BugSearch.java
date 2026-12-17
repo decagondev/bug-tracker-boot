@@ -11,11 +11,11 @@ import java.util.function.Predicate;
 
 /**
  * The API's bug list query (W6.S3). Filters combine: any of the statuses, any of the priorities, the
- * component, the owner, and text in the short description (case ignored); an empty set or a null means
+ * component, the owner, who filed it (W20.S1), and text in the short description (case ignored); an empty set or a null means
  * "any". Sorted by one field, ties by id; then one page of {@code size}, counted from 0.
  */
 public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer componentId, Integer ownerId,
-        String text, BugSort sort, boolean descending, int page, int size) {
+        Integer reporterId, String text, BugSort sort, boolean descending, int page, int size) {
 
     public static final int DEFAULT_SIZE = 20;
     public static final int MAX_SIZE = 100;
@@ -35,7 +35,7 @@ public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer 
 
     /** Every bug, by id, the first page. */
     public static BugSearch all() {
-        return new BugSearch(null, null, null, null, null, BugSort.id, false, 0, DEFAULT_SIZE);
+        return new BugSearch(null, null, null, null, null, null, BugSort.id, false, 0, DEFAULT_SIZE);
     }
 
     /** The page of these bugs that this search asks for. */
@@ -53,6 +53,7 @@ public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer 
                 && (priorities.isEmpty() || priorities.contains(bug.getPriority()))
                 && (componentId == null || bug.getComponent() != null && componentId.equals(bug.getComponent().getId()))
                 && (ownerId == null || bug.getOwner() != null && ownerId.equals(bug.getOwner().getId()))
+                && (reporterId == null || bug.getReporter() != null && reporterId.equals(bug.getReporter().getId()))
                 && (text == null || bug.getShortDescription() != null
                         && bug.getShortDescription().toLowerCase(Locale.ROOT).contains(text));
     }

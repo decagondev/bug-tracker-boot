@@ -842,6 +842,14 @@
           }
         }, {
           "in" : "query",
+          "name" : "reporterId",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
           "name" : "q",
           "required" : false,
           "schema" : {

@@ -801,7 +801,7 @@ unexplained; the live app on Cloudflare has it all.
 
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
-| W20.S1 | "Reported by me": the reporter filter on both back ends, and one click in the app | E14 / US-40 | ⬜ Planned |
+| W20.S1 | "Reported by me": the reporter filter on both back ends, and one click in the app | E14 / US-40 | ✅ Done |
 | W20.S2 | The list's search also finds words in long descriptions and comments, on both back ends | E14 / US-40 | ⬜ Planned |
 | W20.S3 | Editing and deleting your own comments, on both back ends and in the app | E14 / US-40 | ⬜ Planned |
 | W20.S4 | The list as CSV, with its filters and sort, alike from both back ends; an Export button | E14 / US-40 | ⬜ Planned |

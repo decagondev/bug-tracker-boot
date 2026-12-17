@@ -72,38 +72,53 @@ class BugSearchTest {
         assertThat(ids(sorted(BugSort.shortDescription, false))).containsExactly(2, 3, 1, 4);
         assertThat(ids(sorted(BugSort.id, true))).containsExactly(4, 3, 2, 1);
         Bug noDescription = bug(0, null, Status.New, Priority.Low, null, null, null, null);
-        assertThat(ids(new BugSearch(null, null, null, null, null, BugSort.shortDescription, false, 0, 10)
+        assertThat(ids(new BugSearch(null, null, null, null, null, null, BugSort.shortDescription, false, 0, 10)
                 .apply(List.of(noDescription, bugs.get(0))))).containsExactly(1, 0);
     }
 
     @Test
+    void filtersByWhoFiledTheBug() {
+        Person velma = new Person("velma", "pw", "Velma", "Dinkly", "v@example.test");
+        velma.setId(7);
+        Bug filedByVelma = bug(9, "Filed by Velma", Status.New, Priority.Low, null, null, null, null);
+        filedByVelma.setReporter(velma);
+
+        BugPage hers = new BugSearch(null, null, null, null, 7, null, BugSort.id, false, 0, 10)
+                .apply(List.of(bugs.get(0), filedByVelma));
+
+        assertThat(ids(hers)).containsExactly(9);
+        assertThat(new BugSearch(null, null, null, null, 8, null, BugSort.id, false, 0, 10)
+                .apply(List.of(bugs.get(0), filedByVelma)).items()).isEmpty();
+    }
+
+    @Test
     void pagesSplitTheSortedList() {
-        BugPage second = new BugSearch(Set.of(), Set.of(), null, null, null, BugSort.id, false, 1, 3).apply(bugs);
+        BugPage second = new BugSearch(Set.of(), Set.of(), null, null, null, null, BugSort.id, false, 1, 3).apply(bugs);
 
         assertThat(ids(second)).containsExactly(4);
         assertThat(second.totalItems()).isEqualTo(4);
         assertThat(second.totalPages()).isEqualTo(2);
         assertThat(second.page()).isEqualTo(1);
         assertThat(second.size()).isEqualTo(3);
-        BugPage pastTheEnd = new BugSearch(Set.of(), Set.of(), null, null, null, BugSort.id, false, 5, 3).apply(bugs);
+        BugPage pastTheEnd = new BugSearch(Set.of(), Set.of(), null, null, null, null, BugSort.id, false, 5, 3).apply(bugs);
         assertThat(pastTheEnd.items()).isEmpty();
         assertThat(pastTheEnd.totalPages()).isEqualTo(2);
-        BugPage exact = new BugSearch(Set.of(), Set.of(), null, null, null, BugSort.id, false, 0, 4).apply(bugs);
+        BugPage exact = new BugSearch(Set.of(), Set.of(), null, null, null, null, BugSort.id, false, 0, 4).apply(bugs);
         assertThat(exact.totalPages()).isEqualTo(1);
         assertThat(BugSearch.all().apply(List.of()).totalPages()).isZero();
     }
 
     @Test
     void aPageOrSizeOutOfRangeIsRefused() {
-        assertThatThrownBy(() -> new BugSearch(null, null, null, null, null, BugSort.id, false, -1, 10))
+        assertThatThrownBy(() -> new BugSearch(null, null, null, null, null, null, BugSort.id, false, -1, 10))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("page");
-        assertThatThrownBy(() -> new BugSearch(null, null, null, null, null, BugSort.id, false, 0, 0))
+        assertThatThrownBy(() -> new BugSearch(null, null, null, null, null, null, BugSort.id, false, 0, 0))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("size");
-        assertThatThrownBy(() -> new BugSearch(null, null, null, null, null, BugSort.id, false, 0, BugSearch.MAX_SIZE + 1))
+        assertThatThrownBy(() -> new BugSearch(null, null, null, null, null, null, BugSort.id, false, 0, BugSearch.MAX_SIZE + 1))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("size");
-        assertThat(new BugSearch(null, null, null, null, null, null, false, 0, BugSearch.MAX_SIZE).size())
+        assertThat(new BugSearch(null, null, null, null, null, null, null, false, 0, BugSearch.MAX_SIZE).size())
                 .isEqualTo(BugSearch.MAX_SIZE);
-        assertThat(new BugSearch(null, null, null, null, null, null, false, 0, 1).sort()).isEqualTo(BugSort.id);
+        assertThat(new BugSearch(null, null, null, null, null, null, null, false, 0, 1).sort()).isEqualTo(BugSort.id);
     }
 
     @Test
@@ -117,12 +132,12 @@ class BugSearchTest {
     }
 
     private BugPage sorted(BugSort sort, boolean descending) {
-        return new BugSearch(Set.of(), Set.of(), null, null, null, sort, descending, 0, BugSearch.DEFAULT_SIZE).apply(bugs);
+        return new BugSearch(Set.of(), Set.of(), null, null, null, null, sort, descending, 0, BugSearch.DEFAULT_SIZE).apply(bugs);
     }
 
     private static BugSearch search(Set<Status> statuses, Set<Priority> priorities, Integer componentId,
             Integer ownerId, String text) {
-        return new BugSearch(statuses, priorities, componentId, ownerId, text, BugSort.id, false, 0, BugSearch.DEFAULT_SIZE);
+        return new BugSearch(statuses, priorities, componentId, ownerId, null, text, BugSort.id, false, 0, BugSearch.DEFAULT_SIZE);
     }
 
     private static List<Integer> ids(BugPage page) {

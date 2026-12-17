@@ -33,7 +33,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The bugs (W6.S3): the list, filtered by any of {@code status} and {@code priority} (each may repeat),
- * {@code componentId}, {@code ownerId} and text {@code q} in the short description, sorted by
+ * {@code componentId}, {@code ownerId}, {@code reporterId} (who filed it, W20.S1) and text {@code q} in the
+ * short description, sorted by
  * {@code sort=field} or {@code sort=field,desc}, one {@code page} (from 0) of {@code size} (1 to 100); and one
  * bug by id. A parameter it can't use is a 400 problem, an unknown bug a 404 problem.
  */
@@ -114,6 +115,7 @@ class BugsController {
     BugPageDto list(@RequestParam(required = false) List<Status> status,
             @RequestParam(required = false) List<Priority> priority,
             @RequestParam(required = false) Integer componentId, @RequestParam(required = false) Integer ownerId,
+            @RequestParam(required = false) Integer reporterId,
             @RequestParam(required = false) String q, @RequestParam(defaultValue = "id") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + BugSearch.DEFAULT_SIZE) int size) {
@@ -123,7 +125,7 @@ class BugsController {
         }
         BugSearch search;
         try {
-            search = new BugSearch(listed(status), listed(priority), componentId, ownerId, q,
+            search = new BugSearch(listed(status), listed(priority), componentId, ownerId, reporterId, q,
                     sortField(parts[0]), parts.length == 2 && parts[1].equals("desc"), page, size);
         } catch (IllegalArgumentException e) {
             throw badRequest(e.getMessage());

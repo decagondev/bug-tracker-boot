@@ -128,6 +128,15 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                             assertThat(mine.pressed()).isTrue();
                         })),
 
+                // DEV-049 (W20.S1): the list filtered by who filed a bug; the seeded bugs name no reporter.
+                scenario("BHV-017", "The list shows the bugs the signed-in person filed, and only those")
+                        .implementsDeviation("DEV-049")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().fileThenListReportedByMe("Filed by Scooby for the filter"))
+                        .then(new Expectation<List<String>>("only the bug scooby filed", (listed, c) ->
+                                assertThat(listed).containsExactly("Filed by Scooby for the filter"))),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")

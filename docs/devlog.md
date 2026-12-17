@@ -46,6 +46,29 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W20.S1: "Reported by me"
+
+- **Wave / slice:** W20.S1 — "Reported by me": the reporter filter on both back ends, and one click in the app
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `GET /api/v1/bugs` takes `reporterId`, the bugs this person filed, combined with the other filters, on
+    Java (`BugSearch`) and on Hono; one that isn't a number is a 400 problem, as `ownerId` is.
+  - The app's "Reported by me" toggle beside "Assigned to me": pressed when the list shows the signed-in
+    person's own reports, kept in the address and in saved views, removed by Clear. The two go together.
+  - DEV-049 opens for E14 with a scenario on the API; the kept contract and the app's API types renewed.
+- **Why this way:** The same shape as the owner filter on both back ends, so the list's query, the address
+  and saved views carry it with nothing new.
+- **Learned:** Bugs from before Wave 19 have no reporter, so the filter can only ever find bugs filed since;
+  the end-to-end test checks a seeded bug stays out.
+- **Bugs:** none
+- **Verified by:** `BugsReportedByApiTest` (2 tests), `bugs-reported-by.test.ts` (2 tests) and
+  `reportedByMe.test.tsx` (4 tests), written before the code, and `BugSearchTest`; the end-to-end test
+  against Java and against Hono; the visual suite with the bug-list pictures renewed; `clean verify -Pfrontend`
+  without the Docker tests (ENV-008).
+- **Docs site:** Plan: W20.S1 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W20.S2 — The list's search also finds words in long descriptions and comments
+
 ### 2026-12-16 — W19.S6: Wave 19 gate
 
 - **Wave / slice:** W19.S6 — Wave 19 gate: live on Cloudflare, the gallery, the scorecard, the docs

@@ -31,6 +31,8 @@ export interface ListParams {
   priority: Priority[];
   componentId?: number;
   ownerId?: number;
+  /** Who filed the bugs (W20.S1). */
+  reporterId?: number;
   q?: string;
   sort: SortField;
   desc: boolean;
@@ -64,11 +66,13 @@ export function parseParams(search: URLSearchParams): ListParams {
   const q = search.get('q')?.trim();
   const componentId = wholeNumber(search.get('componentId'));
   const ownerId = wholeNumber(search.get('ownerId'));
+  const reporterId = wholeNumber(search.get('reporterId'));
   return {
     status: search.getAll('status').filter((value) => isOneOf(STATUSES, value)),
     priority: search.getAll('priority').filter((value) => isOneOf(PRIORITIES, value)),
     ...(componentId === undefined ? {} : { componentId }),
     ...(ownerId === undefined ? {} : { ownerId }),
+    ...(reporterId === undefined ? {} : { reporterId }),
     ...(q ? { q } : {}),
     sort: isOneOf(SORT_FIELDS, sort) ? sort : 'id',
     desc: search.get('desc') === '1',
@@ -84,6 +88,7 @@ export function toSearch(params: ListParams): URLSearchParams {
   for (const priority of params.priority) search.append('priority', priority);
   if (params.componentId !== undefined) search.set('componentId', String(params.componentId));
   if (params.ownerId !== undefined) search.set('ownerId', String(params.ownerId));
+  if (params.reporterId !== undefined) search.set('reporterId', String(params.reporterId));
   if (params.q) search.set('q', params.q);
   if (params.sort !== 'id') search.set('sort', params.sort);
   if (params.desc) search.set('desc', '1');
@@ -99,6 +104,7 @@ export function toQuery(params: ListParams): ListQuery {
     ...(params.priority.length > 0 ? { priority: params.priority } : {}),
     ...(params.componentId === undefined ? {} : { componentId: params.componentId }),
     ...(params.ownerId === undefined ? {} : { ownerId: params.ownerId }),
+    ...(params.reporterId === undefined ? {} : { reporterId: params.reporterId }),
     ...(params.q ? { q: params.q } : {}),
     sort: params.desc ? `${params.sort},desc` : params.sort,
     page: params.page,

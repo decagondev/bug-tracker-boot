@@ -40,6 +40,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> historyAfterReprioritising(int bugId, String priority);
 
+    /**
+     * Files a bug with this short description, then lists the bugs the signed-in person filed (W20.S1,
+     * DEV-049): their short descriptions, in the list's order.
+     */
+    List<String> fileThenListReportedByMe(String shortDescription);
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

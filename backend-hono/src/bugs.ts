@@ -147,11 +147,12 @@ function parameters(query: URLSearchParams) {
   const priorities = list('priority', PRIORITIES);
   const componentId = number('componentId');
   const ownerId = number('ownerId');
+  const reporterId = number('reporterId'); // W20.S1: who filed it, read after the owner as Spring does
   const q = text('q');
   const sort = text('sort') ?? 'id';
   const page = number('page') ?? 0;
   const size = number('size') ?? DEFAULT_SIZE;
-  return { statuses, priorities, componentId, ownerId, q, sort, page, size };
+  return { statuses, priorities, componentId, ownerId, reporterId, q, sort, page, size };
 }
 
 function compare(a: Key, b: Key, descending: boolean): number {
@@ -192,6 +193,7 @@ bugs.get('/', async (c) => {
         (p.priorities.size === 0 || (b.priority !== null && p.priorities.has(b.priority))) &&
         (p.componentId === null || b.component_id === p.componentId) &&
         (p.ownerId === null || b.owner_id === p.ownerId) &&
+        (p.reporterId === null || b.reporter_id === p.reporterId) &&
         (text === null || (b.short_description?.toLowerCase().includes(text) ?? false)),
     )
     .sort((a, b) => compare(key(a), key(b), descending) || a.id - b.id);

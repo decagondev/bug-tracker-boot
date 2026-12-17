@@ -286,6 +286,28 @@ test('someone changes a bug and finds the change in its activity, from what to w
   expect(problems).toEqual([]);
 });
 
+test('someone files a bug and finds it under "Reported by me"', async ({ page }) => {
+  const problems = watch(page);
+  const title = `Reported end to end ${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2Fnew');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Short description').fill(title);
+  await page.getByLabel('Long description').fill('Filed to be found by who filed it.');
+  await page.getByRole('button', { name: 'Save and return' }).click();
+
+  await page.getByRole('button', { name: 'Reported by me' }).click();
+  await expect(page).toHaveURL(/reporterId=0/);
+  const rows = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr');
+  await expect(rows.filter({ hasText: title })).toHaveCount(1);
+  // The seeded bugs predate the reporter, so none of them is listed.
+  await expect(rows.filter({ hasText: 'Oh good lord' })).toHaveCount(0);
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);

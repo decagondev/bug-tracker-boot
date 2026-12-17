@@ -346,6 +346,15 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
                 .toList();
     }
 
+    @Override
+    public List<String> fileThenListReportedByMe(String shortDescription) {
+        expect(send("POST", "/bugs", json(Map.of("shortDescription", shortDescription,
+                "longDescription", "Filed to be found by who filed it", "priority", "Low", "status", "New"))), 201);
+        int me = read(expect(web.get(API + "/auth/me"), 200)).get("id").asInt();
+        return read(expect(web.get(API + "/bugs?reporterId=" + me), 200)).get("items").valueStream()
+                .map(b -> b.get("shortDescription").asString()).toList();
+    }
+
     private static String shown(JsonNode value) {
         return value == null || value.isNull() ? "none" : value.asString();
     }

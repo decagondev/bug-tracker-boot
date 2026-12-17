@@ -161,6 +161,20 @@ export function BugList() {
               Assigned to me
             </button>
           ) : null}
+          {/* W20.S1: the bugs the signed-in person filed, in one click; it goes with "Assigned to me". */}
+          {me ? (
+            <button
+              type="button"
+              className="mine-toggle"
+              aria-pressed={params.reporterId === me.id}
+              onClick={() => {
+                const { reporterId, ...rest } = params;
+                show(reporterId === me.id ? { ...rest, page: 0 } : { ...rest, reporterId: me.id, page: 0 });
+              }}
+            >
+              Reported by me
+            </button>
+          ) : null}
           {/* The same bugs as a table or as a board; the address holds the choice (W12.S1). */}
           <div role="group" aria-label="View" className="segmented view-switch">
             {VIEWS.map((view) => (
