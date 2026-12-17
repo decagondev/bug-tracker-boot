@@ -20,6 +20,15 @@ public interface CommentStore {
      */
     java.util.Set<Integer> bugsMentioning(String lowerCaseText);
 
+    /** The comment with this id, whichever bug it is on (W20.S3). */
+    java.util.Optional<Comment> find(int id);
+
+    /** Changes the comment's text and marks when (W20.S3); the comment as stored. */
+    Comment edit(Comment comment, String text, Instant editedDate);
+
+    /** Removes the comment (W20.S3). */
+    void delete(int id);
+
     /** Empties the store; ids start again from 0 (the test reset hook's fresh start). */
     void deleteAll();
 }

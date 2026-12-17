@@ -2,18 +2,19 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useState, type KeyboardEvent } from 'react';
 import { useApi } from '../api/apiContext.ts';
 import { ApiError } from '../api/client.ts';
+import { currentUserQuery } from '../api/queries.ts';
 import { fullName } from '../layout/names.ts';
 import { formatChanged, formatExact } from './format.ts';
 import { commentsQuery, historyQuery, type BugChange, type Comment } from './queries.ts';
 
 /** The API's word for a blank comment, said as the app's field errors say theirs. */
-function message(error: Error): string {
+function message(error: Error, doing = 'added'): string {
   if (error instanceof ApiError) {
     const field = error.problem?.errors?.find((each) => each.field === 'text');
     if (field?.message === 'is required') return 'A comment is required.';
     if (field) return `A comment ${field.message}.`;
   }
-  return `The comment couldn’t be added: ${error.message}`;
+  return `The comment couldn’t be ${doing}: ${error.message}`;
 }
 
 /** The form's label for each field a change names (W19.S5). */
@@ -48,7 +49,17 @@ function timeline(changes: BugChange[], comments: Comment[]): Entry[] {
   );
 }
 
-function Head({ who, did, at }: { who: Comment['author']; did: string; at: string }) {
+function Head({
+  who,
+  did,
+  at,
+  edited,
+}: {
+  who: Comment['author'];
+  did: string;
+  at: string;
+  edited?: string | null;
+}) {
   return (
     <p className="activity-head">
       <strong>{who ? fullName(who) : 'Someone no longer here'}</strong>
@@ -56,19 +67,176 @@ function Head({ who, did, at }: { who: Comment['author']; did: string; at: strin
       <time className="quiet" dateTime={at || undefined} title={at ? formatExact(at) : undefined}>
         {formatChanged(at)}
       </time>
+      {edited ? (
+        <>
+          {' · '}
+          <time className="quiet" dateTime={edited} title={`Edited ${formatExact(edited)}`}>
+            edited
+          </time>
+        </>
+      ) : null}
     </p>
+  );
+}
+
+/**
+ * A comment in the timeline (W19.S4). Its author may change it in place, saved with the button or Ctrl+Enter
+ * and left with Cancel or Escape, or delete it once they say so (W20.S3); nobody else is offered either.
+ */
+function CommentItem({ bugId, comment, mine }: { bugId: number; comment: Comment; mine: boolean }) {
+  const client = useApi();
+  const queries = useQueryClient();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const refresh = () => queries.invalidateQueries({ queryKey: commentsQuery(client, bugId).queryKey });
+  const path = { params: { path: { id: bugId, commentId: comment.id } } };
+  const save = useMutation({
+    mutationFn: async (text: string) => {
+      const { data, error, response } = await client.PUT('/api/v1/bugs/{id}/comments/{commentId}', {
+        ...path,
+        body: { text },
+      });
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+    onSuccess: async () => {
+      setEditing(null);
+      await refresh();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error, response } = await client.DELETE('/api/v1/bugs/{id}/comments/{commentId}', path);
+      if (!response.ok) throw new ApiError(response.status, error);
+    },
+    onSuccess: refresh,
+  });
+  const cancel = () => {
+    setEditing(null);
+    save.reset();
+  };
+  const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      cancel();
+    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && editing !== null) {
+      event.preventDefault();
+      save.mutate(editing);
+    }
+  };
+  const boxId = `edit-comment-${String(comment.id)}`;
+  const refused = save.isError ? message(save.error, 'saved') : null;
+
+  return (
+    <li className="comment">
+      <Head who={comment.author} did="commented" at={comment.createdDate ?? ''} edited={comment.editedDate} />
+      {editing === null ? (
+        <p className="comment-text">{comment.text}</p>
+      ) : (
+        <form
+          className="comment-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save.mutate(editing);
+          }}
+        >
+          <label htmlFor={boxId} className="visually-hidden">
+            Edit your comment
+          </label>
+          <textarea
+            id={boxId}
+            rows={3}
+            value={editing}
+            autoFocus
+            aria-invalid={refused ? true : undefined}
+            aria-describedby={refused ? `${boxId}-error` : undefined}
+            onChange={(event) => {
+              setEditing(event.target.value);
+            }}
+            onKeyDown={onKey}
+          />
+          {refused ? (
+            <p id={`${boxId}-error`} className="error">
+              {refused}
+            </p>
+          ) : null}
+          <div className="buttons">
+            <button type="submit" disabled={save.isPending}>
+              Save
+            </button>{' '}
+            <button type="button" onClick={cancel}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      {mine && editing === null ? (
+        asking ? (
+          <p className="comment-actions">
+            <span>Delete this comment?</span>{' '}
+            <button
+              type="button"
+              className="link-button"
+              disabled={remove.isPending}
+              onClick={() => {
+                remove.mutate();
+              }}
+            >
+              Delete comment
+            </button>{' '}
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                setAsking(false);
+              }}
+            >
+              Keep
+            </button>
+          </p>
+        ) : (
+          <p className="comment-actions">
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                setEditing(comment.text);
+              }}
+            >
+              Edit
+            </button>{' '}
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              Delete
+            </button>
+          </p>
+        )
+      ) : null}
+      {remove.isError ? (
+        <p role="alert" className="error">
+          {message(remove.error, 'deleted')}
+        </p>
+      ) : null}
+    </li>
   );
 }
 
 /**
  * A bug's activity (W19.S4, W19.S5, DEV-048): its changes and comments as one timeline, oldest first. A change
  * names each field it changed from what to what; a comment shows its text as text with its line breaks. Then a
- * box to add a comment, sent with the button or Ctrl+Enter (the command key on a Mac).
+ * box to add a comment, sent with the button or Ctrl+Enter (the command key on a Mac). Your own comments can
+ * be changed or deleted (W20.S3).
  */
 export function Activity({ bugId, version }: { bugId: number; version: number }) {
   const client = useApi();
   const queries = useQueryClient();
   const listed = useQuery(commentsQuery(client, bugId));
+  const me = useQuery(currentUserQuery(client)).data;
   const changes = useQuery({ ...historyQuery(client, bugId, version), placeholderData: keepPreviousData });
   const [text, setText] = useState('');
   const add = useMutation({
@@ -121,10 +289,12 @@ export function Activity({ bugId, version }: { bugId: number; version: number })
                 </ul>
               </li>
             ) : (
-              <li key={`comment-${String(entry.comment.id)}`} className="comment">
-                <Head who={entry.comment.author} did="commented" at={entry.at} />
-                <p className="comment-text">{entry.comment.text}</p>
-              </li>
+              <CommentItem
+                key={`comment-${String(entry.comment.id)}`}
+                bugId={bugId}
+                comment={entry.comment}
+                mine={me != null && entry.comment.author?.id === me.id}
+              />
             ),
           )}
         </ol>

@@ -330,6 +330,36 @@ test('someone finds a bug by a word only one of its comments has', async ({ page
   expect(problems).toEqual([]);
 });
 
+test('someone changes their comment, then deletes it', async ({ page }) => {
+  const problems = watch(page);
+  const stamp = String(Date.now());
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2F1');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const activity = page.getByRole('region', { name: 'Activity' });
+  await activity.getByLabel('Add a comment').fill(`Typo ${stamp}`);
+  await activity.getByRole('button', { name: 'Comment' }).click();
+  const mine = activity.locator('li.comment').filter({ hasText: `Typo ${stamp}` });
+
+  await mine.getByRole('button', { name: 'Edit' }).click();
+  // Being edited, the comment's text is in the box, not the item's text, so find the box itself.
+  const editing = activity.locator('li.comment').filter({ has: page.getByLabel('Edit your comment') });
+  await editing.getByLabel('Edit your comment').fill(`Fixed ${stamp}`);
+  await editing.getByRole('button', { name: 'Save' }).click();
+  const fixed = activity.locator('li.comment').filter({ hasText: `Fixed ${stamp}` });
+  await expect(fixed.getByText('edited')).toBeVisible();
+
+  await page.reload();
+  await expect(fixed.getByText('edited')).toBeVisible();
+  await fixed.getByRole('button', { name: 'Delete' }).click();
+  await fixed.getByRole('button', { name: 'Delete comment' }).click();
+  await expect(activity.locator('li.comment').filter({ hasText: stamp })).toHaveCount(0);
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);

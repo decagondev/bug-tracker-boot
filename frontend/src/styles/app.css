@@ -635,6 +635,16 @@ th[aria-sort='descending'] .sort-button::after {
   width: 100%;
 }
 
+/* W20.S3: Edit and Delete under your own comment, and the question before a delete. */
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--bz-space-3);
+  margin: var(--bz-space-1) 0 0;
+  font-size: 0.875rem;
+}
+
 /* Keyboard shortcuts (W18.S5): the hint under the list, and the dialog ? opens. */
 .shortcut-hint {
   margin: var(--bz-space-3) 0 0;

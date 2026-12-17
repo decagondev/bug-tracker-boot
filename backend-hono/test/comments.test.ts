@@ -49,6 +49,7 @@ describe("a bug's comments", () => {
     expect({ ...comment, createdDate: '<now>' }).toEqual({
       author: SCOOBY,
       createdDate: '<now>',
+      editedDate: null,
       id: 0,
       text: 'It fails on Tuesdays.',
     });

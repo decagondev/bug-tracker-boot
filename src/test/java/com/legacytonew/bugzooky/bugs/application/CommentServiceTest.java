@@ -27,4 +27,18 @@ class CommentServiceTest {
         assertThat(comments.of(5)).isEmpty();
         assertThat(comments.bugsMentioning("seen")).containsExactly(4);
     }
+
+    @Test
+    void findsACommentOnlyOnItsOwnBugChangesItAsEditedNowAndDeletesIt() {
+        Comment added = comments.add(4, velma, "Seen it");
+
+        assertThat(comments.find(4, added.id())).contains(added);
+        assertThat(comments.find(5, added.id())).isEmpty();
+        Comment edited = comments.edit(added, "Seen it twice");
+        assertThat(edited.text()).isEqualTo("Seen it twice");
+        assertThat(edited.editedDate()).isEqualTo(Instant.parse("2026-12-16T09:00:00.123Z"));
+        assertThat(comments.of(4)).containsExactly(edited);
+        comments.delete(edited);
+        assertThat(comments.of(4)).isEmpty();
+    }
 }

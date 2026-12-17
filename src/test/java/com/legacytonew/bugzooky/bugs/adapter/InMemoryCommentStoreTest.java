@@ -36,6 +36,22 @@ class InMemoryCommentStoreTest {
     }
 
     @Test
+    void findsChangesAndDeletesOneComment() {
+        Comment first = store.add(2, scooby, now, "First");
+        Comment other = store.add(3, scooby, now, "Other");
+
+        Comment edited = store.edit(first, "Changed", now.plusSeconds(5));
+
+        assertThat(edited).isEqualTo(new Comment(0, 2, scooby, now, "Changed", now.plusSeconds(5)));
+        assertThat(store.find(0)).contains(edited);
+        assertThat(store.find(1)).contains(other);
+        assertThat(store.find(9)).isEmpty();
+        store.delete(0);
+        assertThat(store.of(2)).isEmpty();
+        assertThat(store.of(3)).containsExactly(other);
+    }
+
+    @Test
     void deleteAllEmptiesItAndIdsStartAgainFromZero() {
         store.add(2, scooby, now, "Gone");
 

@@ -93,7 +93,7 @@ class ApiContractTest extends BugzookyWebTest {
             case "POST /api/v1/bugs" -> bug(null);
             case "PUT /api/v1/bugs/{id}" -> bug(0);
             case "POST /api/v1/bugs/batch" -> batch(1, 0);
-            case "POST /api/v1/bugs/{id}/comments" -> Map.of("text", "A comment");
+            case "POST /api/v1/bugs/{id}/comments", "PUT /api/v1/bugs/{id}/comments/{commentId}" -> Map.of("text", "A comment");
             case "POST /api/v1/components/batch" -> Map.of("save", List.of(Map.of("id", 1, "name", "Contract")));
             case "POST /api/v1/people/batch" -> Map.of("delete", List.of(5));
             case "POST /api/v1/auth/login" -> Map.of("username", "scooby", "password", "scooby");
@@ -120,7 +120,7 @@ class ApiContractTest extends BugzookyWebTest {
     }
 
     private static String concrete(String template, int id) {
-        return template.replace("{id}", String.valueOf(id)).replace("{index}", "0");
+        return template.replace("{id}", String.valueOf(id)).replace("{index}", "0").replace("{commentId}", "0");
     }
 
     @Test
@@ -161,8 +161,13 @@ class ApiContractTest extends BugzookyWebTest {
         send(scooby.request(), "POST", API + "/bugs/" + bug + "/attachments", null, true).then().statusCode(201);
 
         // Commenting on it (W19.S3).
-        scooby.request().body(Map.of("text", "A comment")).post(API + "/bugs/" + bug + "/comments").then().statusCode(201);
+        int comment = scooby.request().body(Map.of("text", "A comment")).post(API + "/bugs/" + bug + "/comments").then()
+                .statusCode(201).extract().path("id");
         scooby.request().get(API + "/bugs/" + bug + "/comments").then().statusCode(200);
+        // Changing it, then deleting it (W20.S3).
+        scooby.request().body(Map.of("text", "A changed comment")).put(API + "/bugs/" + bug + "/comments/" + comment)
+                .then().statusCode(200);
+        scooby.request().delete(API + "/bugs/" + bug + "/comments/" + comment).then().statusCode(204);
         scooby.request().get(API + "/bugs/" + bug + "/history").then().statusCode(200);
         scooby.request().get(API + "/bugs/" + bug + "/attachments/0").then().statusCode(200);
 
@@ -200,6 +205,11 @@ class ApiContractTest extends BugzookyWebTest {
     private Response badInput(ApiSession scooby, String method, String template) {
         if (method.equals("GET")) {
             return scooby.request().get(concrete(template, 1) + "?sort=nonsense");
+        }
+        if (template.contains("{commentId}")) {
+            // A comment id that isn't a number (W20.S3).
+            return scooby.request().body(goodBody(method, template)).request(method,
+                    concrete(template.replace("{commentId}", "abc"), 1));
         }
         if (isUpload(template)) {
             return scooby.request().contentType(ContentType.MULTIPART)

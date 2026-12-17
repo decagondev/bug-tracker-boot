@@ -355,6 +355,15 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
                 .map(b -> b.get("shortDescription").asString()).toList();
     }
 
+    @Override
+    public List<String> commentThenEdit(int bugId, String text, String changed) {
+        int id = read(expect(send("POST", "/bugs/" + bugId + "/comments", json(Map.of("text", text))), 201))
+                .get("id").asInt();
+        expect(send("PUT", "/bugs/" + bugId + "/comments/" + id, json(Map.of("text", changed))), 200);
+        return read(expect(web.get(API + "/bugs/" + bugId + "/comments"), 200)).valueStream()
+                .map(k -> k.get("text").asString() + (k.get("editedDate").isNull() ? "" : " (edited)")).toList();
+    }
+
     private static String shown(JsonNode value) {
         return value == null || value.isNull() ? "none" : value.asString();
     }

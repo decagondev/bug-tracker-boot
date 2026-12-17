@@ -137,6 +137,15 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .then(new Expectation<List<String>>("only the bug scooby filed", (listed, c) ->
                                 assertThat(listed).containsExactly("Filed by Scooby for the filter"))),
 
+                // DEV-049 (W20.S3): a comment's author changes it, and it says it was edited.
+                scenario("BHV-026", "The person who wrote a comment changes it, and it says it was edited")
+                        .implementsDeviation("DEV-049")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().commentThenEdit(2, "It fails on Tuesdays.", "It fails on Mondays."))
+                        .then(new Expectation<List<String>>("the changed text, marked edited", (listed, c) ->
+                                assertThat(listed).containsExactly("It fails on Mondays. (edited)"))),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")

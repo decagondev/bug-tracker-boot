@@ -12,6 +12,7 @@
       "username" : "scooby"
     },
     "createdDate" : "<now>",
+    "editedDate" : null,
     "id" : 0,
     "text" : "Seen it again today."
   }

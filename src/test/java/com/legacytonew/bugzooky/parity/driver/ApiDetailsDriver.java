@@ -46,6 +46,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> fileThenListReportedByMe(String shortDescription);
 
+    /**
+     * Comments on the bug, changes the comment's text, then reads the bug's comments (W20.S3, DEV-049): each as
+     * its text, with " (edited)" after it when it says it was changed.
+     */
+    List<String> commentThenEdit(int bugId, String text, String changed);
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

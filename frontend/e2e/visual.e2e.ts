@@ -94,12 +94,15 @@ const COMMENTS = [
     author: PEOPLE[1],
     createdDate: new Date(2026, 11, 15, 14, 30).toISOString(),
     text: 'Seen it again on the board page.\nIt happens after a long list loads.',
+    editedDate: null,
   },
   {
     id: 1,
     author: PEOPLE[0],
     createdDate: new Date(2026, 11, 16, 8, 15).toISOString(),
     text: 'Looking into it.',
+    // W20.S3: scooby, who is signed in, changed it, so it says "edited" and offers Edit and Delete.
+    editedDate: new Date(2026, 11, 16, 8, 40).toISOString(),
   },
 ];
 

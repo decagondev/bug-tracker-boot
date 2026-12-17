@@ -95,7 +95,15 @@ describe("a bug's activity", () => {
           changes: [{ field: 'status', from: 'New', to: 'Assigned' }],
         },
       ],
-      [{ id: 0, author: shaggy, createdDate: '2026-12-14T12:00:00Z', text: 'Bumped it up.' }],
+      [
+        {
+          id: 0,
+          author: shaggy,
+          createdDate: '2026-12-14T12:00:00Z',
+          text: 'Bumped it up.',
+          editedDate: null,
+        },
+      ],
     );
 
     await within(await activity()).findByText('Bumped it up.');

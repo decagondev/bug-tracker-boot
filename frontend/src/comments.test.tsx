@@ -31,8 +31,14 @@ describe('comments on a bug', () => {
   it('lists them oldest first, each with who wrote it and when, the text as text', async () => {
     showBug(
       commentsApi(3, [
-        { id: 0, author: shaggy, createdDate: EARLIER, text: 'Seen on Tuesday.\nAnd again <b>today</b>.' },
-        { id: 1, author: null, createdDate: EARLIER, text: 'Me too.' },
+        {
+          id: 0,
+          author: shaggy,
+          createdDate: EARLIER,
+          text: 'Seen on Tuesday.\nAnd again <b>today</b>.',
+          editedDate: null,
+        },
+        { id: 1, author: null, createdDate: EARLIER, text: 'Me too.', editedDate: null },
       ]),
     );
 

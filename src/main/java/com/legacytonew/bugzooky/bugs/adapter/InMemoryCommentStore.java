@@ -35,6 +35,24 @@ public class InMemoryCommentStore implements CommentStore {
     }
 
     @Override
+    public synchronized java.util.Optional<Comment> find(int id) {
+        return comments.stream().filter(c -> c.id() == id).findFirst();
+    }
+
+    @Override
+    public synchronized Comment edit(Comment comment, String text, Instant editedDate) {
+        Comment edited = new Comment(comment.id(), comment.bugId(), comment.author(), comment.createdDate(), text,
+                editedDate);
+        comments.replaceAll(c -> c.id() == comment.id() ? edited : c);
+        return edited;
+    }
+
+    @Override
+    public synchronized void delete(int id) {
+        comments.removeIf(c -> c.id() == id);
+    }
+
+    @Override
     public synchronized void deleteAll() {
         comments.clear();
     }

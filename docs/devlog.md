@@ -46,6 +46,34 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W20.S3: editing and deleting your own comments
+
+- **Wave / slice:** W20.S3 — Editing and deleting your own comments
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `PUT /api/v1/bugs/{id}/comments/{commentId}` changes a comment's text, trimmed and checked as when it was
+    added, and sets its new `editedDate`; `DELETE` removes it. Only the person who wrote it may: anyone else
+    is a 403 problem. An unknown comment, or one on another bug, is a 404; on Java and on Hono, with a
+    migration on each (`V9`, `0008`) adding the column.
+  - The app: Edit and Delete under your own comments, nobody else's. Edit turns the text into a box, saved
+    with Save or Ctrl+Enter and left with Cancel or Escape; Delete asks "Delete this comment?" first. A changed
+    comment says "edited", with the time on hover.
+  - DEV-049 grows a scenario on the API; the contract, the golden comment and the app's API types renewed.
+- **Why this way:** Author-only, with no admin override, since the app has no roles: everyone may administer.
+  The delete is a real delete, not a mark: a comment is the writer's own words, and the history keeps the
+  bug's changes, not its conversation. The question before a delete sits in the comment itself rather than a
+  browser dialog, so it reads and tests like the rest of the app.
+- **Learned:** Spring reads both path ids and the body before the handler, so a bad comment id is a 400 ahead
+  of the unknown-bug 404; Hono's new routes read them in that order too.
+- **Bugs:** none
+- **Verified by:** `CommentEditApiTest` (4 tests), `comment-edit.test.ts` (4 tests) and `commentEdit.test.tsx`
+  (5 tests), written before the code; `CommentTest`, `InMemoryCommentStoreTest` and `CommentServiceTest`;
+  `ApiContractTest` for every new answer; the end-to-end test against Java and Hono; the visual suite with
+  the edit-bug pictures renewed; `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W20.S3 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W20.S4 — The list as CSV, with its filters and sort, alike from both back ends; an Export button
+
 ### 2026-12-17 — W20.S2: the search finds long descriptions and comments
 
 - **Wave / slice:** W20.S2 — The list's search also finds words in long descriptions and comments, on both back ends
