@@ -26,6 +26,16 @@ class InMemoryCommentStoreTest {
     }
 
     @Test
+    void findsTheBugsWithACommentHoldingTheTextCaseIgnored() {
+        store.add(2, scooby, now, "Seen after the NARWHAL upgrade");
+        store.add(3, scooby, now, "Unrelated");
+        store.add(4, scooby, now, "narwhal again");
+
+        assertThat(store.bugsMentioning("narwhal")).containsExactlyInAnyOrder(2, 4);
+        assertThat(store.bugsMentioning("zebra")).isEmpty();
+    }
+
+    @Test
     void deleteAllEmptiesItAndIdsStartAgainFromZero() {
         store.add(2, scooby, now, "Gone");
 

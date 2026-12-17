@@ -57,7 +57,7 @@ export function SearchBox({ q, onSearch }: { q: string; onSearch: (q: string) =>
       <input
         type="search"
         aria-label="Search bugs"
-        placeholder="Search descriptions"
+        placeholder="Search descriptions and comments"
         value={value}
         onChange={(event) => {
           setValue(event.target.value);

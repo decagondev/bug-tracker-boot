@@ -3,6 +3,7 @@ package com.legacytonew.bugzooky.web.api;
 import com.legacytonew.bugzooky.bugs.application.BugPage;
 import com.legacytonew.bugzooky.bugs.application.BugSearch;
 import com.legacytonew.bugzooky.bugs.application.BugService;
+import com.legacytonew.bugzooky.bugs.application.CommentService;
 import com.legacytonew.bugzooky.bugs.application.HistoryService;
 import java.util.HashMap;
 import java.util.Map;
@@ -34,7 +35,7 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * The bugs (W6.S3): the list, filtered by any of {@code status} and {@code priority} (each may repeat),
  * {@code componentId}, {@code ownerId}, {@code reporterId} (who filed it, W20.S1) and text {@code q} in the
- * short description, sorted by
+ * short or long description or a comment (W20.S2), sorted by
  * {@code sort=field} or {@code sort=field,desc}, one {@code page} (from 0) of {@code size} (1 to 100); and one
  * bug by id. A parameter it can't use is a 400 problem, an unknown bug a 404 problem.
  */
@@ -48,8 +49,11 @@ class BugsController {
     private final Clock clock;
     private final PersonService people;
     private final HistoryService history;
+    private final CommentService comments;
 
-    BugsController(BugService bugs, BugInputs inputs, Clock clock, PersonService people, HistoryService history) {
+    BugsController(BugService bugs, BugInputs inputs, Clock clock, PersonService people, HistoryService history,
+            CommentService comments) {
+        this.comments = comments;
         this.bugs = bugs;
         this.history = history;
         this.inputs = inputs;
@@ -129,6 +133,9 @@ class BugsController {
                     sortField(parts[0]), parts.length == 2 && parts[1].equals("desc"), page, size);
         } catch (IllegalArgumentException e) {
             throw badRequest(e.getMessage());
+        }
+        if (search.text() != null) {
+            search = search.withCommentMatches(comments.bugsMentioning(search.text()));
         }
         BugPage found = bugs.search(search);
         return new BugPageDto(found.items().stream().map(b -> BugSummaryDto.of(b, clock.getZone())).toList(),

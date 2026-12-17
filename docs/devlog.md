@@ -46,6 +46,33 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W20.S2: the search finds long descriptions and comments
+
+- **Wave / slice:** W20.S2 — The list's search also finds words in long descriptions and comments, on both back ends
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The list's `q` finds its words, case ignored, in a bug's short description, its long description or any
+    of its comments, combined with the other filters, on Java and on Hono.
+  - Java: `BugSearch` checks the long description, and takes the ids of the bugs whose comments hold the text
+    (`CommentStore.bugsMentioning`); its old constructor stays, so callers that don't search comments are
+    unchanged. Hono: the list reads the comments when there is a text.
+  - The app's search box says "Search descriptions and comments".
+  - `q=BUG` on the seed now finds bug 4 as well, whose long description has the word: the API and Hono
+    list tests say so.
+- **Why this way:** The comparison runs in code on both back ends, as the short description's already did:
+  SQLite's `lower()` knows only ASCII and PostgreSQL's follows its locale, so leaving it to the databases
+  would let the two back ends disagree on a word with an accent. Reading every comment is fine at this size;
+  an index would come with full-text search, if ever.
+- **Learned:** A wider search changes answers that tests pinned: the seed's long descriptions hold common words.
+- **Bugs:** none
+- **Verified by:** `BugsSearchTextApiTest` (3 tests) and `bugs-search-text.test.ts` (3 tests), written before the
+  code; `BugSearchTest`, `InMemoryCommentStoreTest` and `CommentServiceTest`; the end-to-end test against Java
+  and Hono (a word only a comment has finds its bug); the visual suite with the list and board pictures
+  renewed; `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W20.S2 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W20.S3 — Editing and deleting your own comments
+
 ### 2026-12-17 — W20.S1: "Reported by me"
 
 - **Wave / slice:** W20.S1 — "Reported by me": the reporter filter on both back ends, and one click in the app

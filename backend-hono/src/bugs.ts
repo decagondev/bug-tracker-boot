@@ -186,6 +186,17 @@ bugs.get('/', async (c) => {
   const text = p.q === null || p.q.trim() === '' ? null : p.q.trim().toLowerCase();
 
   const { results } = await c.env.DB.prepare(BUGS_WITH_NAMES).all<BugRow>();
+  // W20.S2: the text in a comment counts too, compared here as the bug's own fields are, so case is ignored
+  // the same way as on Java (SQLite's lower() knows only ASCII).
+  const mentioned = new Set<number>();
+  if (text !== null) {
+    const comments = await c.env.DB.prepare('SELECT bug_id, text FROM bug_comment').all<{
+      bug_id: number;
+      text: string;
+    }>();
+    for (const k of comments.results) if (k.text.toLowerCase().includes(text)) mentioned.add(k.bug_id);
+  }
+  const holds = (value: string | null) => value?.toLowerCase().includes(text ?? '') ?? false;
   const matching = results
     .filter(
       (b) =>
@@ -194,7 +205,7 @@ bugs.get('/', async (c) => {
         (p.componentId === null || b.component_id === p.componentId) &&
         (p.ownerId === null || b.owner_id === p.ownerId) &&
         (p.reporterId === null || b.reporter_id === p.reporterId) &&
-        (text === null || (b.short_description?.toLowerCase().includes(text) ?? false)),
+        (text === null || holds(b.short_description) || holds(b.long_description) || mentioned.has(b.id)),
     )
     .sort((a, b) => compare(key(a), key(b), descending) || a.id - b.id);
   const from = p.page * p.size;

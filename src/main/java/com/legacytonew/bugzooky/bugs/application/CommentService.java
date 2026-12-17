@@ -26,6 +26,11 @@ public class CommentService {
         return comments.of(bugId);
     }
 
+    /** The ids of the bugs with a comment holding this lower-case text (W20.S2). */
+    public java.util.Set<Integer> bugsMentioning(String lowerCaseText) {
+        return comments.bugsMentioning(lowerCaseText);
+    }
+
     /** Adds the comment as written now; the text is already checked. */
     public Comment add(int bugId, Person author, String text) {
         return comments.add(bugId, author, clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS), text);

@@ -29,6 +29,12 @@ public class InMemoryCommentStore implements CommentStore {
     }
 
     @Override
+    public synchronized java.util.Set<Integer> bugsMentioning(String lowerCaseText) {
+        return comments.stream().filter(c -> c.text().toLowerCase(java.util.Locale.ROOT).contains(lowerCaseText))
+                .map(Comment::bugId).collect(java.util.stream.Collectors.toSet());
+    }
+
+    @Override
     public synchronized void deleteAll() {
         comments.clear();
     }

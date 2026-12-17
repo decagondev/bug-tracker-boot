@@ -308,6 +308,28 @@ test('someone files a bug and finds it under "Reported by me"', async ({ page })
   expect(problems).toEqual([]);
 });
 
+test('someone finds a bug by a word only one of its comments has', async ({ page }) => {
+  const problems = watch(page);
+  const word = `Quokka${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2F4');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const activity = page.getByRole('region', { name: 'Activity' });
+  await activity.getByLabel('Add a comment').fill(`Happens again with ${word} enabled.`);
+  await activity.getByRole('button', { name: 'Comment' }).click();
+  await expect(activity.getByText(word, { exact: false })).toBeVisible();
+
+  await page.goto('/examples/app/bugs');
+  await page.getByLabel('Search bugs').fill(word.toLowerCase());
+  const rows = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole('link')).toHaveText(/Development team/);
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);

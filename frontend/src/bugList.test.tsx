@@ -241,7 +241,7 @@ describe('the search box (W13.S1)', () => {
     const user = userEvent.setup();
     await screen.findByRole('region', { name: 'Bugs by status' });
     expect(screen.getByRole('search', { name: 'Search the bugs' })).toBeTruthy();
-    expect(box().placeholder).toBe('Search descriptions');
+    expect(box().placeholder).toBe('Search descriptions and comments');
 
     await user.type(box(), 'null pointer');
 

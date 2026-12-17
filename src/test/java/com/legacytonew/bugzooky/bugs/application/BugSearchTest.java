@@ -77,6 +77,22 @@ class BugSearchTest {
     }
 
     @Test
+    void theTextIsFoundInTheLongDescriptionOrACommentToo() {
+        Bug described = bug(8, "Plain", Status.New, Priority.Low, null, null, null, null);
+        described.setLongDescription("Crashes with a ZEBRA pattern");
+        Bug commented = bug(9, "Plain too", Status.New, Priority.Low, null, null, null, null);
+        Bug neither = bug(10, "Plain three", Status.New, Priority.Low, null, null, null, null);
+        BugSearch zebra = new BugSearch(null, null, null, null, null, "zebra", BugSort.id, false, 0, 10);
+
+        assertThat(ids(zebra.apply(List.of(described, commented, neither)))).containsExactly(8);
+        assertThat(ids(zebra.withCommentMatches(java.util.Set.of(9)).apply(List.of(described, commented, neither))))
+                .containsExactly(8, 9);
+        assertThat(zebra.withCommentMatches(null).commentMatches()).isEmpty();
+        assertThat(zebra.withCommentMatches(java.util.Set.of(9)))
+                .extracting(BugSearch::text, BugSearch::size, BugSearch::sort).containsExactly("zebra", 10, BugSort.id);
+    }
+
+    @Test
     void filtersByWhoFiledTheBug() {
         Person velma = new Person("velma", "pw", "Velma", "Dinkly", "v@example.test");
         velma.setId(7);

@@ -11,11 +11,13 @@ import java.util.function.Predicate;
 
 /**
  * The API's bug list query (W6.S3). Filters combine: any of the statuses, any of the priorities, the
- * component, the owner, who filed it (W20.S1), and text in the short description (case ignored); an empty set or a null means
+ * component, the owner, who filed it (W20.S1), and text in the short or long description or a comment
+ * (case ignored, W20.S2); an empty set or a null means
  * "any". Sorted by one field, ties by id; then one page of {@code size}, counted from 0.
  */
 public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer componentId, Integer ownerId,
-        Integer reporterId, String text, BugSort sort, boolean descending, int page, int size) {
+        Integer reporterId, String text, BugSort sort, boolean descending, int page, int size,
+        Set<Integer> commentMatches) {
 
     public static final int DEFAULT_SIZE = 20;
     public static final int MAX_SIZE = 100;
@@ -31,6 +33,19 @@ public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer 
         priorities = priorities == null ? Set.of() : Set.copyOf(priorities);
         text = text == null || text.isBlank() ? null : text.strip().toLowerCase(Locale.ROOT);
         sort = sort == null ? BugSort.id : sort;
+        commentMatches = commentMatches == null ? Set.of() : Set.copyOf(commentMatches);
+    }
+
+    /** A search with no comment matching the text, as before W20.S2. */
+    public BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer componentId, Integer ownerId,
+            Integer reporterId, String text, BugSort sort, boolean descending, int page, int size) {
+        this(statuses, priorities, componentId, ownerId, reporterId, text, sort, descending, page, size, Set.of());
+    }
+
+    /** This search, with the ids of the bugs that have a comment holding its text (W20.S2). */
+    public BugSearch withCommentMatches(Set<Integer> bugIds) {
+        return new BugSearch(statuses, priorities, componentId, ownerId, reporterId, text, sort, descending, page,
+                size, bugIds);
     }
 
     /** Every bug, by id, the first page. */
@@ -54,7 +69,11 @@ public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer 
                 && (componentId == null || bug.getComponent() != null && componentId.equals(bug.getComponent().getId()))
                 && (ownerId == null || bug.getOwner() != null && ownerId.equals(bug.getOwner().getId()))
                 && (reporterId == null || bug.getReporter() != null && reporterId.equals(bug.getReporter().getId()))
-                && (text == null || bug.getShortDescription() != null
-                        && bug.getShortDescription().toLowerCase(Locale.ROOT).contains(text));
+                && (text == null || holds(bug.getShortDescription()) || holds(bug.getLongDescription())
+                        || commentMatches.contains(bug.getId()));
+    }
+
+    private boolean holds(String value) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(text);
     }
 }

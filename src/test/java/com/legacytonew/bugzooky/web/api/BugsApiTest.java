@@ -54,7 +54,8 @@ class BugsApiTest extends BugzookyWebTest {
         assertThat(ids(get("/bugs?status=New&status=Resolved&priority=High"))).containsExactly(0, 2);
         assertThat(ids(get("/bugs?componentId=2"))).containsExactly(1, 4);
         assertThat(ids(get("/bugs?ownerId=4"))).containsExactly(1);
-        assertThat(ids(get("/bugs?q=BUG"))).containsExactly(0, 1, 2, 3);
+        // W20.S2: the long descriptions count too; bug 4's short one lacks the word, its long one has it.
+        assertThat(ids(get("/bugs?q=BUG"))).containsExactly(0, 1, 2, 3, 4);
         assertThat(ids(get("/bugs?sort=priority"))).containsExactly(1, 4, 3, 0, 2);
         assertThat(ids(get("/bugs?sort=id,desc"))).containsExactly(4, 3, 2, 1, 0);
         assertThat(ids(get("/bugs?sort=id,asc"))).containsExactly(0, 1, 2, 3, 4);

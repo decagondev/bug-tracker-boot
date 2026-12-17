@@ -14,6 +14,12 @@ public interface CommentStore {
     /** The bug's comments, oldest first. */
     List<Comment> of(int bugId);
 
+    /**
+     * The ids of the bugs with a comment holding this text, already lower case (W20.S2); compared in Java, as the
+     * bug fields are, so case is ignored the same way on every database.
+     */
+    java.util.Set<Integer> bugsMentioning(String lowerCaseText);
+
     /** Empties the store; ids start again from 0 (the test reset hook's fresh start). */
     void deleteAll();
 }

@@ -25,5 +25,6 @@ class CommentServiceTest {
         assertThat(added.author()).isSameAs(velma);
         assertThat(comments.of(4)).containsExactly(added);
         assertThat(comments.of(5)).isEmpty();
+        assertThat(comments.bugsMentioning("seen")).containsExactly(4);
     }
 }

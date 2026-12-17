@@ -105,8 +105,8 @@ describe('the bug list', () => {
     expect(await ids('status=New&status=')).toEqual([2, 3, 4]);
   });
 
-  it('searches the short description for the text, trimmed, case ignored', async () => {
-    expect(await ids('q=BUG')).toEqual([0, 1, 2, 3]);
+  it('searches the descriptions for the text, trimmed, case ignored (W20.S2: the long one too)', async () => {
+    expect(await ids('q=BUG')).toEqual([0, 1, 2, 3, 4]);
     expect(await ids('q=%20three%20')).toEqual([2]);
   });
 

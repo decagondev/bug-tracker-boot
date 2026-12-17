@@ -53,6 +53,18 @@ public class JdbcCommentStore implements CommentStore {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public java.util.Set<Integer> bugsMentioning(String lowerCaseText) {
+        java.util.Set<Integer> ids = new java.util.HashSet<>();
+        jdbc.sql("SELECT bug_id, text FROM bug_comment").query(row -> {
+            if (row.getString("text").toLowerCase(java.util.Locale.ROOT).contains(lowerCaseText)) {
+                ids.add(row.getInt("bug_id"));
+            }
+        });
+        return ids;
+    }
+
+    @Override
     public void deleteAll() {
         jdbc.sql("DELETE FROM bug_comment").update();
         ids.restart();
