@@ -183,7 +183,7 @@ a:focus-visible {
 /* --- Shared pieces (W11.S4, design.md "Components") --- */
 
 /* Buttons: secondary unless they send a form; one primary per group of actions. */
-button:not(.link-button, .theme-toggle, .sort-button, .label-remove),
+button:not(.link-button, .theme-toggle, .sort-button, .label-remove, .watch-toggle),
 .button {
   display: inline-flex;
   align-items: center;
@@ -1386,4 +1386,32 @@ input.headline {
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Watching a bug (W22.S1): a toggle on the line under the heading, and how many watch it. */
+.watch-toggle {
+  padding: 1px 10px;
+  border: 1px solid var(--bz-border-strong);
+  border-radius: 999px;
+  background: var(--bz-surface);
+  color: var(--bz-text-secondary);
+  font: inherit;
+  font-size: var(--bz-font-size-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.watch-toggle[aria-pressed='true'] {
+  border-color: var(--bz-accent);
+  background: var(--bz-accent-tint);
+  color: var(--bz-accent-ink);
+}
+
+.bug-watch {
+  margin: calc(-1 * var(--bz-space-2)) 0 var(--bz-space-4);
+  font-size: 0.875rem;
+}
+
+.watch-count {
+  margin-left: var(--bz-space-2);
 }

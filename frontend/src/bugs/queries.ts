@@ -118,3 +118,19 @@ export function linksQuery(client: ApiClient, id: number) {
     },
   });
 }
+
+export type Watch = components['schemas']['WatchDto'];
+
+/** Whether the signed-in person watches a bug, and who does (W22.S1). */
+export function watchQuery(client: ApiClient, id: number) {
+  return queryOptions({
+    queryKey: ['bugs', 'watch', id],
+    queryFn: async () => {
+      const { data, error, response } = await client.GET('/api/v1/bugs/{id}/watch', {
+        params: { path: { id } },
+      });
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+  });
+}

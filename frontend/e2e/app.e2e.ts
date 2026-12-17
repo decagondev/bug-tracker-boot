@@ -391,6 +391,32 @@ test('someone marks a bug blocked by another on its form, and the list shows it 
   expect(problems).toEqual([]);
 });
 
+test('someone stops watching the bug they own, and the choice is kept', async ({ page }) => {
+  const problems = watch(page);
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2F3');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const toggle = page.getByRole('button', { name: 'Watch', exact: true });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Watch', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await page.getByRole('button', { name: 'Watch', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Watch', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  expect(problems).toEqual([]);
+});
+
 test('someone finds a bug by a word only one of its comments has', async ({ page }) => {
   const problems = watch(page);
   const word = `Quokka${String(Date.now())}`;

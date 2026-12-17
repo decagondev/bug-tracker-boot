@@ -185,6 +185,10 @@ class ApiContractTest extends BugzookyWebTest {
                 .then().statusCode(201).extract().path("id");
         scooby.request().get(API + "/bugs/" + bug + "/links").then().statusCode(200);
         scooby.request().delete(API + "/bugs/" + bug + "/links/" + linkId).then().statusCode(204);
+        // Watching it, who watches, then stopping (W22.S1).
+        scooby.request().put(API + "/bugs/" + bug + "/watch").then().statusCode(200);
+        scooby.request().get(API + "/bugs/" + bug + "/watch").then().statusCode(200);
+        scooby.request().delete(API + "/bugs/" + bug + "/watch").then().statusCode(200);
         // The list as a CSV file (W20.S4).
         scooby.request().get(API + "/bugs/export?status=New").then().statusCode(200).contentType("text/csv");
         scooby.request().get(API + "/bugs/" + bug + "/attachments/0").then().statusCode(200);

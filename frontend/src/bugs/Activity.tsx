@@ -253,6 +253,8 @@ export function Activity({ bugId, version }: { bugId: number; version: number })
     onSuccess: async () => {
       setText('');
       await queries.invalidateQueries({ queryKey: commentsQuery(client, bugId).queryKey });
+      // Someone who comments watches the bug (W22.S1).
+      await queries.invalidateQueries({ queryKey: ['bugs', 'watch', bugId] });
     },
   });
   const send = () => {

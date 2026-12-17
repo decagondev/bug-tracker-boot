@@ -77,6 +77,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> linkThenUnlink();
 
+    /**
+     * Who watches bug 2, then after a comment on it, after stopping, and after watching again (W22.S1,
+     * DEV-049): each time whether the signed-in person watches, and the watchers' usernames.
+     */
+    List<String> watchThenStop();
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

@@ -31,7 +31,8 @@ class DevDataSeederTest {
             new com.legacytonew.bugzooky.bugs.adapter.InMemoryCommentStore(),
             new com.legacytonew.bugzooky.bugs.adapter.InMemoryHistoryStore(),
                 new com.legacytonew.bugzooky.bugs.adapter.InMemoryLabelStore(),
-                new com.legacytonew.bugzooky.bugs.adapter.InMemoryLinkStore(), passwords);
+                new com.legacytonew.bugzooky.bugs.adapter.InMemoryLinkStore(),
+                new com.legacytonew.bugzooky.bugs.adapter.InMemoryWatchStore(), passwords);
 
     @BeforeEach
     void seed() {

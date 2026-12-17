@@ -439,6 +439,22 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
         return seen;
     }
 
+    @Override
+    public List<String> watchThenStop() {
+        java.util.function.Function<Page, String> seen = page -> {
+            JsonNode watch = read(expect(page, 200));
+            return watch.get("watching").asBoolean() + " " + watch.get("watchers").valueStream()
+                    .map(p -> p.get("username").asString()).collect(java.util.stream.Collectors.joining(","));
+        };
+        List<String> seenAll = new java.util.ArrayList<>();
+        seenAll.add(seen.apply(web.get(API + "/bugs/2/watch")));
+        expect(send("POST", "/bugs/2/comments", json(Map.of("text", "Watching this."))), 201);
+        seenAll.add(seen.apply(web.get(API + "/bugs/2/watch")));
+        seenAll.add(seen.apply(send("DELETE", "/bugs/2/watch", "")));
+        seenAll.add(seen.apply(send("PUT", "/bugs/2/watch", "")));
+        return seenAll;
+    }
+
     private static String shown(JsonNode value) {
         return value == null || value.isNull() ? "none" : value.asString();
     }

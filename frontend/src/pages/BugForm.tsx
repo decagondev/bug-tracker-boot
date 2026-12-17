@@ -27,6 +27,7 @@ import { LabelsField } from '../bugs/Labels.tsx';
 import { sameLabels, withLabel } from '../bugs/labelNames.ts';
 import { Activity } from '../bugs/Activity.tsx';
 import { LinksPanel } from '../bugs/Links.tsx';
+import { WatchToggle } from '../bugs/Watch.tsx';
 import { ErrorList } from '../layout/ErrorList.tsx';
 import { fullName } from '../layout/names.ts';
 import { shownLabel } from '../text/shownLabel.ts';
@@ -167,6 +168,8 @@ export function BugForm() {
       queries.setQueryData(bugQuery(client, saved.id).queryKey, saved);
       await queries.invalidateQueries({ queryKey: ['bugs', 'list'] });
       await queries.invalidateQueries({ queryKey: ['labels'] });
+      // A new owner watches the bug (W22.S1).
+      await queries.invalidateQueries({ queryKey: ['bugs', 'watch', saved.id] });
       const said = [
         notLabelled ? `The bug was saved, but its labels weren’t: ${notLabelled}` : '',
         notAttached ? `The bug was saved, but the file wasn’t attached: ${notAttached}` : '',
@@ -306,6 +309,11 @@ export function BugForm() {
               </time>
             </>
           ) : null}
+        </p>
+      ) : null}
+      {bug ? (
+        <p className="bug-watch">
+          <WatchToggle bugId={bug.id} />
         </p>
       ) : null}
       {notAnId ? <p role="alert" className="error">{`The number ${idParam} is not a valid Bug ID`}</p> : null}

@@ -195,6 +195,16 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                                         "bug 3 Closed", "duplicatedBy #3 Closed",
                                         "link: Blocked by #1 -> none"))),
 
+                // DEV-049 (W22.S1, ADR-024): who watches a bug.
+                scenario("BHV-017", "The owner and commenters watch a bug, and stopping holds until watching again")
+                        .implementsDeviation("DEV-049")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().watchThenStop())
+                        .then(new Expectation<List<String>>("who watches, each time", (seen, c) ->
+                                assertThat(seen).containsExactly("false shaggy", "true scooby,shaggy", "false shaggy",
+                                        "true scooby,shaggy"))),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")

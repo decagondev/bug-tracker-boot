@@ -46,6 +46,37 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W22.S1: watching a bug
+
+- **Wave / slice:** W22.S1 — Watching a bug on both back ends: who watches automatically, and watching or stopping; the decision recorded (E14, US-42)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - ADR-024 records the user's decision: following bugs is in the app only, no email, as Cloudflare's free
+    plan sends only to addresses verified one by one and anything more needs a paid plan and a card.
+  - Who watches a bug is worked out from it: its reporter, its owner and everyone who has commented, people
+    not deleted. Only each person's own choice is stored (`bug_watch`: Flyway V12, D1 migration 0011):
+    watching adds a bug, and stopping takes it away even from its owner, until they watch again.
+  - `GET /api/v1/bugs/{id}/watch` answers whether the signed-in person watches it and who does, by id; `PUT`
+    watches and `DELETE` stops, answering the same. An unknown bug is a 404 problem.
+  - Java: `WatchStore` (memory and JDBC), `WatchService`, `WatchController`. Hono: `watch.ts`, one query.
+  - The form has a Watch toggle under the "Filed … · Changed …" line, pressed while you watch, with how
+    many people watch, named on hover; a comment or a new owner reads it again.
+  - A DEV-049 scenario compares the two back ends on watching, a comment, stopping and watching again.
+- **Why this way:** Working watchers out from the bug needs no step on every save and comment, and seeded or
+  older bugs have watchers at once. Storing a choice to stop is what lets an owner stop at all.
+- **Learned:** A toggle whose name stays "Watch", with `aria-pressed`, says its state without a label that
+  changes under the pointer.
+- **Bugs:** none
+- **Verified by:** `WatchApiTest` (6 tests), seen failing first; `WatchServiceTest` (4) and
+  `InMemoryWatchStoreTest` (2); the Hono `watch.test.ts` (7); the app's `watch.test.tsx` (2) and its 320
+  tests; the browser suites on Java (40) and Hono (40), with a new end-to-end test that stops and starts
+  watching; the pictures (29); the differential run of Java against Hono (785 answers in 100 scenarios, the
+  2 known BHV-048 differences); golden and contract tests on Hono (38); the external REST parity run; the
+  gate. Wave 21's issue 232 and milestone close here: GitHub refused the closing comment for a while.
+- **Docs site:** Plan: W22.S1 Done, ADR-024; Parity: DEV-049; dist rebuilt.
+- **Next:** W22.S2 — Notifications on both back ends: changes and comments on watched bugs, listed and marked read
+
 ### 2026-12-17 — W21.S6: Wave 21 gate
 
 - **Wave / slice:** W21.S6 — Wave gate: live on Cloudflare, the gallery, the scorecard, the docs (E14, US-41)

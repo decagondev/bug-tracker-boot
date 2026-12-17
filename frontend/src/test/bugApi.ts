@@ -122,6 +122,8 @@ export function bugApi(stored: Bug | null = STORED) {
     labelsHandler,
     // W21.S5: a bug's links, none unless a test says otherwise (linksApi).
     http.get(`${API}/bugs/:id/links`, () => HttpResponse.json([])),
+    // W22.S1: nobody watches, unless a test says otherwise (watchApi).
+    http.get(`${API}/bugs/:id/watch`, () => HttpResponse.json({ watching: false, watchers: [] })),
     http.post(`${API}/bugs/:id/attachments`, async ({ request, params }) => {
       const file = (await request.formData()).get('file');
       if (!(file instanceof File)) return problem(400, { detail: 'No file.' });

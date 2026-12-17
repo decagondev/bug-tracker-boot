@@ -94,6 +94,7 @@ async function fixedApi(page: Page, signedIn: boolean) {
     if (path === '/bugs/3/comments') return json(COMMENTS);
     if (path === '/bugs/3/history') return json(HISTORY);
     if (path === '/bugs/3/links') return json(LINKS);
+    if (path === '/bugs/3/watch') return json({ watching: true, watchers: [PEOPLE[0], PEOPLE[2]] });
     return json({ status: 404 }, 404);
   });
 }
