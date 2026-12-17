@@ -308,6 +308,32 @@ test('someone files a bug and finds it under "Reported by me"', async ({ page })
   expect(problems).toEqual([]);
 });
 
+test('someone labels a bug on its form and finds it by the label', async ({ page }) => {
+  const problems = watch(page);
+  const label = `e2e-${String(Date.now())}`;
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2F2');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  // The bug is loaded first: loading it fills the form afresh, labels too.
+  await expect(page.getByLabel('Short description')).not.toHaveValue('');
+  await page.getByLabel('Labels').fill(label);
+  await page.getByLabel('Labels').press('Enter');
+  await expect(page.getByRole('button', { name: `Remove label ${label}` })).toBeVisible();
+  await page.getByRole('button', { name: 'Save and return' }).click();
+
+  await expect(page).toHaveURL(/\/examples\/app\/bugs$/);
+  await page.getByLabel('Label', { exact: true }).selectOption(label);
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await expect(page).toHaveURL(new RegExp(`label=${label}`));
+  const rows = page.getByRole('table', { name: 'Bugs' }).locator('tbody tr');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole('list', { name: 'Labels' })).toContainText(label);
+
+  expect(problems).toEqual([]);
+});
+
 test('someone finds a bug by a word only one of its comments has', async ({ page }) => {
   const problems = watch(page);
   const word = `Quokka${String(Date.now())}`;

@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { labelsHandler } from './labelsApi.ts';
 import type { components } from '../api/schema';
 import { scooby } from './authApi.ts';
 
@@ -61,6 +62,7 @@ export function bugsApi(
     }),
     http.get(`${API}/components`, () => HttpResponse.json(COMPONENTS)),
     http.get(`${API}/people`, () => HttpResponse.json([scooby, shaggy])),
+    labelsHandler,
   ];
   return { handlers, requests };
 }

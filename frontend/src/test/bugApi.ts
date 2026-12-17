@@ -1,3 +1,4 @@
+import { labelsHandler } from './labelsApi.ts';
 import { http, HttpResponse } from 'msw';
 import type { components } from '../api/schema';
 import { scooby } from './authApi.ts';
@@ -47,6 +48,8 @@ export function bugApi(stored: Bug | null = STORED) {
   const sent: { method: string; path: string; body: BugInput }[] = [];
   const uploads: { path: string; name: string; size: number; type: string }[] = [];
   let refuseUploads = false;
+  const labelled: { path: string; labels: string[] }[] = [];
+  let refuseLabels = false;
   const refusals = (body: BugInput) => [
     ...(body.shortDescription?.trim() ? [] : [{ field: 'shortDescription', message: 'is required' }]),
     ...(body.longDescription?.trim() ? [] : [{ field: 'longDescription', message: 'is required' }]),
@@ -101,6 +104,22 @@ export function bugApi(stored: Bug | null = STORED) {
       bug = saved(body, bug.id, bug.version + 1, bug.openDate);
       return HttpResponse.json(bug);
     }),
+    // W21.S2: a bug's labels, set together, kept in order as the API keeps them.
+    http.put(`${API}/bugs/:id/labels`, async ({ request, params }) => {
+      const { labels } = (await request.json()) as { labels: string[] };
+      labelled.push({ path: `/bugs/${String(params.id)}/labels`, labels });
+      if (refuseLabels) {
+        return problem(400, {
+          detail: 'The request breaks 1 rule(s): see errors.',
+          errors: [{ field: 'labels[0]', message: 'must not contain a comma' }],
+        });
+      }
+      if (!bug || String(bug.id) !== params.id) return problem(404, { detail: 'No such bug.' });
+      const sorted = [...labels].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+      bug = { ...bug, labels: sorted };
+      return HttpResponse.json(sorted);
+    }),
+    labelsHandler,
     http.post(`${API}/bugs/:id/attachments`, async ({ request, params }) => {
       const file = (await request.formData()).get('file');
       if (!(file instanceof File)) return problem(400, { detail: 'No file.' });
@@ -128,6 +147,11 @@ export function bugApi(stored: Bug | null = STORED) {
     handlers,
     sent,
     uploads,
+    labelled,
+    /** The API refuses labels from now on. */
+    refuseLabels() {
+      refuseLabels = true;
+    },
     /** The API refuses files from now on, as it does one over its limit (413). */
     refuseUploads() {
       refuseUploads = true;

@@ -22,7 +22,9 @@ import { formatChanged, formatExact, formatOpened } from '../bugs/format.ts';
 import { pastedName } from '../bugs/pasted.ts';
 import { parsePercent } from '../bugs/percent.ts';
 import { PRIORITIES, STATUSES } from '../bugs/listParams.ts';
-import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
+import { bugQuery, componentsQuery, labelsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
+import { LabelsField } from '../bugs/Labels.tsx';
+import { sameLabels, withLabel } from '../bugs/labelNames.ts';
 import { Activity } from '../bugs/Activity.tsx';
 import { ErrorList } from '../layout/ErrorList.tsx';
 import { fullName } from '../layout/names.ts';
@@ -64,6 +66,16 @@ export function BugForm() {
   const [cleared, setCleared] = useState(0);
   const pickerBox = useRef<HTMLInputElement | null>(null);
   const [picked, setPicked] = useState<{ key: string; file: File } | null>(null);
+  // The bug's labels (W21.S2), saved with it: as stored until changed here, and afresh for each bug loaded.
+  const known = (useQuery(labelsQuery(client)).data ?? []).flatMap((label) => label.name ?? []);
+  const [labels, setLabels] = useState<string[]>([]);
+  const [labelDraft, setLabelDraft] = useState('');
+  const [labelsOf, setLabelsOf] = useState<Bug | null>(null);
+  if (labelsOf !== bug) {
+    setLabelsOf(bug);
+    setLabels(bug?.labels ?? []);
+    setLabelDraft('');
+  }
 
   const { register, handleSubmit, reset, setError, getValues, setValue, control, formState } =
     useForm<BugFormValues>({
@@ -89,8 +101,31 @@ export function BugForm() {
     if (getValues('ownerId') === '' && firstOwner !== undefined) setValue('ownerId', String(firstOwner));
   }, [firstComponent, firstOwner, getValues, setValue]);
 
+  /** Sets the saved bug's labels, unless they are as stored: the bug as it now is, or why they weren't set. */
+  const saveLabels = async (saved: Bug, wanted: string[]): Promise<{ saved: Bug; notLabelled?: string }> => {
+    if (sameLabels(saved.labels, wanted)) return { saved };
+    const result = await client.PUT('/api/v1/bugs/{id}/labels', {
+      params: { path: { id: saved.id } },
+      body: { labels: wanted },
+    });
+    if (result.data) return { saved: { ...saved, labels: result.data } };
+    const errors = result.error.errors?.map((each) => each.message) ?? [];
+    return {
+      saved,
+      notLabelled:
+        errors.length > 0 ? errors.join('; ') : new ApiError(result.response.status, result.error).message,
+    };
+  };
+
   const save = useMutation({
-    mutationFn: async ({ values }: { values: BugFormValues; then: 'return' | 'again' }) => {
+    mutationFn: async ({
+      values,
+      wanted,
+    }: {
+      values: BugFormValues;
+      wanted: string[];
+      then: 'return' | 'again';
+    }): Promise<{ saved: Bug; notLabelled?: string; notAttached?: string }> => {
       const result = bug
         ? await client.PUT('/api/v1/bugs/{id}', {
             params: { path: { id: bug.id } },
@@ -98,8 +133,10 @@ export function BugForm() {
           })
         : await client.POST('/api/v1/bugs', { body: toInput(values) });
       if (!result.data) throw new ApiError(result.response.status, result.error);
+      // Then its labels, if they changed (ADR-023): refused ones are said on the saved bug, as a file is.
+      const labelled = await saveLabels(result.data, wanted);
       const file = values.newAttachment?.[0];
-      if (!file) return { saved: result.data };
+      if (!file) return { ...labelled };
       // Then its file (US-12): a refused bug sends none, so nothing changes (BHV-029); a file refused after
       // the bug is saved is said, on the saved bug.
       try {
@@ -113,21 +150,29 @@ export function BugForm() {
           },
         });
         if (!upload.data) throw new ApiError(upload.response.status, upload.error);
-        return { saved: { ...result.data, attachments: [...result.data.attachments, upload.data] } };
+        return {
+          ...labelled,
+          saved: { ...labelled.saved, attachments: [...labelled.saved.attachments, upload.data] },
+        };
       } catch (error) {
-        return { saved: result.data, notAttached: error instanceof Error ? error.message : String(error) };
+        return { ...labelled, notAttached: error instanceof Error ? error.message : String(error) };
       }
     },
     onMutate: () => {
       setUnplaced([]);
       setConflict(false);
     },
-    onSuccess: async ({ saved, notAttached }, { then }) => {
+    onSuccess: async ({ saved, notAttached, notLabelled }, { then }) => {
       queries.setQueryData(bugQuery(client, saved.id).queryKey, saved);
       await queries.invalidateQueries({ queryKey: ['bugs', 'list'] });
-      const state: SavedState | null = notAttached
-        ? { notAttached: `The bug was saved, but the file wasn’t attached: ${notAttached}` }
-        : null;
+      await queries.invalidateQueries({ queryKey: ['labels'] });
+      const said = [
+        notLabelled ? `The bug was saved, but its labels weren’t: ${notLabelled}` : '',
+        notAttached ? `The bug was saved, but the file wasn’t attached: ${notAttached}` : '',
+      ]
+        .filter((sentence) => sentence !== '')
+        .join(' ');
+      const state: SavedState | null = said ? { notAttached: said } : null;
       await navigate(then === 'return' && !state ? '/bugs' : `/bugs/${String(saved.id)}`, { state });
     },
     onError: (error) => {
@@ -161,7 +206,7 @@ export function BugForm() {
 
   const submit = (then: 'return' | 'again') =>
     handleSubmit((values) => {
-      save.mutate({ values, then });
+      save.mutate({ values, then, wanted: withLabel(labels, labelDraft, known) });
     });
   const reload = async () => {
     setConflict(false);
@@ -475,6 +520,13 @@ export function BugForm() {
               </div>
               <FieldError field="percentComplete" message={errorFor('percentComplete')} />
             </div>
+            <LabelsField
+              value={labels}
+              draft={labelDraft}
+              known={known}
+              onChange={setLabels}
+              onDraft={setLabelDraft}
+            />
           </div>
         </div>
         <FieldError field="componentId" message={errorFor('componentId')} />

@@ -819,7 +819,7 @@ alike; PostgreSQL and D1 are migrated, and the live app on Cloudflare with them.
 | Slice | Title | Epic / Story | Status |
 |---|---|---|---|
 | W21.S1 | Labels on both back ends: free text, one list of names, in the history; the decision recorded | E14 / US-41 | ✅ Done |
-| W21.S2 | Labels in the app: added or picked on the form, shown on the list and the board, and a filter | E14 / US-41 | ⬜ Planned |
+| W21.S2 | Labels in the app: added or picked on the form, shown on the list and the board, and a filter | E14 / US-41 | ✅ Done |
 | W21.S3 | Tidying labels: an administrator renames, merges and deletes them | E14 / US-41 | ⬜ Planned |
 | W21.S4 | Links between bugs on both back ends: duplicate of (which closes the bug), blocks, related | E14 / US-41 | ⬜ Planned |
 | W21.S5 | Links in the app: a panel on the form, and blocked bugs marked on the list and the board | E14 / US-41 | ⬜ Planned |

@@ -42,6 +42,18 @@ export function peopleQuery(client: ApiClient) {
   });
 }
 
+/** Every label there is (W21.S2), for the list's filter and the form's suggestions. */
+export function labelsQuery(client: ApiClient) {
+  return queryOptions({
+    queryKey: ['labels'],
+    queryFn: async () => {
+      const { data, error, response } = await client.GET('/api/v1/labels');
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+  });
+}
+
 export type Bug = components['schemas']['BugDto'];
 
 /** One bug, to edit (W8.S2). A 404 is an answer, not a fault: the form shows an empty add form (BHV-022). */

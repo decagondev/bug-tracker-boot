@@ -183,7 +183,7 @@ a:focus-visible {
 /* --- Shared pieces (W11.S4, design.md "Components") --- */
 
 /* Buttons: secondary unless they send a form; one primary per group of actions. */
-button:not(.link-button, .theme-toggle, .sort-button),
+button:not(.link-button, .theme-toggle, .sort-button, .label-remove),
 .button {
   display: inline-flex;
   align-items: center;
@@ -1262,4 +1262,60 @@ input.headline {
   .content {
     padding: var(--bz-space-4);
   }
+}
+
+/* Labels (W21.S2): small tags under a bug's description on the list and the board, and the form's field. */
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bz-space-1);
+  margin: var(--bz-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.label-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--bz-border-strong);
+  color: var(--bz-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.label-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bz-space-2);
+}
+
+.label-field .labels {
+  margin: 0;
+}
+
+.label-field input {
+  flex: 1 1 8rem;
+  min-width: 8rem;
+}
+
+.label-remove {
+  margin-left: 2px;
+  padding: 0 2px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.label-hint {
+  margin: var(--bz-space-1) 0 0;
+  font-size: var(--bz-font-size-small);
 }

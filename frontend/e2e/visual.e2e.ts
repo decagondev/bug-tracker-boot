@@ -50,7 +50,8 @@ const SUMMARIES: BugSummary[] = Array.from({ length: 5 }, (_, id) => ({
   dueDate: id === 3 ? '2026-12-31' : id === 1 ? '2026-12-01' : null,
   percentComplete: id === 3 ? 0.25 : null,
   updatedDate: `2026-12-${String(10 + id)}T14:00:00Z`,
-  labels: [],
+  // W21.S2: labels on two bugs.
+  labels: id === 3 ? ['Login', 'ui'] : id === 1 ? ['ui'] : [],
 }));
 const BUG: Bug = {
   ...SUMMARIES[3],
@@ -78,6 +79,12 @@ async function fixedApi(page: Page, signedIn: boolean) {
     if (path === '/auth/me') return signedIn ? json(PEOPLE[0]) : json({ status: 401 }, 401);
     if (path === '/components') return json(COMPONENTS);
     if (path === '/people') return json(PEOPLE);
+    if (path === '/labels') {
+      return json([
+        { id: 0, name: 'Login', bugs: 1 },
+        { id: 1, name: 'ui', bugs: 2 },
+      ]);
+    }
     if (path === '/bugs') {
       return json({ items: SUMMARIES, page: 0, size: 20, totalItems: SUMMARIES.length, totalPages: 1 });
     }

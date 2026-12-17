@@ -17,6 +17,7 @@ describe("the bug list's address", () => {
     expect(params).toEqual({
       status: ['New', 'Assigned'],
       priority: ['High'],
+      label: [],
       componentId: 2,
       ownerId: 3,
       q: 'crash',

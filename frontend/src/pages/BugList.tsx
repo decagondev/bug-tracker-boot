@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../api/apiContext.ts';
 import { currentUserQuery } from '../api/queries.ts';
 import { formatChanged, formatExact, formatOpened, isOverdue } from '../bugs/format.ts';
+import { Labels } from '../bugs/Labels.tsx';
 import { Overdue } from '../bugs/Overdue.tsx';
 import {
   DEFAULTS,
@@ -24,7 +25,7 @@ import {
 import { Board } from '../bugs/Board.tsx';
 import { SavedViewsBar } from '../bugs/SavedViewsBar.tsx';
 import { SearchBox } from '../bugs/SearchBox.tsx';
-import { bugListQuery, componentsQuery, peopleQuery } from '../bugs/queries.ts';
+import { bugListQuery, componentsQuery, labelsQuery, peopleQuery } from '../bugs/queries.ts';
 import { clickBox } from '../bugs/rangeSelection.ts';
 import { Pill } from '../components/Pill.tsx';
 
@@ -315,6 +316,7 @@ export function BugList() {
                     <td>
                       <Link to={`/bugs/${String(item.id)}`}>{item.shortDescription}</Link>
                       <Overdue bug={item} />
+                      <Labels names={item.labels} />
                     </td>
                     <td>{item.component?.name}</td>
                     <td>
@@ -379,6 +381,7 @@ function Filters({ params, onApply }: { params: ListParams; onApply: (next: List
   const client = useApi();
   const components = useQuery(componentsQuery(client));
   const people = useQuery(peopleQuery(client));
+  const labels = useQuery(labelsQuery(client));
   const [draft, setDraft] = useState(params);
   // The form follows the address (Back, Clear, a sort) without being rebuilt, so focus stays where it was.
   // A search from the search box changes only the text (and goes to the first page): boxes ticked here and
@@ -468,6 +471,25 @@ function Filters({ params, onApply }: { params: ListParams; onApply: (next: List
             ))}
           </select>
         </label>{' '}
+        <label htmlFor="filter-label">Label</label>{' '}
+        <select
+          id="filter-label"
+          value={draft.label[0] ?? ''}
+          onChange={(event) => {
+            setDraft({ ...draft, label: event.target.value === '' ? [] : [event.target.value] });
+          }}
+        >
+          <option value="">Any</option>
+          {(labels.data ?? []).flatMap((label) =>
+            label.name === null
+              ? []
+              : [
+                  <option key={label.id} value={label.name}>
+                    {label.name}
+                  </option>,
+                ],
+          )}
+        </select>{' '}
         <button type="submit">Filter</button>{' '}
         <button
           type="button"

@@ -34,6 +34,8 @@ export interface ListParams {
   ownerId?: number;
   /** Who filed the bugs (W20.S1). */
   reporterId?: number;
+  /** Bugs with any of these labels (W21.S2). */
+  label: string[];
   q?: string;
   sort: SortField;
   desc: boolean;
@@ -48,6 +50,7 @@ export type View = (typeof VIEWS)[number];
 export const DEFAULTS: ListParams = {
   status: [],
   priority: [],
+  label: [],
   sort: 'id',
   desc: false,
   page: 0,
@@ -74,6 +77,10 @@ export function parseParams(search: URLSearchParams): ListParams {
     ...(componentId === undefined ? {} : { componentId }),
     ...(ownerId === undefined ? {} : { ownerId }),
     ...(reporterId === undefined ? {} : { reporterId }),
+    label: search
+      .getAll('label')
+      .map((value) => value.trim())
+      .filter((value) => value !== ''),
     ...(q ? { q } : {}),
     sort: isOneOf(SORT_FIELDS, sort) ? sort : 'id',
     desc: search.get('desc') === '1',
@@ -90,6 +97,7 @@ export function toSearch(params: ListParams): URLSearchParams {
   if (params.componentId !== undefined) search.set('componentId', String(params.componentId));
   if (params.ownerId !== undefined) search.set('ownerId', String(params.ownerId));
   if (params.reporterId !== undefined) search.set('reporterId', String(params.reporterId));
+  for (const label of params.label) search.append('label', label);
   if (params.q) search.set('q', params.q);
   if (params.sort !== 'id') search.set('sort', params.sort);
   if (params.desc) search.set('desc', '1');
@@ -106,6 +114,7 @@ export function toQuery(params: ListParams): ListQuery {
     ...(params.componentId === undefined ? {} : { componentId: params.componentId }),
     ...(params.ownerId === undefined ? {} : { ownerId: params.ownerId }),
     ...(params.reporterId === undefined ? {} : { reporterId: params.reporterId }),
+    ...(params.label.length > 0 ? { label: params.label } : {}),
     ...(params.q ? { q: params.q } : {}),
     sort: params.desc ? `${params.sort},desc` : params.sort,
     page: params.page,

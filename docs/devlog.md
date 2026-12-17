@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W21.S2: labels in the app
+
+- **Wave / slice:** W21.S2 — Labels in the app: added or picked on the form, shown on the list and the
+  board, and a filter (E14, US-41)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The list and the board show a bug's labels as small tags under its description (`Labels`).
+  - The filters have a Label select of every label there is (`GET /api/v1/labels`); the address keeps
+    `label`, Clear removes it, and the CSV export follows it.
+  - The form's Labels field (`LabelsField`): the bug's labels as tags, each with a × to remove it, and a box
+    that adds what is typed on Enter or a comma, offering the labels there are. A name it has in any case
+    isn't added twice; one typed and not yet added is taken on Save. Backspace in an empty box removes the
+    last.
+  - Labels are saved with the bug, after it (`PUT /api/v1/bugs/{id}/labels`), only when they changed; a new
+    bug is labelled once it is added. Labels refused are said on the saved bug, as a file is.
+  - The pictures of the list, the board and both forms show labels; the fixtures label two bugs.
+- **Why this way:** On the form, labels save with the other fields, so Save means the same for everything
+  on the page; the API keeps them apart (ADR-023), so they never move the bug's version. One label in the
+  filter keeps the select simple; the address and the API take several.
+- **Learned:** Playwright names a select inside its `<label>` by the label's text and the options' together,
+  so the filter's select is labelled by `id`. The general button style would have made each × a full-size
+  button; it leaves `.label-remove` out.
+- **Bugs:** none
+- **Verified by:** `labels.test.tsx` (11 tests) and `labelNames.test.ts` (3), seen failing first; the app's
+  303 tests; the browser suites on Java and Hono (37 each), with a new end-to-end test that labels a bug and
+  finds it by the label; the pictures (29), twelve renewed; the gate.
+- **Docs site:** Plan: W21.S2 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W21.S3 — Tidying labels: an administrator renames, merges and deletes them
+
 ### 2026-12-17 — W21.S1: labels on both back ends, and BUG-108 fixed
 
 - **Wave / slice:** W21.S1 — Labels on both back ends: free text, one list of names, in the history; the
