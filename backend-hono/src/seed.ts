@@ -65,6 +65,7 @@ const BUGS: [
 export async function reseed(db: D1Database, now: Date): Promise<void> {
   await db.batch([
     ...[
+      'notification',
       'bug_watch',
       'bug_link',
       'bug_label',

@@ -4,6 +4,7 @@ import { instant } from './bugs.ts';
 import type { Env } from './env.ts';
 import { nextId } from './ids.ts';
 import { problem } from './problem.ts';
+import { notify } from './notifications.ts';
 
 /** The longest comment kept, as on Java (`CommentsController.TEXT_MAX`). */
 const TEXT_MAX = 4000;
@@ -100,6 +101,8 @@ comments.post('/', async (c) => {
   )
     .bind(commentId, id, c.get('person')?.id ?? null, new Date().toISOString(), text)
     .run();
+  // W22.S2: the bug's watchers hear of it.
+  await notify(c.env.DB, id, 'comment', c.get('person')?.id ?? null);
   const stored = await c.env.DB.prepare(`${COMMENTS_WITH_AUTHORS} WHERE k.id = ?`)
     .bind(commentId)
     .first<CommentRow>();

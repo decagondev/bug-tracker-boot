@@ -8,6 +8,7 @@ import com.legacytonew.bugzooky.bugs.application.port.CommentStore;
 import com.legacytonew.bugzooky.bugs.application.port.HistoryStore;
 import com.legacytonew.bugzooky.bugs.application.port.LabelStore;
 import com.legacytonew.bugzooky.bugs.application.port.LinkStore;
+import com.legacytonew.bugzooky.bugs.application.port.NotificationStore;
 import com.legacytonew.bugzooky.bugs.application.port.WatchStore;
 import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.bugs.domain.Priority;
@@ -45,13 +46,15 @@ public class DevDataSeeder implements InitializingBean {
     private final LabelStore labels;
     private final LinkStore links;
     private final WatchStore watches;
+    private final NotificationStore notifications;
     private final PasswordEncoder passwords;
     /** Each seed password's hash, made once: the tests reseed before every test (RISK-001, W4.S5). */
     private final java.util.Map<String, String> hashes = new java.util.concurrent.ConcurrentHashMap<>();
 
     public DevDataSeeder(ComponentRepository components, PersonRepository people, BugRepository bugs,
             CommentStore comments, HistoryStore history, LabelStore labels, LinkStore links, WatchStore watches,
-            PasswordEncoder passwords) {
+            NotificationStore notifications, PasswordEncoder passwords) {
+        this.notifications = notifications;
         this.labels = labels;
         this.links = links;
         this.watches = watches;
@@ -77,6 +80,7 @@ public class DevDataSeeder implements InitializingBean {
         labels.deleteAll();
         links.deleteAll();
         watches.deleteAll();
+        notifications.deleteAll();
         bugs.deleteAll();
         people.deleteAll();
         components.deleteAll();

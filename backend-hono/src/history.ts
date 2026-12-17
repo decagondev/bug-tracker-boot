@@ -3,6 +3,7 @@ import { pathInt } from './body.ts';
 import type { Env } from './env.ts';
 import { nextId } from './ids.ts';
 import { problem } from './problem.ts';
+import { notify } from './notifications.ts';
 
 /** A bug as the API shows it, as far as its history needs (BugDto). */
 interface Shown {
@@ -57,6 +58,8 @@ async function record(
         .bind(id, position, c.field, c.from, c.to),
     ),
   ]);
+  // W22.S2: the bug's watchers hear of it.
+  await notify(db, bugId, 'change', author);
 }
 
 /** Records the fields a save changed, from what they were before it; nothing when it changed none. */

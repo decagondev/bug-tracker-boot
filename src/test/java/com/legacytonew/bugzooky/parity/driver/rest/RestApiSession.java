@@ -455,6 +455,28 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
         return seenAll;
     }
 
+    @Override
+    public List<String> notifyThenRead() {
+        java.util.function.Function<Page, String> seen = page -> {
+            JsonNode mine = read(expect(page, 200));
+            return mine.get("unread").asInt() + ": " + mine.get("items").valueStream()
+                    .map(n -> n.get("kind").asString() + " #" + n.get("bug").get("id").asInt() + " by "
+                            + n.get("actor").get("username").asString() + (n.get("read").asBoolean() ? " read" : ""))
+                    .collect(java.util.stream.Collectors.joining(", "));
+        };
+        expect(send("POST", "/bugs/2/comments", json(Map.of("text", "Seen it."))), 201);
+        expect(send("PUT", "/bugs/2/labels", json(Map.of("labels", List.of("ui")))), 200);
+        List<String> seenAll = new java.util.ArrayList<>();
+        seenAll.add(seen.apply(web.get(API + "/notifications")));
+        logout();
+        login("shaggy", "shaggy");
+        seenAll.add(seen.apply(web.get(API + "/notifications")));
+        int newest = read(expect(web.get(API + "/notifications"), 200)).get("items").get(0).get("id").asInt();
+        seenAll.add(seen.apply(send("POST", "/notifications/read", json(Map.of("ids", List.of(newest))))));
+        seenAll.add(seen.apply(send("POST", "/notifications/read", "{}")));
+        return seenAll;
+    }
+
     private static String shown(JsonNode value) {
         return value == null || value.isNull() ? "none" : value.asString();
     }

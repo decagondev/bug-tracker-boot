@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W22.S2: notifications
+
+- **Wave / slice:** W22.S2 — Notifications on both back ends: changes and comments on watched bugs, listed and marked read (E14, US-42)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - Each change the history records (a save that changes a field, or a file added) and each comment notifies
+    everyone watching the bug at that moment, except whoever made it. One row per person
+    (`notification`: Flyway V13, D1 migration 0012), unread to begin with.
+  - `GET /api/v1/notifications` answers the signed-in person's newest 50, newest first, each with its bug's id and
+    title, who did it and when, and how many of theirs are unread. `POST /api/v1/notifications/read` marks
+    the ids given read, or all of them with no ids; ids that aren't theirs are left alone.
+  - Java: the history and comment services publish a `BugActivity` when they keep something, and
+    `NotificationService` listens, so neither depends on notifications. Hono calls `notify` at the same two
+    places.
+  - A DEV-049 scenario compares the two back ends on a comment and a change, then marking read one and all.
+- **Why this way:** Notifying where the history and comments are written covers every way a bug changes (the
+  form, a bulk save, labels, links, a file) without each caller remembering to. The listing is capped, but
+  the unread count is not, so the bell can be honest about a long absence.
+- **Learned:** Hono's guard only lets through addresses in the kept contract, so the contract has to be
+  renewed before Hono's tests of a new address can pass.
+- **Bugs:** none
+- **Verified by:** `NotificationsApiTest` (5 tests), seen failing first; `NotificationServiceTest` (4) and
+  `InMemoryNotificationStoreTest` (3); the Hono `notifications.test.ts` (5) and its 310 tests; the contract
+  tests with a wrong body for marking read; the differential run of Java against Hono (800 answers in 101
+  scenarios, the 2 known BHV-048 differences); golden and contract tests on Hono (38); the external REST parity
+  run; the gate.
+- **Docs site:** Plan: W22.S2 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W22.S3 — `@username` mentions in comments, with names offered as you type
+
 ### 2026-12-17 — W22.S1: watching a bug
 
 - **Wave / slice:** W22.S1 — Watching a bug on both back ends: who watches automatically, and watching or stopping; the decision recorded (E14, US-42)

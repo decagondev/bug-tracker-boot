@@ -108,6 +108,7 @@ describe("D1 holds the Java back end's seed (W14.S4, G2)", () => {
       { name: 'component', next_id: 5 },
       { name: 'label', next_id: 0 },
       { name: 'link', next_id: 0 },
+      { name: 'notification', next_id: 0 },
       { name: 'person', next_id: 6 },
     ]);
   });

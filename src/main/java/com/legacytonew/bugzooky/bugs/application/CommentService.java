@@ -17,6 +17,8 @@ public class CommentService {
     private final CommentStore comments;
     private final Clock clock;
 
+    private org.springframework.context.ApplicationEventPublisher events = event -> { };
+
     public CommentService(CommentStore comments, Clock clock) {
         this.comments = comments;
         this.clock = clock;
@@ -48,6 +50,15 @@ public class CommentService {
 
     /** Adds the comment as written now; the text is already checked. */
     public Comment add(int bugId, Person author, String text) {
-        return comments.add(bugId, author, clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS), text);
+        Comment added = comments.add(bugId, author, clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS),
+                text);
+        events.publishEvent(new BugActivity(bugId, BugActivity.COMMENT, author));
+        return added;
+    }
+
+    /** Where a new comment is told (W22.S2), so the bug's watchers hear of it; nowhere until set. */
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setEvents(org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
     }
 }

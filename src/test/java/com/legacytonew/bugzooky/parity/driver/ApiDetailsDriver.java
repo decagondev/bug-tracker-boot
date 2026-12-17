@@ -83,6 +83,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> watchThenStop();
 
+    /**
+     * A comment and a change on bug 2 by the signed-in person, then shaggy's notifications, after marking the
+     * newest read and after marking all read (W22.S2, DEV-049): each time how many are unread, and each one.
+     */
+    List<String> notifyThenRead();
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

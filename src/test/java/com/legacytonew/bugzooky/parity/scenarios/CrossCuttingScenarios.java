@@ -205,6 +205,18 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                                 assertThat(seen).containsExactly("false shaggy", "true scooby,shaggy", "false shaggy",
                                         "true scooby,shaggy"))),
 
+                // DEV-049 (W22.S2, ADR-024): notifications of what is done to a watched bug.
+                scenario("BHV-017", "A change or a comment notifies the bug's watchers but whoever made it")
+                        .implementsDeviation("DEV-049")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().notifyThenRead())
+                        .then(new Expectation<List<String>>("each time, how many are unread and each one", (seen, c) ->
+                                assertThat(seen).containsExactly("0: ",
+                                        "2: change #2 by scooby, comment #2 by scooby",
+                                        "1: change #2 by scooby read, comment #2 by scooby",
+                                        "0: change #2 by scooby read, comment #2 by scooby read"))),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")

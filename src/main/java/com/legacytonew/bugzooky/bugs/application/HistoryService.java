@@ -25,9 +25,17 @@ public class HistoryService {
     private final HistoryStore history;
     private final Clock clock;
 
+    private org.springframework.context.ApplicationEventPublisher events = event -> { };
+
     public HistoryService(HistoryStore history, Clock clock) {
         this.history = history;
         this.clock = clock;
+    }
+
+    /** Where a recorded change is told (W22.S2), so the bug's watchers hear of it; nowhere until set. */
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setEvents(org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
     }
 
     public List<BugChange> of(int bugId) {
@@ -60,13 +68,18 @@ public class HistoryService {
             }
         });
         if (!changed.isEmpty()) {
-            history.add(bugId, author, now(), changed);
+            add(bugId, author, changed);
         }
     }
 
     /** Records a file added to the bug. */
     public void recordAttachment(int bugId, String name, Person author) {
-        history.add(bugId, author, now(), List.of(new FieldChange("attachment", null, name)));
+        add(bugId, author, List.of(new FieldChange("attachment", null, name)));
+    }
+
+    private void add(int bugId, Person author, List<FieldChange> changed) {
+        history.add(bugId, author, now(), changed);
+        events.publishEvent(new BugActivity(bugId, BugActivity.CHANGE, author));
     }
 
     private java.time.Instant now() {

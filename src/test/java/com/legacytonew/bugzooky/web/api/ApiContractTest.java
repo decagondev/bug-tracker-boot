@@ -97,6 +97,7 @@ class ApiContractTest extends BugzookyWebTest {
             case "PUT /api/v1/bugs/{id}/labels" -> Map.of("labels", List.of("Contract"));
             case "PUT /api/v1/labels/{id}" -> Map.of("name", "Contract");
             case "POST /api/v1/bugs/{id}/links" -> Map.of("kind", "relatedTo", "bugId", 2);
+            case "POST /api/v1/notifications/read" -> Map.of("ids", List.of(0));
             case "POST /api/v1/components/batch" -> Map.of("save", List.of(Map.of("id", 1, "name", "Contract")));
             case "POST /api/v1/people/batch" -> Map.of("delete", List.of(5));
             case "POST /api/v1/auth/login" -> Map.of("username", "scooby", "password", "scooby");
@@ -189,6 +190,9 @@ class ApiContractTest extends BugzookyWebTest {
         scooby.request().put(API + "/bugs/" + bug + "/watch").then().statusCode(200);
         scooby.request().get(API + "/bugs/" + bug + "/watch").then().statusCode(200);
         scooby.request().delete(API + "/bugs/" + bug + "/watch").then().statusCode(200);
+        // Notifications, listed, then marked read (W22.S2).
+        scooby.request().get(API + "/notifications").then().statusCode(200);
+        scooby.request().body(Map.of("ids", List.of(0))).post(API + "/notifications/read").then().statusCode(200);
         // The list as a CSV file (W20.S4).
         scooby.request().get(API + "/bugs/export?status=New").then().statusCode(200).contentType("text/csv");
         scooby.request().get(API + "/bugs/" + bug + "/attachments/0").then().statusCode(200);
@@ -243,7 +247,8 @@ class ApiContractTest extends BugzookyWebTest {
         }
         ApiSession who = template.startsWith(API + "/auth/") ? anonymous().withToken() : scooby;
         // A batch of nothing is a save of nothing; a row with nothing in it is refused.
-        String body = template.endsWith("/components/batch") || template.endsWith("/people/batch") ? "{\"save\": [{}]}" : "{}";
+        String body = template.endsWith("/components/batch") || template.endsWith("/people/batch") ? "{\"save\": [{}]}"
+                : template.endsWith("/notifications/read") ? "{\"ids\": \"all\"}" : "{}";
         return who.request().body(body).request(method, concrete(template, 1));
     }
 
