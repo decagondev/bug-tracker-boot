@@ -70,7 +70,9 @@ Copy this template to the top of **Entries**:
   code; `BugSearchTest`, `InMemoryCommentStoreTest` and `CommentServiceTest`; the end-to-end test against Java
   and Hono (a word only a comment has finds its bug); the visual suite with the list and board pictures
   renewed; `clean verify -Pfrontend` without the Docker tests (ENV-008).
-- **Docs site:** Plan: W20.S2 Done; Parity: DEV-049; dist rebuilt.
+- **Docs site:** Plan: W20.S2 Done; Parity: DEV-049; dist rebuilt. The Linux list and board pictures,
+  for this slice and W20.S1, came from CI's run on this commit and went in the next one.
+
 - **Next:** W20.S3 — Editing and deleting your own comments
 
 ### 2026-12-17 — W20.S1: "Reported by me"
