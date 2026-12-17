@@ -120,6 +120,8 @@ export function bugApi(stored: Bug | null = STORED) {
       return HttpResponse.json(sorted);
     }),
     labelsHandler,
+    // W21.S5: a bug's links, none unless a test says otherwise (linksApi).
+    http.get(`${API}/bugs/:id/links`, () => HttpResponse.json([])),
     http.post(`${API}/bugs/:id/attachments`, async ({ request, params }) => {
       const file = (await request.formData()).get('file');
       if (!(file instanceof File)) return problem(400, { detail: 'No file.' });
@@ -159,6 +161,10 @@ export function bugApi(stored: Bug | null = STORED) {
     /** Someone else saves the bug: its version moves on. */
     changeElsewhere() {
       if (bug) bug = { ...bug, version: (bug.version ?? 0) + 1, shortDescription: 'Changed elsewhere' };
+    },
+    /** The bug is closed, as marking it a duplicate closes it (W21.S5): its version moves on. */
+    close() {
+      if (bug) bug = { ...bug, version: (bug.version ?? 0) + 1, status: 'Closed' };
     },
   };
 }

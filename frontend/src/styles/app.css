@@ -1338,3 +1338,52 @@ input.headline {
   white-space: nowrap;
   text-align: right;
 }
+
+/* Links between bugs (W21.S5): the form's panel, and a blocked bug's mark on the list and the board. */
+.links-panel {
+  margin-top: var(--bz-space-6);
+}
+
+.links-panel h2 {
+  margin-top: 0;
+}
+
+.links {
+  margin: 0 0 var(--bz-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.links > li {
+  padding: var(--bz-space-2) 0;
+  border-bottom: 1px solid var(--bz-border);
+  overflow-wrap: anywhere;
+}
+
+.link-kind {
+  color: var(--bz-text-label);
+  font-weight: 600;
+}
+
+.link-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--bz-space-3);
+}
+
+.link-form label {
+  display: block;
+}
+
+.blocked-mark {
+  display: inline-block;
+  margin-top: var(--bz-space-1);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bz-pill-blocker-bg);
+  color: var(--bz-pill-blocker-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

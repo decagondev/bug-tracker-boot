@@ -19,6 +19,7 @@ class InMemoryLinkStoreTest {
         assertThat(store.of(1)).containsExactly(blocks, related);
         assertThat(store.of(2)).containsExactly(blocks);
         assertThat(store.of(4)).isEmpty();
+        assertThat(store.all()).containsExactly(blocks, related);
         store.delete(blocks.id());
         assertThat(store.of(1)).containsExactly(related);
     }

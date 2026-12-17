@@ -231,6 +231,13 @@
       },
       "BugSummaryDto" : {
         "properties" : {
+          "blockedBy" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
           "component" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/ComponentDto"
@@ -281,7 +288,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "component", "dueDate", "id", "labels", "openDate", "owner", "percentComplete", "priority", "shortDescription", "status", "updatedDate" ],
+        "required" : [ "blockedBy", "component", "dueDate", "id", "labels", "openDate", "owner", "percentComplete", "priority", "shortDescription", "status", "updatedDate" ],
         "type" : "object"
       },
       "BulkBugInput" : {

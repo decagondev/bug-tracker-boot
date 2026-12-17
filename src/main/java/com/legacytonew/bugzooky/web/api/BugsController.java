@@ -5,6 +5,7 @@ import com.legacytonew.bugzooky.bugs.application.BugSearch;
 import com.legacytonew.bugzooky.bugs.application.BugService;
 import com.legacytonew.bugzooky.bugs.application.CommentService;
 import com.legacytonew.bugzooky.bugs.application.LabelService;
+import com.legacytonew.bugzooky.bugs.application.LinkService;
 import com.legacytonew.bugzooky.bugs.application.HistoryService;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,10 +53,12 @@ class BugsController {
     private final HistoryService history;
     private final CommentService comments;
     private final LabelService labels;
+    private final LinkService links;
 
     BugsController(BugService bugs, BugInputs inputs, Clock clock, PersonService people, HistoryService history,
-            CommentService comments, LabelService labels) {
+            CommentService comments, LabelService labels, LinkService links) {
         this.comments = comments;
+        this.links = links;
         this.labels = labels;
         this.bugs = bugs;
         this.history = history;
@@ -132,8 +135,11 @@ class BugsController {
         BugPage found = bugs.search(search(status, priority, componentId, ownerId, reporterId, label, q, sort, page,
                 size));
         Map<Integer, List<String>> named = labels.namesByBug();
+        Map<Integer, List<Integer>> blocked = links.openBlockersByBug();
         return new BugPageDto(found.items().stream()
-                .map(b -> BugSummaryDto.of(b, clock.getZone(), named.getOrDefault(b.getId(), List.of()))).toList(),
+                .map(b -> BugSummaryDto.of(b, clock.getZone(), named.getOrDefault(b.getId(), List.of()),
+                        blocked.getOrDefault(b.getId(), List.of())))
+                .toList(),
                 found.page(), found.size(), found.totalItems(), found.totalPages());
     }
 
@@ -155,7 +161,8 @@ class BugsController {
                 .contentType(new org.springframework.http.MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
                 .header("Content-Disposition", "attachment; filename=\"bugs.csv\"")
                 .body(BugsCsv.of(found.stream()
-                        .map(b -> BugSummaryDto.of(b, clock.getZone(), named.getOrDefault(b.getId(), List.of())))
+                        .map(b -> BugSummaryDto.of(b, clock.getZone(), named.getOrDefault(b.getId(), List.of()),
+                                List.of()))
                         .toList()));
     }
 

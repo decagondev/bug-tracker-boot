@@ -14,8 +14,10 @@ class BugsCsvTest {
     void writesAByteOrderMarkTheHeaderAndARowPerBugWithCrlf() {
         BugSummaryDto bug = new BugSummaryDto(7, "Crash", "New", "Low", new ComponentDto(2, "Parser"),
                 new PersonDto(0, "scooby", "Scooby", "Doo", "s@example.test"), Instant.parse("2026-11-10T09:00:00Z"),
-                LocalDate.parse("2026-12-31"), 25f, Instant.parse("2026-12-16T09:00:00.120Z"), List.of("ui"));
-        BugSummaryDto bare = new BugSummaryDto(8, "Bare", "Closed", "High", null, null, null, null, null, null, List.of());
+                LocalDate.parse("2026-12-31"), 25f, Instant.parse("2026-12-16T09:00:00.120Z"), List.of("ui"),
+                List.of(3));
+        BugSummaryDto bare = new BugSummaryDto(8, "Bare", "Closed", "High", null, null, null, null, null, null, List.of(),
+                List.of());
 
         assertThat(BugsCsv.of(List.of(bug, bare))).isEqualTo("\uFEFF" + BugsCsv.HEADER + "\r\n"
                 + "7,Crash,New,Low,Parser,scooby,2026-11-10T09:00:00Z,2026-12-16T09:00:00.120Z,2026-12-31,25\r\n"

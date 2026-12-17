@@ -26,12 +26,14 @@ const LABELS: Record<string, string> = {
   owner: 'Assigned to',
   dueDate: 'Due date',
   percentComplete: 'Percent complete',
+  labels: 'Labels',
 };
 
 /** One field a change names, as a line: a long description and a file are said in words, not values. */
 function fieldLine(field: string, from: string | null, to: string | null): string {
   if (field === 'longDescription') return 'Long description edited';
   if (field === 'attachment') return `Added the file ${to ?? ''}`;
+  if (field === 'link') return to ? `Linked: ${to}` : `Link removed: ${from ?? ''}`;
   return `${LABELS[field] ?? field}: ${from ?? 'none'} → ${to ?? 'none'}`;
 }
 

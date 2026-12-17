@@ -46,6 +46,36 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W21.S5: links in the app
+
+- **Wave / slice:** W21.S5 — Links in the app: a panel on the form, and blocked bugs marked on the list and the board (E14, US-41)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The bug form has a Links panel between the form and its activity: each link by kind ("Blocks", "Duplicated
+    by"), opening the other bug, with its status and a Remove button. Below it, "This bug" with a choice (is a
+    duplicate of, is duplicated by, blocks, is blocked by, is related to), a bug number and Link.
+  - It says what a link did ("Marked a duplicate of #2: this bug is closed.") and why one was refused, in the
+    form's words ("There is no bug #9.", "This bug is linked to #2 already."). After any change the bug, the
+    list and the history are read again, so a duplicate shows closed on the form at once.
+  - The activity says a link as "Linked: Blocks #4" and "Link removed: …", and labels by their name.
+  - The list's summaries gain `blockedBy`, the ids of the bugs that block each one and are still open (neither
+    Resolved nor Closed), on both back ends; the list and the board mark such a bug "Blocked by #1, #4".
+  - The pictures of the list, the board and the form are renewed: bug 2 is blocked, bug 3 has two links.
+- **Why this way:** A choice of kind worded from this bug's side, and a bug number, add any link from
+  whichever bug someone is on. A blocker that is resolved or closed no longer holds the bug up, so the mark
+  counts only open ones; the list answers them so neither screen asks bug by bug.
+- **Learned:** The local browser run's first test (signing in to the Bulk Add page) timed out once and passed
+  twice on rerun. A repeated run of the links test fails, as the data is reset only once a run.
+- **Bugs:** none
+- **Verified by:** `LinksApiTest` (9 tests) and `LinkServiceTest`, with a case for the open blockers, and the
+  Hono `links.test.ts` (9); the contract and golden files renewed; the app's `links.test.tsx` (9, written
+  with the panel) and its 318 tests; the browser suites on Java (38 of 39 at first, see above) and Hono
+  (39), with an end-to-end test that marks a bug blocked; the pictures (29); the gate. The Java-and-Hono
+  differential run is CI's this time.
+- **Docs site:** Plan: W21.S5 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W21.S6 — Wave 21 gate
+
 ### 2026-12-17 — W21.S4: links between bugs
 
 - **Wave / slice:** W21.S4 — Links between bugs on both back ends: duplicate of (which closes the bug), blocks, related (E14, US-41)

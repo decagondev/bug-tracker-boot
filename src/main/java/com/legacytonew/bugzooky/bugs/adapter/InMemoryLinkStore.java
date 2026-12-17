@@ -21,6 +21,11 @@ public class InMemoryLinkStore implements LinkStore {
     }
 
     @Override
+    public synchronized List<Link> all() {
+        return List.copyOf(links);
+    }
+
+    @Override
     public synchronized Link add(int bugId, int otherId, Link.Type type) {
         Link link = new Link(nextId++, bugId, otherId, type);
         links.add(link);

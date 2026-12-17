@@ -16,6 +16,7 @@ import type { Env } from './env.ts';
 import { recordAttachment, recordSave, shown } from './history.ts';
 import { nextId, nextIds } from './ids.ts';
 import { bugsWithAny, namesByBug } from './labels.ts';
+import { openBlockersByBug } from './links.ts';
 import { PRIORITIES, STATUSES } from './reference.ts';
 import { problem, tooLarge } from './problem.ts';
 
@@ -56,7 +57,10 @@ export function instant(iso: string | null): string | null {
   return iso === null ? null : iso.replace(/\.000Z$/, 'Z');
 }
 
-/** A bug as the list shows it (BugSummaryDto): everything but the long text and the attachments. */
+/**
+ * A bug as the list shows it (BugSummaryDto): everything but the long text and the attachments. The list adds
+ * the open bugs that block it (W21.S5).
+ */
 function summary(b: BugRow, labels: string[] = []) {
   return {
     labels,
@@ -234,8 +238,11 @@ bugs.get('/', async (c) => {
   const { matching, p } = found;
   const from = p.page * p.size;
   const named = await namesByBug(c.env.DB);
+  const blocked = await openBlockersByBug(c.env.DB);
   return c.json({
-    items: matching.slice(from, from + p.size).map((b) => summary(b, named.get(b.id))),
+    items: matching
+      .slice(from, from + p.size)
+      .map((b) => ({ ...summary(b, named.get(b.id)), blockedBy: blocked.get(b.id) ?? [] })),
     page: p.page,
     size: p.size,
     totalItems: matching.length,

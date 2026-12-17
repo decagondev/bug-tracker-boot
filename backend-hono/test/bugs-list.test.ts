@@ -54,6 +54,7 @@ describe('the bug list', () => {
       dueDate: null,
       id: 1,
       labels: [],
+      blockedBy: [],
       openDate: '2026-12-16T09:00:00.001Z',
       owner: {
         email: 'velma@mystery.machine.tv',

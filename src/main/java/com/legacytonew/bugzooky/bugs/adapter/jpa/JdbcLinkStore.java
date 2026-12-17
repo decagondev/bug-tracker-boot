@@ -27,10 +27,18 @@ public class JdbcLinkStore implements LinkStore {
     @Transactional(readOnly = true)
     public List<Link> of(int bugId) {
         return jdbc.sql("SELECT id, bug_id, other_id, kind FROM bug_link WHERE bug_id = ? OR other_id = ?")
-                .params(bugId, bugId)
-                .query((row, n) -> new Link(row.getInt("id"), row.getInt("bug_id"), row.getInt("other_id"),
-                        Link.Type.valueOf(row.getString("kind"))))
-                .list();
+                .params(bugId, bugId).query(JdbcLinkStore::link).list();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Link> all() {
+        return jdbc.sql("SELECT id, bug_id, other_id, kind FROM bug_link").query(JdbcLinkStore::link).list();
+    }
+
+    private static Link link(java.sql.ResultSet row, int n) throws java.sql.SQLException {
+        return new Link(row.getInt("id"), row.getInt("bug_id"), row.getInt("other_id"),
+                Link.Type.valueOf(row.getString("kind")));
     }
 
     @Override

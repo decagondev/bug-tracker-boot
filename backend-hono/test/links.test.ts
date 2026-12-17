@@ -124,6 +124,28 @@ describe('links between bugs', () => {
     expect(await links(1)).toEqual(['duplicatedBy #3 Closed', 'relatedTo #2 New']);
   });
 
+  it('the list names the open bugs that block each bug', async () => {
+    await link(1, 'blocks', 2);
+    await link(4, 'blocks', 2);
+    await link(3, 'blocks', 2);
+    await link(3, 'duplicateOf', 1);
+    await link(2, 'blocks', 0);
+
+    const { items } = await (
+      await web.get(`${BUGS}?sort=id`)
+    ).json<{
+      items: { id: number; blockedBy: number[] }[];
+    }>();
+
+    expect(items.map((b) => `${String(b.id)}=${JSON.stringify(b.blockedBy)}`)).toEqual([
+      '0=[2]',
+      '1=[]',
+      '2=[1,4]',
+      '3=[]',
+      '4=[]',
+    ]);
+  });
+
   it('refuses someone not signed in', async () => {
     await problem(await new Client().json('POST', `${BUGS}/1/links`, { kind: 'blocks', bugId: 2 }), 401);
   });

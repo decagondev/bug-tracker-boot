@@ -52,6 +52,8 @@ const SUMMARIES: BugSummary[] = Array.from({ length: 5 }, (_, id) => ({
   updatedDate: `2026-12-${String(10 + id)}T14:00:00Z`,
   // W21.S2: labels on two bugs.
   labels: id === 3 ? ['Login', 'ui'] : id === 1 ? ['ui'] : [],
+  // W21.S5: bug 2 is blocked by bug 1, which is open.
+  blockedBy: id === 2 ? [1] : [],
 }));
 const BUG: Bug = {
   ...SUMMARIES[3],
@@ -91,9 +93,24 @@ async function fixedApi(page: Page, signedIn: boolean) {
     if (path === '/bugs/3') return json(BUG);
     if (path === '/bugs/3/comments') return json(COMMENTS);
     if (path === '/bugs/3/history') return json(HISTORY);
+    if (path === '/bugs/3/links') return json(LINKS);
     return json({ status: 404 }, 404);
   });
 }
+
+/** The bug's links (W21.S5): bug 4, closed, is a duplicate of it, and it is related to bug 0. */
+const LINKS = [
+  {
+    id: 0,
+    kind: 'duplicatedBy',
+    bug: { id: 4, shortDescription: 'Development team gets an F.', status: 'Closed' },
+  },
+  {
+    id: 1,
+    kind: 'relatedTo',
+    bug: { id: 0, shortDescription: 'First ever bug in the system.', status: 'New' },
+  },
+];
 
 /** Two comments on the bug (W19.S4), written before the fixed day the pictures are taken on. */
 const COMMENTS = [

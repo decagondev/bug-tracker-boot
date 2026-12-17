@@ -6,6 +6,7 @@ import { useApi } from '../api/apiContext.ts';
 import { currentUserQuery } from '../api/queries.ts';
 import { formatChanged, formatExact, formatOpened, isOverdue } from '../bugs/format.ts';
 import { Labels } from '../bugs/Labels.tsx';
+import { BlockedMark } from '../bugs/Links.tsx';
 import { Overdue } from '../bugs/Overdue.tsx';
 import {
   DEFAULTS,
@@ -317,6 +318,7 @@ export function BugList() {
                       <Link to={`/bugs/${String(item.id)}`}>{item.shortDescription}</Link>
                       <Overdue bug={item} />
                       <Labels names={item.labels} />
+                      <BlockedMark by={item.blockedBy} />
                     </td>
                     <td>{item.component?.name}</td>
                     <td>

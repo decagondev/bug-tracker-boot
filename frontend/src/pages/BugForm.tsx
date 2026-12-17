@@ -26,6 +26,7 @@ import { bugQuery, componentsQuery, labelsQuery, peopleQuery, type Bug } from '.
 import { LabelsField } from '../bugs/Labels.tsx';
 import { sameLabels, withLabel } from '../bugs/labelNames.ts';
 import { Activity } from '../bugs/Activity.tsx';
+import { LinksPanel } from '../bugs/Links.tsx';
 import { ErrorList } from '../layout/ErrorList.tsx';
 import { fullName } from '../layout/names.ts';
 import { shownLabel } from '../text/shownLabel.ts';
@@ -542,6 +543,7 @@ export function BugForm() {
           </button>
         </div>
       </form>
+      {bug ? <LinksPanel bugId={bug.id} /> : null}
       {bug ? <Activity bugId={bug.id} version={bug.version ?? 0} /> : null}
     </>
   );

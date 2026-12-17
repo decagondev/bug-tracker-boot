@@ -5,11 +5,13 @@ import com.legacytonew.bugzooky.bugs.domain.Bug;
 import com.legacytonew.bugzooky.bugs.domain.Link;
 import com.legacytonew.bugzooky.bugs.domain.Status;
 import com.legacytonew.bugzooky.people.domain.Person;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import org.springframework.stereotype.Service;
 
 /**
@@ -46,6 +48,20 @@ public class LinkService {
     /** Whether the two bugs are linked already, either way round. */
     public boolean linked(int bugId, int otherId) {
         return links.of(bugId).stream().anyMatch(l -> l.otherThan(bugId) == otherId);
+    }
+
+    /**
+     * For each bug blocked by one still open (neither Resolved nor Closed), those blockers' ids, in order
+     * (W21.S5): what the list marks a blocked bug by.
+     */
+    public Map<Integer, List<Integer>> openBlockersByBug() {
+        Map<Integer, List<Integer>> blocked = new TreeMap<>();
+        links.all().stream().filter(l -> l.type() == Link.Type.blocks)
+                .filter(l -> bugs.find(l.bugId()).map(b -> b.getStatus() != Status.Resolved
+                        && b.getStatus() != Status.Closed).orElse(false))
+                .sorted(Comparator.comparingInt(Link::bugId))
+                .forEach(l -> blocked.computeIfAbsent(l.otherId(), k -> new ArrayList<>()).add(l.bugId()));
+        return blocked;
     }
 
     /** The bug this bug is a duplicate of, if it is one. */

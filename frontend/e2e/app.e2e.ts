@@ -364,6 +364,33 @@ test('someone renames a label on the Administer page, and the bug shows the new 
   expect(problems).toEqual([]);
 });
 
+test('someone marks a bug blocked by another on its form, and the list shows it blocked', async ({
+  page,
+}) => {
+  const problems = watch(page);
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2F4');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByLabel('Short description')).not.toHaveValue('');
+  const links = page.getByRole('region', { name: 'Links' });
+  await links.getByLabel('This bug').selectOption('blockedBy');
+  await links.getByLabel('Bug number').fill('1');
+  await links.getByRole('button', { name: 'Link', exact: true }).click();
+  await expect(links.getByRole('status')).toHaveText('Linked to #1.');
+  await expect(links.getByRole('list', { name: 'Links' })).toContainText('Blocked by #1 Another bug!');
+
+  await page.goto('/examples/app/bugs');
+  const row = page
+    .getByRole('table', { name: 'Bugs' })
+    .locator('tbody tr')
+    .filter({ hasText: 'Development team gone missing.' });
+  await expect(row).toContainText('Blocked by #1');
+
+  expect(problems).toEqual([]);
+});
+
 test('someone finds a bug by a word only one of its comments has', async ({ page }) => {
   const problems = watch(page);
   const word = `Quokka${String(Date.now())}`;

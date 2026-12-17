@@ -154,6 +154,21 @@ class LinksApiTest extends BugzookyWebTest {
     }
 
     @Test
+    void theListNamesTheOpenBugsThatBlockEachBug() {
+        loginAsScooby();
+        link(1, "blocks", 2);
+        link(4, "blocks", 2);
+        link(3, "blocks", 2);
+        link(3, "duplicateOf", 1);
+        link(2, "blocks", 0);
+
+        JsonNode items = json(web.get(BUGS + "?sort=id")).get("items");
+
+        assertThat(items.valueStream().map(b -> b.get("id").asInt() + "=" + b.get("blockedBy")).toList())
+                .containsExactly("0=[2]", "1=[]", "2=[1,4]", "3=[]", "4=[]");
+    }
+
+    @Test
     void someoneNotSignedInMayNotLink() {
         assertProblem(link(1, "blocks", 2), 401, null);
     }

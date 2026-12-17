@@ -9,6 +9,9 @@ public interface LinkStore {
     /** The links that join the bug to another, either way round, in no particular order. */
     List<Link> of(int bugId);
 
+    /** Every link, in no particular order. */
+    List<Link> all();
+
     /** Adds a link with the next id. */
     Link add(int bugId, int otherId, Link.Type type);
 

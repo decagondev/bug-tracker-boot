@@ -67,6 +67,22 @@ async function linksOf(db: D1Database, bug: number): Promise<Seen[]> {
     .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.other - b.other || a.id - b.id);
 }
 
+/**
+ * For each bug blocked by one still open (neither Resolved nor Closed), those blockers' ids, in order (W21.S5,
+ * LinkService.openBlockersByBug): what the list marks a blocked bug by.
+ */
+export async function openBlockersByBug(db: D1Database): Promise<Map<number, number[]>> {
+  const { results } = await db
+    .prepare(
+      `SELECT l.other_id AS blocked, l.bug_id AS blocker FROM bug_link l JOIN bug b ON b.id = l.bug_id
+       WHERE l.kind = 'blocks' AND b.status NOT IN ('Resolved', 'Closed') ORDER BY l.bug_id`,
+    )
+    .all<{ blocked: number; blocker: number }>();
+  const blocked = new Map<number, number[]>();
+  for (const { blocked: bug, blocker } of results) blocked.set(bug, [...(blocked.get(bug) ?? []), blocker]);
+  return blocked;
+}
+
 interface BugBrief {
   id: number;
   short_description: string | null;

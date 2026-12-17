@@ -536,6 +536,7 @@ export interface components {
             totalPages: number;
         };
         BugSummaryDto: {
+            blockedBy: number[];
             component: components["schemas"]["ComponentDto"] | null;
             /** Format: date */
             dueDate: string | null;

@@ -102,3 +102,19 @@ export function historyQuery(client: ApiClient, id: number, version: number) {
     },
   });
 }
+
+export type BugLink = components['schemas']['LinkDto'];
+
+/** A bug's links as it sees them, by kind and then the other bug (W21.S4). */
+export function linksQuery(client: ApiClient, id: number) {
+  return queryOptions({
+    queryKey: ['bugs', 'links', id],
+    queryFn: async () => {
+      const { data, error, response } = await client.GET('/api/v1/bugs/{id}/links', {
+        params: { path: { id } },
+      });
+      if (!data) throw new ApiError(response.status, error);
+      return data;
+    },
+  });
+}

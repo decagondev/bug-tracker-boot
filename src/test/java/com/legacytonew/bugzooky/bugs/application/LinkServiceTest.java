@@ -84,6 +84,21 @@ class LinkServiceTest {
     }
 
     @Test
+    void namesTheOpenBugsThatBlockEachBugInOrder() {
+        links.add(4, Link.Kind.blocks, 2, velma);
+        links.add(1, Link.Kind.blocks, 2, velma);
+        links.add(2, Link.Kind.blockedBy, 3, velma);
+        links.add(0, Link.Kind.relatedTo, 2, velma);
+        Bug resolved = bugs.find(3).orElseThrow();
+        resolved.setStatus(Status.Resolved);
+        bugs.save(resolved, null);
+        links.add(3, Link.Kind.blocks, 0, velma);
+        links.add(4, Link.Kind.duplicateOf, 0, velma);
+
+        assertThat(links.openBlockersByBug()).containsExactly(java.util.Map.entry(2, List.of(1)));
+    }
+
+    @Test
     void removingRecordsItOnTheBugItWasRemovedFrom() {
         int id = links.add(1, Link.Kind.blocks, 2, velma).id();
 

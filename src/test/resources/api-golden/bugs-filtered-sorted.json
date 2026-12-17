@@ -4,6 +4,7 @@
   "contentType" : "application/json",
   "body" : {
     "items" : [ {
+      "blockedBy" : [ ],
       "component" : {
         "id" : 2,
         "name" : "Component 2"

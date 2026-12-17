@@ -5,6 +5,7 @@ import { useApi } from '../api/apiContext.ts';
 import { ApiError } from '../api/client.ts';
 import type { components } from '../api/schema';
 import { Labels } from './Labels.tsx';
+import { BlockedMark } from './Links.tsx';
 import { Overdue } from './Overdue.tsx';
 import { Pill } from '../components/Pill.tsx';
 import { fullName, initials } from '../layout/names.ts';
@@ -168,6 +169,7 @@ export function Board({ bugs, busy }: { bugs: Summary[]; busy: boolean }) {
                       </div>
                       <Link to={`/bugs/${String(each.id)}`}>{each.shortDescription}</Link>
                       <Labels names={each.labels} />
+                      <BlockedMark by={each.blockedBy} />
                       <div className="board-card-row board-card-foot">
                         <span>
                           {each.component ? <span className="visually-hidden">Component: </span> : null}

@@ -33,6 +33,7 @@ export function bug(id: number, overrides: Partial<BugSummary> = {}): BugSummary
     percentComplete: null,
     updatedDate: '2026-12-10T09:30:00Z',
     labels: [],
+    blockedBy: [],
     ...overrides,
   };
 }
