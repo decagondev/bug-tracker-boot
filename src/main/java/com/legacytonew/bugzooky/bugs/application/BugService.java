@@ -35,6 +35,11 @@ public class BugService {
         return search.apply(bugs.findAll());
     }
 
+    /** Every bug the search matches, in its order (W20.S4). */
+    public List<Bug> searchAll(BugSearch search) {
+        return search.matching(bugs.findAll());
+    }
+
     public Optional<Bug> find(int id) {
         return bugs.findById(id);
     }

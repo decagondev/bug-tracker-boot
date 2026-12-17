@@ -46,6 +46,40 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W20.S4: the list as CSV
+
+- **Wave / slice:** W20.S4 — The list as CSV, with its filters and sort, alike from both back ends; an Export button
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `GET /api/v1/bugs/export` takes the list's filters and sort and answers every bug they match, not a page,
+    as `text/csv` to download as `bugs.csv`: ID, short description, status, priority, component, owner, when
+    opened and changed, due date and percent complete. What the list refuses, it refuses alike; it has no page,
+    so a page it is sent is ignored, as Spring ignores a parameter it doesn't bind.
+  - The same bytes from Java (`BugsCsv`) and Hono (`csv.ts`): RFC 4180 quoting, CRLF line ends, a UTF-8
+    byte-order mark, times as the JSON writes them and whole numbers without ".0". A text that starts like a
+    formula (`= + - @`, a tab or a carriage return) gets a leading apostrophe.
+  - Hono's list and export share one `matchingBugs`; Java's share one `search(...)` and `BugSearch.matching`.
+  - The app: an "Export CSV" link beside Bulk edit, with the list's filters and sort but not its page.
+  - DEV-049 grows a scenario on the API, which the run of Java against Hono compares; the contract test allows
+    `text/csv` for this one download, as it allows an attachment's type.
+  - The Linux edit-bug pictures for W20.S3, from CI's run on its commit.
+- **Why this way:** A link, not a fetch in the app: the browser downloads it with the session cookie, shows its
+  own progress and saves it under its name. The byte-order mark is for Excel, which otherwise reads UTF-8 as
+  the system code page; the apostrophe is OWASP's advice against CSV injection, since a title is anyone's text.
+- **Learned:** The batch endpoint's row limit kept the test from filing 101 bugs at once; it files them one by one.
+  `Response.text()` drops a leading byte-order mark, so the Hono test checks the bytes.
+  The run of Java against Hono caught the files differing in their times, which come from when each seeded;
+  it now writes a time stamped in the last minutes in a CSV file as `<now>`, as it already did in JSON
+  (`AnswerDiff`, with a test).
+- **Bugs:** none
+- **Verified by:** `BugsExportApiTest` (4 tests), `bugs-export.test.ts` (7 tests) and `exportCsv.test.tsx`
+  (2 tests), written before the code; `BugsCsvTest` (4 tests); the parity scenario; the end-to-end test
+  against Java and Hono, reading the downloaded file; the visual suite with the list pictures renewed;
+  `clean verify -Pfrontend` without the Docker tests (ENV-008).
+- **Docs site:** Plan: W20.S4 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W20.S5 — A screenshot pasted onto a bug is attached as a file
+
 ### 2026-12-17 — W20.S3: editing and deleting your own comments
 
 - **Wave / slice:** W20.S3 — Editing and deleting your own comments

@@ -53,10 +53,15 @@ public record BugSearch(Set<Status> statuses, Set<Priority> priorities, Integer 
         return new BugSearch(null, null, null, null, null, null, BugSort.id, false, 0, DEFAULT_SIZE);
     }
 
+    /** Every one of these bugs this search matches, in its order, not a page of them (W20.S4's export). */
+    public List<Bug> matching(List<Bug> bugs) {
+        return bugs.stream().filter(this::matches).sorted(sort.comparator(descending).thenComparing(Bug::getId))
+                .toList();
+    }
+
     /** The page of these bugs that this search asks for. */
     public BugPage apply(List<Bug> bugs) {
-        List<Bug> matching = bugs.stream().filter(this::matches)
-                .sorted(sort.comparator(descending).thenComparing(Bug::getId)).toList();
+        List<Bug> matching = matching(bugs);
         long from = (long) page * size;
         List<Bug> items = matching.subList((int) Math.min(from, matching.size()),
                 (int) Math.min(from + size, matching.size()));

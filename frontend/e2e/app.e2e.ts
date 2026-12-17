@@ -360,6 +360,38 @@ test('someone changes their comment, then deletes it', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('someone exports the filtered list as a CSV file', async ({ page }) => {
+  const problems = watch(page);
+
+  await page.goto('/examples/app/login?next=%2Fbugs%3Fstatus%3DNew%26sort%3Did%26desc%3D1');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('table', { name: 'Bugs' })).toBeVisible();
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Export CSV' }).click(),
+  ]);
+
+  expect(download.suggestedFilename()).toBe('bugs.csv');
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
+  const bytes = Buffer.concat(chunks);
+  expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  const lines = bytes.subarray(3).toString('utf8').split('\r\n');
+  expect(lines[0]).toBe(
+    'ID,Short description,Status,Priority,Component,Owner,Opened,Changed,Due date,Percent complete',
+  );
+  const rows = lines.slice(1).filter((l) => l !== '');
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.every((r) => r.split(',')[2] === 'New')).toBe(true);
+  const ids = rows.map((r) => Number(r.split(',')[0]));
+  expect(ids).toEqual([...ids].sort((x, y) => y - x));
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);

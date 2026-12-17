@@ -146,6 +146,23 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                         .then(new Expectation<List<String>>("the changed text, marked edited", (listed, c) ->
                                 assertThat(listed).containsExactly("It fails on Mondays. (edited)"))),
 
+                // DEV-049 (W20.S4): the list as a CSV file, with the list's filters and sort.
+                scenario("BHV-017", "The list downloads as a CSV file with its filters and sort")
+                        .implementsDeviation("DEV-049")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().exportCsv("status=New&sort=priority"))
+                        .then(new Expectation<List<String>>("the header, then the new bugs by priority", (lines, c) ->
+                                assertThat(lines).containsExactly(
+                                        "ID,Short description,Status,Priority,Component,Owner,Opened,Changed,"
+                                                + "Due date,Percent complete",
+                                        "4,Development team gone missing.,New,Blocker,Component 2,fred,<opened>,"
+                                                + "<changed>,,",
+                                        "3,Oh good lord - I found a fourth bug.,New,Critical,Component 3,scooby,"
+                                                + "<opened>,<changed>,,",
+                                        "2,Three bugs?  This is just getting out of hand.,New,High,Component 0,"
+                                                + "shaggy,<opened>,<changed>,,"))),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")

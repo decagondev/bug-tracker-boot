@@ -364,6 +364,22 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
                 .map(k -> k.get("text").asString() + (k.get("editedDate").isNull() ? "" : " (edited)")).toList();
     }
 
+    @Override
+    public List<String> exportCsv(String query) {
+        String body = expect(web.get(API + "/bugs/export?" + query), 200).body();
+        if (!body.startsWith("\uFEFF")) {
+            throw new AssertionError("The CSV doesn't start with a byte-order mark: " + body);
+        }
+        return java.util.Arrays.stream(body.substring(1).split("\r\n")).map(line -> {
+            String[] cells = line.split(",", -1);
+            if (cells.length == 10 && !line.startsWith("ID,")) {
+                cells[6] = "<opened>";
+                cells[7] = "<changed>";
+            }
+            return String.join(",", cells);
+        }).toList();
+    }
+
     private static String shown(JsonNode value) {
         return value == null || value.isNull() ? "none" : value.asString();
     }

@@ -23,6 +23,23 @@ class AnswerDiffTest {
         assertThat(AnswerDiff.between(answers, answers)).isEmpty();
     }
 
+    private static Answer csv(String body) {
+        return new Answer("GET /api/v1/bugs/export", 200, "text/csv;charset=UTF-8", Map.of(),
+                body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void aTimeStampedJustNowInACsvFileDoesntCountButAnythingElseDoes() {
+        String now = Instant.now().toString();
+        String later = Instant.now().plusSeconds(3).toString();
+
+        assertThat(AnswerDiff.between(List.of(csv("4,x," + now + "\r\n")), List.of(csv("4,x," + later + "\r\n"))))
+                .isEmpty();
+        assertThat(AnswerDiff.between(List.of(csv("4,x,2020-01-01T00:00:00Z\r\n")),
+                List.of(csv("4,x,2020-01-02T00:00:00Z\r\n")))).hasSize(1);
+        assertThat(AnswerDiff.between(List.of(csv("4,x\r\n")), List.of(csv("4,y\r\n")))).hasSize(1);
+    }
+
     @Test
     void keyOrderAndATimeStampedJustNowDontCount() {
         String now = Instant.now().toString();

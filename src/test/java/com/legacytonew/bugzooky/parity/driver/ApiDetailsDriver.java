@@ -52,6 +52,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> commentThenEdit(int bugId, String text, String changed);
 
+    /**
+     * The list as CSV for this query (W20.S4, DEV-049): its lines after the byte-order mark, split at CRLF, with
+     * the Opened and Changed times left out, which depend on when the seed ran.
+     */
+    List<String> exportCsv(String query);
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

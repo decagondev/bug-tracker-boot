@@ -12,6 +12,7 @@ import {
   PRIORITIES,
   STATUSES,
   VIEWS,
+  exportHref,
   parseParams,
   toQuery,
   toSearch,
@@ -340,6 +341,10 @@ export function BugList() {
             <button type="button" onClick={bulkEdit}>
               Bulk edit
             </button>
+            {/* W20.S4: every bug these filters match, as a file a spreadsheet opens. */}
+            <a className="button" href={exportHref(params)} download="bugs.csv">
+              Export CSV
+            </a>
             <span className="spacer" />
             {paging}
           </div>

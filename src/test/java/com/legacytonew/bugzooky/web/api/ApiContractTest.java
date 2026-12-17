@@ -169,6 +169,8 @@ class ApiContractTest extends BugzookyWebTest {
                 .then().statusCode(200);
         scooby.request().delete(API + "/bugs/" + bug + "/comments/" + comment).then().statusCode(204);
         scooby.request().get(API + "/bugs/" + bug + "/history").then().statusCode(200);
+        // The list as a CSV file (W20.S4).
+        scooby.request().get(API + "/bugs/export?status=New").then().statusCode(200).contentType("text/csv");
         scooby.request().get(API + "/bugs/" + bug + "/attachments/0").then().statusCode(200);
 
         // Someone new checks their first step, then registers.
@@ -283,7 +285,10 @@ class ApiContractTest extends BugzookyWebTest {
                     if (status.equals("201")) {
                         assertThat(response.getValue().get("headers").has("Location")).as(where).isTrue();
                     }
-                    if (status.startsWith("2") && content != null && !where.contains("{index}")) {
+                    if (status.startsWith("2") && content != null && where.endsWith("/bugs/export")) {
+                        // W20.S4: the list as a CSV file, the one download besides an attachment.
+                        assertThat(content.propertyNames()).as(where + " " + status).containsExactly("text/csv");
+                    } else if (status.startsWith("2") && content != null && !where.contains("{index}")) {
                         assertThat(content.propertyNames()).as(where + " " + status).containsExactly("application/json");
                     }
                 }

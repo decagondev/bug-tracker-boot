@@ -16,7 +16,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Where two back ends' answers to the same requests differ (W17.S3): request by request, the status, the type
  * (its case and spacing aside), the headers a client acts on, and the body (JSON in its canonical form, so key
- * order and a time stamped just now don't count; anything else byte for byte).
+ * order and a time stamped just now don't count; a CSV file with such a time likewise, W20.S4; anything else
+ * byte for byte).
  */
 final class AnswerDiff {
 
@@ -71,8 +72,24 @@ final class AnswerDiff {
         if (Arrays.equals(a.body(), b.body())) {
             return Optional.empty();
         }
+        if (type(a.contentType()).startsWith("text/csv") && type(b.contentType()).startsWith("text/csv")
+                && csv(a).equals(csv(b))) {
+            return Optional.empty();
+        }
         return Optional.of(a.body().length + " bytes on Java, " + b.body().length
                 + (a.body().length == b.body().length ? " other" : "") + " bytes on Hono");
+    }
+
+    private static final java.util.regex.Pattern INSTANT =
+            java.util.regex.Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z");
+
+    /** A CSV file (W20.S4) with each time stamped in the last minutes written as {@code <now>}, as JSON's are. */
+    private static String csv(Answer answer) {
+        return INSTANT.matcher(new String(answer.body(), StandardCharsets.UTF_8)).replaceAll(m -> {
+            java.time.Instant at = java.time.Instant.parse(m.group());
+            return java.time.Duration.between(at, java.time.Instant.now()).abs()
+                    .compareTo(java.time.Duration.ofMinutes(10)) < 0 ? "<now>" : m.group();
+        });
     }
 
     private static Optional<JsonNode> json(Answer answer) {

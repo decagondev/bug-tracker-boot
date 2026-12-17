@@ -123,6 +123,31 @@ class BugsController {
             @RequestParam(required = false) String q, @RequestParam(defaultValue = "id") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + BugSearch.DEFAULT_SIZE) int size) {
+        BugPage found = bugs.search(search(status, priority, componentId, ownerId, reporterId, q, sort, page, size));
+        return new BugPageDto(found.items().stream().map(b -> BugSummaryDto.of(b, clock.getZone())).toList(),
+                found.page(), found.size(), found.totalItems(), found.totalPages());
+    }
+
+    /**
+     * Every bug the list's filters and sort match, not a page of them, as a CSV file to download (W20.S4); what
+     * the list refuses, this refuses alike.
+     */
+    @GetMapping(value = "/export", produces = "text/csv")
+    ResponseEntity<String> export(@RequestParam(required = false) List<Status> status,
+            @RequestParam(required = false) List<Priority> priority,
+            @RequestParam(required = false) Integer componentId, @RequestParam(required = false) Integer ownerId,
+            @RequestParam(required = false) Integer reporterId,
+            @RequestParam(required = false) String q, @RequestParam(defaultValue = "id") String sort) {
+        List<Bug> found = bugs.searchAll(search(status, priority, componentId, ownerId, reporterId, q, sort, 0,
+                BugSearch.DEFAULT_SIZE));
+        return ResponseEntity.ok()
+                .contentType(new org.springframework.http.MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+                .header("Content-Disposition", "attachment; filename=\"bugs.csv\"")
+                .body(BugsCsv.of(found.stream().map(b -> BugSummaryDto.of(b, clock.getZone())).toList()));
+    }
+
+    private BugSearch search(List<Status> status, List<Priority> priority, Integer componentId, Integer ownerId,
+            Integer reporterId, String q, String sort, int page, int size) {
         String[] parts = sort.split(",", -1);
         if (parts.length > 2 || parts.length == 2 && !List.of("asc", "desc").contains(parts[1])) {
             throw badRequest("Sort by a field, optionally followed by \",asc\" or \",desc\": not " + sort + ".");
@@ -134,12 +159,7 @@ class BugsController {
         } catch (IllegalArgumentException e) {
             throw badRequest(e.getMessage());
         }
-        if (search.text() != null) {
-            search = search.withCommentMatches(comments.bugsMentioning(search.text()));
-        }
-        BugPage found = bugs.search(search);
-        return new BugPageDto(found.items().stream().map(b -> BugSummaryDto.of(b, clock.getZone())).toList(),
-                found.page(), found.size(), found.totalItems(), found.totalPages());
+        return search.text() == null ? search : search.withCommentMatches(comments.bugsMentioning(search.text()));
     }
 
     @GetMapping("/{id}")

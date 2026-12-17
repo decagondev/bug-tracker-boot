@@ -10,6 +10,7 @@ import {
   type FieldError,
   type Value,
 } from './body.ts';
+import { bugsCsv } from './csv.ts';
 import { contentDisposition, mediaType } from './downloads.ts';
 import type { Env } from './env.ts';
 import { recordAttachment, recordSave, shown } from './history.ts';
@@ -122,7 +123,7 @@ class Refused extends Error {
  * value, split at commas and trimmed, an empty item left out (BUG-101); a text joins repeated values with
  * commas; a value that can't be read names the values sent (BUG-100).
  */
-function parameters(query: URLSearchParams) {
+function parameters(query: URLSearchParams, paged = true) {
   const values = (name: string) => query.getAll(name);
   const given = (name: string) => values(name).length > 0 && values(name).some((v) => v !== '');
   const number = (name: string): number | null => {
@@ -150,8 +151,9 @@ function parameters(query: URLSearchParams) {
   const reporterId = number('reporterId'); // W20.S1: who filed it, read after the owner as Spring does
   const q = text('q');
   const sort = text('sort') ?? 'id';
-  const page = number('page') ?? 0;
-  const size = number('size') ?? DEFAULT_SIZE;
+  // W20.S4: the export binds no page or size, as Spring's doesn't.
+  const page = paged ? (number('page') ?? 0) : 0;
+  const size = paged ? (number('size') ?? DEFAULT_SIZE) : DEFAULT_SIZE;
   return { statuses, priorities, componentId, ownerId, reporterId, q, sort, page, size };
 }
 
@@ -165,10 +167,14 @@ function compare(a: Key, b: Key, descending: boolean): number {
 
 export const bugs = new Hono<Env>();
 
-bugs.get('/', async (c) => {
+/**
+ * Every bug the list's query matches, in its order, with the query as read; or the problem refusing it, in
+ * Spring's words. The list pages this; the export (W20.S4) takes it all.
+ */
+async function matchingBugs(c: Context<Env>, paged: boolean) {
   let p;
   try {
-    p = parameters(new URL(c.req.url).searchParams);
+    p = parameters(new URL(c.req.url).searchParams, paged);
   } catch (e) {
     if (e instanceof Refused) return e.answer;
     throw e;
@@ -208,6 +214,13 @@ bugs.get('/', async (c) => {
         (text === null || holds(b.short_description) || holds(b.long_description) || mentioned.has(b.id)),
     )
     .sort((a, b) => compare(key(a), key(b), descending) || a.id - b.id);
+  return { matching, p };
+}
+
+bugs.get('/', async (c) => {
+  const found = await matchingBugs(c, true);
+  if (found instanceof Response) return found;
+  const { matching, p } = found;
   const from = p.page * p.size;
   return c.json({
     items: matching.slice(from, from + p.size).map(summary),
@@ -215,6 +228,18 @@ bugs.get('/', async (c) => {
     size: p.size,
     totalItems: matching.length,
     totalPages: Math.ceil(matching.length / p.size),
+  });
+});
+
+// W20.S4: every bug the list's filters and sort match, not a page, as a CSV file (csv.ts), as on Java.
+bugs.get('/export', async (c) => {
+  const found = await matchingBugs(c, false);
+  if (found instanceof Response) return found;
+  return new Response(bugsCsv(found.matching.map(summary)), {
+    headers: {
+      'Content-Type': 'text/csv;charset=UTF-8',
+      'Content-Disposition': 'attachment; filename="bugs.csv"',
+    },
   });
 });
 

@@ -1,3 +1,4 @@
+import { API_ROOT } from '../api/client.ts';
 import type { operations } from '../api/schema';
 
 type ListQuery = NonNullable<operations['list']['parameters']['query']>;
@@ -110,4 +111,17 @@ export function toQuery(params: ListParams): ListQuery {
     page: params.page,
     size: PAGE_SIZE,
   };
+}
+
+/**
+ * Where the list as a CSV file is downloaded from (W20.S4): the list's filters and sort, but not its page,
+ * since the file holds every bug they match.
+ */
+export function exportHref(params: ListParams): string {
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(toQuery(params))) {
+    if (name === 'page' || name === 'size') continue;
+    for (const each of Array.isArray(value) ? value : [value]) search.append(name, String(each));
+  }
+  return `${API_ROOT}/api/v1/bugs/export?${search.toString()}`;
 }
