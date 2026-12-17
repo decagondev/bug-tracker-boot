@@ -419,6 +419,26 @@ final class RestApiSession implements IdentityDriver, BugDriver, AttachmentDrive
         return seen;
     }
 
+    @Override
+    public List<String> linkThenUnlink() {
+        List<String> seen = new java.util.ArrayList<>();
+        expect(send("POST", "/bugs/3/links", json(Map.of("kind", "duplicateOf", "bugId", 2))), 201);
+        int block = read(expect(send("POST", "/bugs/1/links", json(Map.of("kind", "blocks", "bugId", 2))), 201))
+                .get("id").asInt();
+        java.util.function.Supplier<String> linksOfTwo = () -> read(expect(web.get(API + "/bugs/2/links"), 200))
+                .valueStream().map(l -> l.get("kind").asString() + " #" + l.get("bug").get("id").asInt() + " "
+                        + l.get("bug").get("status").asString())
+                .collect(java.util.stream.Collectors.joining(", "));
+        seen.add(linksOfTwo.get());
+        seen.add("bug 3 " + read(expect(web.get(API + "/bugs/3"), 200)).get("status").asString());
+        expect(send("DELETE", "/bugs/2/links/" + block, ""), 204);
+        seen.add(linksOfTwo.get());
+        read(expect(web.get(API + "/bugs/2/history"), 200)).valueStream()
+                .forEach(c -> c.get("changes").valueStream().forEach(f -> seen.add(f.get("field").asString() + ": "
+                        + shown(f.get("from")) + " -> " + shown(f.get("to")))));
+        return seen;
+    }
+
     private static String shown(JsonNode value) {
         return value == null || value.isNull() ? "none" : value.asString();
     }

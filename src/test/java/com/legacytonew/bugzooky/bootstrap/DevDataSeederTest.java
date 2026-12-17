@@ -30,7 +30,8 @@ class DevDataSeederTest {
     private final DevDataSeeder seeder = new DevDataSeeder(components, people, bugs,
             new com.legacytonew.bugzooky.bugs.adapter.InMemoryCommentStore(),
             new com.legacytonew.bugzooky.bugs.adapter.InMemoryHistoryStore(),
-                new com.legacytonew.bugzooky.bugs.adapter.InMemoryLabelStore(), passwords);
+                new com.legacytonew.bugzooky.bugs.adapter.InMemoryLabelStore(),
+                new com.legacytonew.bugzooky.bugs.adapter.InMemoryLinkStore(), passwords);
 
     @BeforeEach
     void seed() {

@@ -96,6 +96,7 @@ class ApiContractTest extends BugzookyWebTest {
             case "POST /api/v1/bugs/{id}/comments", "PUT /api/v1/bugs/{id}/comments/{commentId}" -> Map.of("text", "A comment");
             case "PUT /api/v1/bugs/{id}/labels" -> Map.of("labels", List.of("Contract"));
             case "PUT /api/v1/labels/{id}" -> Map.of("name", "Contract");
+            case "POST /api/v1/bugs/{id}/links" -> Map.of("kind", "relatedTo", "bugId", 2);
             case "POST /api/v1/components/batch" -> Map.of("save", List.of(Map.of("id", 1, "name", "Contract")));
             case "POST /api/v1/people/batch" -> Map.of("delete", List.of(5));
             case "POST /api/v1/auth/login" -> Map.of("username", "scooby", "password", "scooby");
@@ -122,7 +123,8 @@ class ApiContractTest extends BugzookyWebTest {
     }
 
     private static String concrete(String template, int id) {
-        return template.replace("{id}", String.valueOf(id)).replace("{index}", "0").replace("{commentId}", "0");
+        return template.replace("{id}", String.valueOf(id)).replace("{index}", "0").replace("{commentId}", "0")
+                .replace("{linkId}", "0");
     }
 
     @Test
@@ -178,6 +180,11 @@ class ApiContractTest extends BugzookyWebTest {
         // Tidying it (W21.S3): a rename, then a delete.
         scooby.request().body(Map.of("name", "Contracts")).put(API + "/labels/" + labelId).then().statusCode(200);
         scooby.request().delete(API + "/labels/" + labelId).then().statusCode(204);
+        // Linking it to another bug, the links listed, then the link removed (W21.S4).
+        int linkId = scooby.request().body(Map.of("kind", "blocks", "bugId", 2)).post(API + "/bugs/" + bug + "/links")
+                .then().statusCode(201).extract().path("id");
+        scooby.request().get(API + "/bugs/" + bug + "/links").then().statusCode(200);
+        scooby.request().delete(API + "/bugs/" + bug + "/links/" + linkId).then().statusCode(204);
         // The list as a CSV file (W20.S4).
         scooby.request().get(API + "/bugs/export?status=New").then().statusCode(200).contentType("text/csv");
         scooby.request().get(API + "/bugs/" + bug + "/attachments/0").then().statusCode(200);
@@ -216,6 +223,10 @@ class ApiContractTest extends BugzookyWebTest {
     private Response badInput(ApiSession scooby, String method, String template) {
         if (method.equals("GET")) {
             return scooby.request().get(concrete(template, 1) + "?sort=nonsense");
+        }
+        if (template.contains("{linkId}")) {
+            // A link id that isn't a number (W21.S4).
+            return scooby.request().request(method, concrete(template.replace("{linkId}", "abc"), 1));
         }
         if (template.contains("{commentId}")) {
             // A comment id that isn't a number (W20.S3).

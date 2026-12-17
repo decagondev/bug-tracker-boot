@@ -71,6 +71,12 @@ public interface ApiDetailsDriver extends ParityDriver {
      */
     List<String> tidyLabels();
 
+    /**
+     * Marks bug 3 a duplicate of bug 2, says bug 1 blocks bug 2, then removes the block from bug 2's side (W21.S4,
+     * DEV-049): bug 2's links, bug 3's status, then bug 2's links and history after the removal.
+     */
+    List<String> linkThenUnlink();
+
     /** A bug's reporter (a username, or null) and times, as the filing and then the change answered. */
     record Filing(String reporter, String openDate, String updatedWhenFiled, String updatedAfterTheChange) { }
 }

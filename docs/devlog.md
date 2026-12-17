@@ -46,6 +46,39 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W21.S4: links between bugs
+
+- **Wave / slice:** W21.S4 — Links between bugs on both back ends: duplicate of (which closes the bug), blocks, related (E14, US-41)
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - `GET /api/v1/bugs/{id}/links` lists a bug's links as it sees them, by kind (duplicate of, duplicated by,
+    blocks, blocked by, related to) and then the other bug, each with the other bug's id, short description
+    and status, enough to show and open it.
+  - `POST` adds one: `{kind, bugId}`, the kind as this bug sees it. The other bug must be another bug, that
+    exists and isn't linked to this one already, either way round; a bug is a duplicate of one bug at most.
+    Anything else is a 400 problem naming the field, and an unknown bug a 404.
+  - Marking a bug a duplicate, from either side, closes it as a save does: its version moves on, and its
+    history records the status by whoever linked it. A closed bug is left as it was.
+  - `DELETE /api/v1/bugs/{id}/links/{linkId}` removes one, from either side; the status stays.
+  - Adding or removing a link is in the history of the bug it was done from, as `link` ("Duplicate of #2").
+  - Java: `Link`, `LinkStore` (memory and JDBC, Flyway V11), `LinkService`, `LinksController`. Hono: the same
+    in `links.ts`, with migration 0010.
+  - A DEV-049 scenario compares the two back ends on a duplicate, a block and its removal.
+  - The Linux admin pictures, with W21.S3's Labels section, from CI's run on W21.S3: the only failure there
+    besides a Maven Central rate limit (429) in the container job.
+- **Why this way:** One row a link, read from either end, keeps the two sides from disagreeing. Naming the
+  kind as the bug sees it lets the app add a link from whichever bug someone is on. A duplicate closes
+  through the same save rules, so its version and history stay true.
+- **Learned:** Seed bug 4 is New, not Closed; the first draft of the test assumed otherwise.
+- **Bugs:** none
+- **Verified by:** `LinksApiTest` (8 tests), seen failing first; `LinkTest`, `InMemoryLinkStoreTest` and
+  `LinkServiceTest` (9); the Hono `links.test.ts` (8); the contract and golden tests; the parity run; the
+  differential run of Java against Hono (776 answers in 99 scenarios, the 2 known BHV-048 differences);
+  golden and contract tests on Hono (38); the external REST parity run; the gate.
+- **Docs site:** Plan: W21.S4 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W21.S5 — Links in the app
+
 ### 2026-12-17 — W21.S3: tidying labels
 
 - **Wave / slice:** W21.S3 — Tidying labels: an administrator renames, merges and deletes them (E14, US-41)

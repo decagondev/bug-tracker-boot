@@ -184,6 +184,17 @@ public final class CrossCuttingScenarios implements ScenarioCatalog {
                                         "UI kit=2", "", "none -> ui", "ui -> Interface", "Interface -> UI kit",
                                         "UI kit -> none"))),
 
+                // DEV-049 (W21.S4, ADR-023): links between bugs; a duplicate is closed.
+                scenario("BHV-017", "Bugs are linked as duplicates and blockers, and a duplicate is closed")
+                        .implementsDeviation("DEV-049")
+                        .onlyIn("API")
+                        .given(goldenSeed(), loggedInAs("scooby"))
+                        .when(c -> c.api().linkThenUnlink())
+                        .then(new Expectation<List<String>>("each side's links, the duplicate closed", (seen, c) ->
+                                assertThat(seen).containsExactly("duplicatedBy #3 Closed, blockedBy #1 Assigned",
+                                        "bug 3 Closed", "duplicatedBy #3 Closed",
+                                        "link: Blocked by #1 -> none"))),
+
                 // DEV-044 (W11.S5 on, ADR-020): Daylight's words for the screens. Grows as each screen is rebuilt.
                 scenario("BHV-044", "The screens are titled in Daylight's words")
                         .implementsDeviation("DEV-044")

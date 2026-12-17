@@ -7,6 +7,7 @@ import { auth } from './auth.ts';
 import { bugs } from './bugs.ts';
 import { comments } from './comments.ts';
 import { labels } from './labels.ts';
+import { links } from './links.ts';
 import type { Env } from './env.ts';
 import { history } from './history.ts';
 import { notLoggedIn, problem, refused } from './problem.ts';
@@ -109,6 +110,7 @@ app.route('/api/v1', reference);
 app.route('/api/v1', labels);
 app.route('/api/v1/bugs/:id/comments', comments);
 app.route('/api/v1/bugs/:id/history', history);
+app.route('/api/v1/bugs/:id/links', links);
 app.route('/api/v1/bugs', bugs);
 app.route('/api/v1', admin);
 

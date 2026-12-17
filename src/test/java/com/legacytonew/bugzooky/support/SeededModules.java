@@ -38,7 +38,8 @@ public final class SeededModules {
         new DevDataSeeder(componentRepository, personRepository, bugRepository,
                 new com.legacytonew.bugzooky.bugs.adapter.InMemoryCommentStore(),
                 new com.legacytonew.bugzooky.bugs.adapter.InMemoryHistoryStore(),
-                new com.legacytonew.bugzooky.bugs.adapter.InMemoryLabelStore(), PASSWORDS).afterPropertiesSet();
+                new com.legacytonew.bugzooky.bugs.adapter.InMemoryLabelStore(),
+                new com.legacytonew.bugzooky.bugs.adapter.InMemoryLinkStore(), PASSWORDS).afterPropertiesSet();
         components = new ComponentService(componentRepository);
         people = new PersonService(personRepository, PASSWORDS);
         bugs = new BugService(bugRepository, clock);
