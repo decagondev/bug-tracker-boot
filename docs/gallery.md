@@ -28,6 +28,24 @@ hand in a browser at about 1280×800, or, for screens that need steps first (W6.
 
 ## Shots
 
+### Your own comment, edited; pasting a screenshot
+
+- **Slice:** W20.S6
+- **Date:** 2026-12-17
+- **Image:** gallery/w20-comment-edit.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers and clock)
+- **Shows:** Under the signed-in person's own comment, Edit and Delete (W20.S3), and "edited" beside its time;
+  Shaggy's comment offers neither. Above, the attachments panel says a screenshot can be pasted (W20.S5).
+
+### The list: "Reported by me", search in comments, Export CSV
+
+- **Slice:** W20.S6
+- **Date:** 2026-12-17
+- **Image:** gallery/w20-list.png
+- **App version:** HEAD (the approved picture of the visual check, fixed API answers and clock)
+- **Shows:** "Reported by me" beside "Assigned to me" (W20.S1), the search box that now reads descriptions
+  and comments (W20.S2), and "Export CSV" beside Bulk edit, downloading what the filters show (W20.S4).
+
 ### A bug's activity: its changes and comments, one timeline
 
 - **Slice:** W19.S5

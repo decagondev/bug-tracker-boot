@@ -3,6 +3,38 @@
 The parity scorecard as it stood at each wave gate (GR-16), newest first. `ParityTest` writes the
 current one to `target/parity/scorecard.md` on every build; at a wave gate it is copied here.
 
+## Wave 20 gate — 2026-12-17
+
+At commit `f2cd9be` (W20.S5). Wave 20 is the first of E14, organising and following bugs (US-40): the bugs
+you filed in one click (W20.S1), a search that reads long descriptions and comments (W20.S2), editing and
+deleting your own comments (W20.S3), the list as a CSV file (W20.S4) and pasting a screenshot (W20.S5).
+
+- **The exit criteria:**
+  - *"Reported by me" on both back ends:* `reporterId` on `GET /api/v1/bugs`, with the other filters; the
+    app's toggle beside "Assigned to me", kept in the address and saved views.
+  - *The search finds long descriptions and comments:* `q` matches either, case ignored alike on both back
+    ends, as it did the short description.
+  - *Only the author changes or deletes a comment:* `PUT` and `DELETE /api/v1/bugs/{id}/comments/{commentId}`,
+    a 403 problem for anyone else, `editedDate` on a changed one; Edit and Delete in the app under your own.
+  - *The CSV is the same from both back ends:* `GET /api/v1/bugs/export`, every bug the filters match, RFC
+    4180 with a byte-order mark and formulas disarmed; the differential run compares it, fresh times aside.
+  - *A pasted screenshot is attached:* on a bug's page, in the app; the attachment API is unchanged.
+  - *The contract only grows (GR-14):* three new operations, a new parameter and a new field, all additive.
+  - *Java and Hono answer alike:* the differential run compared 741 answers in 96 scenarios, with only the
+    two known BHV-048 differences; the golden files and contract tests pass against Hono (38 of 38).
+  - *The browser suites and axe pass on both back ends:* 36 of 36 on Java and on Hono.
+- **Parity:** spa 44 of 44, rest 34 of 34 (`ParityTest` with the `spa` profile, 342 run, 0 failed); DEV-049
+  has four API scenarios.
+- **Live:** the D1 database migrated (0008) and the Worker deployed (version `dccb0783`); the read-only smoke
+  checks 7 pass, 3 skipped as read-only intends; the export answers a 401 problem to someone not signed in.
+- **Mutation and security:** PIT 261 of 261 killed (a unit test for `BugService.searchAll` added at this gate); OSV, 115
+  Java dependencies, no advisories; `npm audit` on the Hono project and the app, no vulnerabilities. The
+  build without the Docker tests: 902 run, 0 failed, line coverage 100 %.
+- **Not run at this gate on this machine:** the tests that need Docker (ENV-008); CI ran them on every
+  commit of the wave.
+- **Deviations:** 49 in the ledger (48 Implemented, 1 Rejected): DEV-049, organising and following bugs, new
+  in this wave and growing through Wave 22.
+
 ## Wave 19 gate — 2026-12-16
 
 At commit `614737e` (W19.S5). Wave 19 gives a bug its story (E13, US-39), on both back ends: when it was

@@ -46,6 +46,31 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W20.S6: Wave 20 gate
+
+- **Wave / slice:** W20.S6 — Wave 20 gate: live on Cloudflare, the gallery, the scorecard, the docs
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - The gate: the build with mutation and security, the SPA parity run, the differential run of Java
+    against Hono, the browser suites on both back ends, `npm audit` on both projects. The results are in the
+    "Wave 20 gate" scorecard.
+  - Live: `npm run deploy` applied D1 migration 0008 to the live database and deployed the Worker; the
+    read-only smoke checks pass, and the export is there, refusing someone not signed in.
+  - A unit test for `BugService.searchAll`: PIT found the export's one service method reached only by the web
+    tests, and now kills every mutant.
+  - The gallery: the list with "Reported by me", the new search words and Export CSV; a comment of your own,
+    edited, with Edit and Delete, and the paste hint.
+  - The approved Linux pictures of the list, add-bug and edit-bug screens, from CI's run on W20.S5.
+- **Why this way:** As every gate: the whole checklist, run once on the finished wave, and the live app
+  moved only after it passed.
+- **Learned:** The rule from Wave 19 held only where it was followed: a new service method needs its unit test
+  in the same slice, or the gate finds it.
+- **Bugs:** none
+- **Verified by:** the commands above; the numbers are in the scorecard.
+- **Docs site:** Plan: W20.S6 Done; Parity: the Wave 20 gate scorecard; Gallery: two shots; dist rebuilt.
+- **Next:** W21.S1 — Labels on both back ends: free text, one list of names, in the history; the decision recorded
+
 ### 2026-12-17 — W20.S5: pasting a screenshot onto a bug
 
 - **Wave / slice:** W20.S5 — A screenshot pasted onto a bug is attached as a file

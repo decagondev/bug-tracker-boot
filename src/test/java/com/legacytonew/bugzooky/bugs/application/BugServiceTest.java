@@ -26,6 +26,14 @@ class BugServiceTest {
     }
 
     @Test
+    void searchAllGivesEveryMatchingBugInTheSearchsOrderNotAPage() {
+        BugSearch newestFirstOnePerPage = new BugSearch(null, null, null, null, null, null, BugSort.id, true, 0, 1);
+
+        assertThat(bugs.searchAll(newestFirstOnePerPage)).extracting(Bug::getId).containsExactly(4, 3, 2, 1, 0);
+        assertThat(bugs.search(newestFirstOnePerPage).items()).extracting(Bug::getId).containsExactly(4);
+    }
+
+    @Test
     void aNewBugGetsTheNextIdAndOpensNow() {
         Bug bug = newBug("Fresh");
 
