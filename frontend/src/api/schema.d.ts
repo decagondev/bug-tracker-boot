@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bugs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bugs/{id}": {
         parameters: {
             query?: never;
@@ -940,6 +956,52 @@ export interface operations {
             };
             /** @description Someone else changed it first: the version sent is no longer the current one */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: {
+                status?: ("New" | "Assigned" | "Resolved" | "Closed")[];
+                priority?: ("Blocker" | "Critical" | "High" | "Medium" | "Low" | "Trivial")[];
+                componentId?: number;
+                ownerId?: number;
+                reporterId?: number;
+                q?: string;
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description The input can't be used: the problem's errors name each field and why */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not logged in (for the login itself: the username or password is wrong) */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

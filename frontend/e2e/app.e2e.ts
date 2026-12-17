@@ -392,6 +392,38 @@ test('someone exports the filtered list as a CSV file', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('someone pastes a screenshot onto a bug and it is attached on Save', async ({ page }) => {
+  const problems = watch(page);
+
+  await page.goto('/examples/app/login?next=%2Fbugs%2F2');
+  await page.getByLabel('Username').fill(USER.username);
+  await page.getByLabel('Password').fill(USER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByLabel('Short description')).not.toHaveValue('');
+  const before = await page.locator('#attachments li').count();
+
+  // As the browser fires it for a copied screenshot: one file, named "image.png".
+  await page.getByLabel('Long description').focus();
+  await page.evaluate(() => {
+    const copied = new DataTransfer();
+    copied.items.add(
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'image.png', { type: 'image/png' }),
+    );
+    document.activeElement?.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: copied, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(
+    page.getByText(/^screenshot-\d{4}-\d{2}-\d{2}-\d{6}\.png \(4 bytes\) will be attached/),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Save and add another' }).click();
+
+  await expect(page.locator('#attachments li')).toHaveCount(before + 1);
+  await expect(page.locator('#attachments li').last()).toContainText(/^screenshot-.*\.png \(4 bytes\)/);
+
+  expect(problems).toEqual([]);
+});
+
 test('someone switches the bug list to a board and back, and a link opens on the board', async ({ page }) => {
   await page.goto('/examples/app/login?next=%2Fbugs%3Fpriority%3DHigh');
   await page.getByLabel('Username').fill(USER.username);

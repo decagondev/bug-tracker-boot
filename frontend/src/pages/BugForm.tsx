@@ -19,6 +19,7 @@ import {
   type Field,
 } from '../bugs/bugForm.ts';
 import { formatChanged, formatExact, formatOpened } from '../bugs/format.ts';
+import { pastedName } from '../bugs/pasted.ts';
 import { parsePercent } from '../bugs/percent.ts';
 import { PRIORITIES, STATUSES } from '../bugs/listParams.ts';
 import { bugQuery, componentsQuery, peopleQuery, type Bug } from '../bugs/queries.ts';
@@ -208,6 +209,33 @@ export function BugForm() {
   // The file chosen or dropped for this picker: one chosen for an earlier one has been sent or removed.
   const chosen = picked?.key === pickerKey ? picked.file : undefined;
   const label = (field: Field) => shownLabel(FIELDS[field]);
+  /** A file dropped or pasted (W13.S2, W20.S5) becomes the one to attach, as if chosen in the picker. */
+  const choose = (file: File) => {
+    const one = fileList([file]);
+    setValue('newAttachment', one, { shouldValidate: true });
+    // The picker's own box holds it too, as if it had been chosen there. After setValue, which empties a file
+    // box it is given a value for.
+    if (pickerBox.current && typeof DataTransfer === 'function') pickerBox.current.files = one;
+    setPicked({ key: pickerKey, file });
+  };
+  const chooseNow = useRef(choose);
+  useEffect(() => {
+    chooseNow.current = choose;
+  });
+  // W20.S5: a file pasted anywhere on the page, a screenshot most often, is the one to attach; a paste of text
+  // is left to the field it goes into.
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const file = event.clipboardData?.files[0];
+      if (!file) return;
+      event.preventDefault();
+      chooseNow.current(pastedName(file, new Date()));
+    };
+    document.addEventListener('paste', onPaste);
+    return () => {
+      document.removeEventListener('paste', onPaste);
+    };
+  }, []);
 
   return (
     <>
@@ -331,16 +359,11 @@ export function BugForm() {
                   event.preventDefault();
                   setDragging(false);
                   const first = event.dataTransfer.files[0];
-                  if (!first) return;
-                  const one = fileList([first]);
-                  setValue('newAttachment', one, { shouldValidate: true });
-                  // The picker's own box holds it too, as if it had been chosen there. After setValue, which
-                  // empties a file box it is given a value for.
-                  if (pickerBox.current && typeof DataTransfer === 'function') pickerBox.current.files = one;
-                  setPicked({ key: pickerKey, file: first });
+                  if (first) choose(first);
                 }}
               >
-                Drop a file here or <span className="link-text">browse</span> · up to 2 MB
+                Drop a file here, paste a screenshot, or <span className="link-text">browse</span> · up to 2
+                MB
                 <input
                   key={pickerKey}
                   id="newAttachment"

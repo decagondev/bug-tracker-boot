@@ -155,7 +155,7 @@ describe("a bug's attachments (BHV-021, BHV-028, US-12)", () => {
 });
 
 describe('dropping a file on the attachments panel (W13.S2)', () => {
-  const zone = () => screen.getByText(/^Drop a file here or/).closest('.drop-zone') as HTMLElement;
+  const zone = () => screen.getByText(/^Drop a file here/).closest('.drop-zone') as HTMLElement;
   const drop = (target: HTMLElement, ...files: File[]) => {
     fireEvent.dragEnter(target, { dataTransfer: { files, types: ['Files'] } });
     fireEvent.dragOver(target, { dataTransfer: { files, types: ['Files'] } });
@@ -166,7 +166,7 @@ describe('dropping a file on the attachments panel (W13.S2)', () => {
     showForm('/bugs/3');
     await loaded();
 
-    expect(zone().textContent).toBe('Drop a file here or browse · up to 2 MB');
+    expect(zone().textContent).toBe('Drop a file here, paste a screenshot, or browse · up to 2 MB');
     // Its words are the picker's label, so a click anywhere on it opens the picker.
     expect(zone().tagName).toBe('LABEL');
     expect(zone().getAttribute('for')).toBe('newAttachment');

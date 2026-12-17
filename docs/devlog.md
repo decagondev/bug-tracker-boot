@@ -46,6 +46,34 @@ Copy this template to the top of **Entries**:
 
 ## Entries
 
+### 2026-12-17 — W20.S5: pasting a screenshot onto a bug
+
+- **Wave / slice:** W20.S5 — A screenshot pasted onto a bug is attached as a file
+- **Status:** Done
+- **Commit:** this commit
+- **What:**
+  - On a bug's page, new or stored, a file pasted anywhere, in a field or not, becomes the file to attach, as a
+    dropped one does: "… will be attached when you save", Remove, and sent on Save with the same 2 MB limit.
+  - A browser names a pasted screenshot "image.png" whatever it shows, so that name becomes
+    `screenshot-2026-12-17-090507.png`, the local time it was pasted (`bugs/pasted.ts`); a file with a name of
+    its own keeps it. A paste with no file, text, is left to the field it goes into.
+  - The drop zone says so: "Drop a file here, paste a screenshot, or browse · up to 2 MB". Dropping and pasting
+    share one `choose`.
+  - App only: the attachment API is unchanged on both back ends.
+- **Why this way:** One listener on the page rather than on the drop zone, since nobody focuses a drop zone
+  before pasting; it takes only pastes holding a file, so typing and pasting text work as ever. Named by the
+  time, as a screenshot tool would, so two pasted screenshots don't share a name.
+- **Learned:** Writing a ref during render breaks React's rules (the hooks lint says so); the listener reads
+  the latest `choose` through a ref an effect keeps current.
+- **Bugs:** W20.S4 renewed the contract but not the app's API types, so CI's `api:check` failed on its commit;
+  they are renewed here, and the slice's local checks now run `npm run api:check` too.
+- **Verified by:** `pasteScreenshot.test.tsx` (4 tests) and `pasted.test.ts` (3 tests), written before the code;
+  `bugAttachments.test.tsx`; the end-to-end test against Java and Hono, pasting a real `ClipboardEvent` in
+  Chrome and saving; the visual suite with the edit-bug pictures renewed; `clean verify -Pfrontend` without the
+  Docker tests (ENV-008).
+- **Docs site:** Plan: W20.S5 Done; Parity: DEV-049; dist rebuilt.
+- **Next:** W20.S6 — Wave 20 gate
+
 ### 2026-12-17 — W20.S4: the list as CSV
 
 - **Wave / slice:** W20.S4 — The list as CSV, with its filters and sort, alike from both back ends; an Export button
